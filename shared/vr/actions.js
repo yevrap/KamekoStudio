@@ -65,6 +65,10 @@ export function createActions() {
     };
 }
 
+// Whether this is a headset's own browser. Phones and computers can report that they open VR
+// too, so vrSupported() alone doesn't mean that someone has a headset on.
+export const inHeadset = () => /OculusBrowser|PicoBrowser|Wolvic|\bQuest\b/.test(navigator.userAgent);
+
 export async function vrSupported() {
     if (!navigator.xr) return false;
     try {

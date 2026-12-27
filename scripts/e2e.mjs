@@ -1313,7 +1313,7 @@ await test('town: the Wardrobe changes your look, saves it, and Back closes it',
   assert(await page.$eval('#customize input[value=curls]', i => i.checked), 'the look is gone after a reload');
   await page.evaluate(() => [...document.querySelectorAll('footer button')].find(b => b.textContent === 'Start over').click());
   assert((await saved()).hair === 'tuft', 'Start over kept the hair');
-  await page.evaluate(() => document.querySelector('#customize .done').click());
+  await page.evaluate(() => document.querySelector('#customize .x').click());
   await page.waitForSelector('#customize', { hidden: true });
 });
 
@@ -1365,7 +1365,7 @@ await test('town: the board and the mini map open the map, a place takes you the
   assert(await page.$eval('#play', a => a.textContent.trim()) === 'Open the map', 'no prompt at the map board');
   await page.keyboard.press('e');
   await page.waitForSelector('#map', { visible: true, timeout: 5000 });
-  await press('Done');
+  await page.click('#map-close');
   await page.waitForSelector('#map', { hidden: true });
   assert(await page.$eval('#mini canvas', c => c.offsetWidth) > 80, 'no mini map at first');
   await page.click('#mini');
@@ -1462,6 +1462,26 @@ await test('town: Durak opens over the town, your music goes on, and Back or its
   assert(/\/(index\.html)?$/.test(new URL(page.url()).pathname), 'Home opened inside the layer: ' + page.url());
 });
 
+await test('town: a phone that can open VR walks at once, and VR is a small button with a card that closes', async page => {
+  await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
+  await page.evaluateOnNewDocument(() => Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async () => true, addEventListener() {} } }));
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  await sleep(500);
+  assert(await page.$eval('#start', s => s.hidden), 'the VR start screen covers the town');
+  await page.click('#hint-close');
+  assert(await page.$eval('#hint', h => h.offsetHeight) === 0, 'the X did not close the hint');
+  for (const close of [() => page.click('#vr-close'), () => page.touchscreen.tap(195, 40), () => page.goBack(), () => page.keyboard.press('Escape')]) {
+    await page.click('#vr-open');
+    await page.waitForSelector('#vr-info .vr-button', { visible: true });
+    await close();
+    await page.waitForSelector('#vr-info', { hidden: true, timeout: 5000 });
+  }
+  await page.goto(TOWN.replace('3d.html', 'index.html'), { waitUntil: 'load' });
+  await sleep(500);
+  assert(await page.$eval('#vrRiverRun', a => a.hidden), 'the arcade puts VR first on a phone');
+});
+
 await test('town: in VR, point at a far sign to hop to its cabinet, then press Play', async page => {
   await page.evaluateOnNewDocument(await fs.readFile(path.join(ROOT, 'node_modules/iwer/build/iwer.min.js'), 'utf8') + `
     ;window.quest = new IWER.XRDevice(IWER.metaQuest3);
@@ -1496,6 +1516,10 @@ await test('town: in VR, point at a far sign to hop to its cabinet, then press P
     await page.evaluate(() => quest.controllers.right.updateButtonValue('trigger', 0));
     await sleep(700);
   };
+  assert(await page.evaluate(() => arcadeTown.vr.panel.helpShown()), 'no help on arrival');
+  await page.evaluate(() => aimAt(arcadeTown.vr.panel.center('closeHelp')));
+  await pull();
+  assert(!await page.evaluate(() => arcadeTown.vr.panel.helpShown()), 'the X did not close the help');
   await page.evaluate(() => arcadeTown.vr.hopTo({ x: 2.7, z: 4.2 }));
   await sleep(700);
   await page.evaluate(() => aimAt(arcadeTown.board.pointOf({ x: 14, z: -26 })));
