@@ -46,7 +46,7 @@ Yev, 2026-12-27: "i feel like i need a better game loop. not just playing an end
 
 ## In VR
 
-**Play in VR** appears on the start screen when the browser has a headset. The river becomes a model about 3 m wide in front of you, and you stay still while the boat and water move.
+**Play in VR** appears on the start screen when the browser can open VR: a full-width button in a headset's browser, one quiet line under the other buttons on phones and computers (Yev, 2026-12-27: "i expect most people to play on their phones"). The river becomes a model about 3 m wide in front of you, and you stay still while the boat and water move.
 
 | Action | Controllers | Hands |
 |---|---|---|

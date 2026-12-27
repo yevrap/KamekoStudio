@@ -2,90 +2,78 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
     <title>Materials Run</title>
-    <link href="../../shared/fonts/press-start-2p.css" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 <body class="dark-mode">
-    <div id="score-display">Score: 0</div>
-    <div id="timer-display">Time: 03:00</div>
-    <div id="ingame-buttons">
-        <button id="menu-button">Menu</button>
-        <button id="top-scores-button">Top Scores</button>
-    </div>
+    <header>
+        <div class="count"><small>Score</small><b id="score-display">0</b></div>
+        <div class="count" id="timer" style="display: none"><small>Time left</small><b id="timer-display">03:00</b></div>
+        <span class="space"></span>
+        <button class="icon-btn" id="top-scores-button" aria-label="Best scores"></button>
+        <button class="icon-btn" id="menu-button" aria-label="Leave the game"></button>
+    </header>
 
     <div id="game-container">
         <div id="game-grid">
-             <div id="player">
-                <div class="spin-arcs-container">
-                    <div class="arc arc1"></div>
-                    <div class="arc arc2"></div>
-                    <div class="arc arc3"></div>
-                </div>
-            </div>
-             </div>
+            <canvas id="ground"></canvas>
+            <div id="pull"></div>
+            <div id="player"><div class="spin-arcs-container"></div></div>
+        </div>
     </div>
 
     <div id="start-screen-overlay" class="overlay">
-        <h2>Materials Run</h2>
-        <p>Select Mode:</p>
-        <div style="display: flex; flex-direction: column; gap: 10px; align-items: stretch; width: 100%; max-width: 250px; margin: 0 auto;">
-            <button id="start-score-button">▶ Score Attack</button>
-            <button id="start-survival-button">▶ Survival (3 min)</button>
-            <button id="start-spectate-button">▶ Watch</button>
-            <button id="howto-button">How to play</button>
+        <div class="panel">
+            <img class="cover" src="../../shared/covers/materials-run.svg" alt="">
+            <h1>Materials Run</h1>
+            <button class="mode main" id="start-score-button"><b>Score Attack</b><small>Hit as many targets as you can</small><small>Best: <span class="best-score">0</span></small></button>
+            <button class="mode" id="start-survival-button"><b>Survival</b><small>Last three minutes</small><small>Best: <span class="best-survival">0</span></small></button>
+            <div class="pair">
+                <button id="howto-button">How to play</button>
+                <button id="start-spectate-button">▶ Watch</button>
+            </div>
         </div>
     </div>
 
     <div id="howto-overlay" class="overlay" role="dialog" aria-labelledby="howto-title">
-        <div id="howto-panel">
-            <h2 id="howto-title">How to play</h2>
+        <div class="panel" id="howto-panel">
+            <h1 id="howto-title">How to play</h1>
             <p><b>Tap to steer.</b> Each tap drops a pin that pulls you for 5 seconds. With several down, you head for the middle of them.</p>
-            <p><b>Score Attack:</b> speed toward the flashing square. You shoot by yourself, straight ahead, once you're close and moving.</p>
-            <p><b>Survival:</b> last 3 minutes.</p>
-            <p><b>Stay off</b> the purple squares. Leave a red flashing zone within half a second.</p>
+            <p><b>Speed toward the target.</b> You shoot by yourself, straight ahead, once you’re close and moving.</p>
+            <p><b>Stay off</b> the violet drifters. Leave a red striped zone within half a second.</p>
             <ul>
                 <li><i class="grass"></i>Grass: full pull, long glide</li>
                 <li><i class="ice"></i>Ice: full pull, and you hardly slow down</li>
                 <li><i class="sand"></i>Sand: weak pull, stops you fast</li>
                 <li><i class="water"></i>Water: weakest pull, slows you down</li>
             </ul>
-            <button id="close-howto-button">Got it</button>
+            <button class="main" id="close-howto-button">Got it</button>
         </div>
     </div>
 
     <div id="game-over-overlay" class="overlay">
-        <h2>Game Over!</h2>
-        <p>Final Score: <span id="final-score">0</span></p>
-        <div class="top-scores">
-             <p>Top Score (Score Attack): <span id="top-score-score">0</span><span class="record-badge" id="top-score-score-badge">🏆 New Record!</span></p>
-             <p>Top Score (Survival): <span id="top-score-survival">0</span><span class="record-badge" id="top-score-survival-badge">🏆 New Record!</span></p>
+        <div class="panel">
+            <h1 id="end-title">Crash!</h1>
+            <p class="big" id="final-score">0</p>
+            <p id="end-best"></p>
+            <button class="main" id="play-again-button-lose">Play again</button>
+            <button id="back-button">Back to the start</button>
         </div>
-        <button id="play-again-button-lose">Play Again</button>
     </div>
 
-     <div id="win-overlay" class="overlay">
-        <h2>You Survived!</h2>
-        <p>Final Score: <span id="win-final-score">0</span></p>
-         <div class="top-scores">
-             <p>Top Score (Score Attack): <span id="win-top-score-score">0</span><span class="record-badge" id="win-top-score-score-badge">🏆 New Record!</span></p>
-             <p>Top Score (Survival): <span id="win-top-score-survival">0</span><span class="record-badge" id="win-top-score-survival-badge">🏆 New Record!</span></p>
+    <div id="top-scores-overlay" class="overlay">
+        <div class="panel">
+            <h1>Best scores</h1>
+            <dl>
+                <dt>Score Attack</dt><dd class="best-score">0</dd>
+                <dt>Survival</dt><dd class="best-survival">0</dd>
+            </dl>
+            <button class="main" id="close-top-scores-button">Keep playing</button>
         </div>
-        <button id="play-again-button-win">Play Again</button>
     </div>
-
-     <div id="top-scores-overlay" class="overlay">
-        <h2>Top Scores</h2>
-         <div class="top-scores">
-             <p>Score Attack: <span id="info-top-score-score">0</span></p>
-             <p>Survival: <span id="info-top-score-survival">0</span></p>
-        </div>
-        <button id="close-top-scores-button">Close</button>
-    </div>
-
 
     <script type="module" src="main.js"></script>
-<script src="../../shared/settings.js" data-gallery-depth="2"></script>
-     </body>
+    <script src="../../shared/settings.js" data-gallery-depth="2"></script>
+</body>
 </html>

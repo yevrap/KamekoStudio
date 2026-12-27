@@ -3,69 +3,53 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#e0f2fe" media="(prefers-color-scheme: light)">
     <title>Hidden Object</title>
     <link rel="stylesheet" href="style.css">
 </head>
-<body>
-
-<div id="mainScreen" class="main-screen">
-    <h1 class="screen-title-lg title-gradient">Hidden Object</h1>
-
-
-
-    <button id="startGameButton" class="btn-primary">
-        Start New Game
-    </button>
-</div>
-
-<div id="gameScreenContainer" class="game-screen hidden">
-    <header class="game-header">
-        <h1 class="screen-title-sm title-gradient">Find The Hidden Emoji!</h1>
-        <p id="targetMessage" class="target-message">Loading your challenge...</p>
+<body class="dark-mode">
+<div id="app">
+    <header>
+        <div id="target"><img id="targetPicture" alt=""><div><small>Find the</small><b id="targetName" aria-live="polite"></b></div></div>
+        <span id="round"></span>
+        <button class="icon-btn" id="soundButton"></button>
+        <button class="icon-btn" id="quitButton" aria-label="Leave the game"></button>
     </header>
-
-    <main class="game-viewport">
-        <canvas id="gameCanvas"></canvas>
-        <div id="roundTimerDisplay">Time: 20s</div>
-        <div id="currentRoundDisplay">Round: 1</div>
-
-        <div id="successModal" class="modal-overlay custom-modal hidden">
-            <div class="modal-card">
-                <p id="successMessageText" class="modal-title-success">🎉 You found it! 🎉</p>
-                <p id="timeTakenText" class="modal-subtext"></p>
-                <p id="foundObjectName" class="modal-body-text"></p>
-                <button id="nextRoundButton" class="btn-secondary">
-                    Next Round
-                </button>
-            </div>
-        </div>
-
-        <div id="gameOverModal" class="modal-overlay game-over-modal hidden">
-            <div class="modal-card">
-                <p class="modal-title-danger">⏰ Time's Up! ⏰</p>
-                <p class="modal-subtitle">Session Over</p>
-                <p id="sessionEndedScoreText" class="modal-score-text"></p>
-                <button id="backToMainScreenButtonFromGameOver" class="btn-warning">
-                    Main Menu
-                </button>
-            </div>
-        </div>
-    </main>
-
-    <footer class="game-footer">
-        <button id="quitToMenuButton" class="btn-danger">
-            Quit to Main Menu
-        </button>
-        <p class="footer-hint">Tap or click the correct emoji. Beat the clock!</p>
-    </footer>
+    <div id="time"><div id="timeTrack"><div id="timeFill"></div></div><span id="timeText"></span></div>
+    <canvas id="gameCanvas"></canvas>
 </div>
 
-<script type="module" src="main.js"></script>
+<div class="card show" id="startCard">
+    <div class="panel" tabindex="-1">
+        <img class="cover" src="../../shared/covers/hidden-object.svg" alt="">
+        <h1>Hidden Object</h1>
+        <p>Look at the picture at the top, then tap the same thing in the attic. You have 20 seconds, and every round is faster.</p>
+        <p class="best" id="bestLine"></p>
+        <button class="main" id="startGameButton">Play</button>
+    </div>
+</div>
+
+<div class="card" id="foundCard">
+    <div class="panel" tabindex="-1">
+        <img class="big" id="foundPicture" alt="">
+        <h1 id="foundTitle"></h1>
+        <p class="best" id="foundTime"></p>
+        <p id="foundNext"></p>
+        <button class="main" id="nextRoundButton">Next round</button>
+    </div>
+</div>
+
+<div class="card" id="overCard">
+    <div class="panel" tabindex="-1">
+        <img class="big" id="overPicture" alt="">
+        <h1>Time’s up</h1>
+        <p id="overRound"></p>
+        <p class="best" id="overBest"></p>
+        <button class="main" id="againButton">Play again</button>
+        <button id="menuButton">Back to the start</button>
+    </div>
+</div>
+
 <script src="../../shared/settings.js" data-gallery-depth="2"></script>
+<script type="module" src="main.js"></script>
 </body>
 </html>

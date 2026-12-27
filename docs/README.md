@@ -41,7 +41,7 @@ roadmap, and a live build. Design docs carry frontmatter (`tier`, `status`, `pla
 | Black Hole in One | [Black Hole in One](games/black-hole-in-one/README.md) | [ideas](games/black-hole-in-one/ideas.md) | [play](https://yevrap.github.io/KamekoStudio/games/black-hole-in-one/) |
 | Maze Warden | [Maze Warden](games/maze-warden/README.md) | [ideas](games/maze-warden/ideas.md) | [play](https://yevrap.github.io/KamekoStudio/games/maze-warden/) |
 | River Run | [design](games/river-run/README.md) | [ideas](games/river-run/ideas.md) | [arcade](https://yevrap.github.io/KamekoStudio/games/river-run/) · [fork](https://yevrap.github.io/KamekoStudio/studio/games/river-run/) |
-| Hidden Object | no design doc yet | none | [play](https://yevrap.github.io/KamekoStudio/games/hidden-object/) |
+| Hidden Object | [design](games/hidden-object/README.md) | none | [play](https://yevrap.github.io/KamekoStudio/games/hidden-object/) |
 
 ### In the Lab
 

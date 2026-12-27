@@ -215,6 +215,7 @@
         .buttons button:active { transform: scale(0.98); }
         .buttons #start-button { grid-column: 1 / -1; min-height: 56px; border-color: var(--line); background: var(--pick); color: var(--on-pick); font-size: 19px; font-weight: 800; }
         .buttons #start-vr-button { grid-column: 1 / -1; }
+        .buttons #start-vr-button.quiet { order: 1; justify-self: center; min-height: 44px; border-color: transparent; background: none; color: var(--muted); font-size: 15px; }
         .buttons #start-sound { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; justify-content: center; }
         /* Nothing to steer while a card is up. */
         body:has(#message-box[style*="display: block"]) :is(#controls-bar, #score, #trip, #banner, #mute-toggle) { visibility: hidden; }
