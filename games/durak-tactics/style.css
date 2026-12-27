@@ -155,13 +155,6 @@ body {
 
 .map-node:active { transform: scale(0.95); }
 
-.map-path {
-    position: absolute;
-    background: var(--border-color);
-    width: 4px;
-    z-index: 1;
-    transform-origin: bottom center;
-}
 
 /* ── Rewards / Draft ── */
 .deck-display {

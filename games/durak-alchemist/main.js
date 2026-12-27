@@ -9,8 +9,6 @@ let startX = 0;
 let startY = 0;
 
 let draggedCard = null;
-let dragStartX = 0;
-let dragStartY = 0;
 let dragOffsetX = 0;
 let dragOffsetY = 0;
 

@@ -43,13 +43,18 @@ roadmap, and a live build. Design docs carry frontmatter (`tier`, `status`, `pla
 | River Run | [design](games/river-run/README.md) | [ideas](games/river-run/ideas.md) | [arcade](https://yevrap.github.io/KamekoStudio/games/river-run/) · [fork](https://yevrap.github.io/KamekoStudio/studio/games/river-run/) |
 | Hidden Object | [design](games/hidden-object/README.md) | none | [play](https://yevrap.github.io/KamekoStudio/games/hidden-object/) |
 
+### The 3D town
+
+[Arcade Town](games/music-town/README.md) is the arcade's 3D page: a small town with an arcade you
+walk into and a cabinet or table for every game, in a browser or in VR.
+[Play](https://yevrap.github.io/KamekoStudio/3d.html).
+
 ### In the Lab
 
 Off the main page, still playable from [the Lab](https://yevrap.github.io/KamekoStudio/drafts/).
 
 | Game | Where it stands | Docs |
 |---|---|---|
-| Arcade Town | The arcade's 3D page: a small town with an arcade you walk into, in a browser or in VR, with a cabinet or a table for every game | [Music Town](games/music-town/README.md) |
 | Skazka Trail | Draft, a choice-driven folk-tale anthology; keep verdicts in the playtest log | [concept](games/skazka-trail/plans/concept-and-directions.md) · [backlog](games/skazka-trail/backlog.md) · [ideas](games/skazka-trail/ideas.md) |
 | Durak Alchemist · Durak Dungeon · Durak Tactics | Shelved from the arcade 2026-07-12 (p1-29) | [Durak Alchemist ideas](games/durak-alchemist/ideas.md) · design history in [the durak-like docs](durak-like/new-durak-game.md) |
 | Blob Zapper | Shelved 2026-07-15; a controls rework (p1-31) is the way back | none yet |
@@ -64,7 +69,7 @@ questions are still open. The status here matches each file's frontmatter (a tes
 | Questionnaire | Game | Status | Gates |
 |---|---|---|---|
 | [In-Game Rule Checks](questionnaires/in-game-checks.md) | studio-wide | open | p1-59, p1-60, p1-61, p2-53 |
-| [Keypad Quest: Sprint Direction](questionnaires/keypad-quest-sprint-direction.md) | Keypad Quest | partly-answered | p2-04, p2-45, p2-46, p2-47, p2-49 |
+| [Keypad Quest: Sprint Direction](questionnaires/keypad-quest-sprint-direction.md) | Keypad Quest | partly-answered | p2-04, p2-47 |
 | [Materials Run: Modernization Direction](questionnaires/materials-run-modernization.md) | Materials Run | partly-answered | p2-06, p2-37, p2-38 |
 | [Maze Warden: Iteration 8 Direction](questionnaires/maze-warden-iteration-8.md) | Maze Warden | partly-answered | the shooting-mechanic rework |
 | [Pachinko Bazaar: Arcade Polish](questionnaires/pachinko-bazaar-arcade-polish.md) | Pachinko Bazaar | partly-answered | Q1–Q2 need a play session |
@@ -89,7 +94,8 @@ game's design doc; rows gated on a decision link the questionnaire.
 - **Backlog:** tech debt, picked up when a game is getting other attention.
 
 Arcade-wide ideas that haven't become rows yet: [arcade idea inbox](planning/ideas.md).
-- **In progress:** [the arcade upgrade](planning/arcade-upgrade.md), a round for every game, with the art Yev is making. **[Publishing readiness](planning/readiness.md)** counts what Yev has made in each and lists what is left. The shared look is in [art direction](planning/art-direction.md). **[Seasons](planning/seasons.md)**: ten timed levels every four weeks, with medals to keep.
+
+**In progress:** [the arcade upgrade](planning/arcade-upgrade.md), a round for every game, with the art Yev is making. **[Publishing readiness](planning/readiness.md)** counts what Yev has made in each and lists what is left. The shared look is in [art direction](planning/art-direction.md). **[Seasons](planning/seasons.md)**: ten timed levels every four weeks, with medals to keep.
 
 ## Steering
 

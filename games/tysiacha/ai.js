@@ -2,11 +2,11 @@
 // AI — bidding decisions, card play logic, exchange. DOM-free.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { RANKS, PTS, MARRIAGE, RAISE, rankIdx, marriagesInHand, key, handCardPts } from './constants.js';
+import { PTS, MARRIAGE, RAISE, rankIdx, marriagesInHand, handCardPts } from './constants.js';
 import {
-    state, legalMoves, wouldWinNow, trickPts, canDeclare, nextActive, activeBidders
+    state, legalMoves, wouldWinNow, trickPts, canDeclare, nextActive
 } from './state.js';
-import { bidStep, giveCard, startPlay, playCard, step, announce } from './gameplay.js';
+import { bidStep, giveCard, startPlay, playCard, announce } from './gameplay.js';
 import { logEvent } from './log.js';
 
 // ── Hand estimate (drives bidding) ───────────────────────────────────────

@@ -183,15 +183,6 @@
     .mbtn.teal:active { background: #ffb074; }
     .mbtn.quiet { background: none; border-color: transparent; color: #cfc4f5; text-decoration: underline; text-underline-offset: 4px; }
 
-    .srow {
-      display: flex; justify-content: space-between; align-items: center;
-      width: 100%; max-width: 300px; padding: 9px 14px;
-      background: rgba(255,255,255,0.05); border-radius: 10px; margin: 3px 0; font-size: 0.85em;
-    }
-    .slabel { color: rgba(241,237,255,0.72); }
-    .sval { color: #fff; font-weight: bold; }
-    .sval.teal { color: var(--go); }
-    .sval.gold { color: #ffd166; }
 
     /* Deck manager */
     /* The ☰ button sits over the top left corner, so these start below it */
@@ -242,7 +233,6 @@
     .dact.del { border-color: rgba(255,80,80,0.3); color: rgba(255,100,100,0.65); }
     .dact.del.confirm { background: rgba(255,50,50,0.2); border-color: rgba(255,80,80,0.6); color: #ff6666; }
     .dact.edit { border-color: rgba(111,245,208,0.2); color: rgba(111,245,208,0.5); }
-    #deck-empty { color: rgba(241,237,255,0.72); font-size: 0.85em; text-align: center; padding: 20px 0; }
 
     /* Deck selector rows */
     .ds-row {

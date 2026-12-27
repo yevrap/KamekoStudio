@@ -22,22 +22,6 @@
     --card-red:  #d42a4c;
 }
 
-body.light-mode {
-    --bg:        #a5d9fa;
-    --sky:       linear-gradient(#6fbdf3, #e4f5ff);
-    --surface:   #ffffff;
-    --surface2:  #e6eefb;
-    --border:    #b9c9e2;
-    --text:      #24304f;
-    --muted:     #4c5876;
-    --good:      #0b7a68;
-    --gold:      #9a5a00;
-    --red:       #c81f43;
-    --felt:      radial-gradient(ellipse at center, #4fbdb2 0%, #35a09b 65%, #2a8a8a 100%);
-    --tip:       #ffffff;
-    --tip-lit:   #ffe3b8;
-}
-
 html {
     background-color: var(--bg);
 }
@@ -69,8 +53,6 @@ body {
     padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
 }
 
-
-
 #topbar {
     display: flex;
     align-items: center;
@@ -93,7 +75,6 @@ body {
     font-weight: 600;
     cursor: pointer;
 }
-.tb-btn.coach-on { border-color: var(--accent); color: var(--accent); }
 
 /* ── Opponents ── */
 #opponents { display: flex; gap: 0.5rem; padding: 0.5rem 0.75rem 0; }
@@ -258,8 +239,6 @@ body {
 /* Words straight on the felt */
 #status, .slot .s-name { color: #e4fbf6; }
 #status-turn.mine, #banner { color: #ffd166; }
-body.light-mode #status, body.light-mode .slot .s-name { color: #0c3340; }
-body.light-mode #status-turn.mine, body.light-mode #banner { color: #3a1030; }
 .slot .s-empty { border-color: rgba(255, 255, 255, 0.4); }
 
 /* ── Cards ── */
@@ -456,7 +435,6 @@ body.light-mode #status-turn.mine, body.light-mode #banner { color: #3a1030; }
 .panel .p-body p { margin-bottom: 0.6rem; }
 .panel .p-body .hl { color: var(--gold); font-weight: 700; }
 .panel .p-nav { display: flex; gap: 0.55rem; justify-content: flex-end; margin-top: 1rem; }
-.panel .p-dots { text-align: center; color: var(--muted); font-size: 0.7rem; margin-top: 0.8rem; letter-spacing: 0.3em; }
 .pt-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; margin: 0.5rem 0; }
 .pt-table td, .pt-table th { padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--border); text-align: right; }
 .pt-table td:first-child, .pt-table th:first-child { text-align: left; }
@@ -484,7 +462,6 @@ body.light-mode #status-turn.mine, body.light-mode #banner { color: #3a1030; }
 .setting-row select,
 .setting-row input[type="text"] { background: var(--surface2); color: var(--text); border: 1px solid var(--border); padding: 0.3rem 0.5rem; border-radius: 6px; }
 .setting-row input[type="text"] { width: 9rem; }
-.setting-header { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 1.2rem 0 0.5rem; border-bottom: 1px solid var(--border); padding-bottom: 0.2rem; }
 .setting-check { display: flex; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.6rem; font-size: 0.82rem; cursor: pointer; }
 .setting-check input { margin-top: 0.15rem; }
 .setting-check span { line-height: 1.4; color: var(--muted); }

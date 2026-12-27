@@ -8,7 +8,6 @@ export const SUIT_IS_RED = { H: true, D: true, C: false, S: false };
 export const RANKS = ['9', 'J', 'Q', 'K', '10', 'A'];            // low → high
 export const PTS = { '9': 0, J: 2, Q: 3, K: 4, '10': 10, A: 11 }; // 120 per deal
 export const MARRIAGE = { H: 100, D: 80, C: 60, S: 40 };
-export const TARGET = 1000;
 export const OPEN_BID = 100;
 export const RAISE = 10;
 

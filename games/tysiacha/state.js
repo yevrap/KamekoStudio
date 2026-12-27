@@ -2,7 +2,7 @@
 // STATE — mutable game state object and state query helpers. DOM-free.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { RANKS, key, rankIdx, PTS } from './constants.js';
+import { key, rankIdx, PTS } from './constants.js';
 
 export function newPlayer(name) {
     return { name, hand: [], trickPts: 0, marriagePts: 0, marriages: [], tricks: 0, total: 0, bolts: 0, barrelAttempts: 0 };

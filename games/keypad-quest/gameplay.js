@@ -1,10 +1,10 @@
 // ─── Gameplay — wave logic, entities, persistence, showMenu ───────────────────
 
 import { state } from './state.js';
-import { TR, ER_X, ER_Y, TTYPES } from './constants.js';
+import { ER_X, ER_Y, TTYPES } from './constants.js';
 import { burst, ripple, floatText } from './fx.js';
 import { towerFire, enemyDown, waveClear } from './sfx.js';
-import { updateMenuPlayBtn, buildActiveDeck } from './deck-manager.js';
+import { updateMenuPlayBtn } from './deck-manager.js';
 
 // ─── Persistence ──────────────────────────────────────────────────────────────
 

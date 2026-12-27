@@ -8,7 +8,7 @@ import { generateSeed } from './constants.js';
 import {
   hideAllOverlays, startFloor, beginDefendPhase,
   handleDefend, handleAttack, handleTakeHit, handleEndAttack,
-  handleShopClick, advanceFloor, endRun
+  handleShopClick, advanceFloor
 } from './gameplay.js';
 
 // ── DOM refs used only for event wiring ────────────────────────────────────

@@ -5,7 +5,7 @@
 
 import {
     WORLD_W as W, COURSE_H, COMET_R, CAPTURE_R, DT, MAX_DRAG, MAX_LAUNCH, MIN_SHOT,
-    ROUND_HOLES, LIFTOFF_T, LIFTOFF_MIN, ZOOM_LERP, fitZoom, rand, fmtDiff,
+    LIFTOFF_T, LIFTOFF_MIN, ZOOM_LERP, fitZoom, rand, fmtDiff,
     upgradeCost, tankMaxFuel, siphonGain, sensorChunkRadius, ITEMS, STICK_R_PX,
     moonPosition, ORBIT_MIN_GAP, ORBIT_MAX_GAP, LS_KEYS, hitTestMapTargets, mapBounds,
     overviewAvailable, overviewTransform, overviewToWorld, worldToOverview,
@@ -785,7 +785,6 @@ let overviewOpen = false;
 // transform its own frame was drawn with.
 let overviewT = { scale: 1, ox: 0, oy: 0 };
 
-export function isEditorOverviewOpen() { return overviewOpen; }
 
 export function showEditorOverview() {
     if (overviewOpen) return;
@@ -804,10 +803,6 @@ export function hideEditorOverview() {
     // MM-15: a planet tapped/moved in overview stays selected — surface its
     // size/refuel panel the instant the 1:1 view is back, no re-tap needed.
     updateBar();
-}
-
-export function toggleEditorOverview() {
-    if (overviewOpen) hideEditorOverview(); else showEditorOverview();
 }
 
 // Canvas-relative CSS px → world coords, same contract as toWorld() for the main

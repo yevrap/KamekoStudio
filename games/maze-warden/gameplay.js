@@ -10,7 +10,7 @@
 
 import {
   COLS, ROWS, SPAWN, CORE, LEAK_DAMAGE, SELL_REFUND_RATIO, TOWER_DEFS,
-  BOMBER_START_WAVE, bomberChance, bomberFuseSeconds, BOMBER_EXPLOSION_RADIUS, BOMBER_EXPLOSION_DMG, BOMBER_COLOR,
+  bomberChance, bomberFuseSeconds, BOMBER_EXPLOSION_RADIUS, BOMBER_EXPLOSION_DMG, BOMBER_COLOR,
   META_NODES, essenceReward, MAX_PARTICLES, MAX_BLASTS,
   waveEnemyCount, waveEnemyHp, waveEnemySpeed, waveSpawnInterval, killReward, waveClearBonus, waveHeld,
   cellKey, inBounds, isSpecialCell

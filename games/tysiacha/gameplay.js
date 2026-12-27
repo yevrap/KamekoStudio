@@ -6,7 +6,7 @@
 import { MARRIAGE, OPEN_BID, RAISE, key, buildDeck, sortHand } from './constants.js';
 import { t, playerName } from './i18n.js';
 import {
-    state, newPlayer, legalMoves, cardBeats, trickWinnerSlot, wouldWinNow,
+    state, newPlayer, legalMoves, trickWinnerSlot,
     trickPts, canDeclare, activeBidders, nextActive, getDelay
 } from './state.js';
 import { aiBid as aiDoBid, aiExchange as aiDoExchange, aiMove as aiDoMove, estimateHand } from './ai.js';

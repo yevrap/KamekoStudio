@@ -7,7 +7,7 @@ import { COLOR, paint, shapes, slot, recolor, mix } from './paint.js';
 const css = color => typeof color === 'string' ? color : '#' + color.toString(16).padStart(6, '0');
 
 // Draws the town at this many pixels a meter.
-export function drawMap(style, scale) {
+function drawMap(style, scale) {
     const canvas = document.createElement('canvas');
     canvas.width = Math.round((MAP.x1 - MAP.x0) * scale);
     canvas.height = Math.round((MAP.z1 - MAP.z0) * scale);

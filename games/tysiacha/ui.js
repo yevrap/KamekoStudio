@@ -6,7 +6,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import {
-    SUITS, SUIT_CHAR, SUIT_IS_RED, RANKS, PTS, MARRIAGE, TARGET,
+    SUIT_CHAR, SUIT_IS_RED, PTS, MARRIAGE,
     key, rankIdx, handCardPts, marriagesInHand
 } from './constants.js';
 import {
