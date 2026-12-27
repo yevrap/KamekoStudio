@@ -1622,6 +1622,51 @@ await test('town: in VR the stick walks, bare hands walk too, low motion hops, a
   assert((await at()).z > pulled.z + 0.3, 'pulling a pinched hand back did not walk you back');
 });
 
+await test('town: in VR the Wardrobe and the Workshop change things without leaving VR', async page => {
+  await page.evaluateOnNewDocument(await fs.readFile(path.join(ROOT, 'node_modules/iwer/build/iwer.min.js'), 'utf8') + `
+    ;window.quest = new IWER.XRDevice(IWER.metaQuest3);
+    window.quest.installRuntime({ forceInstall: true });`);
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#start .vr-button', { visible: true });
+  await page.evaluate(() => quest.position.set(0, 1.6, 0));
+  await page.click('#start .vr-button');
+  await page.waitForFunction(() => arcadeTown.state().inVR, { timeout: 5000 });
+  await sleep(400);
+  const press = id => page.evaluate(id => arcadeTown.vr.panel.press(id), id);
+  const enter = async shop => {
+    await page.evaluate(shop => arcadeTown.vr.hopTo(arcadeTown.doors.find(d => d.game.slug === shop).stand), shop);
+    await page.waitForFunction(shop => arcadeTown.state().door === shop, { timeout: 5000 }, shop);
+    await press('play');
+    await page.waitForFunction(shop => arcadeTown.vr.panel.showing() === shop, { timeout: 5000 }, shop);
+  };
+  const saved = key => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
+
+  await enter('wardrobe');
+  assert(await page.evaluate(() => arcadeTown.me.visible && arcadeTown.me.position.y < -20), 'you do not see yourself in the Wardrobe');
+  await press('tab hair');
+  await press('hair long');
+  assert((await saved('arcadeTown_look')).hair === 'long', 'the hair was not saved');
+  await press('help');
+  await press('close');
+  assert(await page.evaluate(() => arcadeTown.vr.panel.showing()) === 'wardrobe', 'closing the help did not bring the choices back');
+  await press('close');
+  await page.waitForFunction(() => !arcadeTown.me.visible && arcadeTown.state().door === 'wardrobe', { timeout: 5000 });
+  assert(await page.evaluate(() => arcadeTown.rig.position.y) === 0, 'the way out does not lead back to the square');
+
+  await enter('workshop');
+  await press('theme candy');
+  assert((await saved('arcadeTown_style')).trees === 'lollipop', 'the theme was not saved');
+  await press('close');
+  assert(await page.evaluate(() => arcadeTown.state().inVR && !arcadeTown.vr.panel.showing()), 'the X did not close the Workshop');
+
+  // Leaving VR from inside the Wardrobe puts you back at its door, on the flat page.
+  await enter('wardrobe');
+  await press('leave');
+  await page.waitForFunction(() => !arcadeTown.state().inVR, { timeout: 5000 });
+  await page.click('#enter');
+  await page.waitForFunction(() => arcadeTown.state().door === 'wardrobe' && arcadeTown.me.position.y > -1, { timeout: 5000 });
+});
+
 await test('cards: the ones on the table are large in a headset’s browser window, in Durak and Tysiacha', async page => {
   await page.setViewport({ width: 1280, height: 626 });     // the Quest's default window, under the town's bar
   await page.goto(base + '/games/durak/', { waitUntil: 'load' });
