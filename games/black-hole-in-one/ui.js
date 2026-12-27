@@ -264,6 +264,7 @@ export function render(drag) {
     ctx.globalAlpha = 1;
 
     if (S.phase !== 'result' && !editing()) drawComet();
+    if (S.phase !== 'aiming') world.tapLabel = null;   // a finger is down: keep it, the press may be on the label
     for (const b of world.bodies) if (b.type === 'planet' || b.type === 'tee' || b.type === 'blackhole') drawPlanetLabel(b);
 
     ctx.restore();
@@ -276,7 +277,7 @@ export function render(drag) {
 
 function drawPlanetLabel(b) {
     const isOrbited = S.phase === 'orbit' && world.orbit && world.orbit.b === b;
-    if (S.mode !== 'explore' || (!b.tapped && !isOrbited)) return;
+    if (S.mode !== 'explore' || !S.inventory.orbitMagnet?.enabled || (!b.tapped && !isOrbited)) return;
     
     // Persistent on-planet label (Q5): MAP-2 style two-tap confirm chrome
     let txt = '';
@@ -285,7 +286,7 @@ function drawPlanetLabel(b) {
         txt = 'Tap to orbit';
         yOffset = -b.r - COMET_R - 10;
     } else if (S.phase === 'orbit' && world.orbit && world.orbit.b === b) {
-        txt = 'Tap to land';
+        txt = b.type === 'blackhole' ? 'Tap to go to Town' : 'Tap to land';
         yOffset = -world.orbit.radius - 15;
     } else {
         return;
@@ -297,6 +298,8 @@ function drawPlanetLabel(b) {
     ctx.scale(1 / view.zoom, 1 / view.zoom);   // stays readable when the view pulls back
     ctx.font = `700 ${15 / view.scale}px system-ui, sans-serif`;
     const w = ctx.measureText(txt).width + 24 / view.scale, h = 34 / view.scale;
+    // It looks like a button, so explore.handleTap() takes a tap on it: at least 44px high.
+    world.tapLabel = { b, x: b.x, y: b.y + yOffset, w: w / view.zoom, h: 48 / view.scale / view.zoom };
     ctx.fillStyle = '#211650';
     ctx.strokeStyle = '#6ff5d0';
     ctx.lineWidth = 2 / view.scale;

@@ -6,8 +6,6 @@ import { S, world, comet, markGlossarySeen } from './state.js';
 import { stepBody, collide, orbitCapture, magnetCapture } from './physics.js';
 
 let shownPushHint = false;   // OW-0: one-time mid-flight push toast
-let shownDescentHint = false; // TAP-2: one-time tap-to-land toast
-let shownAscendHint = false; // TAP-3: one-time tap-to-orbit toast
 
 export const camera = { x: 50, y: 85 };
 export let fuel = 100;
@@ -961,16 +959,14 @@ function updateCamera(dt) {
 export function handleTap(wx, wy) {
     if (!S.inventory.orbitMagnet?.enabled) return;
 
-    let hit = null;
-    for (const b of world.bodies) {
-        if (b.type === 'planet' || b.type === 'tee' || b.type === 'blackhole') {
-            const d = Math.hypot(wx - b.x, wy - b.y);
-            if (d < b.r + 15) {
-                hit = b;
-                break;
-            }
-        }
-    }
+    // The body the comet is on or around comes first: its label, anywhere inside the
+    // orbit, or the comet itself. Any other planet needs a tap on or close to it.
+    const mine = S.phase === 'orbit' ? world.orbit?.b : S.phase === 'rest' ? comet.rest?.b : null;
+    const label = world.tapLabel;
+    const onLabel = label && label.b === mine && Math.abs(wx - label.x) <= label.w / 2 && Math.abs(wy - label.y) <= label.h / 2;
+    const near = b => Math.hypot(wx - b.x, wy - b.y) < (b === mine && world.orbit ? Math.max(world.orbit.radius + COMET_R + 3, b.r + 15) : b.r + 15);
+    const tappable = b => ['planet', 'tee', 'blackhole'].includes(b.type);
+    const hit = mine && (onLabel || near(mine)) ? mine : world.bodies.find(b => tappable(b) && near(b));
     if (!hit) return;
 
     if (S.phase === 'flight') {
@@ -994,10 +990,6 @@ export function handleTap(wx, wy) {
 
 export function beginDescentFromFlight(b) {
     b.tapped = true;
-    if (!shownDescentHint) {
-        shownDescentHint = true;
-        hooks.toast('Tap to land!');
-    }
     const dx = comet.x - b.x, dy = comet.y - b.y;
     const d = Math.hypot(dx, dy) || 1e-6;
     const nx = dx / d, ny = dy / d;
@@ -1011,11 +1003,6 @@ export function beginDescentFromFlight(b) {
 
 export function beginAscend(b) {
     b.tapped = true;
-    if (!shownAscendHint) {
-        shownAscendHint = true;
-        hooks.toast('Tap again to land');
-    }
-    
     world.ascend = { b, r0: comet.rest.b.r + COMET_R + 0.25, a0: comet.rest.ang, t: 0 };
     S.phase = 'ascend';
     comet.rest = null;
@@ -1067,11 +1054,6 @@ export function beginDescentFromOrbit() {
     if (!world.orbit) return;
     const b = world.orbit.b;
     b.tapped = true;
-    if (!shownDescentHint) {
-        shownDescentHint = true;
-        hooks.toast('Tap to land!');
-    }
-    
     world.descent = { b, r0: world.orbit.radius, a0: world.orbit.ang, omega0: world.orbit.omega, t: 0 };
     S.phase = 'descend';
     world.orbit = null;

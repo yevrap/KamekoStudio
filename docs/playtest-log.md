@@ -8,6 +8,8 @@
 
 ## Log
 
+2026-12-27 — [black-hole-in-one](games/black-hole-in-one/README.md) (arcade) — bug — **Yev's own read:** "in black hold in one clicking tab to land doesn't work, i need to tap on the planet and that's a bit confusing". Fixed the same day (p1-85).
+
 2026-12-27 — [river-run](games/river-run/README.md) (arcade, in VR and by touch) — iterate — **Yev's own read:** "i don't understand the objects being circled or selectable"; "i also see that it auto fires when i drag"; "i was expecting to have options and settings but a nice default as well". Became p1-84.
 
 2026-12-27 — [durak](games/durak/README.md) (arcade, on a Quest 3) — invest — **Yev's own read:** "i don't like how i have to scroll to start a game of durak. scrolling is fine but should be avoided if there is screen space for a better layout". Became p1-83, for every game.
