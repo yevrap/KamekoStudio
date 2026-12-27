@@ -4,10 +4,13 @@ import {
   COLS, ROWS, SPAWN, CORE, cellKey, LATE_WAVE_START,
   waveEnemyCount, waveEnemyHp, waveEnemySpeed,
   killReward, waveClearBonus, essenceReward,
-  bomberChance, bomberFuseSeconds
+  bomberChance, bomberFuseSeconds, MAX_PARTICLES
 } from '../games/maze-warden/constants.js';
 import { state, resetState, meta, defaultMeta, effectiveCost, effectiveDmg, effectiveHp } from '../games/maze-warden/state.js';
-import { computeDistField, wouldSeal, cellCenterPx } from '../games/maze-warden/gameplay.js';
+import {
+  computeDistField, wouldSeal, cellCenterPx, rebuildDistField, spawnEnemy, spawnBurst, spawnFrost, updateFrost,
+  rescaleBoard, updateTowers
+} from '../games/maze-warden/gameplay.js';
 
 function resetMeta() { Object.assign(meta, defaultMeta()); }
 
@@ -179,4 +182,42 @@ test('effectiveHp: Reinforced Walls meta rank scales tower HP', () => {
   assert.equal(effectiveHp(40), 40);
   meta.reinforcedWalls = 3;
   assert.equal(effectiveHp(40), 54);
+});
+
+// ─── Effects stay calm and bounded (p1-74) ──────────────────────────────────
+
+test('spawnBurst: the board never holds more sparks than the cap, and the newest stay', () => {
+  resetState();
+  for (let i = 0; i < 100; i++) spawnBurst(i, 0, '#fff', 14);
+  assert.equal(state.particles.length, MAX_PARTICLES);
+  assert.equal(state.particles.at(-1).x, 99);
+});
+
+test('frost: shots landing in the same place renew one patch, which fades once they stop', () => {
+  resetState();
+  for (let i = 0; i < 5; i++) { spawnFrost(100, 100, 50); updateFrost(1.1); }
+  assert.equal(state.frost.length, 1, 'the patch blinked out between two shots');
+  updateFrost(2);
+  assert.equal(state.frost.length, 0);
+});
+
+test('a volt shot is its own kind, not a copy of the spire shot', () => {
+  resetState();
+  rebuildDistField();
+  spawnEnemy();
+  for (const [defKey, col] of [['spire', SPAWN.col - 1], ['volt', SPAWN.col + 1]]) {
+    state.towers[cellKey(col, 0)] = { defKey, level: 0, col, row: 0, cooldown: 0 };
+  }
+  updateTowers(0.01);
+  assert.deepEqual(state.projectiles.map(p => p.kind), ['spire', 'volt']);
+});
+
+test('rescaleBoard: enemies keep their place and pace on the grid when the board changes size', () => {
+  resetState();
+  rebuildDistField();
+  spawnEnemy();
+  const [e] = state.enemies;
+  const { x, y } = e.pos, speed = e.baseSpeed;
+  rescaleBoard(0.5);
+  assert.deepEqual([e.pos.x, e.pos.y, e.baseSpeed], [x / 2, y / 2, speed / 2]);
 });

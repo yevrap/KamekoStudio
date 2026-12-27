@@ -23,7 +23,7 @@ Requires Node.js 18+. The browser tests also need `npm install` once, and Chrome
 | `tysiacha.test.mjs` | `games/tysiacha/`: constants, state, scoring, log text, AI bidding |
 | `astro-salon.test.mjs` | `games/astro-salon/`: sign data, scoring, charts, text |
 | `black-hole-in-one.test.mjs`, `explore.test.mjs` | `games/black-hole-in-one/`: physics, holes, rounds, Explore mode |
-| `maze-warden.test.mjs` | `games/maze-warden/`: pathfinding, wave scaling, costs |
+| `maze-warden.test.mjs` | `games/maze-warden/`: pathfinding, wave scaling, costs, effect limits |
 | `hover-still.test.mjs` | No `:hover` style in the arcade moves or resizes anything |
 | `river-run-vr.test.mjs` | `games/river-run/vr-input.js`: steering, aiming and touch for VR. The headset flows run in `npm run e2e`, in Meta's WebXR emulator (`iwer`) |
 | `arcade-town.test.mjs` | `shared/3d/`: the town's plan, doors and walking |

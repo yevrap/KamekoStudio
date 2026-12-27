@@ -11,7 +11,7 @@
 import {
   COLS, ROWS, SPAWN, CORE, LEAK_DAMAGE, SELL_REFUND_RATIO, TOWER_DEFS,
   BOMBER_START_WAVE, bomberChance, bomberFuseSeconds, BOMBER_EXPLOSION_RADIUS, BOMBER_EXPLOSION_DMG, BOMBER_COLOR,
-  META_NODES, essenceReward,
+  META_NODES, essenceReward, MAX_PARTICLES, MAX_BLASTS,
   waveEnemyCount, waveEnemyHp, waveEnemySpeed, waveSpawnInterval, killReward, waveClearBonus,
   cellKey, inBounds, isSpecialCell
 } from './constants.js';
@@ -20,54 +20,7 @@ import {
   effectiveCost, effectiveDmg, effectiveHp,
   currentSpeed, cycleSpeedIndex, dom
 } from './state.js';
-
-// ------------------------------------------------------------------
-// Audio (tiny WebAudio synth, no assets)
-// ------------------------------------------------------------------
-var audio = (function () {
-  var ctx = null;
-  function ensure() {
-    if (!ctx) {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) ctx = new AC();
-    }
-    if (ctx && ctx.state === 'suspended') ctx.resume();
-    return ctx;
-  }
-  function blip(freq, dur, type, vol, glideTo) {
-    var c = ensure();
-    if (!c) return;
-    var t0 = c.currentTime;
-    var osc = c.createOscillator();
-    var gain = c.createGain();
-    osc.type = type || 'sine';
-    osc.frequency.setValueAtTime(freq, t0);
-    if (glideTo) osc.frequency.exponentialRampToValueAtTime(glideTo, t0 + dur);
-    gain.gain.setValueAtTime(0.0001, t0);
-    gain.gain.exponentialRampToValueAtTime(vol || 0.18, t0 + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    osc.connect(gain).connect(c.destination);
-    osc.start(t0);
-    osc.stop(t0 + dur + 0.02);
-  }
-  return {
-    unlock: ensure,
-    build: function () { blip(520, 0.09, 'square', 0.12, 720); },
-    upgrade: function () { blip(440, 0.14, 'triangle', 0.14, 880); },
-    sell: function () { blip(340, 0.1, 'sine', 0.1, 200); },
-    shootSpire: function () { blip(900, 0.05, 'square', 0.05, 700); },
-    shootPrism: function () { blip(260, 0.12, 'sawtooth', 0.06, 160); },
-    hit: function () { blip(180, 0.05, 'square', 0.04, 90); },
-    death: function () { blip(300, 0.12, 'sine', 0.09, 60); },
-    leak: function () { blip(150, 0.2, 'sawtooth', 0.12, 60); },
-    towerBreak: function () { blip(140, 0.28, 'sawtooth', 0.17, 35); },
-    explosion: function () { blip(70, 0.5, 'sine', 0.24, 28); blip(280, 0.24, 'sawtooth', 0.18, 35); },
-    waveStart: function () { blip(500, 0.18, 'triangle', 0.13, 900); },
-    waveClear: function () { blip(660, 0.22, 'triangle', 0.14, 1100); },
-    reject: function () { blip(180, 0.12, 'square', 0.08, 120); },
-    gameover: function () { blip(220, 0.5, 'sawtooth', 0.14, 40); }
-  };
-})();
+import { audio } from './sfx.js';
 
 // ------------------------------------------------------------------
 // Canvas / sizing
@@ -81,8 +34,9 @@ export function resizeCanvas() {
   if (w <= 0 || h <= 0) { requestAnimationFrame(resizeCanvas); return; }
   var padding = 8;
   w -= padding; h -= padding;
-  cellSize = Math.floor(Math.min(w / COLS, h / ROWS));
-  if (cellSize < 10) cellSize = 10;
+  var before = cellSize;
+  cellSize = Math.max(10, Math.floor(Math.min(w / COLS, h / ROWS)));
+  if (state && cellSize !== before) rescaleBoard(cellSize / before);
   var cw = cellSize * COLS, ch = cellSize * ROWS;
   dpr = Math.max(1, window.devicePixelRatio || 1);
   canvas.style.width = cw + 'px';
@@ -90,6 +44,20 @@ export function resizeCanvas() {
   canvas.width = Math.round(cw * dpr);
   canvas.height = Math.round(ch * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  sprites = {};
+}
+
+// Everything in flight is placed in pixels, so a new cell size (turning the
+// phone, the browser bar sliding away) has to move it along with the grid.
+export function rescaleBoard(k) {
+  state.enemies.forEach(function (e) { e.pos.x *= k; e.pos.y *= k; e.baseSpeed *= k; });
+  state.projectiles.forEach(function (p) {
+    p.x *= k; p.y *= k;
+    if (p.kind === 'prism') { p.tx *= k; p.ty *= k; p.radius *= k; }
+  });
+  state.particles.forEach(function (p) { p.x *= k; p.y *= k; });
+  state.blasts.forEach(function (b) { b.x *= k; b.y *= k; b.radius *= k; });
+  state.frost.forEach(function (f) { f.x *= k; f.y *= k; f.radius *= k; });
 }
 
 // ------------------------------------------------------------------
@@ -170,6 +138,9 @@ export function spawnEnemy() {
     pos: { x: pos.x, y: pos.y },
     hp: hp, maxHp: hp,
     baseSpeed: waveEnemySpeed(state.wave) * cellSize,
+    // Where it is drawn, off the middle of the path, so a crowd in a narrow
+    // corridor doesn't look like one enemy. Pathing and hits use pos.
+    offX: (Math.random() - 0.5) * 0.36, offY: (Math.random() - 0.5) * 0.36,
     slowUntil: 0, slowFactor: 1,
     tier: tier,
     targetCol: SPAWN.col, targetRow: SPAWN.row,
@@ -183,6 +154,8 @@ export function spawnEnemy() {
   state.enemies.push(enemy);
   pickNextTarget(state.enemies[state.enemies.length - 1]);
 }
+
+function drawnAt(e) { return { x: e.pos.x + e.offX * cellSize, y: e.pos.y + e.offY * cellSize }; }
 
 export function pickNextTarget(e) {
   var col = Math.round(e.pos.x / cellSize - 0.5);
@@ -359,6 +332,7 @@ export function updateTowers(dt) {
     }
     if (!target) continue;
     t.cooldown = 1 / lvl.rate;
+    t.firedAt = state.time;
     if (t.defKey === 'spire') {
       fireSpire(t, target, lvl, center);
     } else if (t.defKey === 'volt') {
@@ -378,9 +352,9 @@ function fireSpire(t, target, lvl, center) {
 }
 
 function fireVolt(t, target, lvl, center) {
-  audio.shootSpire();
+  audio.shootVolt();
   state.projectiles.push({
-    kind: 'spire', x: center.x, y: center.y, target: target,
+    kind: 'volt', x: center.x, y: center.y, target: target,
     speed: 1100, color: TOWER_DEFS.volt.color, dmg: effectiveDmg(lvl.dmg)
   });
 }
@@ -410,7 +384,8 @@ export function killEnemy(e) {
   state.enemies.splice(idx, 1);
   state.gold += killReward(state.wave);
   state.killedThisRun += 1;
-  spawnBurst(e.pos.x, e.pos.y, tierColor(e.tier), 14);
+  var at = drawnAt(e);
+  spawnBurst(at.x, at.y, tierColor(e.tier), 10);
   audio.death();
   updateHud();
 }
@@ -423,9 +398,10 @@ export function tierColor(tier) {
 export function updateProjectiles(dt) {
   for (var i = state.projectiles.length - 1; i >= 0; i--) {
     var p = state.projectiles[i];
-    if (p.kind === 'spire') {
+    if (p.kind !== 'prism') {
       if (!p.target || state.enemies.indexOf(p.target) === -1) { state.projectiles.splice(i, 1); continue; }
-      var dx = p.target.pos.x - p.x, dy = p.target.pos.y - p.y;
+      var aim = drawnAt(p.target);
+      var dx = aim.x - p.x, dy = aim.y - p.y;
       var dist = Math.sqrt(dx * dx + dy * dy);
       var step = p.speed * dt;
       if (dist <= step) {
@@ -437,7 +413,7 @@ export function updateProjectiles(dt) {
     } else {
       p.progress += dt / p.dur;
       if (p.progress >= 1) {
-        spawnBurst(p.tx, p.ty, p.color, 16);
+        spawnFrost(p.tx, p.ty, p.radius);
         for (var j = state.enemies.length - 1; j >= 0; j--) {
           var e = state.enemies[j];
           var edx = e.pos.x - p.tx, edy = e.pos.y - p.ty;
@@ -467,7 +443,10 @@ export function spawnBurst(x, y, color, count) {
       life: 0.4 + Math.random() * 0.3, age: 0, color: color, size: 1.5 + Math.random() * 2
     });
   }
+  dropOldest(state.particles, MAX_PARTICLES);
 }
+// The oldest effects are the most faded, so they are the ones to go.
+function dropOldest(list, max) { if (list.length > max) list.splice(0, list.length - max); }
 export function updateParticles(dt) {
   for (var i = state.particles.length - 1; i >= 0; i--) {
     var p = state.particles[i];
@@ -482,6 +461,31 @@ export function updateParticles(dt) {
 // which towers were in range of the blast.
 export function spawnBlast(x, y, radiusPx) {
   state.blasts.push({ x: x, y: y, radius: radiusPx, life: 0.35, age: 0 });
+  dropOldest(state.blasts, MAX_BLASTS);
+}
+
+// Where a Frost Prism's shot lands, the floor turns faintly violet. A Prism
+// fires about once a second, so a patch outlasts the gap and the next shot
+// nearby renews it: steady ground under fire, instead of a circle that blinks.
+var FROST_LIFE = 1.8, FROST_FADE = 0.6, FROST_IN = 0.25;
+export function spawnFrost(x, y, radiusPx) {
+  for (var i = 0; i < state.frost.length; i++) {
+    var f = state.frost[i];
+    if (Math.hypot(f.x - x, f.y - y) > cellSize) continue;
+    f.left = FROST_LIFE;
+    f.radius = Math.max(f.radius, radiusPx);
+    return;
+  }
+  state.frost.push({ x: x, y: y, radius: radiusPx, age: 0, left: FROST_LIFE });
+  dropOldest(state.frost, MAX_BLASTS);
+}
+export function updateFrost(dt) {
+  for (var i = state.frost.length - 1; i >= 0; i--) {
+    var f = state.frost[i];
+    f.age += dt;
+    f.left -= dt;
+    if (f.left <= 0) state.frost.splice(i, 1);
+  }
 }
 export function updateBlasts(dt) {
   for (var i = state.blasts.length - 1; i >= 0; i--) {
@@ -500,6 +504,7 @@ export function startWave() {
   state.enemiesToSpawn = waveEnemyCount(state.wave);
   state.spawnTimer = 0;
   audio.waveStart();
+  if (waveReachedHook) waveReachedHook(state.wave);
   updateHud();
 }
 
@@ -530,7 +535,7 @@ var stars = [];
 function initStars() {
   stars = [];
   for (var i = 0; i < 40; i++) {
-    stars.push({ x: Math.random(), y: Math.random(), r: 0.4 + Math.random() * 1.1, tw: Math.random() * Math.PI * 2 });
+    stars.push({ x: Math.random(), y: Math.random(), r: 0.4 + Math.random() * 1.1, light: 0.15 + Math.random() * 0.25 });
   }
 }
 initStars();
@@ -545,8 +550,7 @@ export function draw() {
   // starfield
   for (var i = 0; i < stars.length; i++) {
     var s = stars[i];
-    var tw = 0.5 + 0.5 * Math.sin(state.time * 1.4 + s.tw);
-    ctx.fillStyle = 'rgba(160,170,255,' + (0.15 + tw * 0.25) + ')';
+    ctx.fillStyle = 'rgba(160,170,255,' + s.light + ')';
     ctx.beginPath();
     ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
     ctx.fill();
@@ -565,8 +569,7 @@ export function draw() {
   // selected cell highlight
   if (state.selectedCell) {
     var sc = state.selectedCell;
-    var pulse = 0.5 + 0.5 * Math.sin(state.time * 6);
-    ctx.strokeStyle = 'rgba(255,255,255,' + (0.35 + pulse * 0.3) + ')';
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
     ctx.lineWidth = 2;
     ctx.strokeRect(sc.col * cellSize + 2, sc.row * cellSize + 2, cellSize - 4, cellSize - 4);
 
@@ -589,6 +592,7 @@ export function draw() {
     }
   }
 
+  for (var fi = 0; fi < state.frost.length; fi++) drawFrost(state.frost[fi]);
   // spawn marker
   drawSpawnMarker();
   // core
@@ -605,53 +609,74 @@ export function draw() {
   for (var bi = 0; bi < state.blasts.length; bi++) drawBlast(state.blasts[bi]);
 }
 
+// Nothing on the board moves or glows by itself: motion means something just
+// happened. Glows are the dearest thing a canvas draws, so each look is drawn
+// once, kept, and stamped from then on.
+var sprites = {};
+function stamp(key, x, y, cells, scale, paint) { // cells: how wide, glow included
+  var size = cellSize * cells;
+  var img = sprites[key];
+  if (!img) {
+    img = sprites[key] = document.createElement('canvas');
+    img.width = img.height = Math.ceil(size * dpr);
+    var c = img.getContext('2d');
+    c.scale(dpr, dpr);
+    c.translate(img.width / dpr / 2, img.height / dpr / 2);
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    paint(c);
+  }
+  // On whole pixels it is copied as it is, which is quicker than resampling.
+  var s = img.width / dpr * scale;
+  var left = Math.round((x - s / 2) * dpr) / dpr, top = Math.round((y - s / 2) * dpr) / dpr;
+  dom.ctx.drawImage(img, left, top, s, s);
+}
+
+// A shape with its corners at the given distances from the middle, in turn.
+function shape(c, corners, radii, turn) {
+  c.beginPath();
+  for (var i = 0; i < corners; i++) {
+    var ang = turn + i * Math.PI * 2 / corners, r = radii[i % radii.length];
+    c.lineTo(r * Math.cos(ang), r * Math.sin(ang));
+  }
+  c.closePath();
+  c.fill();
+}
+
 function drawSpawnMarker() {
-  var ctx = dom.ctx;
   var p = cellCenterPx(SPAWN.col, SPAWN.row);
-  var pulse = 0.5 + 0.5 * Math.sin(state.time * 3);
-  ctx.save();
-  ctx.globalAlpha = 0.55 + pulse * 0.25;
-  ctx.fillStyle = '#3a3a66';
-  ctx.beginPath();
-  ctx.arc(p.x, p.y, cellSize * 0.32, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-  ctx.fillStyle = '#7a7ab8';
-  ctx.font = (cellSize * 0.4) + 'px sans-serif';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('▼', p.x, p.y);
+  stamp('spawn', p.x, p.y, 1, 1, function (c) {
+    c.globalAlpha = 0.7;
+    c.fillStyle = '#3a3a66';
+    c.beginPath(); c.arc(0, 0, cellSize * 0.32, 0, Math.PI * 2); c.fill();
+    c.globalAlpha = 1;
+    c.fillStyle = '#7a7ab8';
+    c.font = (cellSize * 0.4) + 'px sans-serif';
+    c.fillText('▼', 0, 0);
+  });
 }
 
 function drawCore() {
-  var ctx = dom.ctx;
   var p = cellCenterPx(CORE.col, CORE.row);
-  var pulse = 0.5 + 0.5 * Math.sin(state.time * 2.5);
-  var hpFrac = state.coreHp / metaStartCoreHp();
-  var r = cellSize * 0.4;
-  var grad = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, r * (1.5 + pulse * 0.3));
-  grad.addColorStop(0, 'rgba(125,91,255,0.55)');
-  grad.addColorStop(1, 'rgba(125,91,255,0)');
-  ctx.fillStyle = grad;
-  ctx.beginPath(); ctx.arc(p.x, p.y, r * 2, 0, Math.PI * 2); ctx.fill();
-
-  ctx.fillStyle = hpFrac > 0.4 ? '#7d5bff' : '#ff4d6a';
-  drawHexagon(p.x, p.y, r);
-  ctx.fillStyle = '#0b0b1a';
-  ctx.font = 'bold ' + (cellSize * 0.36) + 'px sans-serif';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('◆', p.x, p.y);
+  var weak = state.coreHp / metaStartCoreHp() <= 0.4;
+  stamp(weak ? 'core-weak' : 'core', p.x, p.y, 1.8, 1, function (c) {
+    var r = cellSize * 0.4;
+    var grad = c.createRadialGradient(0, 0, 2, 0, 0, r * 1.65);
+    grad.addColorStop(0, 'rgba(125,91,255,0.55)');
+    grad.addColorStop(1, 'rgba(125,91,255,0)');
+    c.fillStyle = grad;
+    c.beginPath(); c.arc(0, 0, r * 2, 0, Math.PI * 2); c.fill();
+    c.fillStyle = weak ? '#ff4d6a' : '#7d5bff';
+    shape(c, 6, [r], Math.PI / 6);
+    c.fillStyle = '#0b0b1a';
+    c.font = 'bold ' + (cellSize * 0.36) + 'px sans-serif';
+    c.fillText('◆', 0, 0);
+  });
 }
 
-function drawHexagon(cx, cy, r) {
+function drawFrost(f) {
   var ctx = dom.ctx;
-  ctx.beginPath();
-  for (var i = 0; i < 6; i++) {
-    var ang = Math.PI / 6 + i * Math.PI / 3;
-    var x = cx + r * Math.cos(ang), y = cy + r * Math.sin(ang);
-    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-  }
-  ctx.closePath();
-  ctx.fill();
+  ctx.fillStyle = 'rgba(192,75,255,' + 0.09 * Math.min(1, f.age / FROST_IN, f.left / FROST_FADE) + ')';
+  ctx.beginPath(); ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2); ctx.fill();
 }
 
 function hexToRgb(hex) {
@@ -666,54 +691,37 @@ function blendColor(c1, c2, t) {
   return 'rgb(' + r + ',' + g + ',' + bl + ')';
 }
 
+// How much bigger a tower is drawn right now: it jumps when it fires and
+// settles at once. Volt Coil fires over four times a second, so it barely moves.
+var KICK_S = 0.16;
+function towerKick(t) {
+  var since = t.firedAt === undefined ? KICK_S : state.time - t.firedAt;
+  return 1 + (t.defKey === 'volt' ? 0.05 : 0.16) * Math.max(0, 1 - since / KICK_S);
+}
+
 function drawTower(t) {
   var ctx = dom.ctx;
   var def = TOWER_DEFS[t.defKey];
   var p = cellCenterPx(t.col, t.row);
   var r = cellSize * (0.28 + t.level * 0.05);
-  // Damaged-tower visual state (iteration 5, Bomber blasts) — tint toward a
-  // scorched red as hp drops, plus an hp bar once it's actually taken damage
-  // (kept hidden at full hp so undamaged towers don't get visual clutter).
+  // Damaged towers tint toward a scorched red, in four steps, and show an hp
+  // bar; an undamaged one stays clean.
   var dmgFrac = t.maxHp ? 1 - Math.max(0, t.hp) / t.maxHp : 0;
-  ctx.save();
-  ctx.shadowColor = def.glow;
-  ctx.shadowBlur = cellSize * 0.35 * (1 - dmgFrac * 0.6);
-  ctx.fillStyle = dmgFrac > 0 ? blendColor(def.color, '#3a1414', dmgFrac * 0.75) : def.color;
-  if (t.defKey === 'spire') {
-    ctx.beginPath();
-    var n = 4;
-    for (var i = 0; i < n; i++) {
-      var ang = state.time * 0.6 + i * (Math.PI * 2 / n);
-      var x = p.x + r * Math.cos(ang), y = p.y + r * Math.sin(ang);
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  var worn = Math.ceil(dmgFrac * 4) / 4;
+  stamp(t.defKey + t.level + '-' + worn, p.x, p.y, 1.6, towerKick(t), function (c) {
+    c.shadowColor = def.glow;
+    c.shadowBlur = cellSize * dpr * 0.35 * (1 - worn * 0.6);
+    c.fillStyle = worn > 0 ? blendColor(def.color, '#3a1414', worn * 0.75) : def.color;
+    if (t.defKey === 'spire') shape(c, 4, [r], 0);
+    else if (t.defKey === 'volt') shape(c, 6, [r, r * 0.55], Math.PI / 2);
+    else shape(c, 3, [r], -Math.PI / 2);
+    c.shadowBlur = 0;
+    if (t.level > 0) {
+      c.fillStyle = '#05050d';
+      c.font = 'bold ' + (cellSize * 0.22) + 'px sans-serif';
+      c.fillText(String(t.level + 1), 0, 0);
     }
-    ctx.closePath(); ctx.fill();
-  } else if (t.defKey === 'volt') {
-    ctx.beginPath();
-    var m = 6;
-    for (var k = 0; k < m; k++) {
-      var ang2 = state.time * 1.4 + k * (Math.PI * 2 / m);
-      var rr = k % 2 === 0 ? r : r * 0.55;
-      var x2 = p.x + rr * Math.cos(ang2), y2 = p.y + rr * Math.sin(ang2);
-      if (k === 0) ctx.moveTo(x2, y2); else ctx.lineTo(x2, y2);
-    }
-    ctx.closePath(); ctx.fill();
-  } else {
-    ctx.beginPath();
-    for (var j = 0; j < 3; j++) {
-      var a = -Math.PI / 2 + j * (Math.PI * 2 / 3);
-      var xx = p.x + r * Math.cos(a), yy = p.y + r * Math.sin(a);
-      if (j === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
-    }
-    ctx.closePath(); ctx.fill();
-  }
-  ctx.restore();
-  if (t.level > 0) {
-    ctx.fillStyle = '#05050d';
-    ctx.font = 'bold ' + (cellSize * 0.22) + 'px sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(String(t.level + 1), p.x, p.y);
-  }
+  });
   if (dmgFrac > 0) {
     var barW = cellSize * 0.6, barH = 3;
     ctx.fillStyle = 'rgba(0,0,0,0.55)';
@@ -726,16 +734,19 @@ function drawTower(t) {
 function drawProjectile(p) {
   var ctx = dom.ctx;
   ctx.save();
-  if (p.kind === 'spire') {
-    ctx.strokeStyle = p.color; ctx.lineWidth = 2; ctx.globalAlpha = 0.9;
-    ctx.beginPath(); ctx.arc(p.x, p.y, 2.6, 0, Math.PI * 2); ctx.fillStyle = p.color; ctx.fill();
-  } else {
-    var rad = p.radius * Math.min(1, p.progress + 0.15);
-    ctx.strokeStyle = p.color; ctx.globalAlpha = 0.5 * (1 - p.progress) + 0.15;
+  ctx.globalAlpha = 0.9;
+  ctx.fillStyle = ctx.strokeStyle = p.color;
+  if (p.kind === 'volt') {
+    // A short crooked spark pointing at its target.
+    var aim = drawnAt(p.target);
+    ctx.translate(p.x, p.y);
+    ctx.rotate(Math.atan2(aim.y - p.y, aim.x - p.x));
     ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(p.tx, p.ty, rad, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = p.color; ctx.globalAlpha = 0.9;
-    ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-10, 0); ctx.lineTo(-5, -3); ctx.lineTo(-3, 3); ctx.lineTo(3, 0);
+    ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.kind === 'prism' ? 3.5 : 2.6, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
 }
@@ -743,46 +754,39 @@ function drawProjectile(p) {
 function drawEnemy(e) {
   var ctx = dom.ctx;
   var isBomber = e.kind === 'bomber';
-  var r = cellSize * (0.16 + Math.min(e.tier, 3) * 0.02);
-  var color = isBomber ? BOMBER_COLOR : tierColor(e.tier);
-  ctx.save();
-  ctx.shadowColor = color; ctx.shadowBlur = cellSize * (isBomber ? 0.3 : 0.25);
-  ctx.fillStyle = color;
-  if (isBomber) {
-    // Spiky diamond, distinct from the round grunt at a glance.
-    var br = r * 1.3;
-    ctx.beginPath();
-    for (var i = 0; i < 4; i++) {
-      var ang = Math.PI / 4 + i * (Math.PI / 2);
-      var x = e.pos.x + br * Math.cos(ang), y = e.pos.y + br * Math.sin(ang);
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.closePath(); ctx.fill();
-  } else {
-    ctx.beginPath(); ctx.arc(e.pos.x, e.pos.y, r, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.restore();
+  var at = drawnAt(e);
+  var tier = Math.min(e.tier, 3);
+  var r = cellSize * (0.16 + tier * 0.02);
+  stamp(e.kind + tier, at.x, at.y, 1.1, 1, function (c) {
+    var color = isBomber ? BOMBER_COLOR : tierColor(tier);
+    c.shadowColor = color;
+    c.shadowBlur = cellSize * dpr * (isBomber ? 0.3 : 0.25);
+    c.fillStyle = color;
+    // A Bomber is square, so it stands out from the round ones.
+    if (isBomber) shape(c, 4, [r * 1.3], Math.PI / 4);
+    else { c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.fill(); }
+  });
   if (state.time < e.slowUntil) {
     ctx.strokeStyle = '#c04bff'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(e.pos.x, e.pos.y, r + 2, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(at.x, at.y, r + 2, 0, Math.PI * 2); ctx.stroke();
   }
   var barW = cellSize * 0.5, barH = 3;
   var frac = Math.max(0, e.hp / e.maxHp);
-  ctx.fillStyle = 'rgba(0,0,0,0.5)';
-  ctx.fillRect(e.pos.x - barW / 2, e.pos.y - r - 8, barW, barH);
-  ctx.fillStyle = frac > 0.4 ? '#6dff9a' : '#ff4d6a';
-  ctx.fillRect(e.pos.x - barW / 2, e.pos.y - r - 8, barW * frac, barH);
+  if (frac < 1) {
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillRect(at.x - barW / 2, at.y - r - 8, barW, barH);
+    ctx.fillStyle = frac > 0.4 ? '#6dff9a' : '#ff4d6a';
+    ctx.fillRect(at.x - barW / 2, at.y - r - 8, barW * frac, barH);
+  }
 
   if (isBomber) {
-    // Fuse telegraph: a filling ring that reads increasingly urgent as detonation
-    // nears — both the fill and the pulse rate track fuse/fuseMax.
-    var urgency = 1 - Math.max(0, e.fuse) / e.fuseMax; // 0 → just spawned, 1 → about to blow
-    var pulse = 0.5 + 0.5 * Math.sin(state.time * (2 + urgency * 14));
+    // The fuse: a ring that fills and brightens until it goes off.
+    var burnt = 1 - Math.max(0, e.fuse) / e.fuseMax;
     ctx.save();
     ctx.strokeStyle = '#ff4d6a';
-    ctx.globalAlpha = 0.3 + urgency * 0.5 + pulse * 0.2;
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(e.pos.x, e.pos.y, r + 4, -Math.PI / 2, -Math.PI / 2 + urgency * Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 0.5 + burnt * 0.5;
+    ctx.lineWidth = 2 + burnt;
+    ctx.beginPath(); ctx.arc(at.x, at.y, r + 4, -Math.PI / 2, -Math.PI / 2 + burnt * Math.PI * 2); ctx.stroke();
     ctx.restore();
   }
 }
@@ -817,13 +821,14 @@ function drawBlast(b) {
 export function updateSpeedBtn() { dom.speedBtn.textContent = currentSpeed() + 'x'; }
 
 export function updateHud() {
+  var best = bestWave();
   dom.goldVal.textContent = state.gold;
   dom.hpVal.textContent = state.coreHp;
   dom.hpBarInner.style.width = Math.max(0, (state.coreHp / metaStartCoreHp()) * 100) + '%';
   dom.waveVal.textContent = state.wave;
   if (state.phase === 'build') {
     dom.startWaveBtn.style.display = 'block';
-    dom.startWaveBtn.textContent = '▶ Start Wave ' + state.wave;
+    dom.startWaveBtn.textContent = '▶ Start Wave ' + state.wave + (best > 0 ? ' · Best ' + best : '');
     dom.waveProgress.style.display = 'none';
   } else if (state.phase === 'wave') {
     dom.startWaveBtn.style.display = 'none';
@@ -1072,10 +1077,11 @@ export function closeMirror() {
   if (mirrorOpenedFromGameOver) { dom.gameoverOverlay.classList.add('show'); } else { state.paused = false; }
 }
 
-var gameOverHook = null;
-// main.js registers a callback for best-wave tracking so gameplay.js doesn't
-// need to know about that localStorage key directly.
-export function setGameOverHook(fn) { gameOverHook = fn; }
+// main.js keeps the best wave in localStorage. It is saved as each wave starts,
+// so a run that is left unfinished still counts.
+var waveReachedHook = null, bestWave = function () { return 0; };
+export function setBestWave(hooks) { waveReachedHook = hooks.reached; bestWave = hooks.best; }
+var bestBeforeRun = 0;
 
 export function triggerGameOver() {
   state.phase = 'gameover';
@@ -1084,10 +1090,11 @@ export function triggerGameOver() {
   meta.essence += earned;
   saveMeta();
   dom.goWave.textContent = state.wave;
+  var record = bestBeforeRun > 0 && state.wave > bestBeforeRun;
+  dom.goBest.textContent = record ? '🏆 New best! It was wave ' + bestBeforeRun : 'Your best: wave ' + bestWave();
   dom.goStats.textContent = 'Enemies defeated: ' + state.killedThisRun;
   dom.goEssence.textContent = '+' + earned + ' ⚡ Essence banked (total ' + meta.essence + ')';
   dom.gameoverOverlay.classList.add('show');
-  if (gameOverHook) gameOverHook(state.wave);
 }
 
 // ------------------------------------------------------------------
@@ -1109,11 +1116,13 @@ export function loop(ts) {
   updateProjectiles(dt);
   updateParticles(dt);
   updateBlasts(dt);
+  updateFrost(dt);
   draw();
 }
 
 export function resetGame() {
   resetState();
+  bestBeforeRun = bestWave();
   rebuildDistField();
   updateHud();
   lastT = null;

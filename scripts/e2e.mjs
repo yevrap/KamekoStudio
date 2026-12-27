@@ -238,6 +238,52 @@ const mrState = page => page.evaluate(async () => {
     pin: activePins.length ? { x: activePins[0].x, y: activePins[0].y } : null };
 });
 
+await test('maze-warden: a board at rest is still, the best wave shows, and the sound switch works (p1-74, p1-76)', async page => {
+  await page.evaluateOnNewDocument(() => {
+    window.sounds = 0;
+    const start = AudioScheduledSourceNode.prototype.start;
+    AudioScheduledSourceNode.prototype.start = function (...args) { window.sounds++; return start.apply(this, args); };
+    if (!localStorage.getItem('mazeWarden_bestWave')) localStorage.setItem('mazeWarden_bestWave', '2');
+  });
+  await page.goto(base + '/games/maze-warden/', { waitUntil: 'load' });
+  await page.click('#howtoCloseBtn');
+  await page.evaluate(async () => {
+    window.mw = await import('/games/maze-warden/gameplay.js');
+    window.mwState = (await import('/games/maze-warden/state.js')).state;
+    mwState.gold = 1000;
+    mw.placeTower(2, 5, 'spire'); mw.placeTower(3, 5, 'prism'); mw.placeTower(5, 5, 'volt');
+  });
+  await sleep(300);
+  const picture = () => page.evaluate(() => document.getElementById('board').toDataURL());
+  const a = await picture();
+  await sleep(500);
+  assert(await picture() === a, 'something moved on a board at rest');
+  assert((await page.$eval('#startWaveBtn', b => b.textContent)).includes('Best 2'), 'the best wave is not on the button');
+
+  const boardTop = () => page.$eval('#board', b => b.getBoundingClientRect().top);
+  const top = await boardTop();
+  await page.evaluate(() => { mwState.wave = 3; window.sounds = 0; });
+  await page.click('#startWaveBtn');
+  await sleep(200);
+  assert(await boardTop() === top, 'the board jumped when the wave started');
+  assert(await page.evaluate(() => window.sounds) > 0, 'the wave started without a sound');
+  assert(await page.evaluate(() => localStorage.getItem('mazeWarden_bestWave')) === '3', 'the wave reached was not saved');
+  await page.evaluate(() => mw.triggerGameOver());
+  assert(/New best.*wave 2/.test(await page.$eval('#goBest', p => p.textContent)), 'no new best on the end screen');
+
+  await page.evaluate(() => { document.getElementById('restartBtn').click(); window.KamekoSettings.openDrawer(); });
+  await sleep(400);
+  await page.evaluate(() => {
+    document.getElementById('mw-sound-toggle').click();
+    window.KamekoSettings.closeDrawer();
+    window.sounds = 0;
+    mw.startWave();
+  });
+  await sleep(200);
+  assert(await page.evaluate(() => window.sounds) === 0, 'muted, but still making sounds');
+  assert(await page.evaluate(() => localStorage.getItem('mazeWarden_muted')) === 'true', 'the switch was not saved');
+});
+
 await test('materials-run: the board fills a phone, a tap lands where the finger is, and turning the phone keeps the run (p1-47)', async page => {
   await page.setViewport({ width: 390, height: 844 });
   await page.goto(MR, { waitUntil: 'load' });

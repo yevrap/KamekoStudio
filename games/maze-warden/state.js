@@ -19,6 +19,7 @@ export function freshState() {
     enemies: [],
     particles: [],
     blasts: [], // Bomber detonation radius-flashes
+    frost: [], // where Frost Prism shots landed
     projectiles: [],
     distField: null,
     spawnQueue: 0,
