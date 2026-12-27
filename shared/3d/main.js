@@ -6,7 +6,9 @@ import { START, HALL, TABLES, CABINETS, walk, findPath, placeAt, inHall, doorOf,
 import { GAMES } from './games.js';
 import { buildWorld, fadeHouses } from './world.js';
 import { makeCabinet, makeGameSign, makePointer } from './hall.js';
-import { makePerson, stride } from './people.js';
+import { makePerson, dress, stride } from './people.js';
+import { LOOK_GROUPS, DEFAULT_LOOK, loadLook, saveLook, shuffled } from './look.js';
+import { createCustomize } from './customize.js';
 import { createVR } from './vr.js';
 import { createDurakTable } from './durak-table.js';
 import { vrSupported } from '../vr/actions.js';
@@ -23,7 +25,10 @@ const WHITE = new THREE.Color(1, 1, 1);
 const VIEWS = {
     town: { from: [0, 6.2, 11.5], at: [0, 2.2, -4] },
     arcade: { from: [0, 5.8, 8.3], at: [0, 1.1, -1.8] },
-    welcome: { from: [4.5, 2.4, 9], at: [0, 4.4, -9] }
+    welcome: { from: [4.5, 2.4, 9], at: [0, 4.4, -9] },
+    // While you change how you look: in front of you, from head to toe or close to the face.
+    whole: { from: [0, 1.35, 4], at: [0, 0.95, 0] },
+    face: { from: [0, 1.5, 2.3], at: [0, 1.32, 0] }
 };
 
 const $ = id => document.getElementById(id);
@@ -65,14 +70,24 @@ function run() {
     new MutationObserver(theme).observe(document.body, { attributeFilter: ['class'] });
     theme();
 
+    let look = loadLook();
     const me = makePerson();
-    me.traverse(o => { o.castShadow = o.receiveShadow = false; });
+    function wear(next) {
+        look = next;
+        dress(me, look).traverse(o => { o.castShadow = o.receiveShadow = false; });
+    }
+    wear(look);
     const shade = new THREE.Mesh(
         new THREE.CircleGeometry(0.34, 24).rotateX(-Math.PI / 2),
         new THREE.MeshBasicMaterial({ color: 0x180f38, transparent: true, opacity: 0.3 }));
     scene.add(me, shade);
     // Indoors you stand in the arcade's own light, which is the same day and night.
-    const light = inside => me.traverse(o => { if (o.material && o.material.vertexColors) o.material.color.copy(inside ? hallLight : WHITE); });
+    // Indoors you take the hall's light. While you change your look at night you are lit up, to see the colors.
+    const light = inside => {
+        const { color } = me.userData.paint;
+        color.copy(inside ? hallLight : WHITE);
+        if (changing && !inside && document.body.classList.contains('dark-mode')) color.setScalar(2.2);
+    };
     const pointer = makePointer();
     scene.add(pointer);
 
@@ -216,7 +231,7 @@ function run() {
     }
 
     $('game-close').addEventListener('click', () => history.back());
-    addEventListener('popstate', closeOver);
+    addEventListener('popstate', () => { closeOver(); stopChanging(); });
 
     function showDoor() {
         const now = doorNear(doors, spot.x, spot.z);
@@ -284,6 +299,7 @@ function run() {
 
     canvas.addEventListener('pointerdown', e => {
         if (!entered || inVR || stick.id !== null) return;
+        if (changing) route = null;
         canvas.setPointerCapture(e.pointerId);
         Object.assign(stick, { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0, tap: true });
         $('stick').style.left = e.clientX + 'px';
@@ -291,13 +307,17 @@ function run() {
     });
     canvas.addEventListener('pointermove', e => {
         if (e.pointerId !== stick.id) {
-            if (e.pointerType === 'mouse' && entered && !inVR) canvas.style.cursor = gameAt(e.clientX, e.clientY) ? 'pointer' : '';
+            if (e.pointerType === 'mouse' && entered && !inVR && !changing) canvas.style.cursor = gameAt(e.clientX, e.clientY) ? 'pointer' : '';
             return;
         }
         const dx = e.clientX - stick.x0, dy = e.clientY - stick.y0;
         if (Math.hypot(dx, dy) > TAP) stick.tap = false;
         const pull = Math.max(1, Math.hypot(dx, dy) / STICK_REACH);
         if (stick.tap) return;
+        if (changing) {
+            changing.turn += e.movementX * 0.012;     // turn round to see your back
+            return;
+        }
         route = null;
         $('stick').hidden = false;
         stick.x = dx / pull / STICK_REACH;
@@ -312,13 +332,17 @@ function run() {
     canvas.addEventListener('pointerup', e => {
         const tapped = e.pointerId === stick.id && stick.tap;
         dropStick(e);
-        if (tapped) tap(e.clientX, e.clientY);
+        if (tapped && !changing) tap(e.clientX, e.clientY);
     });
     canvas.addEventListener('pointercancel', dropStick);
 
     addEventListener('keydown', e => {
         const key = e.key.toLowerCase();
         if (playing) return;
+        if (changing) {
+            if (key === 'escape') history.back();
+            return;
+        }
         if (entered && !inVR && !menuOpen && door && (key === 'e' || ((key === 'enter' || key === ' ') && e.target === document.body))) {
             openGame(door.game);
             return;
@@ -347,6 +371,68 @@ function run() {
         padHeld = Boolean(held(0));
         const x = pad.axes[0] + held(15) - held(14), y = pad.axes[1] + held(13) - held(12);
         return Math.hypot(x, y) < 0.2 ? { x: 0, y: 0 } : { x, y };
+    }
+
+    // ─── Customize ─────────────────────────────────────────────────────────
+
+    let changing = null;      // { view, turn }: the panel is open and you face the camera
+    let room = 0;             // how far the picture has moved aside for the panel, 0 to 1
+    const sheet = $('customize');
+    const customize = createCustomize(sheet, [{
+        id: 'you', title: 'You', groups: LOOK_GROUPS,
+        get: () => look,
+        set(next, key) {
+            wear(next);
+            saveLook(next);
+            if (key.startsWith('back')) changing.turn = 2.5;       // it is behind you
+        },
+        shuffle() { this.set(shuffled(LOOK_GROUPS), 'all'); },
+        reset() { this.set({ ...DEFAULT_LOOK }, 'all'); }
+    }], {
+        onGroup(tab, group) {
+            changing.view = group === 'hair' || group === 'face' ? 'face' : 'whole';
+            changing.turn = 0;
+        },
+        onClose: () => history.back()
+    });
+
+    $('change').addEventListener('click', () => {
+        if (changing || playing) return;
+        keys.clear();
+        dropStick();
+        route = null;
+        changing = { view: 'whole', turn: 0 };
+        document.body.classList.add('changing');
+        customize.open('you');
+        history.pushState({ customize: true }, '');       // the phone's back gesture closes it
+    });
+
+    function stopChanging() {
+        if (!changing) return;
+        changing = null;
+        customize.close();
+        document.body.classList.remove('changing');
+        $('change').focus({ preventScroll: true });
+    }
+
+    function pose(dt) {
+        turnTo(Math.PI + changing.turn, dt);
+        stepping = 0;
+        stride(me, 0, 0);
+        me.position.y = 0;
+    }
+
+    // Shows you in the part of the screen the panel leaves free.
+    function makeRoom(dt) {
+        const goal = changing ? 1 : 0;
+        if (room === goal && !changing) return;
+        room += (goal - room) * Math.min(1, dt * 9);
+        if (Math.abs(goal - room) < 0.004) room = goal;
+        if (!room) return camera.clearViewOffset();
+        const box = sheet.getBoundingClientRect();
+        if (box.width) makeRoom.last = box.width > innerWidth * 0.8 ? [0, box.height / 2] : [box.width / 2, 0];
+        const [x, y] = makeRoom.last;
+        camera.setViewOffset(innerWidth, innerHeight, x * room, y * room, innerWidth, innerHeight);
     }
 
     const turnTo = (goal, dt) => {
@@ -417,7 +503,7 @@ function run() {
     // ─── Every frame ───────────────────────────────────────────────────────
 
     const eye = new THREE.Vector3(), aim = new THREE.Vector3(), chest = new THREE.Vector3();
-    const look = new THREE.Vector3(), other = new THREE.Vector3();
+    const lookAt = new THREE.Vector3(), other = new THREE.Vector3();
     let last = 0;
 
     // The camera hangs behind you, closer in the arcade, and follows softly.
@@ -430,13 +516,18 @@ function run() {
             eye.fromArray(VIEWS.welcome.from);
             aim.fromArray(VIEWS.welcome.at);
         }
+        if (changing) {
+            eye.fromArray(VIEWS[changing.view].from);
+            aim.fromArray(VIEWS[changing.view].at);
+        }
         eye.x += spot.x; eye.z += spot.z;
         aim.x += spot.x; aim.z += spot.z;
         arriving = Math.max(0, arriving - (entered ? dt : 0));
         const ease = dt ? 1 - Math.exp(-dt * (arriving ? 2.4 : 7)) : 1;
         camera.position.lerp(eye, ease);
-        look.lerp(aim, ease);
-        camera.lookAt(look);
+        lookAt.lerp(aim, ease);
+        camera.lookAt(lookAt);
+        makeRoom(dt);
     }
 
     function frame(now, xrFrame) {
@@ -455,7 +546,8 @@ function run() {
                 showDoor();
             }
         } else {
-            if (entered) step(dt);
+            if (changing) pose(dt);
+            else if (entered) step(dt);
             me.position.x = shade.position.x = spot.x;
             me.position.z = shade.position.z = spot.z;
             shade.position.y = 0.055;
@@ -517,6 +609,7 @@ function run() {
         }
         Object.assign(rate, { frames: 0, time: 0, late: 0, all: 0, total: 0 });
         inVR = true;
+        camera.clearViewOffset();
         me.visible = shade.visible = pointer.visible = false;
         fadeHouses(houses, null, null, 1);
     }
@@ -576,5 +669,5 @@ function run() {
     });
 
     // For tests.
-    window.arcadeTown = { spot, doors, walkTo, tap, table: () => durakTable, vr, rig, camera, renderer, state: () => ({ entered, inVR, door: door && door.game.slug, heading, ...rate }) };
+    window.arcadeTown = { spot, me, doors, walkTo, tap, table: () => durakTable, vr, rig, camera, renderer, state: () => ({ entered, inVR, door: door && door.game.slug, heading, ...rate }) };
 }

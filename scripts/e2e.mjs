@@ -1157,6 +1157,45 @@ await test('town: dragging past a game does not choose it, and arrow keys stop a
   assert(Math.hypot(later.x - stopped.x, later.z - stopped.z) < 0.6, 'the walk went on after a key press');
 });
 
+await test('town: Customize changes your look, saves it, and Back closes it', async page => {
+  await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  const pickIn = async (group, value) => {
+    await page.evaluate(g => [...document.querySelectorAll('.groups button')].find(b => b.textContent === g).click(), group);
+    await page.evaluate(v => document.querySelector(`#customize input[value="${v}"]`).click(), value);
+  };
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('arcadeTown_look')));
+  await page.click('#change');
+  await page.waitForSelector('#customize', { visible: true });
+  await pickIn('Hair', 'curls');
+  await pickIn('Extras', 'guitar');
+  assert(await page.evaluate(() => [...document.querySelectorAll('#customize .row')].every(r => r.scrollWidth <= r.clientWidth + 1)), 'choices run off the side');
+  const small = await page.evaluate(() => [...document.querySelectorAll('#customize button, #customize .choice')].filter(b => b.offsetHeight && (b.offsetHeight < 44 || b.offsetWidth < 44)).length);
+  assert(small === 0, small + ' controls are smaller than a thumb');
+  const look = await saved();
+  assert(look.hair === 'curls' && look.back === 'guitar', 'saved ' + JSON.stringify(look));
+
+  const spot = await page.evaluate(() => ({ ...arcadeTown.spot }));
+  await page.touchscreen.tap(60, 300);
+  await page.keyboard.press('d');
+  await sleep(500);
+  assert(JSON.stringify(await page.evaluate(() => arcadeTown.spot)) === JSON.stringify(spot), 'you walk away while changing');
+  await page.goBack();
+  await page.waitForSelector('#customize', { hidden: true });
+  assert(new URL(page.url()).pathname === '/3d.html', 'Back left the town');
+
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  await page.click('#change');
+  await page.evaluate(() => [...document.querySelectorAll('.groups button')].find(b => b.textContent === 'Hair').click());
+  assert(await page.$eval('#customize input[value=curls]', i => i.checked), 'the look is gone after a reload');
+  await page.evaluate(() => [...document.querySelectorAll('footer button')].find(b => b.textContent === 'Start over').click());
+  assert((await saved()).hair === 'tuft', 'Start over kept the hair');
+  await page.evaluate(() => document.querySelector('#customize .done').click());
+  await page.waitForSelector('#customize', { hidden: true });
+});
+
 await test('town: Durak opens over the town, your music goes on, and Back or its links leave it', async page => {
   await page.setViewport({ width: 390, height: 844 });
   await page.goto(TOWN, { waitUntil: 'load' });

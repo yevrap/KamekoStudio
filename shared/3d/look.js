@@ -1,0 +1,88 @@
+// What you look like in the town: the choices, and saving them. No drawing here, so tests
+// can check it; people.js draws a look.
+
+const SAVED = 'arcadeTown_look';
+
+const SKINS = ['#ffe0c4', '#ffd2b0', '#f0b98d', '#d99a6c', '#b87546', '#8a5230', '#5d3620', '#9ee6c0', '#b9a5f5'];
+const HAIRS = ['#3a1030', '#1f1a2e', '#6b4438', '#a8653a', '#e8a15c', '#ffd98a', '#d8482f', '#b8b3d6', '#fff8ee', '#2a9d9a', '#5b3fa8', '#ff7fa8'];
+const PAINTS = ['#ff8570', '#ff5570', '#9c2850', '#ffb074', '#ffd166', '#ffe3b8', '#fff8ee', '#6ff5d0', '#2a9d9a', '#4fb37a', '#4a8df0', '#5b3fa8', '#2b1a59', '#3a1030'];
+const EYES = ['#2b1a3a', '#5a3522', '#2f6fc4', '#1f8a5a', '#7a4fd0', '#b0303f'];
+
+const pick = (key, label, options) => ({ key, label, options });
+const color = (key, label, colors = PAINTS, when = null) => ({ key, label, colors, when });
+const worn = key => look => look[key] !== 'none';
+
+// The Customize panel shows these groups in this order. An option is [value, name].
+export const LOOK_GROUPS = [
+    { id: 'body', title: 'Body', fields: [
+        pick('body', 'Shape', [['classic', 'Classic'], ['slim', 'Slim'], ['round', 'Round'], ['blocky', 'Blocky']]),
+        pick('size', 'Height', [['small', 'Small'], ['medium', 'Medium'], ['tall', 'Tall']]),
+        pick('head', 'Head', [['round', 'Round'], ['long', 'Long'], ['wide', 'Wide']]),
+        color('skin', 'Skin', SKINS)
+    ] },
+    { id: 'hair', title: 'Hair', fields: [
+        pick('hair', 'Style', [['tuft', 'Tuft'], ['short', 'Short'], ['spikes', 'Spikes'], ['curls', 'Curls'], ['bob', 'Bob'],
+            ['long', 'Long'], ['ponytail', 'Ponytail'], ['pigtails', 'Pigtails'], ['bun', 'Bun'], ['mohawk', 'Mohawk'], ['none', 'None']]),
+        color('hairColor', 'Color', HAIRS, worn('hair'))
+    ] },
+    { id: 'face', title: 'Face', fields: [
+        pick('eyes', 'Eyes', [['round', 'Round'], ['big', 'Big'], ['happy', 'Happy'], ['sleepy', 'Sleepy']]),
+        color('eyeColor', 'Eye color', EYES),
+        pick('cheeks', 'Cheeks', [['rosy', 'Rosy'], ['freckles', 'Freckles'], ['none', 'Plain']]),
+        pick('glasses', 'Glasses', [['none', 'None'], ['round', 'Round'], ['square', 'Square'], ['shades', 'Shades']]),
+        color('glassesColor', 'Glasses color', PAINTS, worn('glasses'))
+    ] },
+    { id: 'clothes', title: 'Clothes', fields: [
+        pick('top', 'Top', [['coat', 'Coat'], ['hoodie', 'Hoodie'], ['stripes', 'Stripes'], ['overalls', 'Overalls'], ['dress', 'Dress']]),
+        color('topColor', 'Top color'),
+        color('trim', 'Second color'),
+        color('legs', 'Trousers'),
+        color('shoes', 'Shoes')
+    ] },
+    { id: 'extras', title: 'Extras', fields: [
+        pick('hat', 'On your head', [['none', 'Nothing'], ['cap', 'Cap'], ['beanie', 'Beanie'], ['sunhat', 'Sun hat'], ['wizard', 'Pointed hat'],
+            ['crown', 'Crown'], ['ears', 'Cat ears'], ['headphones', 'Headphones'], ['flower', 'Flower']]),
+        color('hatColor', 'Its color', PAINTS, worn('hat')),
+        pick('neck', 'Round your neck', [['none', 'Nothing'], ['scarf', 'Scarf'], ['bow', 'Bow tie'], ['medal', 'Medal']]),
+        color('neckColor', 'Its color', PAINTS, worn('neck')),
+        pick('back', 'On your back', [['none', 'Nothing'], ['guitar', 'Guitar'], ['backpack', 'Backpack'], ['cape', 'Cape'], ['wings', 'Wings']]),
+        color('backColor', 'Its color', PAINTS, worn('back'))
+    ] }
+];
+
+export const DEFAULT_LOOK = {
+    body: 'classic', size: 'medium', head: 'round', skin: '#ffd2b0', hair: 'tuft', hairColor: '#3a1030',
+    eyes: 'round', eyeColor: '#2b1a3a', cheeks: 'rosy', glasses: 'none', glassesColor: '#3a1030',
+    top: 'coat', topColor: '#ff8570', trim: '#ffe3b8', legs: '#2b1a59', shoes: '#fff8ee',
+    hat: 'none', hatColor: '#6ff5d0', neck: 'none', neckColor: '#ff5570', back: 'none', backColor: '#ffb074'
+};
+
+// Keeps what is valid, and fills in the rest: saves outlive changes to the choices.
+export function clean(groups, defaults, saved) {
+    const result = { ...defaults };
+    if (!saved || typeof saved !== 'object') return result;
+    for (const { key, options } of groups.flatMap(g => g.fields)) {
+        const value = saved[key];
+        const valid = options ? options.some(o => o[0] === value) : /^#[0-9a-f]{6}$/i.test(value);
+        if (valid) result[key] = value;
+    }
+    return result;
+}
+
+export function shuffled(groups, roll = Math.random) {
+    const any = list => list[Math.floor(roll() * list.length)];
+    const result = {};
+    for (const { key, options, colors } of groups.flatMap(g => g.fields)) result[key] = options ? any(options)[0] : any(colors);
+    return result;
+}
+
+export function load(key, groups, defaults) {
+    try {
+        return clean(groups, defaults, JSON.parse(localStorage.getItem(key)));
+    } catch {
+        return { ...defaults };
+    }
+}
+
+export const loadLook = () => load(SAVED, LOOK_GROUPS, DEFAULT_LOOK);
+export const saveLook = look => localStorage.setItem(SAVED, JSON.stringify(look));
