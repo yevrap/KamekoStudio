@@ -31,6 +31,16 @@ Best-session-stars persist per room; dark/light mode; settings-drawer integratio
 
 **History (condensed):** jam → v19 (round-1 "meh": teaching felt like guessing) → v20 (round-2 "meh": readability/depth) → v21 (round-3 "keep", promoted same day) → Sprint 1 promotion (module split, tests, dark/light, settings integration) → Sprint 2 (Chart Reading room + year-of-horoscopes). Full sprint-by-sprint detail is archived: [Astro Salon — Promotion & Depth Sprints (July 2026)](../../archive/plans/astro-salon-promotion-and-depth-sprints-july-2026.md) (sprint plan, both sprints shipped) and [Astro Salon — Chart Reading Room Design](../../archive/plans/astro-salon-chart-reading-room-design.md) (Chart Reading room design pass, shipped as designed). Earlier verdict questionnaires (rounds 1–3): [Astro Salon Questionnaire — Verdict & Direction](../../archive/questionnaires/astro-salon-verdict-and-direction.md) (archived).
 
+## The look (2026-12-27)
+
+Twelve drawn guests, one per sign, who wear a mask until you name them; the wheel in flat element colors; drawn marks for signs, planets, elements and seasons; six small sounds. All of it is AI-made or code-made and stands in until Yev makes it ([art direction](../../planning/art-direction.md)).
+
+- **A Choose button joins the second tap.** Tap a sign to read it, then tap it again or press *Choose Leo*. Reading and choosing stay two steps.
+- **Marks are drawn, not typed.** Phones show ♈ as an emoji tile, each brand its own, so `dress()` in `art.js` puts the salon's own mark in every text.
+- **The sign to count from has a dashed edge** in the questions about opposites, rising signs and houses.
+- **Once a question is answered, only the right answer and your misses stay**, so the reason fits on a phone.
+- Language, the horoscope and the cheat sheet are on the start card; leaving a session keeps it, with *Keep going* on top. The top bar has two buttons in place of four.
+
 ## Design decisions and why (still live reference)
 
 - **Read-then-confirm over one-tap answers** — inspection and commitment are different intents; splitting them makes the wheel browsable for a beginner at the cost of one extra tap. Reconfirmed multiple times (round-3 Q3, and again for any future expert mode) — this stays in every mode, it is not up for revisiting.

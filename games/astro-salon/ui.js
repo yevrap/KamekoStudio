@@ -12,8 +12,10 @@ import {
 import { t, getLang, setLang as i18nSetLang } from './i18n.js';
 import { G, TOTAL_GUESTS, getMySign, setMySign, clearMySign, getBestStars } from './state.js';
 import { chipLabel, ruleText, hintText } from './content.js';
+import { glyph, glyphPath, guest, icon, iconInner, planetIcon, dress } from './art.js';
 
 export const $ = id => document.getElementById(id);
+const put = (id, html) => { $(id).innerHTML = dress(html); };
 
 /* ---------------- wheel geometry ---------------- */
 
@@ -48,12 +50,11 @@ export function buildWheel() {
         const mid = -90 + sign.id * 30;
         const path = document.createElementNS(NS, 'path');
         path.setAttribute('d', wedgePath(mid - 15, mid + 15));
-        path.setAttribute('fill', ELEMENT_COLOR[sign.el]);
-        path.setAttribute('fill-opacity', '0.22');
-        path.setAttribute('stroke', '#0b0a1a');
-        path.setAttribute('stroke-width', '2');
-        path.classList.add('wedge');
+        path.classList.add('wedge', 'w-' + sign.el);
         path.dataset.sign = sign.id;
+        path.setAttribute('role', 'button');
+        path.setAttribute('tabindex', '0');
+        path.setAttribute('aria-label', `${nameOf(sign, lang)}, ${rangeShort(lang, sign)}`);
         svg.appendChild(path);
 
         // one anchor per wedge, symbol + name stacked vertically from it — radial
@@ -62,17 +63,30 @@ export function buildWheel() {
         // (round-3 playtest: "no need for text on each slice") — the hub shows
         // the full range big on first tap (read-then-confirm).
         const [ax, ay] = polar(140, mid);
-        svg.appendChild(svgText(NS, ax, ay - 8, 'wedge-sym', sign.sym, ELEMENT_COLOR[sign.el]));
-        svg.appendChild(svgText(NS, ax, ay + 14, 'wedge-name', nameOf(sign, lang)));
+        const mark = document.createElementNS(NS, 'path');
+        mark.setAttribute('d', glyphPath(sign.id));
+        mark.setAttribute('transform', `translate(${ax - 17} ${ay - 31}) scale(1.42)`);
+        mark.classList.add('wedge-sym');
+        svg.appendChild(mark);
+        const name = svgText(NS, ax, ay + 19, 'wedge-name', nameOf(sign, lang));
+        if (name.textContent.length > 9) name.classList.add('long');
+        svg.appendChild(name);
     });
     // season markers pinned to the corners, outside the rim
     SEASONS.forEach(se => {
         const right = se.deg === -45 || se.deg === 45;
         const y = (se.deg === -45 || se.deg === 225) ? 34 : 378;
-        const label = svgText(NS, right ? 396 : 4, y, 'season-label', `${se.emoji} ${t('seasons')[se.key]}`);
+        const label = svgText(NS, right ? 396 : 4, y, 'season-label', t('seasons')[se.key]);
         label.setAttribute('text-anchor', right ? 'end' : 'start');
         svg.appendChild(label);
+        const pic = document.createElementNS(NS, 'g');
+        pic.setAttribute('transform', `translate(${right ? 370 : 4} ${y - 40})`);
+        pic.innerHTML = iconInner(se.key);
+        svg.appendChild(pic);
     });
+    const hub = document.createElementNS(NS, 'g');
+    hub.id = 'hub-pic';
+    svg.appendChild(hub);
     // hub: three lines — big symbol/date, name, date range
     [['hub-a', -12], ['hub-b', 12], ['hub-c', 30]].forEach(([id, dy]) => {
         const el = svgText(NS, CX, CY + dy, id, '');
@@ -81,33 +95,37 @@ export function buildWheel() {
     });
 }
 
-export function setHub(a, b, c, color) {
+// Up to three lines in the middle of the wheel, with a picture above two of them.
+export function setHub(a, b, c, pic = '') {
     $('hub-a').textContent = a;
-    $('hub-a').style.fill = color || '';
     $('hub-b').textContent = b || '';
     $('hub-c').textContent = c || '';
+    $('hub-pic').innerHTML = pic;
 }
-// the hub doubles as the readable "sign card": big symbol + name + dates
+export const hubCrystal = () => setHub('', '', '', `<g transform="translate(152 150) scale(4)">${iconInner('crystal')}</g>`);
+// the hub doubles as the readable "sign card": big mark, name, dates
 function setHubSign(sign) {
-    setHub(sign.sym, nameOf(sign, getLang()), rangeShort(getLang(), sign), ELEMENT_COLOR[sign.el]);
+    setHub('', nameOf(sign, getLang()), rangeShort(getLang(), sign),
+        `<path class="hub-sym" style="stroke:${ELEMENT_COLOR[sign.el]}" transform="translate(174 144) scale(2.2)" d="${glyphPath(sign.id)}"/>`);
 }
 export function wedgeEl(signId) {
     return document.querySelector(`.wedge[data-sign="${signId}"]`);
 }
 function clearWedgeMarks() {
-    document.querySelectorAll('.wedge').forEach(w => w.classList.remove('correct', 'wrong', 'preview'));
+    document.querySelectorAll('.wedge').forEach(w => w.classList.remove('correct', 'wrong', 'preview', 'self'));
 }
-export function setWheelActive(on) {
-    $('wheel').classList.toggle('dimmed', !on);
+// `resting`: the question isn't about the wheel, so it steps back.
+export function setWheelActive(on, resting = false) {
+    $('wheel').classList.toggle('still', !on);
+    $('wheel').classList.toggle('dimmed', resting);
 }
 
 export function updateHud(popped) {
     const s = $('stars');
-    s.textContent = `⭐ ${G ? G.stars : 0}`;
+    s.innerHTML = icon('star') + (G ? G.stars : 0);
     if (popped) { s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); }
     const st = $('streak');
-    st.textContent = G && G.streak >= 2 ? `🔥 ×${G.streak}` : '';
-    st.classList.toggle('hot', G && G.streak >= 3);
+    st.innerHTML = G && G.streak >= 2 ? icon('flame') + G.streak : '';
 }
 
 /* ---------------- question card ---------------- */
@@ -118,41 +136,41 @@ export function renderCard() {
     const lang = getLang();
     const c = G.client;
 
-    $('c-emoji').textContent = c.sign.emoji;
-    $('c-name').textContent = G.revealed ? `${nameOf(c.sign, lang)} ${c.sign.sym}` : t('unknown');
-    $('c-sub').textContent = t('guestN')(G.idx + 1, G.mode === 'chart' ? CHART_GUESTS : TOTAL_GUESTS);
+    $('c-emoji').innerHTML = guest(c.sign.id, !G.revealed);
+    put('c-name', G.revealed ? `${nameOf(c.sign, lang)} ${c.sign.sym}` : t('unknown'));
+    $('app-title').textContent = t('guestN')(G.idx + 1, G.mode === 'chart' ? CHART_GUESTS : TOTAL_GUESTS);
 
     const bday = $('bday');
     const previewSign = !G.answered && G.preview !== null ? SIGNS[G.preview] : null;
     if (G.phase === 'rising') {
-        $('speech').innerHTML = t('qRising');
-        bday.innerHTML = t('bornChart')(c.hours);
+        put('speech', t('qRising'));
+        put('bday', t('bornChart')(c.hours));
         bday.classList.add('show');
-        $('prompt').innerHTML = previewSign ? t('promptConfirm')(previewSign) : t('promptRising');
+        put('prompt', previewSign ? t('promptConfirm')(previewSign) : t('promptRising'));
         if (previewSign) setHubSign(previewSign);
         else if (G.answered) setHubSign(SIGNS[c.rising]);
-        else setHub('🌅', c.hours === 0 ? '' : `+ ${c.hours} ${lang === 'ru' ? 'ч' : 'h'}`, t('hubRising'));
+        else setHub('', c.hours === 0 ? '' : `+ ${c.hours} ${lang === 'ru' ? 'ч' : 'h'}`, t('hubRising'), `<g transform="translate(174 142) scale(2.2)">${iconInner('sunrise')}</g>`);
     } else if (G.phase === 'house') {
-        $('speech').innerHTML = HOUSES[G.houseN - 1].q[lang];
-        bday.innerHTML = t('risingAnchor')(SIGNS[c.rising]);
+        put('speech', HOUSES[G.houseN - 1].q[lang]);
+        put('bday', t('risingAnchor')(SIGNS[c.rising]));
         bday.classList.add('show');
-        $('prompt').innerHTML = previewSign ? t('promptConfirm')(previewSign) : t('promptHouse')(G.houseN);
+        put('prompt', previewSign ? t('promptConfirm')(previewSign) : t('promptHouse')(G.houseN));
         // idle hub anchors the rising sign — "count from here"
         if (previewSign) setHubSign(previewSign);
         else if (G.answered) setHubSign(SIGNS[G.answer]);
         else setHubSign(SIGNS[c.rising]);
     } else if (G.phase === 'sign') {
-        $('speech').innerHTML = c.sign.intro[lang];
-        bday.innerHTML = t('born')(fmtFull(lang, c.bm, c.bd));
+        put('speech', c.sign.intro[lang]);
+        put('bday', t('born')(fmtFull(lang, c.bm, c.bd)));
         bday.classList.add('show');
         if (previewSign) {
             setHubSign(previewSign);
-            $('prompt').innerHTML = t('promptConfirm')(previewSign);
+            put('prompt', t('promptConfirm')(previewSign));
         } else if (G.answered) {
-            $('prompt').textContent = t('promptSign');
+            put('prompt', t('promptSign'));
             setHubSign(c.sign);
         } else {
-            $('prompt').textContent = t('promptSign');
+            put('prompt', t('promptSign'));
             setHub(fmtShort(lang, c.bm, c.bd), t('hubFind'));
         }
     } else {
@@ -160,21 +178,21 @@ export function renderCard() {
         if (G.phase === 'opposite' && previewSign) setHubSign(previewSign);
         else setHubSign(c.sign);
         if (G.phase === 'element') {
-            $('speech').innerHTML = t('qElement');
-            $('prompt').textContent = t('promptElement');
+            put('speech', t('qElement'));
+            put('prompt', t('promptElement'));
         } else if (G.phase === 'modality') {
-            $('speech').innerHTML = t('qModality');
-            $('prompt').textContent = t('promptModality');
+            put('speech', t('qModality'));
+            put('prompt', t('promptModality'));
         } else if (G.phase === 'planet') {
-            $('speech').innerHTML = t('qPlanet');
-            $('prompt').textContent = t('promptPlanet');
+            put('speech', t('qPlanet'));
+            put('prompt', t('promptPlanet'));
         } else if (G.phase === 'opposite') {
-            $('speech').innerHTML = t('qOpposite');
-            if (previewSign) $('prompt').innerHTML = t('promptConfirm')(previewSign);
-            else $('prompt').textContent = t('promptOpposite');
+            put('speech', t('qOpposite'));
+            if (previewSign) put('prompt', t('promptConfirm')(previewSign));
+            else put('prompt', t('promptOpposite'));
         } else if (G.phase === 'compat') {
-            $('speech').innerHTML = t('qCompat')(nameOf(G.partner, lang), G.partner.sym);
-            $('prompt').textContent = t('promptCompat');
+            put('speech', t('qCompat')(nameOf(G.partner, lang), G.partner.sym));
+            put('prompt', t('promptCompat'));
         }
     }
 
@@ -183,10 +201,11 @@ export function renderCard() {
     box.innerHTML = '';
     box.className = 'chips' + (G.phase === 'modality' ? ' single' : '');
     if (G.chipKeys) {
-        G.chipKeys.forEach(key => {
+        // once it's answered, only the right one and your misses stay, so the reason fits
+        G.chipKeys.filter(key => !G.answered || key === G.answer || G.wrongKeys.includes(key)).forEach(key => {
             const b = document.createElement('button');
             b.className = 'chip';
-            b.innerHTML = chipLabel(G.phase, key);
+            b.innerHTML = `${G.phase === 'planet' ? planetIcon(key) : icon(key)}<span>${dress(chipLabel(G.phase, key))}</span>`;
             b.dataset.key = key;
             if (G.wrongKeys.includes(key)) { b.classList.add('wrong'); b.disabled = true; }
             if (G.answered) {
@@ -201,6 +220,9 @@ export function renderCard() {
     if (['sign', 'opposite', 'rising', 'house'].includes(G.phase)) {
         setWheelActive(!G.answered);
         clearWedgeMarks();
+        // where to start counting from
+        const from = { opposite: c.sign.id, rising: c.sign.id, house: c.rising }[G.phase];
+        if (from !== undefined) wedgeEl(from).classList.add('self');
         if (G.answered) {
             wedgeEl(G.answer).classList.add('correct');
             if (G.lastWrongWedge !== null) wedgeEl(G.lastWrongWedge).classList.add('wrong');
@@ -208,11 +230,13 @@ export function renderCard() {
             wedgeEl(G.preview).classList.add('preview');
         }
     } else {
-        setWheelActive(false);
+        setWheelActive(false, true);
         clearWedgeMarks();
     }
 
-    // feedback
+    // feedback; it takes the place of the question it answers
+    $('prompt').hidden = G.answered || G.chipHint || (G.wheelHint && !previewSign);
+    if (G.answered) bday.classList.remove('show');
     const f = $('feedback');
     if (G.answered) {
         const rule = ruleText(G.phase, c, G.partner, G.houseN);
@@ -220,25 +244,25 @@ export function renderCard() {
             const quip = G.phase === 'sign' ? t('revealYes')(c.sign) : HAPPY[lang][G.happyIdx];
             const bonus = G.lastBonus ? ` · 🔥 +${G.lastBonus}⭐ ${t('streakBonus')}` : '';
             f.className = 'feedback good';
-            f.innerHTML = `✓ ${quip} &nbsp;+${G.lastEarned}⭐${bonus}<br>${rule}`;
+            f.innerHTML = dress(`<b>${quip} +${G.lastEarned}⭐${bonus}</b><br>${rule}`);
         } else {
             const head = G.phase === 'sign' ? t('revealNo')(c.sign) : t('wrongHead');
             f.className = 'feedback bad';
-            f.innerHTML = `✗ ${head}<br>${rule}`;
+            f.innerHTML = dress(`<b>${head}</b><br>${rule}`);
         }
     } else if (G.chipHint) {
         f.className = 'feedback hint';
         f.innerHTML = t('chipHint');
     } else if (G.wheelHint) {
         f.className = 'feedback hint';
-        f.innerHTML = hintText(G.phase, c, SEASON_HINTS[lang][c.sign.id], G.houseN);
+        f.innerHTML = dress(hintText(G.phase, c, SEASON_HINTS[lang][c.sign.id], G.houseN));
     } else {
         f.className = 'feedback';
         f.innerHTML = '';
     }
 
-    $('btn-continue').textContent = t('continueBtn');
-    $('btn-continue').classList.toggle('show', !!G.answered);
+    $('btn-continue').textContent = previewSign ? t('confirmBtn')(nameOf(previewSign, lang)) : t('continueBtn');
+    $('btn-continue').classList.toggle('show', !!G.answered || !!previewSign);
 }
 
 /* ---------------- session end ---------------- */
@@ -249,7 +273,7 @@ export function renderEnd() {
     const max = G.questions * 2; // 2⭐ per question, both session types
     const pct = G.stars / max;
     $('end-title').textContent = t(G.mode === 'chart' ? 'endTitleChart' : 'endTitle');
-    $('end-stars').textContent = `⭐ ${G.stars}`;
+    put('end-stars', `⭐${G.stars}`);
     $('end-detail').textContent = t('endDetail')(G.firstTries, G.questions, G.bestStreak);
     $('end-line').textContent =
         t('endLines')[pct >= 0.9 ? 0 : pct >= 0.7 ? 1 : pct >= 0.4 ? 2 : 3];
@@ -257,6 +281,7 @@ export function renderEnd() {
     $('end-fortune').textContent =
         `${t('fortunePrefix')} “${HOROSCOPE[lang].themes[G.daily.themeIdx]} ${FORTUNES[lang][G.daily.fortuneIdx]}”`;
     $('btn-again').textContent = t('againBtn');
+    $('btn-end-home').textContent = t('leave');
     $('ov-end').classList.add('show');
 }
 
@@ -274,10 +299,9 @@ export function renderDaily() {
     if (mySign === null) {
         changeBtn.style.display = 'none';
         body.innerHTML = `<p>${t('dailyPick')}</p><div class="sign-grid">` + SIGNS.map(s =>
-            `<button class="chip" data-sign="${s.id}"><span class="sg-sym" style="color:${ELEMENT_COLOR[s.el]}">${s.sym}</span><b>${nameOf(s, lang)}</b><small>${rangeShort(lang, s)}</small></button>`
+            `<button class="chip" data-sign="${s.id}">${guest(s.id)}<span>${nameOf(s, lang)}<small>${rangeShort(lang, s)}</small></span></button>`
         ).join('') + '</div>';
-        body.querySelectorAll('.chip').forEach(b => b.addEventListener('pointerdown', e => {
-            e.preventDefault();
+        body.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
             setMySign(+b.dataset.sign);
             renderDaily();
         }));
@@ -296,16 +320,17 @@ export function renderDaily() {
     const elLine = lang === 'en'
         ? `Your element is <span class="${ELEMENTS[s.el].cls}">${ELEMENTS[s.el].label.en}</span> — today pairs well with <span class="${ELEMENTS[pair].cls}">${ELEMENTS[pair].label.en}</span> company (${ELEMENTS[pair].signs}).`
         : `Ваша стихия — <span class="${ELEMENTS[s.el].cls}">${ELEMENTS[s.el].label.ru}</span>. Сегодня легко в компании <span class="${ELEMENTS[pair].cls}">${ELEMENTS[pair].gen}</span> (${ELEMENTS[pair].signs}).`;
-    body.innerHTML = `
-        <div class="daily-head"><span style="color:${ELEMENT_COLOR[s.el]}">${s.sym}</span> ${nameOf(s, lang)}</div>
+    body.innerHTML = dress(`
+        ${guest(s.id)}
+        <div class="daily-head">${nameOf(s, lang)}</div>
         <div class="daily-date">${fmtFull(lang, now.getMonth() + 1, now.getDate())}</div>
-        <div class="daily-year">✨ ${YEAR_THEME.year} · ${YEAR_THEME.title[lang]}<br><small>${YEAR_THEME.line[lang]}</small></div>
+        <div class="daily-year">${YEAR_THEME.title[lang]}<br><small>${YEAR_THEME.line[lang]}</small></div>
         <div class="daily-read">
             <p>${theme}</p>
             <p>${elLine}</p>
             <p><b>${t('dailyDo')}:</b> ${advice}</p>
             <p><b>${t('dailySignOfDay')}:</b> <span style="color:${ELEMENT_COLOR[sod.el]}">${sod.sym}</span> ${nameOf(sod, lang)}</p>
-        </div>`;
+        </div>`);
 }
 export function changeDailySign() {
     clearMySign();
@@ -318,7 +343,7 @@ export function buildLearnTable() {
     const lang = getLang();
     $('learn-table').innerHTML = SIGNS.map(s => `
         <tr>
-            <td class="sym" style="color:${ELEMENT_COLOR[s.el]}">${s.sym}</td>
+            <td class="sym" style="color:${ELEMENT_COLOR[s.el]}">${glyph(s.id)}</td>
             <td><b>${nameOf(s, lang)}</b></td>
             <td class="dt">${rangeShort(lang, s)}</td>
             <td class="${ELEMENTS[s.el].cls}">${ELEMENTS[s.el].label[lang]}</td>
@@ -328,27 +353,39 @@ export function buildLearnTable() {
 
 export function renderStatic() {
     const lang = getLang();
-    $('app-title').innerHTML = t('title');
-    $('start-title').innerHTML = t('title');
-    $('start-p1').innerHTML = t('startP1');
-    $('start-p2').innerHTML = t('startP2');
-    $('start-p3').innerHTML = t('startP3');
+    if (!G) $('app-title').textContent = t('title');
+    $('start-title').textContent = t('title');
+    put('start-p1', t('startP1'));
+    put('start-p2', t('startP2'));
+    const playing = !!G && !G.done;
+    $('btn-resume').textContent = t('keepGoing');
+    $('btn-resume').hidden = !playing;
     $('btn-start').textContent = t('startBtn');
-    $('btn-start-chart').textContent = t('chartBtn');
-    $('btn-start-daily').textContent = t('dailyBtn');
-    $('btn-start-lang').textContent = t('langOther');
-    $('btn-lang').textContent = lang === 'en' ? 'RU' : 'EN';
+    $('btn-start').classList.toggle('main', !playing);
+    const row = (id, pic, label, sub) => { $(id).innerHTML = `${icon(pic)}<span>${label}<small>${sub}</small></span>`; };
+    row('btn-start-chart', 'sunrise', t('chartBtn'), t('chartSub'));
+    row('btn-start-daily', 'sparkle', t('dailyBtn'), t('dailySub'));
+    row('btn-start-learn', 'book', t('learnBtn'), t('learnSub'));
+    document.querySelectorAll('.lang button').forEach(b => {
+        b.classList.toggle('on', b.dataset.lang === lang);
+        b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+    });
+    $('btn-learn').innerHTML = icon('book');
+    $('btn-learn').setAttribute('aria-label', t('learnBtn'));
+    $('btn-leave').setAttribute('aria-label', t('leave'));
     $('learn-title').textContent = t('learnTitle');
-    $('rule-year').innerHTML = t('ruleYear');
-    $('rule-elements').innerHTML = t('ruleElements');
-    $('rule-mods').innerHTML = t('ruleMods');
-    $('rule-opps').innerHTML = t('ruleOpps');
+    put('rule-year', t('ruleYear'));
+    put('rule-elements', t('ruleElements'));
+    put('rule-mods', t('ruleMods'));
+    put('rule-opps', t('ruleOpps'));
     $('btn-learn-close').textContent = t('learnClose');
     $('btn-continue').textContent = t('continueBtn');
+    $('btn-end-home').textContent = t('leave');
+    updateHud();
     const bests = [];
     if (getBestStars('salon') > 0) bests.push(t('bestStars')(getBestStars('salon')));
     if (getBestStars('chart') > 0) bests.push(t('bestStarsChart')(getBestStars('chart')));
-    $('best-line').textContent = bests.join(' · ');
+    put('best-line', bests.join(' · '));
 }
 
 export function applyLanguage(l) {
@@ -360,5 +397,5 @@ export function applyLanguage(l) {
     if ($('ov-daily').classList.contains('show')) renderDaily();
     if (G && G.done) renderEnd();
     else if (G) renderCard();
-    else setHub('🔮', '');
+    else hubCrystal();
 }

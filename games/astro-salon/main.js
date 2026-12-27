@@ -5,9 +5,10 @@
 import { SIGNS } from './constants.js';
 import { t, getLang } from './i18n.js';
 import { G, setPaused, getBestStars } from './state.js';
+import { isMuted, setMuted } from './sfx.js';
 import { newSession, onWheelTap, onChipTap, onContinue } from './gameplay.js';
 import {
-    $, renderStatic, buildWheel, buildLearnTable, setHub, renderDaily, changeDailySign, applyLanguage,
+    $, renderStatic, buildWheel, buildLearnTable, hubCrystal, renderDaily, changeDailySign, applyLanguage,
 } from './ui.js';
 
 function startNewSession(mode = 'salon') {
@@ -29,7 +30,7 @@ const currentMode = () => (G && G.mode) || 'salon';
     document.head.appendChild(meta);
   }
   function apply() {
-    meta.setAttribute('content', document.body.classList.contains('dark-mode') ? '#0b0a1a' : '#f4f2ff');
+    meta.setAttribute('content', document.body.classList.contains('dark-mode') ? '#180f38' : '#a5d9fa');
   }
   apply();
   new MutationObserver(apply).observe(document.body, { attributes: true, attributeFilter: ['class'] });
@@ -38,45 +39,30 @@ const currentMode = () => (G && G.mode) || 'salon';
 renderStatic();
 buildWheel();
 buildLearnTable();
-setHub('🔮', '');
+hubCrystal();
 document.documentElement.lang = getLang();
 
 /* ---------------- static button wiring ---------------- */
-// Pointer events (not click) per the studio's mobile-first convention —
-// see games/durak-dungeon/main.js for the reference pattern.
 
-function on(id, fn) {
-    $(id).addEventListener('pointerdown', e => { e.preventDefault(); fn(e); });
-}
+const on = (id, fn) => $(id).addEventListener('click', fn);
+const show = id => $(id).classList.add('show');
+const hide = id => $(id).classList.remove('show');
+const play = mode => () => { hide('ov-start'); hide('ov-end'); startNewSession(mode); };
+const home = () => { hide('ov-end'); renderStatic(); show('ov-start'); };
 
-on('btn-start', () => {
-    $('ov-start').classList.remove('show');
-    startNewSession();
-});
-on('btn-start-chart', () => {
-    $('ov-start').classList.remove('show');
-    startNewSession('chart');
-});
-on('btn-again', () => {
-    $('ov-end').classList.remove('show');
-    startNewSession(currentMode());
-});
-on('btn-restart', () => {
-    $('ov-end').classList.remove('show');
-    startNewSession(currentMode());
-});
-on('btn-learn', () => $('ov-learn').classList.add('show'));
-on('btn-learn-close', () => $('ov-learn').classList.remove('show'));
-
-const openDaily = () => { renderDaily(); $('ov-daily').classList.add('show'); };
-on('btn-daily', openDaily);
-on('btn-start-daily', openDaily);
+on('btn-resume', () => hide('ov-start'));
+on('btn-start', play('salon'));
+on('btn-start-chart', play('chart'));
+on('btn-again', () => play(currentMode())());
+on('btn-end-home', home);
+on('btn-leave', home);
+for (const id of ['btn-learn', 'btn-start-learn']) on(id, () => show('ov-learn'));
+on('btn-learn-close', () => hide('ov-learn'));
+on('btn-start-daily', () => { renderDaily(); show('ov-daily'); });
 on('btn-daily-change', changeDailySign);
-on('btn-daily-close', () => $('ov-daily').classList.remove('show'));
-
+on('btn-daily-close', () => hide('ov-daily'));
 on('btn-continue', onContinue);
-on('btn-lang', () => applyLanguage(getLang() === 'en' ? 'ru' : 'en'));
-on('btn-start-lang', () => applyLanguage(getLang() === 'en' ? 'ru' : 'en'));
+document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => applyLanguage(b.dataset.lang)));
 
 /* ---------------- delegated gameplay taps ---------------- */
 // The wheel svg and chips container persist across re-renders (their children
@@ -89,10 +75,17 @@ $('wheel').addEventListener('pointerdown', e => {
     onWheelTap(SIGNS[+wedge.dataset.sign]);
 });
 
-$('chips').addEventListener('pointerdown', e => {
+$('wheel').addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const wedge = e.target.closest('.wedge');
+    if (!wedge) return;
+    e.preventDefault();
+    onWheelTap(SIGNS[+wedge.dataset.sign]);
+});
+
+$('chips').addEventListener('click', e => {
     const chip = e.target.closest('.chip');
     if (!chip || chip.disabled) return;
-    e.preventDefault();
     onChipTap(chip.dataset.key);
 });
 
@@ -113,7 +106,11 @@ function registerSettingsSection() {
             if (getBestStars('chart') > 0) bests.push(t('bestStarsChart')(getBestStars('chart')));
             if (!bests.length) bests.push(getLang() === 'ru' ? 'Лучший результат пока не установлен.' : 'No best score yet.');
             const { ui } = window.KamekoSettings;
-            container.appendChild(ui.group(bests.map(label => ui.value({ label, value: '' }))));
+            container.appendChild(ui.group([
+                ui.toggle({ id: 'as-sound-toggle', label: t('soundLabel'), checked: !isMuted(), onChange: v => setMuted(!v) }),
+                ui.segmented({ label: t('langLabel'), options: [{ value: 'en', label: 'English' }, { value: 'ru', label: 'Русский' }], value: getLang(), onChange: applyLanguage }),
+                ...bests.map(label => ui.value({ label: label.replace('⭐ ', ''), value: '' })),
+            ]));
         },
     });
 }

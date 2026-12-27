@@ -9,6 +9,7 @@ import { HAPPY, HOUSES, CHART_GUESTS, HOUSES_PER_GUEST, BIRTH_HOURS, risingFor, 
          GENERIC_SIGN, todayYMD, dailyReadIndices } from './constants.js';
 import { G, setG, TOTAL_GUESTS, isPaused, reportSessionStars, getMySign } from './state.js';
 import { renderCard, updateHud, renderEnd, setWheelActive } from './ui.js';
+import * as sfx from './sfx.js';
 
 /* ---------------- scoring (pure, unit-tested) ---------------- */
 
@@ -73,6 +74,7 @@ export function nextGuest() {
         G.client = G.guests[G.idx];
         G.qi = 0;
         G.revealed = true;
+        sfx.arrive();
         startQuestion('rising');
         return;
     }
@@ -80,6 +82,7 @@ export function nextGuest() {
     const [bm, bd] = birthdayFor(sign);
     G.client = { sign, bm, bd };
     G.revealed = false;
+    sfx.arrive();
     startQuestion('sign');
 }
 
@@ -128,6 +131,8 @@ export function startQuestion(type) {
 
 function resolve(correct) {
     G.questions++;
+    if (correct) sfx.right(G.tries === 1);
+    else sfx.wrong();
     const { earned, bonus, newStreak, newBestStreak } = computeScore(correct, G.tries, G.streak, G.bestStreak);
     if (correct && G.tries === 1) G.firstTries++;
     G.streak = newStreak;
@@ -150,6 +155,7 @@ export function onWheelTap(sign) {
     // read-then-confirm: first tap shows the sign big in the hub, second commits
     if (G.preview !== sign.id) {
         G.preview = sign.id;
+        sfx.look();
         renderCard();
         return;
     }
@@ -162,6 +168,7 @@ export function onWheelTap(sign) {
         resolve(false);
     } else {
         G.wheelHint = true;
+        sfx.again();
         renderCard();
     }
 }
@@ -178,12 +185,18 @@ export function onChipTap(key) {
     } else {
         G.wrongKeys.push(key);
         G.chipHint = true;
+        sfx.again();
         renderCard();
     }
 }
 
 export function onContinue() {
-    if (isPaused()) return;
+    if (!G || G.done || isPaused()) return;
+    // the button also says "choose this sign" while one is being looked at
+    if (!G.answered) {
+        if (G.preview !== null) onWheelTap(SIGNS[G.preview]);
+        return;
+    }
     if (G.mode === 'chart') {
         G.qi++;
         if (G.qi <= HOUSES_PER_GUEST) startQuestion('house');
@@ -205,5 +218,6 @@ function endSession() {
     G.bestStars = reportSessionStars(G.stars, G.mode);
     globalThis.KamekoSeason?.report('astroSalon', { stars: G.stars, [G.mode]: G.stars });
     setWheelActive(false);
+    sfx.close();
     renderEnd();
 }

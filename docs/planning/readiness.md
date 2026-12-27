@@ -22,10 +22,10 @@ So the score counts what Yev has made, not what works. Shapes and sounds made in
 | Durak | **0 of 6** | Cover ◐ · card back ◐ (p1-70) · jacks to kings ◐ · the other cards ◐ · table ◐ · 9 sounds | – |
 | Tysiacha | **0 of 6** | Cover ◐ · card back ◐ (p1-70) · jacks to kings ◐ · the other cards ◐ · table ◐ · 3 sounds | – |
 | Black Hole in One | **0 of 6** | Cover ◐ · comet and black hole ◐ · planets ◐ · map objects ◐ · sky ◐ · 8 sounds | Asteroids stand still (p1-82) |
-| Astro Salon | **0 of 6** | Cover ◐ · 12 guests · sky wheel · the salon · the readings, in Yev's words · first sounds | A way to play sounds (p2-61) |
+| Astro Salon | **0 of 6** | Cover ◐ · 12 guests ◐ · sky wheel ◐ · the salon · the readings, in Yev's words · 6 sounds | – |
 | Hidden Object | **0 of 4** | Cover ◐ · 34 objects (p2-60) · backdrop · first sounds | Sounds, best round shown (p1-76), tests (p1-36) |
 
-**◐ means a better AI-made version is in for now.** It follows the [art direction](art-direction.md), it's still a piece for Yev to make, and it doesn't count. So far, all from 2026-12-27: the ten covers, on the home page and in the ☰ menu, the deck and tables of Durak and Tysiacha, Keypad Quest's towers, enemy and island, Pachinko Bazaar's stall, orb and goods, Maze Warden's towers, creatures, gate and core, and Black Hole in One's comet, planets, sky and objects.
+**◐ means a better AI-made version is in for now.** It follows the [art direction](art-direction.md), it's still a piece for Yev to make, and it doesn't count. So far, all from 2026-12-27: the ten covers, on the home page and in the ☰ menu, the deck and tables of Durak and Tysiacha, Keypad Quest's towers, enemy and island, Pachinko Bazaar's stall, orb and goods, Maze Warden's towers, creatures, gate and core, Black Hole in One's comet, planets, sky and objects, and Astro Salon's guests and wheel.
 
 **Already Yev's, shared by the whole arcade:** the app icon (`shared/icons/`) and Lava Music (`shared/music/`). Lava Music stays in the ☰ music player. Durak and Tysiacha can share the three card pieces. The arcade town has its own [art list](../games/music-town/README.md) and isn't counted here. Neither are its cover (`shared/covers/town.svg`) and the home page's clouds (`shared/art/`), which are AI-made too. The thirteen season pictures on the medals (`THEMES` in `shared/season.js`) are AI-made as well.
 

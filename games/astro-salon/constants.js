@@ -74,7 +74,7 @@ export const ELEMENTS = {
     air:   { label: { en: 'Air',   ru: 'Воздух' }, gen: 'Воздуха', cls: 'el-air',   pair: 'fire',  signs: '♊ ♎ ♒' },
     water: { label: { en: 'Water', ru: 'Вода' },   gen: 'Воды',    cls: 'el-water', pair: 'earth', signs: '♋ ♏ ♓' },
 };
-export const ELEMENT_COLOR = { fire: '#ff7a5c', earth: '#4ade80', air: '#60a5fa', water: '#b18aff' };
+export const ELEMENT_COLOR = { fire: 'var(--fire)', earth: 'var(--earth)', air: 'var(--air)', water: 'var(--water)' };
 
 export const MODS = {
     cardinal: { label: { en: 'Cardinal', ru: 'Кардинальный' }, pl: { en: 'Cardinal', ru: 'Кардинальные' },
