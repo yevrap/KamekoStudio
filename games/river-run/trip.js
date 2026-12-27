@@ -18,8 +18,8 @@ export const STRETCHES = {
 };
 
 export const REWARDS = {
-  shield: { name: 'Shield', icon: '🛡', hint: 'Takes one hit' },
-  spread: { name: 'Spread', icon: '✸', hint: 'Three shots at once' }
+  shield: { name: 'Shield', hint: 'Takes one hit' },
+  spread: { name: 'Spread', hint: 'Three shots at once' }
 };
 
 const FORKS = [['canyon', 'ice'], ['rapids', 'marsh']];

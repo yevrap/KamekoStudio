@@ -4,325 +4,243 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>River Runner 3D</title>
-    <link href="../../shared/fonts/press-start-2p.css" rel="stylesheet">
     <script src="../../shared/vendor/three-r128.min.js"></script>
     <script src="../../shared/vendor/tone-14.8.49.js"></script>
     <style>
-        /* Define CSS Variables for theming */
+        /* Colors: docs/planning/art-direction.md */
         :root {
-            --body-bg-color: #e0f2fe;
-            --container-border-color: #0c4a6e;
-            --container-bg-color: #000;
-            --text-color-light: #ffffff;
-            --text-color-dark: #0c4a6e;
-            --button-text-color: #ffffff;
-            --button-bg-start: #f97316;
-            --button-bg-end: #ea580c;
-            --fire-btn-bg-start: #dc2626;
-            --fire-btn-bg-end: #b91c1c;
-            --message-box-bg: rgba(12, 74, 110, 0.9);
-            --message-box-text: #ffffff;
-            --score-bg: rgba(0, 0, 0, 0.5);
-            --score-text: #ffffff;
-            --scene-bg-color: 0x38bdf8;
-            --fog-color: 0x38bdf8;
+            --panel: #f6fbff;
+            --glass: rgba(246, 251, 255, 0.92);
+            --card: #ffffff;
+            --border: rgba(36, 48, 79, 0.16);
+            --text: #24304f;
+            --muted: #56648a;
+            --go: #0b7a68;
+            --pick: #ff9a4d;
+            --on-pick: #2a1238;
+            --line: #3a1030;
         }
-
-        /* Dark Mode Overrides */
         body.dark-mode {
-            --body-bg-color: #1f2937;
-            --container-border-color: #9ca3af;
-            --container-bg-color: #000;
-            --text-color-light: #f3f4f6;
-            --text-color-dark: #d1d5db;
-            --button-text-color: #ffffff;
-            --button-bg-start: #1d4ed8;
-            --button-bg-end: #2563eb;
-            --fire-btn-bg-start: #f43f5e;
-            --fire-btn-bg-end: #e11d48;
-            --message-box-bg: rgba(55, 65, 81, 0.9);
-            --message-box-text: #f3f4f6;
-            --score-bg: rgba(255, 255, 255, 0.2);
-            --score-text: #f3f4f6;
-            --scene-bg-color: 0x1a2a3a;
-            --fog-color: 0x1a2a3a;
+            --panel: #211650;
+            --glass: rgba(33, 22, 80, 0.88);
+            --card: #2f2268;
+            --border: rgba(190, 170, 255, 0.24);
+            --text: #f1edff;
+            --muted: #bdb2e6;
+            --go: #6ff5d0;
         }
 
-
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         body {
-            display: flex;
-            flex-direction: column;
-            justify-content: center; /* Center vertically */
-            align-items: center; /* Center horizontally */
-            min-height: 100vh;
-            min-height: 100dvh;
-            height: 100vh; /* fallback */
-            height: 100dvh; /* dynamic: excludes browser toolbar on iOS Safari */
             margin: 0;
-            padding: 0; /* Remove default padding */
-            background-color: var(--body-bg-color);
-            font-family: 'Press Start 2P', cursive;
-            overflow: hidden; /* Prevent body scrollbars */
-            transition: background-color 0.3s ease;
-            -webkit-user-select: none; /* Prevent text selection */
-            -moz-user-select: none;
-            -ms-user-select: none;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            background: #180f38;
+            color: var(--text);
+            font: 16px/1.4 system-ui, -apple-system, sans-serif;
             user-select: none;
-            -webkit-tap-highlight-color: transparent; /* Prevent tap highlight */
-            position: relative;
-            /* Keep manipulation on body for buttons outside container */
+            -webkit-user-select: none;
             touch-action: manipulation;
         }
+        svg { display: block; width: 24px; height: 24px; }
 
         #game-container {
             position: fixed;
             inset: 0;
-            overflow: hidden; /* Keep canvas contained */
-            background-color: var(--container-bg-color);
+            overflow: hidden;
             cursor: crosshair;
-            touch-action: none; /* Prevent ALL default touch actions (zoom, scroll) on container */
-            -webkit-user-select: none;
-            user-select: none;
+            touch-action: none;
         }
+        #game-container canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 
-        #game-container canvas {
-             display: block;
-             width: 100%;
-             height: 100%;
-             touch-action: none; /* Also apply directly to canvas */
-            -webkit-user-select: none;
-            -moz-user-select: none;
-            -ms-user-select: none;
-            user-select: none;
-        }
-
+        /* ── While sailing ── */
         #score {
             position: absolute;
-            top: calc(env(safe-area-inset-top, 0px) + 12px);
+            top: calc(env(safe-area-inset-top, 0px) + 8px);
             left: 50%;
             transform: translateX(-50%);
-            color: var(--score-text);
-            font-size: 0.95em;
-            background-color: var(--score-bg);
-            padding: 9px 12px;
-            border-radius: 5px;
-            white-space: nowrap;
             z-index: 5;
-            text-shadow: 1px 1px 2px black;
-            pointer-events: none;
-            transition: background-color 0.3s ease, color 0.3s ease;
-        }
-
-        #message-box {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            background-color: var(--message-box-bg);
-            color: var(--message-box-text);
-            padding: 24px 20px;
-            box-sizing: border-box;
-            width: 340px;
-            max-width: 90%;
-            max-height: calc(100% - 16px);
-            overflow-y: auto;
-            border-radius: 15px;
-            text-align: center;
-            font-size: 1.2em;
-            z-index: 10;
-            display: none;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
-            pointer-events: none;
-            transition: background-color 0.3s ease, color 0.3s ease;
-        }
-         #message-box[style*="display: block"] {
-            pointer-events: auto;
-         }
-        #message-box p {
-            margin: 0 0 16px;
-            line-height: 1.6;
-        }
-        #message-box #how-to {
-            font: 16px/1.5 system-ui, sans-serif;
-        }
-        #message-box .buttons { display: flex; flex-wrap: wrap; gap: 10px; }
-        #message-box .buttons button { flex: 1 1 40%; min-height: 44px; margin: 0; padding: 8px 4px; font-size: 11px; white-space: nowrap; }
-        #message-box .buttons #start-button, #message-box .buttons #start-vr-button { flex-basis: 100%; font-size: 14px; }
-        #message-box #start-sound, #message-box #start-mode { background: #475569; }
-        #message-box .buttons #start-sound { flex-basis: 100%; }
-        @media (max-height: 480px) {
-            #message-box { width: 560px; padding: 16px 20px; }
-            #message-box p { margin-bottom: 10px; }
-            #message-box .buttons button, #message-box .buttons #start-sound { flex-basis: 28%; }
-        }
-        /* Nothing to steer while a card is up, and on its side a phone needs the room. */
-        body:has(#message-box[style*="display: block"]) :is(#controls-bar, #score, #trip, #banner) { visibility: hidden; }
-        #message-text .new-best { color: #fde047; }
-
-        /* A crash flashes the river red once. */
-        #crash-flash {
-            position: absolute;
-            inset: 0;
-            z-index: 4;
-            background: #ef4444;
-            opacity: 0;
+            height: 44px;
+            padding: 0 16px;
+            border-radius: 14px;
+            background: var(--glass);
+            font-size: 18px;
+            font-weight: 750;
+            line-height: 44px;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
             pointer-events: none;
         }
-        /* The mist between one stretch of river and the next. */
-        #mist { position: absolute; inset: 0; z-index: 3; opacity: 0; pointer-events: none; }
-        #mist.on { animation: mist 0.9s ease-out; }
-        @keyframes mist { from { opacity: 0.9; } to { opacity: 0; } }
 
         /* How far down the river, and what the boat carries. */
         #trip {
             position: absolute;
-            top: calc(env(safe-area-inset-top, 0px) + 58px);
+            top: calc(env(safe-area-inset-top, 0px) + 60px);
             left: 50%;
             transform: translateX(-50%);
-            width: 170px;
+            width: 200px;
             z-index: 5;
-            color: var(--score-text);
-            font-size: 10px;
-            text-align: center;
-            text-shadow: 1px 1px 2px black;
             pointer-events: none;
         }
-        #trip-track { height: 8px; border-radius: 4px; background: var(--score-bg); overflow: hidden; }
-        #trip-fill { height: 100%; width: 100%; background: #6ff5d0; transform-origin: left; transform: scaleX(0); }
-        #carrying { margin-top: 8px; min-height: 12px; }
+        #trip-track { position: relative; height: 14px; border-radius: 7px; border: 3px solid var(--glass); background: var(--glass); overflow: hidden; }
+        #trip-fill { height: 100%; width: 100%; border-radius: 4px; background: #6ff5d0; transform-origin: left; transform: scaleX(0); }
+        body:not(.dark-mode) #trip-fill { background: #2a9d9a; }
+        /* The two forks */
+        #trip-track::before, #trip-track::after { content: ''; position: absolute; top: 0; bottom: 0; left: calc(33.33% - 1px); width: 3px; background: var(--panel); z-index: 1; }
+        #trip-track::after { left: calc(66.66% - 1px); }
+        #carrying { display: flex; gap: 6px; justify-content: center; margin-top: 6px; min-height: 28px; }
+        #carrying span { display: flex; gap: 4px; align-items: center; height: 28px; padding: 0 10px 0 6px; border-radius: 9px; background: rgba(33, 22, 80, 0.88); color: #f1edff; font-size: 14px; font-weight: 650; }
+        #carrying svg { width: 18px; height: 18px; }
 
         /* The stretch you have entered, or what is down each side of a fork. */
         #banner {
             position: absolute;
-            top: calc(env(safe-area-inset-top, 0px) + 104px);
+            top: calc(env(safe-area-inset-top, 0px) + 116px);
             left: 50%;
             transform: translateX(-50%);
             width: 94%;
-            max-width: 520px;
+            max-width: 480px;
             z-index: 5;
             display: flex;
             gap: 10px;
             justify-content: center;
-            color: #fff;
             text-align: center;
             pointer-events: none;
             opacity: 0;
             transition: opacity 0.25s ease;
         }
         #banner.on { opacity: 1; }
-        #banner > div { flex: 1 1 0; max-width: 300px; padding: 10px 6px; border-radius: 12px; background: rgba(12, 34, 60, 0.82); }
-        #banner b { display: block; font-weight: normal; font-size: 13px; line-height: 1.5; }
-        #banner span { display: block; font: 15px/1.4 system-ui, sans-serif; }
-        @media (max-height: 480px) {
-            #banner { top: calc(env(safe-area-inset-top, 0px) + 92px); }
-            #banner > div { padding: 5px 6px; }
+        #banner > div { flex: 1 1 0; max-width: 300px; padding: 10px 8px; border: 2px solid var(--border); border-radius: 14px; background: var(--glass); }
+        #banner b { display: flex; gap: 6px; align-items: center; justify-content: center; font-size: 19px; font-weight: 800; line-height: 1.3; }
+        #banner b svg { color: var(--go); }
+        #banner span { display: flex; gap: 6px; align-items: center; justify-content: center; color: var(--muted); }
+        #banner span svg { width: 20px; height: 20px; }
+
+        #controls-bar {
+            position: fixed;
+            left: 50%;
+            bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
+            transform: translateX(-50%);
+            z-index: 5;
+            display: flex;
+            gap: 10px;
+            width: calc(100% - 20px);
+            max-width: 480px;
+            height: 64px;
         }
-
-        #crash-flash.on { animation: crash-flash 0.45s ease-out; }
-        @keyframes crash-flash { from { opacity: 0.55; } to { opacity: 0; } }
-        @media (prefers-reduced-motion: reduce) { #crash-flash.on { animation: none; } }
-
-        /* General button style */
-         button {
-            font-family: 'Press Start 2P', cursive;
-            font-size: 0.9em;
-            padding: 8px 16px;
-            color: var(--button-text-color);
-            border: none;
-            border-radius: 8px;
+        #controls-bar button {
+            flex: 1;
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid var(--border);
+            border-radius: 16px;
+            background: var(--glass);
+            color: var(--text);
+            font: 700 16px system-ui, -apple-system, sans-serif;
             cursor: pointer;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            transition: box-shadow 0.1s ease, background 0.3s ease;
-            margin: 5px;
-            pointer-events: auto;
-         }
-         button:hover {
-            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
-         }
-         button:active {
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-         }
-
-         /* Specific button backgrounds */
-        #message-box button, #start-button { /* Start/Restart button */
-             background: linear-gradient(180deg, var(--button-bg-start), var(--button-bg-end));
+            touch-action: none;
         }
+        #controls-bar #btn-fire { flex: 1.4; border-color: var(--line); background: #ff5570; color: #2a0b1c; font-size: 18px; }
+        #controls-bar button:active { transform: scale(0.96); }
 
-        /* --- Top Right Buttons Container --- */
-        #top-controls {
+        #mute-toggle {
             position: fixed;
             top: calc(env(safe-area-inset-top, 0px) + 8px);
             right: calc(env(safe-area-inset-right, 0px) + 8px);
             z-index: 20;
+            display: grid;
+            place-items: center;
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            border: none;
+            border-radius: 14px;
+            background: var(--glass);
+            color: var(--text);
+            cursor: pointer;
         }
 
-        #mute-toggle {
-             width: 44px;
-             height: 44px;
-             padding: 0;
-             margin: 0;
-             font-size: 20px;
-             background: var(--score-bg);
-        }
+        /* A crash flashes the river red once. */
+        #crash-flash { position: absolute; inset: 0; z-index: 4; background: #ff5570; opacity: 0; pointer-events: none; }
+        #crash-flash.on { animation: crash-flash 0.45s ease-out; }
+        @keyframes crash-flash { from { opacity: 0.55; } to { opacity: 0; } }
+        @media (prefers-reduced-motion: reduce) { #crash-flash.on { animation: none; } }
+        /* The mist between one stretch of river and the next. */
+        #mist { position: absolute; inset: 0; z-index: 3; opacity: 0; pointer-events: none; }
+        #mist.on { animation: mist 0.9s ease-out; }
+        @keyframes mist { from { opacity: 0.9; } to { opacity: 0; } }
 
-        /* --- Controls Bar (below canvas) --- */
-        #controls-bar {
-            position: fixed;
-            bottom: 0;
+        /* ── The card before and after a run ── */
+        #message-box {
+            position: absolute;
+            top: calc(50% + 24px);
             left: 50%;
-            transform: translateX(-50%);
-            z-index: 5;
-            display: flex;
-            width: 95%;
-            max-width: 500px;
-            height: 80px;
-            height: calc(80px + env(safe-area-inset-bottom));
-            gap: 8px;
-            padding: 8px;
-            padding-bottom: calc(8px + env(safe-area-inset-bottom));
-            box-sizing: border-box;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            display: none;
+            width: 380px;
+            max-width: calc(100% - 24px);
+            max-height: calc(100% - 72px - env(safe-area-inset-top, 0px));
+            overflow-y: auto;
+            border: 3px solid var(--line);
+            border-radius: 20px;
+            background: var(--panel);
+            color: var(--text);
+            text-align: center;
+            pointer-events: none;
         }
-        #btn-left, #btn-right {
-            flex: 1;
-            background: rgba(20, 60, 130, 0.85);
-            color: white;
-            border: 2px solid rgba(100, 160, 255, 0.5);
-            border-radius: 12px;
-            font-size: 0.65em;
-            touch-action: none;
-            -webkit-tap-highlight-color: transparent;
+        #message-box[style*="display: block"] { pointer-events: auto; }
+        #cover { display: block; width: 100%; height: 170px; object-fit: cover; object-position: 50% 55%; border-bottom: 3px solid var(--line); }
+        #message-box.after #cover { display: none; }
+        #message-box .words { padding: 16px 18px 18px; }
+        #message-text { margin: 0 0 14px; font-size: 26px; font-weight: 800; line-height: 1.35; }
+        #message-text span { color: var(--muted); font-size: 18px; font-weight: 650; }
+        #message-text .new-best { color: var(--go); }
+        #how-to { display: grid; gap: 6px; margin: 0 0 16px; color: var(--muted); }
+        #how-to span { display: block; }
+        .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .buttons button {
+            min-height: 48px;
+            padding: 6px 10px;
+            border: 2px solid var(--border);
+            border-radius: 14px;
+            background: var(--card);
+            color: var(--text);
+            font: 650 16px system-ui, -apple-system, sans-serif;
             cursor: pointer;
-            min-height: 44px;
-            margin: 0;
-            padding: 0;
-            transition: background 0.1s;
         }
-        #btn-left:active, #btn-right:active {
-            background: rgba(40, 100, 200, 0.9);
-        }
-        #btn-fire {
-            flex: 1.4;
-            background: linear-gradient(180deg, var(--fire-btn-bg-start), var(--fire-btn-bg-end));
-            color: white;
-            border: 2px solid rgba(255, 100, 100, 0.5);
-            border-radius: 12px;
-            font-size: 0.75em;
-            touch-action: none;
-            -webkit-tap-highlight-color: transparent;
-            cursor: pointer;
-            min-height: 44px;
-            margin: 0;
-            padding: 0;
-            transition: opacity 0.1s;
-        }
-        #btn-fire:active { opacity: 0.8; }
+        .buttons button:active { transform: scale(0.98); }
+        .buttons #start-button { grid-column: 1 / -1; min-height: 56px; border-color: var(--line); background: var(--pick); color: var(--on-pick); font-size: 19px; font-weight: 800; }
+        .buttons #start-vr-button { grid-column: 1 / -1; }
+        .buttons #start-sound { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; justify-content: center; }
+        /* Nothing to steer while a card is up. */
+        body:has(#message-box[style*="display: block"]) :is(#controls-bar, #score, #trip, #banner, #mute-toggle) { visibility: hidden; }
 
+        @media (max-height: 620px) {
+            #cover { height: 120px; }
+        }
+        /* A phone on its side: the picture goes beside the words. */
+        @media (max-height: 480px) {
+            #message-box { top: 50%; width: 640px; max-width: calc(100% - 140px); max-height: calc(100% - 16px); }
+            #message-box .words { padding: 12px 16px; }
+            #message-box:not(.after) .words { margin-left: 210px; }
+            #cover { position: absolute; left: 0; top: 0; width: 210px; height: 100%; border-bottom: none; border-right: 3px solid var(--line); }
+            #message-text { margin-bottom: 8px; font-size: 22px; }
+            #message-text span { font-size: 16px; }
+            #how-to { gap: 2px; margin-bottom: 10px; font-size: 15px; }
+            .buttons { gap: 8px; }
+            .buttons button, .buttons #start-button { min-height: 44px; }
+            #trip { width: 130px; }
+            #banner { top: calc(env(safe-area-inset-top, 0px) + 112px); max-width: none; justify-content: space-between; }
+            #banner > div { max-width: 200px; padding: 5px 8px; }
+        }
     </style>
 </head>
 <body>
-    <div id="top-controls">
-        <button id="mute-toggle" aria-label="Sound">🔇</button>
-    </div>
+    <button id="mute-toggle"></button>
 
     <div id="game-container">
         <div id="crash-flash"></div>
@@ -331,28 +249,32 @@
         <div id="trip"><div id="trip-track"><div id="trip-fill"></div></div><div id="carrying"></div></div>
         <div id="banner" aria-live="polite"></div>
         <div id="message-box">
-            <p id="message-text">River Runner 3D!</p>
-            <p id="how-to"></p>
-            <div class="buttons">
-                <button id="start-button">Start Game</button>
-                <button id="start-mode">Endless</button>
-                <button id="start-watch-button" style="background: linear-gradient(180deg, #10b981, #059669);">▶ Watch</button>
-                <button id="start-sound">🔇 Sound off</button>
-                <button id="start-vr-button" style="display: none; background: linear-gradient(180deg, #8b5cf6, #6d28d9);">Play in VR</button>
+            <img id="cover" src="../../shared/covers/river-run.svg" alt="">
+            <div class="words">
+                <p id="message-text">River Runner 3D</p>
+                <div id="how-to"></div>
+                <div class="buttons">
+                    <button id="start-button">Start</button>
+                    <button id="start-vr-button" style="display: none">Play in VR</button>
+                    <button id="start-mode">Endless</button>
+                    <button id="start-watch-button">▶ Watch</button>
+                    <button id="start-sound"></button>
+                </div>
             </div>
         </div>
-        </div>
-
-    <div id="controls-bar">
-        <button id="btn-left">◄ LEFT</button>
-        <button id="btn-fire">FIRE</button>
-        <button id="btn-right">RIGHT ►</button>
     </div>
 
+    <div id="controls-bar">
+        <button id="btn-left"></button>
+        <button id="btn-fire"></button>
+        <button id="btn-right"></button>
+    </div>
 
     <script type="module">
         import * as riverTrip from './trip.js';
+        import * as riverArt from './art.js';
         window.riverTrip = riverTrip;   // ready before window.onload, which starts the page
+        window.riverArt = riverArt;
     </script>
     <script>
         // --- DOM Elements ---
@@ -381,10 +303,10 @@
         let waterParticles;
         let obstacles = [];
         let ambientLight, directionalLight;
-        let shore, trees;             // the page's river bed, banks and trees; vr.js brings its own
+        let shore, trees, backdrop;   // the page's river bed, banks, trees and far sky; vr.js brings its own
         const riverWidth = 15;
         const riverLength = 50;
-        const waterParticleCount = 5000;
+        const waterParticleCount = 1400;
 
         // --- Projectile Variables ---
         const PROJECTILE_POOL_SIZE = 30;
@@ -490,8 +412,8 @@
         let isDarkMode = true;
 
         // --- Color Progression ---
-        const waterColorsLight = [0x0055aa, 0x007799, 0x008877, 0x440088, 0x003388];
-        const waterColorsDark = [0x4477aa, 0x4499bb, 0x44aaaa, 0x7744aa, 0x4466aa];
+        const waterColorsLight = [0xffffff, 0xc8fff0, 0xfff0c0, 0xf0dcff, 0xffdccc];
+        const waterColorsDark = [0x9fc4ff, 0x8ff0d8, 0xffd9a0, 0xd0b0ff, 0xff9fb0];
         let currentWaterColorIndex = 0;
         const SCORE_THRESHOLD_COLOR_CHANGE = 25;
         let nextColorChangeScore = SCORE_THRESHOLD_COLOR_CHANGE;
@@ -523,7 +445,7 @@
             ambientLight = new THREE.AmbientLight(0xffffff);
             scene.add(ambientLight);
             directionalLight = new THREE.DirectionalLight(0xffffff);
-            directionalLight.position.set(5, 10, 7.5);
+            directionalLight.position.set(6, 10, -5);   // from behind the boat, so what comes is lit
             scene.add(directionalLight);
 
             createBoat();
@@ -585,27 +507,36 @@
                 flat('sand', 1.4, side * 9.3, WATER_LEVEL + 0.02);
                 flat('grass', 160, side * 90, WATER_LEVEL + 0.05);
             }
-            const cone = new THREE.ConeGeometry(1, 2.6, 7);
-            cone.translate(0, 1.3, 0);
-            trees = new THREE.InstancedMesh(cone, new THREE.MeshStandardMaterial({ flatShading: true }), TREES);
+            trees = new THREE.InstancedMesh(riverArt.bankShape('woods'), new THREE.MeshLambertMaterial({ vertexColors: true }), TREES);
             trees.frustumCulled = false;
             trees.userData.spots = Array.from({ length: TREES }, (_, i) => ({
                 x: (i % 2 ? 1 : -1) * (11.5 + Math.pow(Math.random(), 1.5) * 34),
                 z: -SHORE_LENGTH * 0.1 + (i + Math.random()) / TREES * SHORE_LENGTH,
-                size: 0.7 + Math.random() * 0.9
+                size: 0.7 + Math.random() * 0.9,
+                turn: new THREE.Quaternion().setFromAxisAngle(UP, Math.random() * Math.PI * 2)
             }));
             shore.add(trees);
+            const { width, height, canvasWidth, canvasHeight } = riverArt.BACKDROP;
+            const canvas = document.createElement('canvas');
+            canvas.width = canvasWidth; canvas.height = canvasHeight;
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.generateMipmaps = false;
+            texture.minFilter = THREE.LinearFilter;
+            backdrop = new THREE.Mesh(new THREE.PlaneGeometry(width, height), new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false }));
+            backdrop.rotation.y = Math.PI;   // the camera looks up the river
+            backdrop.position.set(0, WATER_LEVEL + height / 2, 86);
+            shore.add(backdrop);
             scene.add(shore);
         }
 
         // The trees slide by at the river's speed, and come round again far ahead.
-        const treeMatrix = new THREE.Matrix4();
+        const treeMatrix = new THREE.Matrix4(), treeAt = new THREE.Vector3(), treeSize = new THREE.Vector3();
         const treeColor = new THREE.Color(), nearTree = new THREE.Color(), haze = new THREE.Color();
         function moveTrees(distance) {
             trees.userData.spots.forEach((t, i) => {
                 t.z -= distance;
                 if (t.z < -SHORE_LENGTH * 0.1) t.z += SHORE_LENGTH;
-                treeMatrix.makeScale(t.size, t.size, t.size).setPosition(t.x, WATER_LEVEL, t.z);
+                treeMatrix.compose(treeAt.set(t.x, WATER_LEVEL, t.z), t.turn, treeSize.setScalar(t.size));
                 trees.setMatrixAt(i, treeMatrix);
                 const far = THREE.MathUtils.clamp((t.z - HAZE_FROM) / (HAZE_FULL - HAZE_FROM), 0, 1);
                 trees.setColorAt(i, treeColor.lerpColors(nearTree, haze, far));
@@ -615,24 +546,24 @@
 
         const LOOKS = {
             woods: {
-                light: { sky: '#38bdf8', haze: '#cdeefc', bed: '#38a9e0', sand: '#e7d3a1', grass: '#6fb35a', trees: '#2f7d46' },
-                dark: { sky: '#0b1524', haze: '#2b4358', bed: '#12324a', sand: '#55503f', grass: '#1d3f33', trees: '#1f5a41' }
+                light: { sky: '#58b1f0', haze: '#d6f0ff', bed: '#3aa5e4', sand: '#ffe3b8', grass: '#7cc46a', trees: '#3a9a62' },
+                dark: { sky: '#0e0b2b', haze: '#4a4690', bed: '#1f3a80', sand: '#8a7490', grass: '#24505a', trees: '#2f7d72' }
             },
             canyon: {
-                light: { sky: '#f7a35c', haze: '#ffe3b8', bed: '#4a9aa0', sand: '#e0a468', grass: '#c96f45', trees: '#9c4a30', water: '#f3dcb8' },
-                dark: { sky: '#241030', haze: '#6b3a3a', bed: '#1f4048', sand: '#6b4433', grass: '#5a2c28', trees: '#7a3b2e', water: '#8fc0b8' }
+                light: { sky: '#ff9a6a', haze: '#ffe3b8', bed: '#3f9fb0', sand: '#ffcf96', grass: '#e58a5c', trees: '#c96248', water: '#fff0d6' },
+                dark: { sky: '#1c0c34', haze: '#8a4660', bed: '#2a4a78', sand: '#a8685c', grass: '#74384a', trees: '#a8505a', water: '#ffc8a0' }
             },
             ice: {
                 light: { sky: '#7cc4f0', haze: '#f2fbff', bed: '#a6dcf0', sand: '#ffffff', grass: '#e6f4fb', trees: '#8fc3da', water: '#ffffff' },
-                dark: { sky: '#0a1030', haze: '#4a6a92', bed: '#24496b', sand: '#9db9d2', grass: '#6f8fb0', trees: '#a9c6dd', water: '#d6ecff' }
+                dark: { sky: '#0c1038', haze: '#5c7cc0', bed: '#28509a', sand: '#c4d6f8', grass: '#8fa8dc', trees: '#a8d4f8', water: '#d6ecff' }
             },
             rapids: {
                 light: { sky: '#6a8fc0', haze: '#dfe9f2', bed: '#2a7fae', sand: '#9aa3ad', grass: '#7f8f86', trees: '#4c6a5c', water: '#ffffff' },
-                dark: { sky: '#0a0f1c', haze: '#38465c', bed: '#0f3350', sand: '#4a525e', grass: '#2b3740', trees: '#33505a', water: '#cfe6ff' }
+                dark: { sky: '#0c0d28', haze: '#4a5290', bed: '#1c3c80', sand: '#6a6c98', grass: '#3a4270', trees: '#466a90', water: '#e4f0ff' }
             },
             marsh: {
-                light: { sky: '#a7bf5a', haze: '#eef0c0', bed: '#6f8a3c', sand: '#8d7f4a', grass: '#7a9440', trees: '#4d6329', water: '#3f5320' },
-                dark: { sky: '#0f1a12', haze: '#3f5236', bed: '#22331c', sand: '#3d3a24', grass: '#2a3a1c', trees: '#465c2a', water: '#9bbf5a' }
+                light: { sky: '#9fd08a', haze: '#f4f6c8', bed: '#5f9e7a', sand: '#b8a468', grass: '#8fb458', trees: '#5c8a3a', water: '#e4f7c0' },
+                dark: { sky: '#101a30', haze: '#3f6a62', bed: '#1f4a4c', sand: '#5c5a50', grass: '#2c5244', trees: '#5a8a50', water: '#a8e08a' }
             },
             sea: {
                 light: { sky: '#38bdf8', haze: '#dff4ff', bed: '#2b93d6', sand: '#2b93d6', grass: '#2b93d6', trees: '#2b93d6', water: '#ffffff' },
@@ -652,17 +583,20 @@
             shore.visible = !inVR;
             trees.visible = !won;
             if (inVR) {
-                scene.background = new THREE.Color(isDarkMode ? 0x1a2a3a : 0x38bdf8);
+                scene.background = new THREE.Color(isDarkMode ? c.haze : c.sky);
                 if (scene.fog) scene.fog.color.copy(scene.background);   // vr.js's
                 return;
             }
             const along = z => (z - SHORE_NEAR) / SHORE_DEEP;
             for (const part of shore.children) {
-                if (part === trees) continue;
+                if (part === trees || part === backdrop) continue;
                 if (part.material.map) part.material.map.dispose();
                 part.material.map = gradient([[along(HAZE_FROM), c[part.name]], [along(HAZE_FULL), c.haze]]);
                 part.material.needsUpdate = true;
             }
+            riverArt.paintBackdrop(backdrop.material.map.image.getContext('2d'), placeName(), c, isDarkMode);
+            backdrop.material.map.needsUpdate = true;
+            trees.geometry = riverArt.bankShape(placeName());
             nearTree.set(c.trees); haze.set(c.haze);
             moveTrees(0);
             if (scene.background && scene.background.isTexture) scene.background.dispose();
@@ -670,27 +604,23 @@
         }
 
         // --- Create Game Objects ---
-        // createBoat, createWater, createProjectilePool, createExplosionSystem, spawnObstacle
-        // findNearestObstacleAhead, shootProjectile, triggerExplosion remain the same
-        // (Code omitted for brevity, assume identical)
          function createBoat() {
              if (!boat) {
-                const boatGeo = new THREE.BoxGeometry(BOAT_WIDTH, 0.5, BOAT_LENGTH);
-                const boatMat = new THREE.MeshStandardMaterial({ color: 0xf97316 });
-                boat = new THREE.Mesh(boatGeo, boatMat);
+                boat = riverArt.buildBoat();
                 boatBox = new THREE.Box3();
             }
+            boat.userData.wake.visible = true;
             boat.position.set(0, WATER_LEVEL, 0);
             boat.rotation.set(0, 0, 0);
             scene.add(boat);
-            boatBox.setFromObject(boat);
+            riverArt.hitBox(boatBox, boat);
         }
 
         function createWater() {
              if (!waterParticles) {
                 const positions = [];
                 const waterMaterial = new THREE.PointsMaterial({
-                     size: 0.15, sizeAttenuation: true, transparent: true, opacity: 0.7
+                     alphaMap: riverArt.ripple(), size: 0.6, sizeAttenuation: true, transparent: true, opacity: 0.55, depthWrite: false
                 });
                 for (let i = 0; i < waterParticleCount; i++) {
                     const x = (Math.random() - 0.5) * riverWidth * 1.2;
@@ -711,8 +641,8 @@
         }
 
         function createProjectilePool() {
-            projectileGeometry = new THREE.SphereGeometry(0.15, 6, 4);
-            projectileMaterial = new THREE.MeshBasicMaterial({ color: 0xffff00 });
+            projectileGeometry = new THREE.SphereGeometry(0.15, 10, 8);
+            projectileMaterial = new THREE.MeshBasicMaterial({ color: 0xffd166 });
             projectilePool = [];
             activeProjectiles = [];
             for (let i = 0; i < PROJECTILE_POOL_SIZE; i++) { // Uses updated pool size
@@ -734,7 +664,7 @@
                 const explosionGeometry = new THREE.BufferGeometry();
                 explosionGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
                 const explosionMaterial = new THREE.PointsMaterial({
-                    color: 0xff8800, size: 0.2, sizeAttenuation: true, transparent: true, opacity: 0.9
+                    alphaMap: riverArt.spark(), color: 0xffb074, size: 0.32, sizeAttenuation: true, transparent: true, opacity: 0.95, depthWrite: false
                 });
                 explosionParticles = new THREE.Points(explosionGeometry, explosionMaterial);
             }
@@ -746,23 +676,13 @@
         }
 
 
-        // Plain shapes until Yev's own (docs/planning/readiness.md). Each points up the river.
-        const OBSTACLES = {
-            rock: { light: 0x6b7280, dark: 0x888888, shape: size => new THREE.SphereGeometry(0.6 * size, 8, 6) },
-            log: { light: 0x854d0e, dark: 0xab7a3e, shape: size => new THREE.BoxGeometry(0.5 * size, 0.5 * size, 2.5 * size) },
-            floe: { light: 0xf4fbff, dark: 0xcfe4f5, shape: size => new THREE.CylinderGeometry(1.1 * size, 1.25 * size, 0.5, 7) },
-            snapper: { light: 0x3f6212, dark: 0x84a83a, shape: size => new THREE.ConeGeometry(0.55 * size, 2.4 * size, 5).rotateX(-Math.PI / 2) }
-        };
-        const obstacleColor = kind => OBSTACLES[kind][isDarkMode ? 'dark' : 'light'];
-
+        // What each thing looks like, and the box it is hit by, is in art.js. They point up the river.
         function addObstacle(kind, x, motion = {}) {
-            const size = Math.random() * 0.5 + 0.8;
-            const mesh = new THREE.Mesh(OBSTACLES[kind].shape(size),
-                new THREE.MeshStandardMaterial({ color: obstacleColor(kind), flatShading: kind !== 'rock' }));
+            const mesh = riverArt.buildObstacle(kind, Math.random() * 0.5 + 0.8);
             mesh.position.set(x, WATER_LEVEL, riverLength * 0.8);
             if (motion.across) mesh.rotation.y = Math.PI / 2;
             scene.add(mesh);
-            obstacles.push({ mesh, kind, boundingBox: new THREE.Box3().setFromObject(mesh), drift: motion.drift || 0, chases: !!motion.chases });
+            obstacles.push({ mesh, kind, boundingBox: riverArt.hitBox(new THREE.Box3(), mesh), drift: motion.drift || 0, chases: !!motion.chases });
         }
 
         function spawnObstacle() {
@@ -849,56 +769,72 @@
         }
 
         // --- The trip: forks, what they give, and the sea ---
+        // Each card is a title, a line of text, and an icon for either.
         const say = (...cards) => {
-            banner.replaceChildren(...cards.map(([title, text]) => {
+            banner.replaceChildren(...cards.map(([title, text, { side, reward } = {}]) => {
                 const card = document.createElement('div'), b = document.createElement('b'), span = document.createElement('span');
                 b.textContent = title; span.textContent = text;
+                if (side) b.insertAdjacentHTML(side === 'left' ? 'afterbegin' : 'beforeend', riverArt.ICONS[side]);
+                if (reward) span.insertAdjacentHTML('afterbegin', riverArt.ICONS[reward]);
                 card.append(b, span);
                 return card;
             }));
             banner.classList.add('on');
             bannerLeft = 170;
         };
-        const forkText = ({ stretch, reward }) => {
-            const { name, icon } = riverTrip.REWARDS[reward];
-            return [riverTrip.STRETCHES[stretch].name, `${icon} ${name}`];
-        };
+        const forkText = ({ stretch, reward }) => [riverTrip.STRETCHES[stretch].name, riverTrip.REWARDS[reward].name];
 
         function showTrip() {
             tripElement.style.display = trip ? '' : 'none';
             if (trip) tripFill.style.transform = `scaleX(${riverTrip.progress(trip)})`;
             const text = carried();
-            if (carrying.textContent !== text) carrying.textContent = text;
+            if (carrying.dataset.has === text) return;
+            carrying.dataset.has = text;
+            carrying.innerHTML = held().map(name => `<span>${riverArt.ICONS[name]}${riverTrip.REWARDS[name].name}</span>`).join('');
         }
-        const carried = () => [shieldOn && '🛡 Shield', spreadOn && '✸ Spread'].filter(Boolean).join('  ');
+        const held = () => [shieldOn && 'shield', spreadOn && 'spread'].filter(Boolean);
+        const carried = () => held().map(name => riverTrip.REWARDS[name].name).join(' and ');
 
         function setShield(on) {
             if (!shieldMesh) {
-                shieldMesh = new THREE.Mesh(new THREE.SphereGeometry(1.5, 12, 8),
-                    new THREE.MeshBasicMaterial({ color: 0x6ff5d0, wireframe: true, transparent: true, opacity: 0.45 }));
+                shieldMesh = new THREE.Mesh(new THREE.SphereGeometry(1.5, 28, 18),
+                    new THREE.MeshBasicMaterial({ color: 0x6ff5d0, transparent: true, opacity: 0.22, depthWrite: false }));
+                const rim = new THREE.Mesh(new THREE.SphereGeometry(1.56, 28, 18),
+                    new THREE.MeshBasicMaterial({ color: 0x6ff5d0, transparent: true, opacity: 0.4, side: THREE.BackSide, depthWrite: false }));
+                shieldMesh.add(rim);
                 scene.add(shieldMesh);
             }
             shieldOn = shieldMesh.visible = on;
         }
 
         // A board on two posts across part of the river, readable from the boat.
-        function signAcross(x, width, title, text) {
+        function signAcross(x, width, title, text, reward) {
             const canvas = document.createElement('canvas');
             canvas.width = 512; canvas.height = 192;
             const ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#2b1a59'; ctx.fillRect(0, 0, 512, 192);
-            ctx.strokeStyle = '#ffb074'; ctx.lineWidth = 14; ctx.strokeRect(7, 7, 498, 178);
+            const plate = (inset, r, color) => {
+                const w = 512 - inset * 2, h = 192 - inset * 2;
+                ctx.fillStyle = color;
+                ctx.beginPath(); ctx.moveTo(inset + r, inset);
+                ctx.arcTo(inset + w, inset, inset + w, inset + h, r); ctx.arcTo(inset + w, inset + h, inset, inset + h, r);
+                ctx.arcTo(inset, inset + h, inset, inset, r); ctx.arcTo(inset, inset, inset + w, inset, r);
+                ctx.fill();
+            };
+            plate(0, 40, '#3a1030'); plate(9, 32, '#ffb074'); plate(22, 22, '#2b1a59');
             ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillStyle = '#ffffff'; ctx.font = '52px "Press Start 2P", monospace'; ctx.fillText(title, 256, 66, 460);
-            ctx.fillStyle = '#6ff5d0'; ctx.font = '600 58px system-ui, sans-serif'; ctx.fillText(text, 256, 134, 460);
+            ctx.fillStyle = '#ffffff'; ctx.font = '800 66px system-ui, sans-serif'; ctx.fillText(title, 256, 70, 440);
+            ctx.fillStyle = '#6ff5d0'; ctx.font = '700 48px system-ui, sans-serif';
+            const wide = ctx.measureText(text).width;
+            ctx.fillText(text, reward ? 284 : 256, 134, 400);
+            if (reward) riverArt.drawReward(ctx, reward, 284 - wide / 2 - 34, 132, 54);
             const sign = new THREE.Group();
-            const board = new THREE.Mesh(new THREE.PlaneGeometry(width, width * 192 / 512), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas) }));
+            const board = new THREE.Mesh(new THREE.PlaneGeometry(width, width * 192 / 512), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true }));
             board.material.map.minFilter = THREE.LinearFilter;
             board.rotation.y = Math.PI;   // the boat comes from below
             board.position.y = 2.6;
             sign.add(board);
             for (const side of [-1, 1]) {
-                const post = new THREE.Mesh(new THREE.BoxGeometry(0.2, 4, 0.2), new THREE.MeshBasicMaterial({ color: 0x7a4a2a }));
+                const post = new THREE.Mesh(new THREE.BoxGeometry(0.2, 4, 0.2), new THREE.MeshBasicMaterial({ color: 0x9c5a38 }));
                 post.position.set(side * width / 2, 1, 0.1);
                 sign.add(post);
             }
@@ -919,15 +855,14 @@
                 };
                 mound(1, -0.1, look().sand); mound(0.85, 0.05, look().grass);
                 for (const [x, z] of [[0, 4], [0.4, 7], [-0.3, 10]]) {
-                    const tree = new THREE.Mesh(trees.geometry, new THREE.MeshStandardMaterial({ color: look().trees, flatShading: true }));
+                    const tree = new THREE.Mesh(trees.geometry, new THREE.MeshLambertMaterial({ color: look().trees, vertexColors: true }));
                     tree.userData.shared = true;
                     tree.position.set(x, WATER_LEVEL + 0.3, z);
                     group.add(tree);
                 }
                 // +x is on the player's left.
-                signs.add(signAcross(riverTrip.FORK_X, 5, ...forkText(fork.left)), signAcross(-riverTrip.FORK_X, 5, ...forkText(fork.right)));
-                const [leftName, leftReward] = forkText(fork.left), [rightName, rightReward] = forkText(fork.right);
-                say([`◄ ${leftName}`, leftReward], [`${rightName} ►`, rightReward]);
+                signs.add(signAcross(riverTrip.FORK_X, 5, ...forkText(fork.left), fork.left.reward), signAcross(-riverTrip.FORK_X, 5, ...forkText(fork.right), fork.right.reward));
+                say(...['left', 'right'].map(side => [...forkText(fork[side]), { side, reward: fork[side].reward }]));
                 bannerLeft = Infinity;   // until the boat has chosen
             } else {
                 signs.add(signAcross(0, 9, 'The sea', 'Finish'));
@@ -1217,7 +1152,7 @@
             if (bannerLeft > 0 && (bannerLeft -= step) <= 0) banner.classList.remove('on');
             if (safeSteps > 0) safeSteps -= step;
             if (shieldOn) { shieldMesh.position.copy(boat.position); shieldMesh.rotation.y += 0.03 * step; }
-            boatBox.setFromObject(boat);
+            riverArt.hitBox(boatBox, boat);
 
             // Update Water Particles & Absorption
             if (waterParticles) {
@@ -1277,7 +1212,7 @@
                 }
                 obsData.mesh.position.z -= gameSpeed * step; // Move obstacle by current gameSpeed
                 moveSideways(obsData, step);
-                obsData.boundingBox.setFromObject(obsData.mesh);
+                riverArt.hitBox(obsData.boundingBox, obsData.mesh);
                 if (boatBox.intersectsBox(obsData.boundingBox)) {
                     if (!shieldOn && safeSteps <= 0) { crash(); return; }
                     if (shieldOn) { setShield(false); safeSteps = 45; playTune(['G4', 'C4']); showTrip(); }
@@ -1327,7 +1262,7 @@
 
         // What the last run came to, for the card here and the menu in VR: a title and two lines.
         function outcome() {
-            if (!trip) return { title: 'Game Over!', lines: [`Score: ${score}`, newBest ? 'New best!' : `Best: ${best}`], good: newBest };
+            if (!trip) return { title: 'Crash!', lines: [`Score: ${score}`, newBest ? 'New best!' : `Best: ${best}`], good: newBest };
             const sailed = `Routes sailed: ${routes.length} of ${riverTrip.ROUTE_COUNT}`;
             if (won) return {
                 title: 'You reached the sea!', good: true,
@@ -1342,6 +1277,7 @@
         function showFinalScore() {
             const { title, lines, good } = outcome();
             howTo.style.display = 'none';
+            messageBox.classList.add('after');
             messageText.replaceChildren(title, ...lines.flatMap((line, i) => {
                 const span = document.createElement('span');
                 span.textContent = line;
@@ -1354,7 +1290,7 @@
 
         const riverLabel = () => `${trip && !won ? 'Try' : 'Start'} River ${river}`;
         function labelStart() {
-            startButton.textContent = mode === 'trip' ? riverLabel() : 'Restart Game';
+            startButton.textContent = mode === 'trip' ? riverLabel() : messageBox.classList.contains('after') ? 'Play again' : 'Start';
             startMode.textContent = mode === 'trip' ? 'Endless' : `River ${river}`;
         }
 
@@ -1408,6 +1344,7 @@
         // The wreck tips over and goes under.
         function sink(step) {
             updateExplosions(step);
+            boat.userData.wake.visible = false;
             boat.rotation.z = Math.min(boat.rotation.z + 0.03 * step, 0.9);
             boat.position.y = Math.max(boat.position.y - 0.012 * step, WATER_LEVEL - 0.6);
         }
@@ -1454,18 +1391,19 @@
             if (needsDark) body.classList.add('dark-mode'); else body.classList.remove('dark-mode');
             if (scene) {
                  applySurroundings();
-                 ambientLight.intensity = needsDark ? 0.4 : 0.6; directionalLight.intensity = needsDark ? 0.9 : 0.8;
+                 ambientLight.intensity = needsDark ? 0.55 : 0.68; directionalLight.intensity = needsDark ? 0.62 : 0.55;
                  if (waterParticles) colorWater();
-                 obstacles.forEach(obs => { if (OBSTACLES[obs.kind]) obs.mesh.material.color.set(obstacleColor(obs.kind)); });
+                 riverArt.colorObstacles(needsDark);
             }
         }
 
         // --- Mute Handling ---
         function applyMuteState() {
              if (typeof Tone !== 'undefined') { Tone.Destination.mute = isMuted; }
-             muteToggle.textContent = isMuted ? '🔇' : '🔊';
+             const icon = riverArt.ICONS[isMuted ? 'soundOff' : 'soundOn'];
+             muteToggle.innerHTML = icon;
              muteToggle.setAttribute('aria-label', isMuted ? 'Turn sound on' : 'Turn sound off');
-             startSound.textContent = isMuted ? '🔇 Sound off' : '🔊 Sound on';
+             startSound.innerHTML = `${icon} Sound ${isMuted ? 'off' : 'on'}`;
         }
         function toggleMute() { isMuted = !isMuted; localStorage.setItem('muted', isMuted); applyMuteState(); }
 
@@ -1611,11 +1549,16 @@
             ({ river, routes } = riverTrip.readSaved(localStorage.getItem('riverRun_river'), localStorage.getItem('riverRun_routes')));
 
             initThree();
-            messageText.textContent = 'River Runner 3D!';
-            howTo.textContent = 'Get to the sea. Dodge what floats, or shoot it for 5 points, and pick a side at each fork. ' +
-                (window.matchMedia('(pointer: coarse)').matches
-                    ? 'Drag to steer, and the boat shoots what’s ahead by itself. A tap shoots too.'
-                    : 'Steer with the mouse or ← →. Click or press Space to shoot.');
+            for (const [button, icon, label] of [[btnLeftEl, 'left', 'Left'], [btnFireEl, 'fire', 'Fire'], [btnRightEl, 'right', 'Right']]) {
+                button.innerHTML = icon === 'right' ? label + riverArt.ICONS[icon] : riverArt.ICONS[icon] + label;
+            }
+            howTo.replaceChildren(...[
+                'Get to the sea. Pick a side at each fork.',
+                'Dodge what floats, or shoot it for 5 points.',
+                window.matchMedia('(pointer: coarse)').matches
+                    ? 'Drag to steer. The boat shoots by itself, and a tap shoots too.'
+                    : 'Steer with the mouse or ← →. Click or press Space to shoot.'
+            ].map(text => Object.assign(document.createElement('span'), { textContent: text })));
             labelStart();
             messageBox.style.display = 'block';
             updateCamera();
