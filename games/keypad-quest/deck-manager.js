@@ -1,7 +1,7 @@
 // ─── Deck Manager — storage, CRUD, selector UI, manager UI ───────────────────
 
 import { state } from './state.js';
-import { BUILTIN_DECKS } from './constants.js';
+import { BUILTIN_DECKS, DEFAULT_DECK_IDS } from './constants.js';
 
 // ─── Storage ──────────────────────────────────────────────────────────────────
 
@@ -24,7 +24,7 @@ export function loadDecks() {
   }
   try { state.userDecks = JSON.parse(localStorage.getItem('keypadQuest_decks') || '[]'); } catch(e) { state.userDecks = []; }
   try { state.activeDeckIds = JSON.parse(localStorage.getItem('keypadQuest_activeDeckIds') || 'null'); } catch(e) { state.activeDeckIds = null; }
-  if (!state.activeDeckIds) state.activeDeckIds = BUILTIN_DECKS.map(d => d.id);
+  if (!state.activeDeckIds) state.activeDeckIds = DEFAULT_DECK_IDS.slice();
   updateMenuPlayBtn();
 }
 

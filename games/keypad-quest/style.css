@@ -26,6 +26,23 @@
     #streak-display { font-size: 0.8em; color: #ff44aa; text-shadow: 0 0 8px #ff44aa; min-width: 55px; text-align: center; }
 
 
+    #btn-help {
+      width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0;
+      background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.18);
+      color: #00ffee; font: bold 1.1em 'Courier New', monospace; cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* margin:auto centers the panel and still lets a tall one scroll from its top */
+    #help-overlay { padding-top: 60px; touch-action: pan-y; justify-content: flex-start; }
+    #help-panel { max-width: 420px; margin: auto; font-size: 0.88em; line-height: 1.45; color: rgba(255,255,255,0.8); }
+    #help-panel h2 { color: #00ffee; font-size: 1.3em; margin-bottom: 12px; text-align: center; }
+    #help-panel p, #help-panel ul { margin-bottom: 10px; }
+    #help-panel b { color: #fff; }
+    #help-panel li { display: flex; align-items: center; gap: 8px; list-style: none; }
+    #help-panel li i { width: 10px; height: 10px; border-radius: 50%; }
+    #help-panel .mbtn { display: block; margin: 14px auto 0; }
+
     /* Pin the shared settings hamburger inside the header row, left-aligned */
     #settings-hamburger-btn {
       position: fixed !important;
@@ -188,7 +205,8 @@
     .sval.gold { color: #ffcc44; }
 
     /* Deck manager */
-    #deck-overlay { justify-content: flex-start; padding-top: 18px; }
+    /* The ☰ button sits over the top left corner, so these start below it */
+    #deck-overlay, #deck-selector-overlay { justify-content: flex-start; padding-top: calc(60px + env(safe-area-inset-top)); }
     #deck-header { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 340px; margin-bottom: 8px; }
     #deck-back {
       background: none; border: 1px solid rgba(255,255,255,0.2); border-radius: 8px;

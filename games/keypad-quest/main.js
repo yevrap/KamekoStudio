@@ -1,10 +1,11 @@
 // ─── Main — startGame, event wiring, settings integration, init ───────────────
 
 import { state } from './state.js';
-import { TR } from './constants.js';
+import { TR, TTYPES } from './constants.js';
 import { loadDecks, buildActiveDeck, updateMenuPlayBtn, showDeckSelector, hideDeckSelector, showDeckManager, hideDeckManager, showNewDeckForm, showImportTextarea, doImport, showImportPrompt, hideImportPrompt, renderDeckSelector } from './deck-manager.js';
 import { resizeCanvas, startLoop } from './rendering.js';
 import { startWave, showMenu, clearCP, loadCP, makeTower, getBT } from './gameplay.js';
+import { isMuted, setMuted } from './sfx.js';
 import { buildT9Pad, buildTowerStrip, setInputMode, updateInputDisplay, updateStreakDisplay, showNextPrompt, handleT9, submitAnswer, buildKeyboardAnswer, showHint, abortKeypadQuestAutoPlay } from './input.js';
 
 // ─── Start / continue game ────────────────────────────────────────────────────
@@ -177,6 +178,52 @@ document.getElementById('btn-skip').addEventListener('click', () => {
   showNextPrompt();
 });
 
+// ─── Pause and help ───────────────────────────────────────────────────────────
+
+const helpOverlay = document.getElementById('help-overlay');
+let pausedAt = 0;
+
+function pause() {
+  if (state.rafId) { cancelAnimationFrame(state.rafId); state.rafId = null; }
+  if (state.gameState !== 'playing') return;
+  state.gameState = 'paused';
+  pausedAt = performance.now();
+}
+
+function resume() {
+  if (state.gameState === 'paused') {
+    state.gameState = 'playing';
+    state.waveStartTime += performance.now() - pausedAt; // reading isn't part of the wave's time
+  }
+  startLoop();
+}
+
+function openHelp() {
+  pause();
+  helpOverlay.classList.remove('hidden');
+  helpOverlay.scrollTop = 0;
+  document.getElementById('keyboard-input').blur();
+}
+
+function closeHelp() {
+  helpOverlay.classList.add('hidden');
+  resume();
+  if (state.inputMode === 'keyboard' && state.gameState === 'playing') document.getElementById('keyboard-input').focus();
+}
+
+for (const type of TTYPES) {
+  const li = document.createElement('li'), dot = document.createElement('i');
+  dot.style.background = type.color;
+  li.append(dot, type.name + (type.streak ? ': ' + type.streak + ' in a row' : ': from the start'));
+  document.getElementById('help-towers').appendChild(li);
+}
+document.getElementById('btn-help').addEventListener('click', openHelp);
+document.getElementById('btn-menu-help').addEventListener('click', openHelp);
+document.getElementById('btn-help-close').addEventListener('click', closeHelp);
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !helpOverlay.classList.contains('hidden')) closeHelp();
+});
+
 // ─── Settings integration ─────────────────────────────────────────────────────
 
 function injectKeypadSettings() {
@@ -195,6 +242,18 @@ function injectKeypadSettings() {
         row.appendChild(btn);
       });
       container.appendChild(row);
+    }
+  });
+
+  window.KamekoSettings.registerSection('kq-sound', {
+    title: 'Sound',
+    render: function(container) {
+      container.appendChild(window.KamekoSettings.ui.toggle({
+        id: 'kq-sound-toggle',
+        label: 'Sound effects',
+        checked: !isMuted(),
+        onChange: on => setMuted(!on)
+      }));
     }
   });
 
@@ -248,14 +307,9 @@ function injectKeypadSettings() {
 // Sections are registered once at init; the drawer re-renders them on every
 // open (the stats section's `when` hides it outside a run), so the listeners
 // below only handle pause/resume.
-window.addEventListener('settingsOpened', () => {
-  if (state.rafId) { cancelAnimationFrame(state.rafId); state.rafId = null; }
-  if (state.gameState === 'playing') state.gameState = 'paused';
-});
-
+window.addEventListener('settingsOpened', pause);
 window.addEventListener('settingsClosed', () => {
-  if (state.gameState === 'paused') state.gameState = 'playing';
-  startLoop();
+  if (helpOverlay.classList.contains('hidden')) resume();
 });
 
 // ─── Init ─────────────────────────────────────────────────────────────────────

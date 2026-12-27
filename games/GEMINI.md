@@ -166,6 +166,7 @@ The only full list. A new key gets a row here and an entry in `clearAllGameData`
 | `keypadQuest_decks` | keypad-quest | JSON string | Array of user custom decks `[{id,name,pairs}]` |
 | `keypadQuest_activeDeckIds` | keypad-quest | JSON string | Array of selected deck IDs (built-in + custom) |
 | `keypadQuest_inputMode` | keypad-quest | `'scroll'`\|`'predict'`\|`'keyboard'` | Last used T9 input mode |
+| `keypadQuest_muted` | keypad-quest | `'true'`\|`'false'` | Sound effects off (on until the player turns them off) |
 | `keypadQuest_autoPlay` | keypad-quest | `'true'`\|`'false'` | Watch Mode on/off (mirrored in `state.autoPlay` — the drawer's watch section syncs it via `onStart`/`onStop`) |
 | `keypadQuest_autoPlaySpeed` | keypad-quest | `'slow'`\|`'normal'`\|`'fast'` | Watch Mode typing speed |
 | `riverRun_autoPlay` | river-run | `'true'`\|`'false'` | Watch Mode on/off (mirrored in the inline script's `autoPlay` var) |

@@ -4,6 +4,7 @@ import { state } from './state.js';
 import { T9_MAP, T9_KEYS, TTYPES } from './constants.js';
 import { floatText } from './fx.js';
 import { placeTower, upgradeRandom } from './gameplay.js';
+import { correct as correctSound, wrong as wrongSound } from './sfx.js';
 
 // ─── T9 scroll helpers ────────────────────────────────────────────────────────
 
@@ -23,6 +24,7 @@ function confirmScrollChar() {
 }
 
 function flashInputError() {
+  wrongSound();
   const el = document.getElementById('input-display');
   const meta = document.getElementById('predict-meta');
   el.style.color = '#ff4466';
@@ -233,6 +235,7 @@ export function submitAnswer(raw) {
   const correct = ans === state.currentPair.v.toLowerCase();
   if (correct) {
     state.streak++; state.correctW++; state.answerCount++;
+    correctSound(state.streak);
     placeTower(typeForStreak(state.streak)); // typeForStreak: global from shared/utils.js
     floatText(state.W/2, state.pathCY - state.pathRY - 20, '✓ '+state.currentPair.v, '#44ffaa');
     if (state.answerCount % 10 === 0) upgradeRandom();
@@ -241,6 +244,7 @@ export function submitAnswer(raw) {
     showNextPrompt();
   } else {
     state.streak = 0; state.wrongW++;
+    wrongSound();
     updateStreakDisplay();
     flashEl('rgba(255,50,50,0.14)');
     state.t9pend = ''; state.t9pendKey = ''; state.t9pendIdx = 0;

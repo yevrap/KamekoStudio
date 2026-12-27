@@ -87,7 +87,11 @@ const browser = await puppeteer.launch({ executablePath: findChrome(), headless:
 let failures = 0;
 const results = [];
 
+// `npm run e2e -- keypad` runs only the tests whose name contains "keypad".
+const only = process.argv[2];
+
 async function test(name, fn) {
+  if (only && !name.includes(only)) return;
   const page = await browser.newPage();
   const pageErrors = [];
   page.on('pageerror', err => pageErrors.push(String(err && err.message || err)));
@@ -263,6 +267,58 @@ await test('keypad-quest: drawer "▶ Watch" starts autoplay mid-game', async pa
   assert(/Watch/i.test(label) && !/Stop/i.test(label), 'expected ▶ Watch button while idle, got: ' + label);
   const s = await kqWaitForProgress(page, 10000);
   assert(s.autoPlay === true, 'state.autoPlay should be true after drawer start');
+});
+
+await test('keypad-quest: the help pauses the run and gives it back as it was (p1-52)', async page => {
+  await page.goto(KQ, { waitUntil: 'load' });
+  await sleep(400);
+  await page.click('#btn-play');
+  await sleep(1500);
+  const look = () => page.evaluate(async () => {
+    const { state } = await import('/games/keypad-quest/state.js');
+    return { mode: state.gameState, question: state.currentPair.k, spawned: state.totalSpawned,
+      waveMs: performance.now() - state.waveStartTime,
+      open: !document.getElementById('help-overlay').classList.contains('hidden') };
+  });
+  await page.click('#btn-help');
+  const opened = await look();
+  assert(opened.open && opened.mode === 'paused', 'help did not pause the run');
+  await sleep(1500);
+  await page.evaluate(() => { window.KamekoSettings.openDrawer(); window.KamekoSettings.closeDrawer(); });
+  await sleep(400);   // the drawer's fade covers the page
+  const later = await look();
+  assert(later.mode === 'paused' && later.spawned === opened.spawned, 'the run went on behind the help');
+  await page.click('#btn-help-close');
+  const closed = await look();
+  assert(!closed.open && closed.mode === 'playing', 'the run did not resume');
+  assert(closed.question === opened.question, 'the question changed');
+  assert(closed.waveMs < opened.waveMs + 1000, 'reading the help counted toward the wave time');
+});
+
+await test('keypad-quest: answers and towers make sounds, and the drawer switch turns them off (p2-48)', async page => {
+  await page.evaluateOnNewDocument(() => {
+    window.sounds = 0;
+    const start = AudioScheduledSourceNode.prototype.start;
+    AudioScheduledSourceNode.prototype.start = function (...args) { window.sounds++; return start.apply(this, args); };
+  });
+  await page.goto(KQ, { waitUntil: 'load' });
+  await page.evaluate(() => localStorage.setItem('keypadQuest_autoPlaySpeed', 'fast'));
+  await page.click('#btn-spectate');
+  await page.waitForFunction(() => window.sounds > 8, { timeout: 15000 });
+  await page.evaluate(() => window.KamekoSettings.openDrawer());
+  await sleep(300);
+  const toggled = await page.evaluate(() => {
+    const box = document.getElementById('kq-sound-toggle');
+    if (!box || !box.checked) return false;
+    box.click();
+    return true;
+  });
+  assert(toggled, 'no sound switch, or it was off to begin with');
+  assert(await page.evaluate(() => localStorage.getItem('keypadQuest_muted')) === 'true', 'the switch was not saved');
+  await page.evaluate(() => { window.KamekoSettings.closeDrawer(); window.sounds = 0; });
+  const towers = (await kqState(page)).towers;
+  await page.waitForFunction(n => import('/games/keypad-quest/state.js').then(m => m.state.towers.length > n), { timeout: 15000, polling: 200 }, towers);
+  assert(await page.evaluate(() => window.sounds) === 0, 'muted, but still making sounds');
 });
 
 await test('keypad-quest: keyboard-mode autoplay does not cancel itself', async page => {

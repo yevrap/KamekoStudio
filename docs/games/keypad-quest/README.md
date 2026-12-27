@@ -25,7 +25,7 @@ A trivia-typing tower defense hybrid: answer flashcard-style Q&A pairs (World Ca
 
 ## How it plays
 
-- **Decks** are key→value pairs (`{k: 'France', v: 'Paris'}`); built-in decks are World Capitals (20), Multiplication (12), Elements (16); a full deck manager supports creating, editing, importing (plain-text paste or a base64 share-link URL param), and toggling which decks are active for a session.
+- **Decks** are key→value pairs (`{k: 'France', v: 'Paris'}`); built-in decks are World Capitals (20), Easy Math (24), Multiplication (12), Elements (16), US State Abbreviations (100, asked both ways) and US State Capitals (50); a full deck manager supports creating, editing, importing (plain-text paste or a base64 share-link URL param), and toggling which decks are active for a session.
 - **Three input modes**, switchable mid-run without losing progress on the current answer: **Tap to Spell** (classic T9 multi-tap scrolling through letters per key), **T9 Smart** (predictive — press the key for each letter, the game validates against the known answer as you go), **Keyboard** (type directly, filtered to alphanumeric).
 - **Streak → tower tier.** `typeForStreak(streak)` is the only thing that decides which of the 4 tower types gets built on a correct answer — the player never chooses. The tower-strip UI shows live progress toward the next tier ("2 more" etc.), which reads as a clear reward ladder.
 - **Tower placement is fully automatic** (`bestSlot()` greedily maximizes distance from existing towers); the player can drag-reposition an already-placed tower by tapping it then tapping an empty slot, but can't choose where a new one lands.
@@ -33,8 +33,8 @@ A trivia-typing tower defense hybrid: answer flashcard-style Q&A pairs (World Ca
 - **Waves scale forever**: enemy HP ×1.2/wave, speed ×1.03/wave, more enemies per wave (`5 + wave×2`). **There is no lose condition** — enemies that aren't killed in time just keep orbiting; nothing costs the player anything. This was a deliberate 2026-07-11 call (Dev Log: "Keypad Quest operates on continuous, endless waves and has no discrete game-over state"), made in the context of removing a dead Auto-Restart toggle, not a considered "should this game have stakes" design decision.
 - **Chill/Practice mode** halves enemy speed, otherwise identical. **Watch/Spectate mode** runs a "Virtual Typist" auto-player that types real answers into whichever input mode is active.
 - **Progress persists**: high wave, best-clear-time per wave, and a checkpoint (every 5th wave, resumable from the menu) all save to `localStorage`.
-- **Zero audio** — `fx.js` has a decent particle/ripple/float-text layer (bursts on kill/build, ripples on build/upgrade, floating combat text), but no sound anywhere in the game (confirmed: no `AudioContext`/`audio`/`sfx` reference in any of the 7 source files).
-- **No in-game rules explanation** beyond the menu subtitle ("Build your defense by answering questions") — no help/howto overlay like Maze Warden's ❓ or Astro Salon's rules card.
+- **Sound** (p2-48): right and wrong answers, tower shots, enemies going down, a cleared wave and a new best time. The right-answer sound climbs with the streak. A switch in the drawer turns it off.
+- **Help** (p1-52): the ? in the header or *How to play* on the start screen. It pauses the run.
 
 ## Design decisions and why
 
@@ -44,11 +44,11 @@ A trivia-typing tower defense hybrid: answer flashcard-style Q&A pairs (World Ca
 
 ## Known simplifications / cut scope
 
-Only one enemy archetype exists (a plain HP/speed-scaling dot — no behavior variety, unlike Maze Warden's Bomber or Materials Run's planned hunter enemy). Only 3 built-in decks. No sound. No help overlay. Tower type/placement/upgrade are all automatic, not player-chosen (roadmap **p2-04**, open since 2026-07-07, is exactly this gap and has sat unpicked because it's gated on a real design fork, not a quick slot-in). Full list and roadmap cross-references: [Improvements](ideas.md).
+Only one enemy archetype exists (a plain HP/speed-scaling dot — no behavior variety, unlike Maze Warden's Bomber or Materials Run's planned hunter enemy). Tower type/placement/upgrade are all automatic, not player-chosen (roadmap **p2-04**, open since 2026-07-07, is exactly this gap and has sat unpicked because it's gated on a real design fork, not a quick slot-in). Full list and roadmap cross-references: [Improvements](ideas.md).
 
 ## What happens next
 
-Ship-now item (no creative fork): **p1-52**, an in-game help/rules overlay. Everything else — a real fail/pressure state, player-chosen tower type, deepening upgrades into a real spend, a second enemy behavior, sound, and built-in deck topics — is a genuine creative-direction fork and gated on [Keypad Quest Questionnaire — Sprint Direction](../../questionnaires/keypad-quest-sprint-direction.md) (open, asked 2026-07-22). Roadmap rows: **p1-52**, **p2-45…p2-49** (new), **p2-03/p2-04** (existing, enriched with this pass's findings). Full backlog: `docs/roadmap.md`.
+**p1-52**, **p2-48** and **p2-49** (help, sound, decks) shipped 2026-12-27. Everything else — a real fail/pressure state, player-chosen tower type, deepening upgrades into a real spend, and a second enemy behavior — is a genuine creative-direction fork and gated on [Keypad Quest Questionnaire — Sprint Direction](../../questionnaires/keypad-quest-sprint-direction.md) (open, asked 2026-07-22). Roadmap rows: **p1-52**, **p2-45…p2-49** (new), **p2-03/p2-04** (existing, enriched with this pass's findings). Full backlog: `docs/roadmap.md`.
 
 ## Architecture notes
 
@@ -61,7 +61,7 @@ How the code in `games/keypad-quest/` works, for anyone changing it:
 - **Keyboard mode:** Uses a near-invisible fixed `<input>` (1×1px, opacity 0.01) at viewport center so focusing it never causes scroll/layout shift on mobile. `ki.value` stores **alphanumeric chars only** — the `input` handler strips anything else. Display shows the same answer template as other modes (specials always visible, alphanum positions filled from `ki.value`). On submit, `buildKeyboardAnswer(typed)` reconstructs the full answer by inserting typed chars into the alphanum slots of the template, so users never need to type `(`, `)`, spaces, hyphens, etc. Submit handlers clear `ki.value` **before** calling `submitAnswer(buildKeyboardAnswer(...))`. `showNextPrompt()` also clears `ki.value`.
 - **Skip button:** Skips current question, resets streak (no other penalty). Calls `showNextPrompt()`.
 - **Circular enemy path:** Enemies travel an ellipse (`pathCX/CY/RX/RY`) by `e.angle` in radians/sec. Slots are in two rings around the ellipse. `pathRX/RY` are derived from available canvas room to prevent top-slot clipping.
-- **Built-in decks:** `BUILTIN_DECKS` array, ids `b-capitals`, `b-math`, `b-elements`. Not in localStorage.
+- **Built-in decks:** `BUILTIN_DECKS` array, ids start with `b-`. Not in localStorage. `DEFAULT_DECK_IDS` are on until the player chooses; the two US state decks are left out because their 150 questions would crowd out the rest.
 - **User decks:** `keypadQuest_decks` — `[{id, name, pairs:[{k,v}]}]`. IDs prefixed `u-`.
 - **Active deck selection:** `keypadQuest_activeDeckIds` — array of IDs from built-in + user decks.
 - **Deck share/import:** Plain text format (`# Name\nkey: value`). Share links use `?import=<base64-json>` — parsed on `init()`, URL cleaned with `history.replaceState`.

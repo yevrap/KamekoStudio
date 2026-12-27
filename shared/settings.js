@@ -289,7 +289,7 @@
       'durakDungeon_lastSeed', 'durakTactics_victories',
       // Keypad Quest
       'keypadQuestCheckpoint', 'keypadQuest_decks', 'keypadQuest_customDeck',
-      'keypadQuest_activeDeckIds', 'keypadQuest_inputMode',
+      'keypadQuest_activeDeckIds', 'keypadQuest_inputMode', 'keypadQuest_muted',
       'keypadQuest_autoPlay', 'keypadQuest_autoPlaySpeed', 'keypadQuest_autoRestart',
       // Tysiacha
       'tysiacha_lang', 'tysiacha_difficulty', 'tysiacha_muted',
