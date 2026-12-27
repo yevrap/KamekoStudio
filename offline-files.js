@@ -107,9 +107,10 @@ self.OFFLINE_FILES = {
   "games/pachinko-bazaar/main.js": "d2e6494aec150766",
   "games/pachinko-bazaar/state.js": "20122c7b9df6be70",
   "games/pachinko-bazaar/style.css": "5ab8d5d6263d2ccb",
-  "games/river-run/index.html": "7c2dc04e076d4580",
+  "games/river-run/index.html": "757a99ce78b65054",
+  "games/river-run/trip.js": "fee09bc598690aba",
   "games/river-run/vr-input.js": "9bd6bd7ee1574e76",
-  "games/river-run/vr.js": "18311a7348b67149",
+  "games/river-run/vr.js": "29d033886ef6ddf5",
   "games/tysiacha/ai.js": "5b66edd8e504cc6c",
   "games/tysiacha/constants.js": "3bfa7d8d3c011465",
   "games/tysiacha/gameplay.js": "fe8229ef8a984ff5",
@@ -145,7 +146,7 @@ self.OFFLINE_FILES = {
   "shared/music.js": "9a58d063088c90c7",
   "shared/music/lava-music.mp3": "173bd5302eddbb7f",
   "shared/settings.css": "c9f785139fb344a4",
-  "shared/settings.js": "5e44a7fb63809a7f",
+  "shared/settings.js": "d53c9c0c0b645dbd",
   "shared/synth.js": "dc4b0a3e5fd15666",
   "shared/utils.js": "11334871fc28b33e",
   "shared/vendor/three-r128.min.js": "9274bbcec8d96168",
@@ -153,5 +154,5 @@ self.OFFLINE_FILES = {
   "shared/vendor/three-r185/three.module.min.js": "86bcee248b64f44b",
   "shared/vendor/tone-14.8.49.js": "413f8625d42e68a9",
   "shared/vr/actions.js": "8ec5db56b6e7fa1f",
-  "version.json": "e6a3d2525d3f7a55"
+  "version.json": "0ff9d2f4915602d4"
 };

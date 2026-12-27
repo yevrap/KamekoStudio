@@ -66,7 +66,7 @@ Modern games are **native ES modules** split by concern (`constants.js`, `state.
 | `games/keypad-quest/` | Keypad Quest | Arcade | Tower defense driven by T9 flashcard answers |
 | `games/materials-run/` | Materials Run | Arcade | Pin movement over grass, water, ice and sand |
 | `games/hidden-object/` | Hidden Object | Arcade | Find the emoji against the clock |
-| `games/river-run/` | River Runner 3D | Arcade | Three.js obstacle dodger, on the page or in a VR headset. New work goes here; an older fork with power-ups is in `studio/games/river-run/` |
+| `games/river-run/` | River Runner 3D | Arcade | Three.js river trip with forks and a finish, plus Endless, on the page or in a VR headset. New work goes here; an older fork with power-ups is in `studio/games/river-run/` |
 | `games/astro-salon/` | Astro Salon | Arcade | Astrology teaching game, English/Russian |
 | `games/pachinko-bazaar/` | Pachinko Bazaar | Arcade | Pachinko roguelike with a shop between rounds |
 | `games/black-hole-in-one/` | Black Hole in One | Arcade | Flick golf with gravity: Endless, Explore and Map Maker |

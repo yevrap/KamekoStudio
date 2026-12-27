@@ -148,9 +148,15 @@
         #message-box .buttons { display: flex; flex-wrap: wrap; gap: 10px; }
         #message-box .buttons button { flex: 1 1 40%; min-height: 44px; margin: 0; padding: 8px 4px; font-size: 11px; white-space: nowrap; }
         #message-box .buttons #start-button, #message-box .buttons #start-vr-button { flex-basis: 100%; font-size: 14px; }
-        #message-box #start-sound { background: #475569; }
+        #message-box #start-sound, #message-box #start-mode { background: #475569; }
+        #message-box .buttons #start-sound { flex-basis: 100%; }
+        @media (max-height: 480px) {
+            #message-box { width: 560px; padding: 16px 20px; }
+            #message-box p { margin-bottom: 10px; }
+            #message-box .buttons button, #message-box .buttons #start-sound { flex-basis: 28%; }
+        }
         /* Nothing to steer while a card is up, and on its side a phone needs the room. */
-        body:has(#message-box[style*="display: block"]) :is(#controls-bar, #score) { visibility: hidden; }
+        body:has(#message-box[style*="display: block"]) :is(#controls-bar, #score, #trip, #banner) { visibility: hidden; }
         #message-text .new-best { color: #fde047; }
 
         /* A crash flashes the river red once. */
@@ -162,6 +168,56 @@
             opacity: 0;
             pointer-events: none;
         }
+        /* The mist between one stretch of river and the next. */
+        #mist { position: absolute; inset: 0; z-index: 3; opacity: 0; pointer-events: none; }
+        #mist.on { animation: mist 0.9s ease-out; }
+        @keyframes mist { from { opacity: 0.9; } to { opacity: 0; } }
+
+        /* How far down the river, and what the boat carries. */
+        #trip {
+            position: absolute;
+            top: calc(env(safe-area-inset-top, 0px) + 58px);
+            left: 50%;
+            transform: translateX(-50%);
+            width: 170px;
+            z-index: 5;
+            color: var(--score-text);
+            font-size: 10px;
+            text-align: center;
+            text-shadow: 1px 1px 2px black;
+            pointer-events: none;
+        }
+        #trip-track { height: 8px; border-radius: 4px; background: var(--score-bg); overflow: hidden; }
+        #trip-fill { height: 100%; width: 100%; background: #6ff5d0; transform-origin: left; transform: scaleX(0); }
+        #carrying { margin-top: 8px; min-height: 12px; }
+
+        /* The stretch you have entered, or what is down each side of a fork. */
+        #banner {
+            position: absolute;
+            top: calc(env(safe-area-inset-top, 0px) + 104px);
+            left: 50%;
+            transform: translateX(-50%);
+            width: 94%;
+            max-width: 520px;
+            z-index: 5;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            color: #fff;
+            text-align: center;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+        }
+        #banner.on { opacity: 1; }
+        #banner > div { flex: 1 1 0; max-width: 300px; padding: 10px 6px; border-radius: 12px; background: rgba(12, 34, 60, 0.82); }
+        #banner b { display: block; font-weight: normal; font-size: 13px; line-height: 1.5; }
+        #banner span { display: block; font: 15px/1.4 system-ui, sans-serif; }
+        @media (max-height: 480px) {
+            #banner { top: calc(env(safe-area-inset-top, 0px) + 92px); }
+            #banner > div { padding: 5px 6px; }
+        }
+
         #crash-flash.on { animation: crash-flash 0.45s ease-out; }
         @keyframes crash-flash { from { opacity: 0.55; } to { opacity: 0; } }
         @media (prefers-reduced-motion: reduce) { #crash-flash.on { animation: none; } }
@@ -270,12 +326,16 @@
 
     <div id="game-container">
         <div id="crash-flash"></div>
+        <div id="mist"></div>
         <div id="score">Score: 0</div>
+        <div id="trip"><div id="trip-track"><div id="trip-fill"></div></div><div id="carrying"></div></div>
+        <div id="banner" aria-live="polite"></div>
         <div id="message-box">
             <p id="message-text">River Runner 3D!</p>
             <p id="how-to"></p>
             <div class="buttons">
                 <button id="start-button">Start Game</button>
+                <button id="start-mode">Endless</button>
                 <button id="start-watch-button" style="background: linear-gradient(180deg, #10b981, #059669);">▶ Watch</button>
                 <button id="start-sound">🔇 Sound off</button>
                 <button id="start-vr-button" style="display: none; background: linear-gradient(180deg, #8b5cf6, #6d28d9);">Play in VR</button>
@@ -290,6 +350,10 @@
     </div>
 
 
+    <script type="module">
+        import * as riverTrip from './trip.js';
+        window.riverTrip = riverTrip;   // ready before window.onload, which starts the page
+    </script>
     <script>
         // --- DOM Elements ---
         const gameContainer = document.getElementById('game-container');
@@ -300,6 +364,12 @@
         const startButton = document.getElementById('start-button');
         const muteToggle = document.getElementById('mute-toggle');
         const startSound = document.getElementById('start-sound');
+        const startMode = document.getElementById('start-mode');
+        const mist = document.getElementById('mist');
+        const tripElement = document.getElementById('trip');
+        const tripFill = document.getElementById('trip-fill');
+        const carrying = document.getElementById('carrying');
+        const banner = document.getElementById('banner');
         const howTo = document.getElementById('how-to');
         const btnLeftEl  = document.getElementById('btn-left');
         const btnRightEl = document.getElementById('btn-right');
@@ -379,11 +449,28 @@
         let best = 0;
         let newBest = false;
         let runWatched = false;       // Watch Mode played some of this run, so it sets no record
-        let sfxThud, sfxNoise;
+        let sfxThud, sfxNoise, sfxTune;
         let sfxAt = 0;
         const CRASH_MS = 550;         // from the hit to the final score
         const CRASH_SHAKE = 0.35;
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+        // --- The trip (trip.js holds its rules) ---
+        let mode = 'trip';            // or 'endless', the river without an end
+        let trip = null;              // the trip under way; null in an endless run
+        let gate = null;              // the fork or the sea coming down the river
+        let won = false;              // the last run reached the sea
+        let river = 1;                // the hardest river opened so far
+        let routes = [];              // the ways down that have been sailed
+        let shieldOn = false, spreadOn = false;
+        let shieldMesh;
+        let safeSteps = 0;            // just after the shield breaks, nothing can hit the boat
+        let rowGap = 0;               // where the last gap in the rapids was
+        let helmX = 0, slideSpeed = 0;   // on ice: where the player steers, and how fast the boat slides
+        let bannerLeft = 0;           // steps until the banner goes
+        const SPREAD_ANGLE = THREE.MathUtils.degToRad(12);
+        const GATE_FROM = 44;         // where a fork first shows, just past the last obstacles
+        const SAIL_MS = 1600;         // from the sea to the final card
 
         // --- Per-game options ---
         let autoShootCooldown = 0;
@@ -526,15 +613,44 @@
             trees.instanceMatrix.needsUpdate = trees.instanceColor.needsUpdate = true;
         }
 
-        const SHORE_COLORS = {
-            light: { sky: '#38bdf8', haze: '#cdeefc', bed: '#38a9e0', sand: '#e7d3a1', grass: '#6fb35a', trees: '#2f7d46' },
-            dark: { sky: '#0b1524', haze: '#2b4358', bed: '#12324a', sand: '#55503f', grass: '#1d3f33', trees: '#1f5a41' }
+        const LOOKS = {
+            woods: {
+                light: { sky: '#38bdf8', haze: '#cdeefc', bed: '#38a9e0', sand: '#e7d3a1', grass: '#6fb35a', trees: '#2f7d46' },
+                dark: { sky: '#0b1524', haze: '#2b4358', bed: '#12324a', sand: '#55503f', grass: '#1d3f33', trees: '#1f5a41' }
+            },
+            canyon: {
+                light: { sky: '#f7a35c', haze: '#ffe3b8', bed: '#4a9aa0', sand: '#e0a468', grass: '#c96f45', trees: '#9c4a30', water: '#f3dcb8' },
+                dark: { sky: '#241030', haze: '#6b3a3a', bed: '#1f4048', sand: '#6b4433', grass: '#5a2c28', trees: '#7a3b2e', water: '#8fc0b8' }
+            },
+            ice: {
+                light: { sky: '#7cc4f0', haze: '#f2fbff', bed: '#a6dcf0', sand: '#ffffff', grass: '#e6f4fb', trees: '#8fc3da', water: '#ffffff' },
+                dark: { sky: '#0a1030', haze: '#4a6a92', bed: '#24496b', sand: '#9db9d2', grass: '#6f8fb0', trees: '#a9c6dd', water: '#d6ecff' }
+            },
+            rapids: {
+                light: { sky: '#6a8fc0', haze: '#dfe9f2', bed: '#2a7fae', sand: '#9aa3ad', grass: '#7f8f86', trees: '#4c6a5c', water: '#ffffff' },
+                dark: { sky: '#0a0f1c', haze: '#38465c', bed: '#0f3350', sand: '#4a525e', grass: '#2b3740', trees: '#33505a', water: '#cfe6ff' }
+            },
+            marsh: {
+                light: { sky: '#a7bf5a', haze: '#eef0c0', bed: '#6f8a3c', sand: '#8d7f4a', grass: '#7a9440', trees: '#4d6329', water: '#3f5320' },
+                dark: { sky: '#0f1a12', haze: '#3f5236', bed: '#22331c', sand: '#3d3a24', grass: '#2a3a1c', trees: '#465c2a', water: '#9bbf5a' }
+            },
+            sea: {
+                light: { sky: '#38bdf8', haze: '#dff4ff', bed: '#2b93d6', sand: '#2b93d6', grass: '#2b93d6', trees: '#2b93d6', water: '#ffffff' },
+                dark: { sky: '#0e0b2b', haze: '#3b4f90', bed: '#17305c', sand: '#17305c', grass: '#17305c', trees: '#17305c', water: '#9fc4ff' }
+            }
         };
+        const placeName = () => won ? 'sea' : trip ? riverTrip.stretchOf(trip) : 'woods';
+        const look = () => LOOKS[placeName()][isDarkMode ? 'dark' : 'light'];
+        function colorWater() {
+            const palette = isDarkMode ? waterColorsDark : waterColorsLight;
+            waterParticles.material.color.set(look().water || palette[currentWaterColorIndex]);
+        }
 
         // The sky, the haze over the far river, and the banks. In a headset vr.js has its own.
         function applySurroundings() {
-            const c = SHORE_COLORS[isDarkMode ? 'dark' : 'light'];
+            const c = look();
             shore.visible = !inVR;
+            trees.visible = !won;
             if (inVR) {
                 scene.background = new THREE.Color(isDarkMode ? 0x1a2a3a : 0x38bdf8);
                 if (scene.fog) scene.fog.color.copy(scene.background);   // vr.js's
@@ -630,29 +746,63 @@
         }
 
 
-        function spawnObstacle() {
-             const type = Math.random() < 0.5 ? 'rock' : 'log';
-             let obstacleGeo, obstacleMat, obstacleMesh;
-             const scale = Math.random() * 0.5 + 0.8;
-             const rockColor = isDarkMode ? 0x888888 : 0x6b7280;
-             const logColor = isDarkMode ? 0xab7a3e : 0x854d0e;
+        // Plain shapes until Yev's own (docs/planning/readiness.md). Each points up the river.
+        const OBSTACLES = {
+            rock: { light: 0x6b7280, dark: 0x888888, shape: size => new THREE.SphereGeometry(0.6 * size, 8, 6) },
+            log: { light: 0x854d0e, dark: 0xab7a3e, shape: size => new THREE.BoxGeometry(0.5 * size, 0.5 * size, 2.5 * size) },
+            floe: { light: 0xf4fbff, dark: 0xcfe4f5, shape: size => new THREE.CylinderGeometry(1.1 * size, 1.25 * size, 0.5, 7) },
+            snapper: { light: 0x3f6212, dark: 0x84a83a, shape: size => new THREE.ConeGeometry(0.55 * size, 2.4 * size, 5).rotateX(-Math.PI / 2) }
+        };
+        const obstacleColor = kind => OBSTACLES[kind][isDarkMode ? 'dark' : 'light'];
 
-             if (type === 'rock') {
-                 obstacleGeo = new THREE.SphereGeometry(0.6 * scale, 8, 6);
-                 obstacleMat = new THREE.MeshStandardMaterial({ color: rockColor });
-             } else {
-                 obstacleGeo = new THREE.BoxGeometry(0.5 * scale, 0.5 * scale, 2.5 * scale);
-                 obstacleMat = new THREE.MeshStandardMaterial({ color: logColor });
-             }
-             obstacleMesh = new THREE.Mesh(obstacleGeo, obstacleMat);
-             const x = (Math.random() - 0.5) * (riverWidth - scale);
-             const y = WATER_LEVEL;
-             const z = riverLength * 0.8;
-             obstacleMesh.position.set(x, y, z);
-             scene.add(obstacleMesh);
-             const boundingBox = new THREE.Box3().setFromObject(obstacleMesh);
-             obstacles.push({ mesh: obstacleMesh, boundingBox: boundingBox });
-             obstacleSpawnTimer = 0;
+        function addObstacle(kind, x, motion = {}) {
+            const size = Math.random() * 0.5 + 0.8;
+            const mesh = new THREE.Mesh(OBSTACLES[kind].shape(size),
+                new THREE.MeshStandardMaterial({ color: obstacleColor(kind), flatShading: kind !== 'rock' }));
+            mesh.position.set(x, WATER_LEVEL, riverLength * 0.8);
+            if (motion.across) mesh.rotation.y = Math.PI / 2;
+            scene.add(mesh);
+            obstacles.push({ mesh, kind, boundingBox: new THREE.Box3().setFromObject(mesh), drift: motion.drift || 0, chases: !!motion.chases });
+        }
+
+        function spawnObstacle() {
+            const anywhere = () => (Math.random() - 0.5) * (riverWidth - 1.3);
+            const either = Math.random() < 0.5;
+            const place = placeName();
+            if (place === 'canyon' && Math.random() < 0.65) {
+                addObstacle('log', anywhere(), { across: true, drift: (either ? 1 : -1) * (0.025 + Math.random() * 0.025) });
+            } else if (place === 'ice') {
+                addObstacle('floe', anywhere());
+            } else if (place === 'rapids') {
+                const row = riverTrip.rapidsRow(rowGap);
+                rowGap = row.gap;
+                row.rocks.forEach(x => addObstacle('rock', x));
+            } else if (place === 'marsh' && Math.random() < 0.6) {
+                addObstacle('snapper', anywhere(), { chases: true });
+            } else {
+                addObstacle(either ? 'rock' : 'log', anywhere());
+            }
+            obstacleSpawnTimer = 0;
+        }
+
+        // Canyon logs go from bank to bank; marsh snappers turn toward the boat, until they are close.
+        const SNAPPER_SPEED = 0.022, SNAPPER_GIVES_UP = 7;
+        function moveSideways(obs, step) {
+            const at = obs.mesh.position;
+            if (obs.chases) {
+                const gap = boat.position.x - at.x;
+                obs.drift = at.z - boat.position.z > SNAPPER_GIVES_UP ? THREE.MathUtils.clamp(gap * 0.1, -SNAPPER_SPEED, SNAPPER_SPEED) : 0;
+            }
+            if (!obs.drift) return;
+            at.x += obs.drift * step;
+            if (!obs.chases && Math.abs(at.x) > riverWidth / 2 - 1.3) obs.drift = -Math.sign(at.x) * Math.abs(obs.drift);
+        }
+
+        /** Where an obstacle will be sideways by the time a shot gets there. */
+        function meetingPoint(obs) {
+            const at = obs.mesh.position.clone();
+            at.x += (obs.drift || 0) * boat.position.distanceTo(at) / (PROJECTILE_SPEED + gameSpeed);
+            return at;
         }
 
          // --- Targeting Logic ---
@@ -680,26 +830,184 @@
         // --- Shooting ---
         function shootProjectile(targetObstacle = null, aim = null) {
             if (isGameOver) return;
-            // Cooldown check removed
+            const from = boat.position.clone();
+            from.z += BOAT_LENGTH / 2;
+            const direction = aim ? aim.clone()
+                : targetObstacle ? meetingPoint(targetObstacle).sub(from).normalize()
+                : defaultProjectileDirection.clone();
+            launch(from, direction);
+            if (spreadOn) for (const turn of [-SPREAD_ANGLE, SPREAD_ANGLE]) launch(from, direction.clone().applyAxisAngle(UP, turn));
+        }
+        const UP = new THREE.Vector3(0, 1, 0);
 
-            const projectileMesh = projectilePool.pop();
-            if (projectileMesh) {
-                projectileMesh.visible = true;
-                const spawnPos = new THREE.Vector3(
-                    boat.position.x, boat.position.y, boat.position.z + BOAT_LENGTH / 2
-                );
-                projectileMesh.position.copy(spawnPos);
+        function launch(from, direction) {
+            const mesh = projectilePool.pop();
+            if (!mesh) return;
+            mesh.visible = true;
+            mesh.position.copy(from);
+            activeProjectiles.push({ mesh, boundingBox: new THREE.Box3().setFromObject(mesh), direction });
+        }
 
-                let direction = defaultProjectileDirection.clone();
-                if (aim) {
-                     direction = aim.clone();
-                } else if (targetObstacle) {
-                     direction = targetObstacle.mesh.position.clone().sub(spawnPos).normalize();
+        // --- The trip: forks, what they give, and the sea ---
+        const say = (...cards) => {
+            banner.replaceChildren(...cards.map(([title, text]) => {
+                const card = document.createElement('div'), b = document.createElement('b'), span = document.createElement('span');
+                b.textContent = title; span.textContent = text;
+                card.append(b, span);
+                return card;
+            }));
+            banner.classList.add('on');
+            bannerLeft = 170;
+        };
+        const forkText = ({ stretch, reward }) => {
+            const { name, icon } = riverTrip.REWARDS[reward];
+            return [riverTrip.STRETCHES[stretch].name, `${icon} ${name}`];
+        };
+
+        function showTrip() {
+            tripElement.style.display = trip ? '' : 'none';
+            if (trip) tripFill.style.transform = `scaleX(${riverTrip.progress(trip)})`;
+            const text = carried();
+            if (carrying.textContent !== text) carrying.textContent = text;
+        }
+        const carried = () => [shieldOn && '🛡 Shield', spreadOn && '✸ Spread'].filter(Boolean).join('  ');
+
+        function setShield(on) {
+            if (!shieldMesh) {
+                shieldMesh = new THREE.Mesh(new THREE.SphereGeometry(1.5, 12, 8),
+                    new THREE.MeshBasicMaterial({ color: 0x6ff5d0, wireframe: true, transparent: true, opacity: 0.45 }));
+                scene.add(shieldMesh);
+            }
+            shieldOn = shieldMesh.visible = on;
+        }
+
+        // A board on two posts across part of the river, readable from the boat.
+        function signAcross(x, width, title, text) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512; canvas.height = 192;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#2b1a59'; ctx.fillRect(0, 0, 512, 192);
+            ctx.strokeStyle = '#ffb074'; ctx.lineWidth = 14; ctx.strokeRect(7, 7, 498, 178);
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#ffffff'; ctx.font = '52px "Press Start 2P", monospace'; ctx.fillText(title, 256, 66, 460);
+            ctx.fillStyle = '#6ff5d0'; ctx.font = '600 58px system-ui, sans-serif'; ctx.fillText(text, 256, 134, 460);
+            const sign = new THREE.Group();
+            const board = new THREE.Mesh(new THREE.PlaneGeometry(width, width * 192 / 512), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas) }));
+            board.material.map.minFilter = THREE.LinearFilter;
+            board.rotation.y = Math.PI;   // the boat comes from below
+            board.position.y = 2.6;
+            sign.add(board);
+            for (const side of [-1, 1]) {
+                const post = new THREE.Mesh(new THREE.BoxGeometry(0.2, 4, 0.2), new THREE.MeshBasicMaterial({ color: 0x7a4a2a }));
+                post.position.set(side * width / 2, 1, 0.1);
+                sign.add(post);
+            }
+            sign.position.set(x, WATER_LEVEL, 0);
+            return sign;
+        }
+
+        function addGate() {
+            const group = new THREE.Group(), signs = new THREE.Group();
+            const fork = riverTrip.forkAhead(trip);
+            if (fork) {
+                const { halfWidth, halfLength } = riverTrip.ISLAND;
+                const mound = (scale, y, color) => {
+                    const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 8), new THREE.MeshStandardMaterial({ color, flatShading: true }));
+                    mesh.scale.set(halfWidth * scale, 0.5, halfLength * scale);
+                    mesh.position.set(0, WATER_LEVEL + y, halfLength);
+                    group.add(mesh);
+                };
+                mound(1, -0.1, look().sand); mound(0.85, 0.05, look().grass);
+                for (const [x, z] of [[0, 4], [0.4, 7], [-0.3, 10]]) {
+                    const tree = new THREE.Mesh(trees.geometry, new THREE.MeshStandardMaterial({ color: look().trees, flatShading: true }));
+                    tree.userData.shared = true;
+                    tree.position.set(x, WATER_LEVEL + 0.3, z);
+                    group.add(tree);
                 }
+                // +x is on the player's left.
+                signs.add(signAcross(riverTrip.FORK_X, 5, ...forkText(fork.left)), signAcross(-riverTrip.FORK_X, 5, ...forkText(fork.right)));
+                const [leftName, leftReward] = forkText(fork.left), [rightName, rightReward] = forkText(fork.right);
+                say([`◄ ${leftName}`, leftReward], [`${rightName} ►`, rightReward]);
+                bannerLeft = Infinity;   // until the boat has chosen
+            } else {
+                signs.add(signAcross(0, 9, 'The sea', 'Finish'));
+            }
+            group.add(signs);
+            group.position.z = GATE_FROM;
+            scene.add(group);
+            gate = { group, signs, fork, side: null };
+        }
 
-                const projectileBox = new THREE.Box3().setFromObject(projectileMesh);
-                activeProjectiles.push({ mesh: projectileMesh, boundingBox: projectileBox, direction: direction });
-                // lastShootTime update removed
+        function removeGate() {
+            if (!gate) return;
+            scene.remove(gate.group);
+            gate.group.traverse(o => {
+                if (!o.material) return;
+                if (!o.userData.shared) o.geometry.dispose();
+                if (o.material.map) o.material.map.dispose();
+                o.material.dispose();
+            });
+            gate = null;
+        }
+
+        function changePlace() {
+            applyTheme();
+            if (inVR) return;
+            mist.style.background = look().haze;
+            mist.classList.remove('on');
+            void mist.offsetWidth;   // restarts the animation
+            mist.classList.add('on');
+        }
+
+        function enterFork() {
+            gate.side = boat.position.x > 0 ? 'left' : 'right';
+            const { stretch, reward } = riverTrip.takeFork(trip, gate.side);
+            spreadOn = reward === 'spread';   // it lasts one stretch; a shield lasts until it is hit
+            if (reward === 'shield') setShield(true);
+            playTune(['C5', 'E5', 'G5']);
+            gate.signs.visible = false;
+            obstacleSpawnTimer = 0; rowGap = boat.position.x;
+            const { name, hint } = riverTrip.STRETCHES[stretch];
+            say([name, hint]);
+            changePlace();
+        }
+
+        function reachSea() {
+            won = true;
+            playTune(['C5', 'E5', 'G5', 'C6']);
+            const route = riverTrip.routeId(trip);
+            newRoute = false; opened = false;
+            if (!runWatched) {
+                newRoute = !routes.includes(route);
+                if (newRoute) { routes.push(route); localStorage.setItem('riverRun_routes', JSON.stringify(routes)); }
+                if (trip.river === river) { opened = true; river++; localStorage.setItem('riverRun_river', river); }
+            }
+            changePlace();
+            gate.signs.visible = false;
+            gameOver();
+            if (!inVR) playOut(SAIL_MS, 0);
+        }
+        let newRoute = false, opened = false, wrecked = false;
+
+        // One step of the trip: its clock, its speed, and the fork or the sea on its way.
+        function updateTrip(step) {
+            const stretch = riverTrip.STRETCHES[riverTrip.stretchOf(trip)];
+            const pace = riverTrip.riverPace(trip.river);
+            gameSpeed += (stretch.speed * pace - gameSpeed) * Math.min(1, 0.02 * step);
+            obstacleSpawnInterval = stretch.every / pace;
+            if (riverTrip.runClock(trip, step / 60)) { removeGate(); addGate(); }
+            if (!gate) return;
+            gate.group.position.z -= gameSpeed * step;
+            const nose = gate.group.position.z - boat.position.z;
+            if (!gate.side && nose <= 0) {
+                if (!gate.fork) return reachSea();
+                enterFork();
+            }
+            if (gate.side) {
+                const edge = riverTrip.islandEdge(nose + riverTrip.ISLAND.halfLength);
+                const sign = gate.side === 'left' ? 1 : -1;
+                if (boat.position.x * sign < edge) { boat.position.x = helmX = edge * sign; slideSpeed = 0; }
+                if (nose < -30) removeGate();
             }
         }
 
@@ -757,6 +1065,9 @@
             sfxThud = new Tone.MembraneSynth({ envelope: { attack: 0.001, decay: 0.3, sustain: 0, release: 0.05 } }).toDestination();
             sfxNoise = new Tone.NoiseSynth({ envelope: { attack: 0.001, decay: 0.2, sustain: 0, release: 0.05 } }).toDestination();
 
+            sfxTune = new Tone.PolySynth(Tone.Synth).toDestination();
+            sfxTune.volume.value = -14;
+
             // Sequence created/updated in initGame and updateGame
         }
 
@@ -771,6 +1082,9 @@
             sfxNoise.triggerAttackRelease(0.06, t);
             sfxThud.volume.value = -10;
             sfxThud.triggerAttackRelease('G2', 0.08, t);
+        });
+        const playTune = notes => playSfx(t => {
+            notes.forEach((note, i) => sfxTune.triggerAttackRelease(note, 0.12, t + i * 0.09));
         });
         const playCrash = () => playSfx(t => {
             sfxNoise.volume.value = -6;
@@ -795,6 +1109,11 @@
              dragStartX = 0; boatStartX = 0; hasMoved = false; mouseX = null; steerAxis = 0;
              autoShootCooldown = 0; btnLeft = false; btnRight = false;
              scoreElement.textContent = `Score: ${score}`; messageBox.style.display = 'none';
+             trip = mode === 'trip' ? riverTrip.newTrip(river) : null;
+             won = false; wrecked = false; removeGate(); setShield(false); spreadOn = false; safeSteps = 0;
+             helmX = 0; slideSpeed = 0; rowGap = 0; bannerLeft = 0;
+             banner.classList.remove('on'); mist.classList.remove('on'); showTrip();
+             if (trip) say([`River ${trip.river}`, `${riverTrip.STRETCH_COUNT} stretches to the sea`]);
              currentWaterColorIndex = 0; nextColorChangeScore = SCORE_THRESHOLD_COLOR_CHANGE;
 
              if (!audioStarted) {
@@ -826,6 +1145,27 @@
             return THREE.MathUtils.clamp(x, -edge, edge);
         }
 
+        // Endless speeds up and changes color every 25 points; on a trip each stretch sets its own.
+        function addScore(points) {
+            score += points;
+            scoreElement.textContent = `Score: ${score}`;
+            if (trip || score < nextColorChangeScore) return;
+            currentWaterColorIndex = (currentWaterColorIndex + 1) % waterColorsDark.length;
+            colorWater();
+            gameSpeed = Math.min(gameSpeed + GAME_SPEED_INCREASE, MAX_GAME_SPEED);
+            if (obstacleSpawnInterval > MIN_SPAWN_INTERVAL) obstacleSpawnInterval -= 5;
+            if (musicSequence) musicSequence.events = musicMelodies[currentWaterColorIndex % musicMelodies.length];
+            nextColorChangeScore += SCORE_THRESHOLD_COLOR_CHANGE;
+        }
+
+        // Every control steers through here. On ice the boat slides after the helm.
+        const onIce = () => !!trip && !isGameOver && !!riverTrip.STRETCHES[riverTrip.stretchOf(trip)].glide;
+        const steeredX = () => onIce() ? helmX : boat.position.x;
+        function steerTo(x) {
+            helmX = clampToRiver(x);
+            if (!onIce()) boat.position.x = helmX;
+        }
+
         // step: how many 1/60 s frames this call covers.
         function updateGame(step = 1) {
             if (isGameOver) return;
@@ -844,27 +1184,39 @@
                 push = THREE.MathUtils.clamp(push, -1, 1);
                 if (push !== 0) {
                     mouseX = null;
-                    boat.position.x = clampToRiver(boat.position.x - push * BOAT_SPEED_X * step);
+                    steerTo(steeredX() - push * BOAT_SPEED_X * step);
                 } else if (mouseX !== null && !autoPlay) {
                     const reach = MOUSE_SPEED * step;
-                    boat.position.x += THREE.MathUtils.clamp(mouseX - boat.position.x, -reach, reach);
+                    steerTo(steeredX() + THREE.MathUtils.clamp(mouseX - steeredX(), -reach, reach));
                 }
             }
-            // Auto-Avoid: steer away from closest obstacle directly ahead
+            // Watch Mode: take the clearest lane, or make for one side of the fork.
             if (autoPlay) {
-                const halfBW = BOAT_WIDTH / 2; const halfR = riverWidth / 2;
-                let closestThreat = null; let closestDZ = Infinity;
-                obstacles.forEach(obs => {
-                    const dz = obs.mesh.position.z - boat.position.z;
-                    if (dz > 0 && dz < 10 && Math.abs(obs.mesh.position.x - boat.position.x) < BOAT_WIDTH * 2.5 && dz < closestDZ) {
-                        closestDZ = dz; closestThreat = obs;
-                    }
-                });
-                if (closestThreat) {
-                    const dir = boat.position.x <= closestThreat.mesh.position.x ? -1 : 1;
-                    boat.position.x = THREE.MathUtils.clamp(boat.position.x + dir * BOAT_SPEED_X * 1.5 * step, -halfR + halfBW, halfR - halfBW);
-                }
+                const things = obstacles.map(obs => ({
+                    x: obs.mesh.position.x + (obs.drift || 0) * 20,
+                    dz: obs.mesh.position.z - boat.position.z,
+                    half: (obs.boundingBox.max.x - obs.boundingBox.min.x) / 2
+                }));
+                const forkSide = gate && gate.fork && !gate.side && !things.some(t => t.dz > -2);
+                const lane = forkSide ? (boat.position.x > 0 ? 1 : -1) * riverTrip.FORK_X : riverTrip.clearLane(boat.position.x, things);
+                const reach = BOAT_SPEED_X * 1.5 * step;
+                steerTo(steeredX() + THREE.MathUtils.clamp(lane - steeredX(), -reach, reach));
             }
+            if (onIce()) {
+                const slid = riverTrip.slide(boat.position.x, slideSpeed, helmX, step);
+                boat.position.x = clampToRiver(slid.x);
+                slideSpeed = boat.position.x === slid.x ? slid.speed : 0;
+            } else {
+                helmX = boat.position.x; slideSpeed = 0;
+            }
+            if (trip) {
+                updateTrip(step);
+                if (isGameOver) return;   // the sea
+                showTrip();
+            }
+            if (bannerLeft > 0 && (bannerLeft -= step) <= 0) banner.classList.remove('on');
+            if (safeSteps > 0) safeSteps -= step;
+            if (shieldOn) { shieldMesh.position.copy(boat.position); shieldMesh.rotation.y += 0.03 * step; }
             boatBox.setFromObject(boat);
 
             // Update Water Particles & Absorption
@@ -903,16 +1255,7 @@
                         triggerExplosion(obsData.mesh.position.clone());
                         playHit();
                         scene.remove(obsData.mesh); obstacles.splice(j, 1);
-                        score += PROJECTILE_BONUS_POINTS; scoreElement.textContent = `Score: ${score}`;
-                        // --- Check for Progression Threshold ---
-                        if (score >= nextColorChangeScore) {
-                            if(waterParticles){ const colorPalette = isDarkMode ? waterColorsDark : waterColorsLight; currentWaterColorIndex = (currentWaterColorIndex + 1) % colorPalette.length; waterParticles.material.color.set(colorPalette[currentWaterColorIndex]); }
-                            gameSpeed += GAME_SPEED_INCREASE; gameSpeed = Math.min(gameSpeed, MAX_GAME_SPEED);
-                            if (obstacleSpawnInterval > MIN_SPAWN_INTERVAL) { obstacleSpawnInterval -= 5; }
-                            if (musicSequence) { musicSequence.events = musicMelodies[currentWaterColorIndex % musicMelodies.length]; }
-                            nextColorChangeScore += SCORE_THRESHOLD_COLOR_CHANGE;
-                        }
-                        // --- End Progression Check ---
+                        addScore(PROJECTILE_BONUS_POINTS);
                         break;
                     }
                 }
@@ -925,27 +1268,26 @@
 
             // Update Obstacles & Score (passing check)
             obstacleSpawnTimer += step;
-            if (obstacleSpawnTimer > obstacleSpawnInterval) spawnObstacle();
+            // Nothing new floats down while a fork or the sea is on its way.
+            if (obstacleSpawnTimer > obstacleSpawnInterval && !(trip && trip.secondsLeft <= 0)) spawnObstacle();
             for (let i = obstacles.length - 1; i >= 0; i--) {
                 const obsData = obstacles[i];
                 if (obsData.mesh.parent !== scene) {
                     obstacles.splice(i, 1); continue;
                 }
                 obsData.mesh.position.z -= gameSpeed * step; // Move obstacle by current gameSpeed
+                moveSideways(obsData, step);
                 obsData.boundingBox.setFromObject(obsData.mesh);
-                if (boatBox.intersectsBox(obsData.boundingBox)) { crash(); return; }
+                if (boatBox.intersectsBox(obsData.boundingBox)) {
+                    if (!shieldOn && safeSteps <= 0) { crash(); return; }
+                    if (shieldOn) { setShield(false); safeSteps = 45; playTune(['G4', 'C4']); showTrip(); }
+                    triggerExplosion(obsData.mesh.position.clone());
+                    scene.remove(obsData.mesh); obstacles.splice(i, 1);
+                    continue;
+                }
                 if (obsData.mesh.position.z < boat.position.z - BOAT_LENGTH * 1.5) {
                     scene.remove(obsData.mesh); obstacles.splice(i, 1);
-                    score++; scoreElement.textContent = `Score: ${score}`;
-                     // --- Check for Progression Threshold ---
-                     if (score >= nextColorChangeScore) {
-                         if(waterParticles){ const colorPalette = isDarkMode ? waterColorsDark : waterColorsLight; currentWaterColorIndex = (currentWaterColorIndex + 1) % colorPalette.length; waterParticles.material.color.set(colorPalette[currentWaterColorIndex]); }
-                         gameSpeed += GAME_SPEED_INCREASE; gameSpeed = Math.min(gameSpeed, MAX_GAME_SPEED);
-                         if (obstacleSpawnInterval > MIN_SPAWN_INTERVAL) { obstacleSpawnInterval -= 5; }
-                         if (musicSequence) { musicSequence.events = musicMelodies[currentWaterColorIndex % musicMelodies.length]; }
-                         nextColorChangeScore += SCORE_THRESHOLD_COLOR_CHANGE;
-                     }
-                     // --- End Progression Check ---
+                    addScore(1);
                 }
             }
 
@@ -966,8 +1308,9 @@
              if(boat && !inVR) {
                  camera.position.x += (boat.position.x - camera.position.x) * (1 - Math.pow(0.9, step));
                  camera.position.y = boat.position.y + CAMERA_OFFSET.y;
-                 camera.position.z = boat.position.z + CAMERA_OFFSET.z;
-                 camera.lookAt(boat.position.x, boat.position.y, boat.position.z + 5);
+                 const z = won ? 0 : boat.position.z;   // the boat sails away at the sea
+                 camera.position.z = z + CAMERA_OFFSET.z;
+                 camera.lookAt(boat.position.x, boat.position.y, z + 5);
              }
         }
 
@@ -976,16 +1319,42 @@
             if (animationFrameId) cancelAnimationFrame(animationFrameId); animationFrameId = null;
             activeProjectiles.forEach(proj => { proj.mesh.visible = false; projectilePool.push(proj.mesh); }); activeProjectiles = [];
             if (Tone && Tone.Transport.state === "started") { Tone.Transport.stop(); }
-            newBest = !runWatched && score > best;
+            newBest = !trip && !runWatched && score > best;
             if (newBest) { best = score; localStorage.setItem('riverRunHighScore', best); }
             showFinalScore();
         }
 
+        // What the last run came to, for the card here and the menu in VR: a title and two lines.
+        function outcome() {
+            if (!trip) return { title: 'Game Over!', lines: [`Score: ${score}`, newBest ? 'New best!' : `Best: ${best}`], good: newBest };
+            const sailed = `Routes sailed: ${routes.length} of ${riverTrip.ROUTE_COUNT}`;
+            if (won) return {
+                title: 'You reached the sea!', good: true,
+                lines: [`Score: ${score}`, opened ? `River ${river} is open` : newRoute ? 'A new route!' : sailed, ...(opened ? [sailed] : [])]
+            };
+            return {
+                title: wrecked ? 'Crash!' : 'Run over', good: false,
+                lines: [`Score: ${score}`, `Stretch ${trip.route.length} of ${riverTrip.STRETCH_COUNT}: ${riverTrip.STRETCHES[riverTrip.stretchOf(trip)].name}`]
+            };
+        }
+
         function showFinalScore() {
-            const record = newBest ? '<span class="new-best">New best!</span>' : `Best: ${best}`;
+            const { title, lines, good } = outcome();
             howTo.style.display = 'none';
-            messageText.innerHTML = `Game Over!<br>Score: ${score}<br>${record}`;
-            startButton.textContent = 'Restart Game'; messageBox.style.display = 'block';
+            messageText.replaceChildren(title, ...lines.flatMap((line, i) => {
+                const span = document.createElement('span');
+                span.textContent = line;
+                if (good && i === 1) span.className = 'new-best';
+                return [document.createElement('br'), span];
+            }));
+            labelStart();
+            messageBox.style.display = 'block';
+        }
+
+        const riverLabel = () => `${trip && !won ? 'Try' : 'Start'} River ${river}`;
+        function labelStart() {
+            startButton.textContent = mode === 'trip' ? riverLabel() : 'Restart Game';
+            startMode.textContent = mode === 'trip' ? 'Endless' : `River ${river}`;
         }
 
         // The boat hit something: the run is over at once, and the page shows the
@@ -994,17 +1363,23 @@
             triggerExplosion(boat.position.clone());
             triggerExplosion(boat.position.clone());
             playCrash();
+            wrecked = true;
             gameOver();
             if (inVR) return;
-            messageBox.style.display = 'none';
             crashFlash.classList.remove('on');
             void crashFlash.offsetWidth;   // restarts the animation
             crashFlash.classList.add('on');
+            playOut(CRASH_MS, CRASH_SHAKE);
+        }
+
+        // The last moments of a run on the page, and then its card.
+        function playOut(ms, shake) {
+            messageBox.style.display = 'none';
             const start = performance.now();
             lastFrameAt = null;
             const frame = now => {
-                const left = 1 - (now - start) / CRASH_MS;
-                sink(frameStep(now));
+                const left = 1 - (now - start) / ms;
+                afterRun(frameStep(now));
                 updateCamera(0);
                 if (left <= 0) {
                     animationFrameId = null;
@@ -1012,14 +1387,21 @@
                     showFinalScore();
                     return;
                 }
-                if (!reducedMotion.matches) {
-                    camera.position.x += (Math.random() - 0.5) * CRASH_SHAKE * left;
-                    camera.position.y += (Math.random() - 0.5) * CRASH_SHAKE * left;
+                if (shake && !reducedMotion.matches) {
+                    camera.position.x += (Math.random() - 0.5) * shake * left;
+                    camera.position.y += (Math.random() - 0.5) * shake * left;
                 }
                 renderer.render(scene, camera);
                 animationFrameId = requestAnimationFrame(frame);
             };
             animationFrameId = requestAnimationFrame(frame);
+        }
+
+        // The boat sails out to sea, or the wreck goes under.
+        function afterRun(step) {
+            if (!won) return sink(step);
+            boat.position.z = Math.min(boat.position.z + 0.12 * step, 14);
+            if (shieldOn) shieldMesh.position.copy(boat.position);
         }
 
         // The wreck tips over and goes under.
@@ -1072,8 +1454,8 @@
             if (scene) {
                  applySurroundings();
                  ambientLight.intensity = needsDark ? 0.4 : 0.6; directionalLight.intensity = needsDark ? 0.9 : 0.8;
-                 if (waterParticles) { const colorPalette = needsDark ? waterColorsDark : waterColorsLight; waterParticles.material.color.set(colorPalette[currentWaterColorIndex]); }
-                 if (!isGameOver) { obstacles.forEach(obs => { const rockColor = needsDark ? 0x888888 : 0x6b7280; const logColor = needsDark ? 0xab7a3e : 0x854d0e; obs.mesh.material.color.set(obs.mesh.geometry.type === 'SphereGeometry' ? rockColor : logColor); }); }
+                 if (waterParticles) colorWater();
+                 obstacles.forEach(obs => { if (OBSTACLES[obs.kind]) obs.mesh.material.color.set(obstacleColor(obs.kind)); });
             }
         }
 
@@ -1135,7 +1517,7 @@
             // Keep steering when the thumb slides off the river.
             try { gameContainer.setPointerCapture(e.pointerId); } catch (_) { /* already lifted */ }
             dragStartX = e.clientX;
-            boatStartX = boat.position.x;
+            boatStartX = steeredX();
             mouseX = null; keys = {};
         });
 
@@ -1151,7 +1533,7 @@
             e.preventDefault();
             if (Math.hypot(e.clientX - pointerTapStartX, e.clientY - pointerTapStartY) > TAP_SLOP) hasMoved = true;
             const deltaWorldX = (e.clientX - dragStartX) * riverWidth / width * (invertControls ? 1 : -1);
-            boat.position.x = clampToRiver(boatStartX + deltaWorldX);
+            steerTo(boatStartX + deltaWorldX);
         });
 
         function stopDragging(e) {
@@ -1189,6 +1571,12 @@
              localStorage.setItem('lastPlayed_riverRun', Date.now());
              return initGame();
         }
+        startMode.addEventListener('click', (e) => {
+             mode = mode === 'trip' ? 'endless' : 'trip';
+             startRun(false);
+             e.stopPropagation();
+             e.currentTarget.blur();
+        });
         startButton.addEventListener('click', (e) => {
              startRun(false);
              e.stopPropagation();
@@ -1219,13 +1607,15 @@
             autoPlay       = localStorage.getItem('riverRun_autoPlay')       === 'true';
             invertControls = localStorage.getItem('riverRun_invertDrag') === 'true';
 
+            ({ river, routes } = riverTrip.readSaved(localStorage.getItem('riverRun_river'), localStorage.getItem('riverRun_routes')));
+
             initThree();
             messageText.textContent = 'River Runner 3D!';
-            howTo.textContent = 'Dodge the rocks and logs, or shoot them for 5 points. ' +
+            howTo.textContent = 'Get to the sea. Dodge what floats, or shoot it for 5 points, and pick a side at each fork. ' +
                 (window.matchMedia('(pointer: coarse)').matches
                     ? 'Drag to steer, and the boat shoots what’s ahead by itself. A tap shoots too.'
                     : 'Steer with the mouse or ← →. Click or press Space to shoot.');
-            startButton.textContent = 'Start Game';
+            labelStart();
             messageBox.style.display = 'block';
             updateCamera();
             renderer.render(scene, camera);
@@ -1317,7 +1707,16 @@
             get isGameOver() { return isGameOver; },
             get score() { return score; },
             get best() { return best; },
-            get newBest() { return newBest; },
+            get outcome() { return outcome(); },
+            get trip() { return trip; },
+            get fork() { return gate && gate.fork && !gate.side ? { left: forkText(gate.fork.left), right: forkText(gate.fork.right) } : null; },
+            get carrying() { return carried(); },
+            get banks() { return LOOKS[placeName()].dark; },
+            get mode() { return mode; },
+            set mode(next) { mode = next; },
+            get river() { return river; },
+            get steeredX() { return steeredX(); },
+            meetingPoint,
             get speed() { return gameSpeed; },
             get watching() { return autoPlay; },
             get muted() { return isMuted; },
@@ -1326,12 +1725,12 @@
             start: startRun,
             endRun: gameOver,
             update: updateGame,
-            sink,
+            afterRun,
             toggleMute,
             nearestObstacleAhead: findNearestObstacleAhead,
             shoot: (aim) => shootProjectile(null, aim),
             steer: (axis) => { steerAxis = axis; },
-            moveBoat: (x) => { mouseX = null; boat.position.x = clampToRiver(x); },
+            moveBoat: (x) => { mouseX = null; steerTo(x); },
             takeOver,
             startAudio: () => {
                 if (!audioStarted) Tone.start().then(() => { audioStarted = true; }).catch(() => {});
