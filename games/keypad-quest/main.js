@@ -230,18 +230,14 @@ function injectKeypadSettings() {
   if (!window.KamekoSettings) return;
 
   window.KamekoSettings.registerSection('kq-input-mode', {
-    title: 'Input Mode',
     render: function(container) {
-      const row = document.createElement('div');
-      row.className = 'mode-toggle';
-      [['scroll','Tap to Spell'],['predict','T9 Smart'],['keyboard','Keyboard']].forEach(([mode, name]) => {
-        const btn = document.createElement('button');
-        btn.className = 'mode-btn' + (mode === state.inputMode ? ' active' : '');
-        btn.dataset.mode = mode;
-        btn.textContent = name;
-        row.appendChild(btn);
-      });
-      container.appendChild(row);
+      const ui = window.KamekoSettings.ui;
+      container.appendChild(ui.group([ui.segmented({
+        label: 'How you type',
+        options: [{ value: 'scroll', label: 'Tap' }, { value: 'predict', label: 'T9' }, { value: 'keyboard', label: 'Keyboard' }],
+        value: state.inputMode,
+        onChange: setInputMode
+      })]));
     }
   });
 
@@ -268,7 +264,7 @@ function injectKeypadSettings() {
   });
 
   window.KamekoSettings.registerSection('kq-game-stats', {
-    title: 'Current Run',
+    title: 'This run',
     when: () => state.gameState === 'paused' || state.gameState === 'playing',
     render: function(container) {
         const acc = state.correctW + state.wrongW > 0 ? Math.round(state.correctW / (state.correctW + state.wrongW) * 100) : 100;
@@ -281,20 +277,12 @@ function injectKeypadSettings() {
           ['Best time W' + state.wave, bms > 0 ? (bms / 1000).toFixed(1) + 's' : '—']
         ];
         
-        data.forEach(([label, val]) => {
-          const r = document.createElement('div');
-          r.className = 'settings-row';
-          r.style.background = 'transparent';
-          r.style.border = 'none';
-          r.style.padding = '0';
-          r.innerHTML = '<span style="color:var(--text-muted)">' + label + '</span><span>' + val + '</span>';
-          container.appendChild(r);
-        });
+        const ui = window.KamekoSettings.ui;
+        container.appendChild(ui.group(data.map(([label, value]) => ui.value({ label, value }))));
 
         const quitBtn = document.createElement('button');
-        quitBtn.className = 'settings-danger-btn';
-        quitBtn.style.marginTop = '12px';
-        quitBtn.textContent = 'End round & back to menu';
+        quitBtn.className = 'settings-danger-btn quiet';
+        quitBtn.textContent = 'End this round';
         quitBtn.addEventListener('click', () => {
           window.KamekoSettings.closeDrawer();
           showMenu();

@@ -18,6 +18,33 @@
  */
 
 (function () {
+  // ─── Icons ───────────────────────────────────────────────────────────────────
+  // Drawn, not typed: ☰, × and emoji sit wherever each page's font puts them.
+  const ICONS = {
+    menu: 'M4 7h16M4 12h16M4 17h16',
+    close: 'M6 6l12 12M18 6L6 18',
+    home: 'M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-6h4v6',
+    town: 'M3 20V10l5-4 5 4v10M13 20h8v-9l-4-3-4 3M7 20v-5h2v5M17 13v2',
+    look: 'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z',
+    install: 'M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14',
+    info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.5v.01',
+    rules: 'M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13',
+    list: 'M9 6h11M9 12h11M9 18h11M4.5 6v.01M4.5 12v.01M4.5 18v.01',
+    restart: 'M4 12a8 8 0 1 0 2.5-5.800M4 4v5h5',
+    watch: 'M8 5.5l10 6.5-10 6.5z',
+    next: 'M9 6l6 6-6 6'
+  };
+  function icon(name) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('class', 'ks-icon ks-icon-' + name);
+    svg.setAttribute('aria-hidden', 'true');
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    line.setAttribute('d', ICONS[name]);
+    svg.appendChild(line);
+    return svg;
+  }
+
   // ─── Versioning System ────────────────────────────────────────────────────────
 
   let loadedVersion = null; // Object: {version, buildDate, timestamp}
@@ -158,29 +185,16 @@
     banner.setAttribute('role', 'status');
     banner.setAttribute('aria-live', 'polite');
     
-    const text = document.createElement('div');
-    text.style.cssText = 'font-size:0.95em; font-weight:500; display:flex; flex-direction:column; gap:2px;';
-    text.innerHTML = '<span>New version available (v' + newData.version + ')</span>' +
-                     '<span style="font-size:0.8em; opacity:0.7">Refresh to update</span>';
+    const text = el('div', 'ks-update-text');
+    text.appendChild(el('strong', null, 'New version ready'));
+    text.appendChild(el('span', null, 'Version ' + newData.version));
 
-    const updateBtn = document.createElement('button');
-    updateBtn.textContent = 'Update';
-    updateBtn.style.cssText = [
-      'background:#ff9a4d', 'color:#2a1238', 'border:none', 'border-radius:6px',
-      'padding:8px 16px', 'font-weight:600', 'cursor:pointer',
-      'transition:background 0.2s, transform 0.1s'
-    ].join(';');
-    updateBtn.addEventListener('pointerover', function() { updateBtn.style.background = '#ffb074'; });
-    updateBtn.addEventListener('pointerout', function() { updateBtn.style.background = '#ff9a4d'; });
-    updateBtn.addEventListener('pointerdown', function() { updateBtn.style.transform = 'scale(0.95)'; });
+    const updateBtn = el('button', 'ks-update-go', 'Update');
     updateBtn.addEventListener('click', function() { runUpdate(updateBtn); });
 
-    const dismissBtn = document.createElement('button');
-    dismissBtn.innerHTML = '&times;';
-    dismissBtn.style.cssText = [
-      'background:transparent', 'color:rgba(255,255,255,0.6)', 'border:none',
-      'font-size:1.4em', 'cursor:pointer', 'padding:0 4px', 'line-height:1'
-    ].join(';');
+    const dismissBtn = el('button', 'ks-update-close');
+    dismissBtn.setAttribute('aria-label', 'Not now');
+    dismissBtn.appendChild(icon('close'));
     dismissBtn.addEventListener('click', function() { banner.remove(); });
 
     banner.appendChild(text);
@@ -193,7 +207,8 @@
   function updateSettingsVersionDisplay() {
     const el = document.getElementById('settings-version-display');
     if (el && loadedVersion) {
-      el.textContent = 'v' + loadedVersion.version + ' (' + loadedVersion.buildDate + ')';
+      el.textContent = 'Version ' + loadedVersion.version;
+      el.title = loadedVersion.buildDate;
     }
   }
 
@@ -214,7 +229,6 @@
   function setTheme(theme) {
     localStorage.setItem('theme', theme);
     applyTheme(theme);
-    updateDarkModeButton();
   }
 
   // ─── Dev Mode helpers ───────────────────────────────────────────────────────
@@ -240,7 +254,7 @@
     
     // Toggle visibility of the container for extra dev tools
     if (devContainer) {
-      devContainer.style.display = isDevMode() ? 'flex' : 'none';
+      devContainer.hidden = !isDevMode();
     }
 
     // Toggle a class on the gear icon for visual feedback
@@ -333,9 +347,8 @@
   function showSettingsToast(msg) {
     const el = document.createElement('div');
     el.textContent = msg;
-    el.style.cssText = 'position:fixed;left:50%;bottom:30px;transform:translateX(-50%);' +
-      'background:rgba(20,20,30,0.95);color:#fff;padding:10px 18px;border-radius:8px;' +
-      'font:14px system-ui,sans-serif;z-index:10000;box-shadow:0 4px 16px rgba(0,0,0,0.4)';
+    el.className = 'ks-toast';
+    el.setAttribute('role', 'status');
     document.body.appendChild(el);
     setTimeout(() => el.remove(), 1400);
   }
@@ -371,14 +384,19 @@
 
   // ─── Panel open/close ────────────────────────────────────────────────────────
 
+  let closeTimer = 0;
+  let openedFrom = null; // what had the keyboard before the menu opened
+
   function openSettings() {
     const overlay = document.getElementById('settings-overlay');
     if (overlay) {
+      clearTimeout(closeTimer);
+      if (!overlay.classList.contains('open')) openedFrom = document.activeElement;
       overlay.style.display = 'block';
       // Force reflow for transition
       void overlay.offsetWidth;
       overlay.classList.add('open');
-      updateDarkModeButton();
+      renderLookRow();
       updateDevModeUI();
       renderAllGameSections();
 
@@ -392,6 +410,10 @@
         body.scrollTop = 0;
         body.dispatchEvent(new Event('scroll'));
       }
+      // Bring the game you're in into view in the row of covers.
+      const here = overlay.querySelector('.kameko-switcher-icon.current');
+      if (here) here.parentElement.scrollLeft = here.offsetLeft - 16;
+      document.getElementById('settings-panel').focus({ preventScroll: true });
     }
     window.dispatchEvent(new CustomEvent('settingsOpened'));
   }
@@ -400,18 +422,32 @@
     const overlay = document.getElementById('settings-overlay');
     if (overlay) {
       overlay.classList.remove('open');
-      setTimeout(() => {
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(() => {
         overlay.style.display = 'none';
-      }, 300); // Wait for transition
+      }, 260); // Wait for transition
+      if (overlay.contains(document.activeElement)) {
+        if (openedFrom && openedFrom !== document.body) openedFrom.focus({ preventScroll: true });
+        else document.activeElement.blur();
+      }
     }
     window.dispatchEvent(new CustomEvent('settingsClosed'));
   }
 
-  function updateDarkModeButton() {
-    const btn = document.getElementById('settings-dark-mode-btn');
-    if (!btn) return;
-    const isDark = getSavedTheme() === 'dark';
-    btn.innerHTML = isDark ? '\u2600\uFE0F Light Mode' : '\uD83C\uDF19 Dark Mode';
+  // Rebuilt on every open, because the home page and the games can change it too.
+  function renderLookRow() {
+    const old = document.getElementById('settings-look-row');
+    if (!old) return;
+    const row = ui.segmented({
+      label: 'Look',
+      options: [{ value: 'light', label: 'Day' }, { value: 'dark', label: 'Night' }],
+      value: getSavedTheme(),
+      onChange: setTheme
+    });
+    row.id = 'settings-look-row';
+    row.classList.add('ks-row-inline');
+    row.prepend(icon('look'));
+    old.replaceWith(row);
   }
 
   // ─── Game Settings API ────────────────────────────────────────────────────────
@@ -545,6 +581,25 @@
       select(opts.value);
       row.appendChild(seg);
       return row;
+    },
+    // action({ label, hint?, icon?, id?, onClick }) — a row that opens or does something.
+    // Icons: rules, list, restart, watch, install, info.
+    action: function (opts) {
+      const row = el('button', 'ks-row ks-row-action');
+      row.type = 'button';
+      if (opts.id) row.id = opts.id;
+      if (opts.icon) row.appendChild(icon(opts.icon));
+      row.appendChild(rowText(opts.label, opts.hint));
+      row.appendChild(icon('next'));
+      row.addEventListener('click', opts.onClick);
+      return row;
+    },
+    // value({ label, value }) — a row that only tells you something.
+    value: function (opts) {
+      const row = el('div', 'ks-row');
+      row.appendChild(rowText(opts.label));
+      row.appendChild(el('span', 'ks-row-value', String(opts.value)));
+      return row;
     }
   };
 
@@ -568,7 +623,7 @@
     },
     registerWatchSection: function(gamePrefix, watchOptions) {
       this.registerSection(gamePrefix + '-watch', {
-        title: 'Watch Mode',
+        title: 'Watch it play',
         render: function(container) {
           const isWatching = localStorage.getItem(gamePrefix + '_autoPlay') === 'true';
 
@@ -576,7 +631,14 @@
           // thing you opened the drawer for.
           const btnAction = document.createElement('button');
           btnAction.className = isWatching ? 'settings-primary-btn' : 'settings-btn compact';
-          btnAction.textContent = isWatching ? 'Take Over / Stop' : '▶ Watch';
+          if (!isWatching) {
+            btnAction.appendChild(icon('watch'));
+            // Hidden: phones may draw this one as an emoji. The studio's checks find the button by it.
+            const glyph = el('span', null, '▶ ');
+            glyph.hidden = true;
+            btnAction.appendChild(glyph);
+          }
+          btnAction.append(isWatching ? 'Take Over / Stop' : 'Watch');
           btnAction.addEventListener('click', function() {
             localStorage.setItem(gamePrefix + '_autoPlay', isWatching ? 'false' : 'true');
             // Games that mirror the flag in live state sync it in these hooks —
@@ -680,8 +742,11 @@
     const gearBtn = document.createElement('button');
     gearBtn.id = 'settings-hamburger-btn';
     gearBtn.setAttribute('aria-label', 'Menu');
-    gearBtn.textContent = '\u2630'; // Hamburger menu icon
-    gearBtn.addEventListener('click', openSettings);
+    gearBtn.appendChild(icon('menu'));
+    gearBtn.addEventListener('click', function (e) {
+      if (e.detail) gearBtn.blur(); // tapped: space and enter stay the game's keys
+      openSettings();
+    });
     document.body.appendChild(gearBtn);
 
     // Settings overlay (full-screen backdrop)
@@ -690,21 +755,43 @@
 
     const panel = document.createElement('div');
     panel.id = 'settings-panel';
-    
-    // Header
-    const header = document.createElement('div');
-    header.id = 'settings-drawer-header';
-    const heading = document.createElement('h2');
-    heading.textContent = 'Menu';
-    const closeBtn = document.createElement('button');
-    closeBtn.id = 'settings-close-btn';
-    closeBtn.innerHTML = '\u00D7'; // multiply sign
-    closeBtn.addEventListener('click', closeSettings);
-    header.appendChild(heading);
+    panel.tabIndex = -1;
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-modal', 'true');
+    panel.setAttribute('aria-labelledby', 'settings-title');
 
-    // Home lives in the header, which never scrolls: ☰ → Home is two taps from
-    // any game, however long that game's own sections are (p1-37).
     const galleryPath = getGalleryPath();
+    const basePath = galleryPath.replace('index.html', '');
+    const GAMES = [
+      { slug: 'hidden-object',   title: 'Hidden Object' },
+      { slug: 'keypad-quest',    title: 'Keypad Quest' },
+      { slug: 'river-run',       title: 'River Run' },
+      { slug: 'materials-run',   title: 'Materials Run' },
+      { slug: 'durak',           title: 'Durak' },
+      { slug: 'tysiacha',        title: 'Tysiacha' },
+      { slug: 'astro-salon',     title: 'Astro Salon' },
+      { slug: 'pachinko-bazaar', title: 'Pachinko Bazaar' },
+      { slug: 'black-hole-in-one', title: 'Black Hole in One' },
+      { slug: 'maze-warden',     title: 'Maze Warden' }
+    ];
+    const currentGameMatch = location.pathname.match(/\/games\/([^/]+)/);
+    const currentSlug = currentGameMatch ? currentGameMatch[1] : null;
+    const currentGame = GAMES.find(g => g.slug === currentSlug);
+
+    // Header: where you are, and the way out. Neither scrolls away, so ☰ → Home
+    // is two taps from any game, however long its own sections are (p1-37).
+    const header = el('div');
+    header.id = 'settings-drawer-header';
+    const heading = el('h2', null, currentGame ? currentGame.title : 'Menu');
+    heading.id = 'settings-title';
+    const closeBtn = el('button');
+    closeBtn.id = 'settings-close-btn';
+    closeBtn.setAttribute('aria-label', 'Close menu');
+    closeBtn.appendChild(icon('close'));
+    closeBtn.addEventListener('click', closeSettings);
+    header.append(closeBtn, heading);
+    panel.appendChild(header);
+
     if (isHome()) sessionStorage.removeItem('arcadeTown_spot');
     // Opened over the 3D town: links leave the town's page, not just the game's frame.
     const overTown = window.parent !== window;
@@ -715,23 +802,22 @@
     }
     const pagePath = url => url.pathname.replace(/index(\.html)?$/, '');
     if (pagePath(new URL(galleryPath, location.href)) !== pagePath(location)) {
-      const homeLink = document.createElement('a');
-      homeLink.id = 'settings-home-link';
-      homeLink.href = galleryPath;
-      homeLink.textContent = '\uD83C\uDFE0 Home';
-      header.appendChild(homeLink);
-
+      const nav = el('nav');
+      nav.id = 'settings-nav';
+      const navLink = function (id, href, iconName, label) {
+        const link = el('a', 'ks-nav-link');
+        link.id = id;
+        link.href = href;
+        link.append(icon(iconName), label);
+        nav.appendChild(link);
+      };
+      navLink('settings-home-link', galleryPath, 'home', 'Home');
       // Games opened from a door in the 3D town also offer the way back to it.
       if (!overTown && sessionStorage.getItem('arcadeTown_spot') && !document.getElementById('town')) {
-        const townLink = homeLink.cloneNode();
-        townLink.id = 'settings-town-link';
-        townLink.href = galleryPath.replace('index.html', '3d.html');
-        townLink.textContent = '\uD83C\uDFD8\uFE0F Town';
-        header.appendChild(townLink);
+        navLink('settings-town-link', basePath + '3d.html', 'town', 'Town');
       }
+      panel.appendChild(nav);
     }
-    header.appendChild(closeBtn);
-    panel.appendChild(header);
 
     // Body (scrollable)
     const body = document.createElement('div');
@@ -751,197 +837,97 @@
     gameSection.id = 'settings-game-section';
     body.appendChild(gameSection);
 
-    const basePath = galleryPath.replace('index.html', '');
+    // ─── Quick game switcher ──────────────────────────────────────────────
+    // One-tap jumps between games without going through the gallery.
+    const section = function (title) {
+      const wrap = el('div', 'ks-section');
+      wrap.appendChild(el('h3', 'ks-section-title', title));
+      body.appendChild(wrap);
+      return wrap;
+    };
+    const switcher = document.createElement('div');
+    switcher.id = 'settings-game-switcher';
+    GAMES.forEach(function (g) {
+      const tile = document.createElement('a');
+      tile.className = 'kameko-switcher-icon' + (g.slug === currentSlug ? ' current' : '');
+      if (g.slug === currentSlug) tile.setAttribute('aria-current', 'page');
+      tile.href = basePath + 'games/' + g.slug + '/';
+      const cover = document.createElement('img');
+      cover.src = basePath + 'shared/covers/' + g.slug + '.svg';
+      cover.alt = '';
+      cover.loading = 'lazy';
+      tile.append(cover, el('span', null, g.title));
+      switcher.appendChild(tile);
+    });
+    section('Games').appendChild(switcher);
 
     const musicSection = document.createElement('div');
     musicSection.id = 'settings-music-section';
     musicSection.className = 'ks-section';
     body.appendChild(musicSection);
 
-    // ─── Arcade Cluster ───────────────────────────────────────────────────
-    const arcadeCluster = document.createElement('div');
-    arcadeCluster.className = 'settings-arcade-cluster';
-
-    const arcadeTitle = document.createElement('h3');
-    arcadeTitle.textContent = 'Arcade';
-    arcadeTitle.className = 'settings-arcade-cluster-title';
-    arcadeCluster.appendChild(arcadeTitle);
-
-    // ─── Quick game switcher ──────────────────────────────────────────────
-    // One-tap jumps between games without going through the gallery.
-    const GAMES = [
-      { slug: 'hidden-object',   title: 'Hidden Object' },
-      { slug: 'keypad-quest',    title: 'Keypad Quest' },
-      { slug: 'river-run',       title: 'River Run' },
-      { slug: 'materials-run',   title: 'Materials Run' },
-      { slug: 'durak',           title: 'Durak' },
-      { slug: 'tysiacha',        title: 'Tysiacha' },
-      { slug: 'astro-salon',     title: 'Astro Salon' },
-      { slug: 'pachinko-bazaar', title: 'Pachinko Bazaar' },
-      { slug: 'black-hole-in-one', title: 'Black Hole in One' },
-      { slug: 'maze-warden',     title: 'Maze Warden' }
-    ];
-    const currentGameMatch = location.pathname.match(/\/games\/([^/]+)/);
-    const currentSlug = currentGameMatch ? currentGameMatch[1] : null;
-
-    const switcher = document.createElement('div');
-    switcher.id = 'settings-game-switcher';
-    GAMES.forEach(function (g) {
-      const icon = document.createElement('a');
-      icon.className = 'kameko-switcher-icon' + (g.slug === currentSlug ? ' current' : '');
-      icon.href = basePath + 'games/' + g.slug + '/';
-      icon.title = g.title;
-      icon.setAttribute('aria-label', g.title);
-      const cover = document.createElement('img');
-      cover.src = basePath + 'shared/covers/' + g.slug + '.svg';
-      cover.alt = '';
-      cover.loading = 'lazy';
-      icon.appendChild(cover);
-      switcher.appendChild(icon);
-    });
-    arcadeCluster.appendChild(switcher);
-
-    const darkModeBtn = document.createElement('button');
-    darkModeBtn.id = 'settings-dark-mode-btn';
-    darkModeBtn.className = 'settings-btn compact';
-    darkModeBtn.addEventListener('click', function () {
-      setTheme(getSavedTheme() === 'dark' ? 'light' : 'dark');
-    });
-    arcadeCluster.appendChild(darkModeBtn);
-
-    const installBtn = document.createElement('button');
-    installBtn.id = 'settings-install-btn';
-    installBtn.className = 'settings-btn compact';
-    installBtn.textContent = '\uD83D\uDCF2 Install & back up';
-    installBtn.addEventListener('click', openInstall);
-    arcadeCluster.appendChild(installBtn);
-
-    // ─── App section (collapsed by default) ───────────────────────────────
-    // Dev mode, clear-data, and version/update controls are rarely needed —
-    // they fold away behind a disclosure so the drawer stays short.
-    const appDetails = document.createElement('details');
-    appDetails.id = 'settings-app-details';
-    const appSummary = document.createElement('summary');
-    appSummary.textContent = '⚙️ App — version, updates & dev tools';
-    appDetails.appendChild(appSummary);
-
-    // --- Developer Mode Toggle ---
-    const devModeRow = document.createElement('div');
-    devModeRow.className = 'settings-row';
-    devModeRow.style.background = 'transparent';
-    devModeRow.style.border = 'none';
-    devModeRow.style.padding = '0';
-    
-    const devModeLabel = document.createElement('label');
-    devModeLabel.textContent = '\uD83D\uDCBB Developer Mode';
-    devModeLabel.setAttribute('for', 'dev-mode-checkbox');
-    devModeLabel.style.cursor = 'pointer';
-
-    const devModeToggleSwitch = document.createElement('label');
-    devModeToggleSwitch.className = 'kameko-switch';
-
-    const devModeInput = document.createElement('input');
-    devModeInput.type = 'checkbox';
-    devModeInput.id = 'dev-mode-checkbox';
-    devModeInput.addEventListener('change', (e) => {
-        setDevMode(e.target.checked);
-    });
-    
-    const devModeSlider = document.createElement('span');
-    devModeSlider.className = 'kameko-slider';
-
-    devModeToggleSwitch.appendChild(devModeInput);
-    devModeToggleSwitch.appendChild(devModeSlider);
-
-    devModeRow.appendChild(devModeLabel);
-    devModeRow.appendChild(devModeToggleSwitch);
-    appDetails.appendChild(devModeRow);
-
-    // --- Clear Data Button (in its own container) ---
-    const devToolsContainer = document.createElement('div');
-    devToolsContainer.id = 'developer-tools-container';
-    devToolsContainer.style.cssText = 'display:none; flex-direction:column; gap:10px; margin-top: 8px;';
-
-    const clearDataBtn = document.createElement('button');
-    clearDataBtn.id = 'clear-data-btn';
-    clearDataBtn.className = 'settings-danger-btn';
-    clearDataBtn.textContent = '\uD83D\uDDD1\uFE0F Clear All Game Data';
-    clearDataBtn.addEventListener('click', clearAllGameData);
-
-    devToolsContainer.appendChild(clearDataBtn);
-    appDetails.appendChild(devToolsContainer);
-
-    // --- Version & Updates Section ---
-    const versionContainer = document.createElement('div');
-    versionContainer.style.cssText = 'display:flex; flex-direction:column; gap:10px; margin-top:8px; font-family:sans-serif;';
-    
-    const versionHeaderRow = document.createElement('div');
-    versionHeaderRow.style.cssText = 'display:flex; justify-content:space-between; align-items:center; color:rgba(255,255,255,0.7); font-size:0.9em;';
-    
-    const versionLabel = document.createElement('span');
-    versionLabel.textContent = 'App Version';
-    
-    const versionDisplay = document.createElement('strong');
+    const lookRow = el('div');
+    lookRow.id = 'settings-look-row';
+    const about = ui.action({ id: 'settings-about-btn', icon: 'info', label: 'About', onClick: function () {
+      appDetails.hidden = !appDetails.hidden;
+      about.setAttribute('aria-expanded', String(!appDetails.hidden));
+      if (!appDetails.hidden) appDetails.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      body.dispatchEvent(new Event('scroll'));
+    } });
+    about.setAttribute('aria-expanded', 'false');
+    const versionDisplay = el('span', 'ks-row-value');
     versionDisplay.id = 'settings-version-display';
-    versionDisplay.style.cssText = 'color:white;';
-    versionDisplay.textContent = loadedVersion ? ('v' + loadedVersion.version + ' (' + loadedVersion.buildDate + ')') : 'v?';
-    
-    versionHeaderRow.appendChild(versionLabel);
-    versionHeaderRow.appendChild(versionDisplay);
-    
-    const checkUpdatesBtn = document.createElement('button');
-    checkUpdatesBtn.className = 'settings-btn';
-    checkUpdatesBtn.textContent = 'Check for Updates';
-    checkUpdatesBtn.style.textAlign = 'center';
-    
-    const updateResultBox = document.createElement('div');
-    updateResultBox.style.cssText = 'display:none; flex-direction:column; gap:8px; background:rgba(0,0,0,0.3); border-radius:8px; padding:12px; border:1px solid rgba(100,100,255,0.3); font-size:0.85em;';
-    
+    about.insertBefore(versionDisplay, about.lastChild);
+
+    // ─── About (folded) ───────────────────────────────────────────────────
+    // Updates, developer mode and clearing data are rarely needed.
+    const appDetails = el('div', 'ks-group-more');
+    appDetails.id = 'settings-app-details';
+    appDetails.hidden = true;
+
+    section('Arcade').appendChild(ui.group([
+      lookRow,
+      ui.action({ id: 'settings-install-btn', icon: 'install', label: 'Install and back up', onClick: openInstall }),
+      about,
+      appDetails
+    ]));
+
+    const checkUpdatesBtn = el('button', 'settings-btn compact', 'Check for updates');
+    const devToolsContainer = el('div');
+    devToolsContainer.id = 'developer-tools-container';
+    const clearDataBtn = el('button', 'settings-danger-btn quiet', 'Clear all game data');
+    clearDataBtn.id = 'clear-data-btn';
+    clearDataBtn.addEventListener('click', clearAllGameData);
+    devToolsContainer.appendChild(clearDataBtn);
+
+    const updateResultBox = el('div');
+    updateResultBox.hidden = true;
+
     checkUpdatesBtn.addEventListener('click', function() {
-      checkUpdatesBtn.textContent = 'Checking...';
+      checkUpdatesBtn.textContent = 'Checking…';
       fetchVersionInfo(true).then(function(newData) {
         if (newData && loadedVersion && newData.timestamp > loadedVersion.timestamp) {
-          checkUpdatesBtn.style.display = 'none';
-          
-          updateResultBox.style.display = 'flex';
-          updateResultBox.innerHTML = '';
-          
-          const title = document.createElement('div');
-          title.textContent = '\u2728 New version available!';
-          title.style.cssText = 'color:#a88aff; font-weight:700; margin-bottom:2px; font-size:1.1em;';
-          
-          const compareRow = document.createElement('div');
-          compareRow.style.cssText = 'display:flex; justify-content:space-between; color:rgba(255,255,255,0.8); margin-bottom:6px;';
-          compareRow.innerHTML = '<span>Current: v' + loadedVersion.version + '</span> \u2192 <span style="color:white; font-weight:bold;">Latest: v' + newData.version + '</span>';
-          
-          const applyBtn = document.createElement('button');
-          applyBtn.className = 'settings-primary-btn';
-          applyBtn.textContent = 'Update Now';
+          checkUpdatesBtn.hidden = true;
+          updateResultBox.hidden = false;
+          const applyBtn = el('button', 'settings-primary-btn', 'Update to version ' + newData.version);
           applyBtn.addEventListener('click', function() { runUpdate(applyBtn); });
-          
-          updateResultBox.appendChild(title);
-          updateResultBox.appendChild(compareRow);
-          updateResultBox.appendChild(applyBtn);
-          
+          updateResultBox.replaceChildren(applyBtn);
+
           showUpdateBanner(newData); // Also spawn the toast in case they leave settings
           
         } else {
-          checkUpdatesBtn.textContent = 'App is up to date \u2714\uFE0F';
-          setTimeout(function() { checkUpdatesBtn.textContent = 'Check for Updates'; }, 2500);
+          checkUpdatesBtn.textContent = 'You have the latest version';
+          setTimeout(function() { checkUpdatesBtn.textContent = 'Check for updates'; }, 2500);
         }
       }).catch(function() {
-        checkUpdatesBtn.textContent = 'Error checking for updates';
-        setTimeout(function() { checkUpdatesBtn.textContent = 'Check for Updates'; }, 2500);
+        checkUpdatesBtn.textContent = 'Can’t check right now';
+        setTimeout(function() { checkUpdatesBtn.textContent = 'Check for updates'; }, 2500);
       });
     });
 
-    versionContainer.appendChild(versionHeaderRow);
-    versionContainer.appendChild(checkUpdatesBtn);
-    versionContainer.appendChild(updateResultBox);
-    appDetails.appendChild(versionContainer);
-
-    arcadeCluster.appendChild(appDetails);
-    body.appendChild(arcadeCluster);
+    appDetails.append(checkUpdatesBtn, updateResultBox, ui.toggle({
+      id: 'dev-mode-checkbox', label: 'Developer mode', checked: isDevMode(), onChange: setDevMode
+    }), devToolsContainer);
 
     panel.appendChild(body);
     panel.appendChild(affordance);
@@ -951,6 +937,27 @@
     overlay.addEventListener('click', function (e) {
       if (e.target === overlay) closeSettings();
     });
+    // So does Escape, and a swipe back to the edge it came from.
+    overlay.addEventListener('keydown', function (e) {
+      e.stopPropagation(); // the game underneath doesn't get the menu's keys
+      if (e.key === 'Escape') closeSettings();
+      if (e.key !== 'Tab') return;
+      const stops = [...panel.querySelectorAll('a, button, input, select, summary')].filter(n => !n.disabled && n.checkVisibility());
+      const last = e.shiftKey ? stops[0] : stops[stops.length - 1];
+      if (document.activeElement !== last && !(e.shiftKey && document.activeElement === panel)) return;
+      e.preventDefault();
+      stops[e.shiftKey ? stops.length - 1 : 0].focus();
+    });
+    let swipe = null;
+    panel.addEventListener('touchstart', function (e) {
+      const busy = e.touches.length > 1 || e.target.closest('input[type=range], #settings-game-switcher');
+      swipe = busy ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    }, { passive: true });
+    panel.addEventListener('touchend', function (e) {
+      if (!swipe) return;
+      const dx = e.changedTouches[0].clientX - swipe.x, dy = e.changedTouches[0].clientY - swipe.y;
+      if (dx < -60 && Math.abs(dx) > 2 * Math.abs(dy)) closeSettings();
+    }, { passive: true });
 
     document.body.appendChild(overlay);
 
@@ -961,7 +968,7 @@
       document.body.appendChild(musicScript);
     }
 
-    updateDarkModeButton();
+    updateSettingsVersionDisplay();
     updateDevModeUI();
     openInstallFromLink();
   }

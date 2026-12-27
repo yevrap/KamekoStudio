@@ -114,7 +114,7 @@ async function restoreFrom(file) {
 const HTML = `
   <div class="ks-install-head">
     <h2 id="ks-install-title" tabindex="-1" autofocus>Install the arcade</h2>
-    <button type="button" class="ks-install-close" aria-label="Close">×</button>
+    <button type="button" class="ks-install-close" aria-label="Close"><svg class="ks-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <p class="ks-install-offline" role="status"></p>
   <button type="button" class="settings-primary-btn ks-install-now" hidden>Install now</button>

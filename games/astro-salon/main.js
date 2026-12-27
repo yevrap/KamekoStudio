@@ -108,18 +108,12 @@ function registerSettingsSection() {
     window.KamekoSettings.registerSection('astro-salon-info', {
         title: () => getLang() === 'ru' ? 'Астро Салон' : 'Astro Salon',
         render(container) {
-            const div = document.createElement('div');
-            // No color set: the drawer panel is always dark chrome regardless
-            // of the game's own light/dark theme, so it inherits the panel's
-            // own `color: white` rather than risking var(--text) flipping dark
-            // (the bug that pattern has elsewhere in the studio, e.g. durak-dungeon).
-            div.style.cssText = 'font-size:0.78rem;line-height:1.6';
             const bests = [];
             if (getBestStars('salon') > 0) bests.push(t('bestStars')(getBestStars('salon')));
             if (getBestStars('chart') > 0) bests.push(t('bestStarsChart')(getBestStars('chart')));
-            div.textContent = bests.length ? bests.join(' · ')
-                : (getLang() === 'ru' ? 'Лучший результат пока не установлен.' : 'No best score yet.');
-            container.appendChild(div);
+            if (!bests.length) bests.push(getLang() === 'ru' ? 'Лучший результат пока не установлен.' : 'No best score yet.');
+            const { ui } = window.KamekoSettings;
+            container.appendChild(ui.group(bests.map(label => ui.value({ label, value: '' }))));
         },
     });
 }

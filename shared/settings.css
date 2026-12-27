@@ -1,754 +1,516 @@
-/* settings.css — Global drawer and UI styles for Kameko Studio */
+/* settings.css — the ☰ menu and everything it opens, on every page.
+   Colors: docs/planning/art-direction.md */
 
-/* ─── Drawer Trigger (Hamburger) ─── */
+/* ─── ☰ button ───
+   Same spot and size everywhere. A page with a top bar of another height sets
+   --menu-top (and rarely --menu-left) on :root to line it up. */
 #settings-hamburger-btn {
   position: fixed;
-  top: 15px;
-  left: 15px; /* Moved to top-left */
+  top: calc(env(safe-area-inset-top, 0px) + var(--menu-top, 8px));
+  left: calc(env(safe-area-inset-left, 0px) + var(--menu-left, 8px));
   z-index: 9998;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: rgba(29,20,69,0.72);
-  color: white;
-  border: 1px solid rgba(255,255,255,0.35);
-  font-size: 1.5em; /* Larger for hamburger */
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.4);
-  transition: all 0.2s ease;
+  display: grid;
+  place-items: center;
+  width: var(--menu-size, 44px);
+  height: var(--menu-size, 44px);
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
   padding: 0;
-  line-height: 1;
+  box-sizing: border-box;
+  border: 1px solid rgba(255,255,255,0.28);
+  border-radius: 12px;
+  background: rgba(36,24,88,0.86);
+  color: #f1edff;
+  box-shadow: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
-#settings-hamburger-btn:hover {
-  background: rgba(0,0,0,0.7);
+@media (hover: hover) { #settings-hamburger-btn:hover { background: #3a2a80; } }
+#settings-hamburger-btn:active { background: #ff9a4d; color: #2a1238; }
+#settings-hamburger-btn.dev-mode-active { border-color: #6ff5d0; }
+
+.ks-icon {
+  display: block;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ks-icon-watch { fill: currentColor; }
+
+/* ─── Colors, by day and by night ─── */
+#settings-overlay,
+#ks-install,
+#kameko-update-banner,
+.ks-toast {
+  --ks-accent: #ff9a4d;      /* on, chosen, focused */
+  --ks-on-accent: #2a1238;
+  --ks-bg: #f6fbff;
+  --ks-card: #ffffff;
+  --ks-sunk: rgba(36,48,79,0.1);
+  --ks-line: rgba(36,48,79,0.13);
+  --ks-text: #24304f;
+  --ks-muted: #56648a;
+  --ks-off: rgba(36,48,79,0.28);
+  --ks-danger: #b3203d;
+  --ks-shadow: 0 16px 48px rgba(14,11,43,0.35);
+  color-scheme: light;
+}
+.dark-mode #settings-overlay,
+.dark-mode #ks-install,
+.dark-mode #kameko-update-banner,
+.dark-mode .ks-toast {
+  --ks-bg: #211650;
+  --ks-card: #2f2268;
+  --ks-sunk: rgba(14,11,43,0.45);
+  --ks-line: rgba(190,170,255,0.17);
+  --ks-text: #f1edff;
+  --ks-muted: #bdb2e6;
+  --ks-off: rgba(255,255,255,0.25);
+  --ks-danger: #ff9db0;
+  color-scheme: dark;
 }
 
-/* Hidden by default, shown based on dev mode */
-#settings-hamburger-btn.dev-mode-active {
-  box-shadow: 0 0 12px #2196F3, 0 0 4px #2196F3;
-  border-color: #2196F3;
-}
-
-/* ─── Drawer Overlay (Backdrop) ─── */
+/* ─── The panel ─── */
 #settings-overlay {
   display: none;
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0,0,0,0.65);
+  inset: 0;
   z-index: 10000;
-  /* Instead of centering, we want the drawer to slide from the left */
+  background: rgba(14,11,43,0);
+  transition: background 0.24s ease;
 }
+#settings-overlay.open { background: rgba(14,11,43,0.55); }
 
-/* ─── Drawer Panel ─── */
 #settings-panel {
-  /* One accent for every "on / selected / focused" state in the drawer. */
-  --ks-accent: #ff9a4d;
-  --ks-on-accent: #2a1238;
-  background: #1d1445;
-  color: white;
-  width: 320px; /* Fixed width drawer */
-  max-width: 85vw; /* Don't take up entire screen on very small devices */
-  height: 100%;
-  box-shadow: 4px 0 32px rgba(0,0,0,0.6);
+  position: absolute;
+  top: env(safe-area-inset-top, 0px);
+  bottom: env(safe-area-inset-bottom, 0px);
+  left: env(safe-area-inset-left, 0px);
+  width: min(348px, calc(100vw - 44px));
+  margin: 0;
   display: flex;
   flex-direction: column;
-  position: absolute; /* Stick to left edge */
-  left: 0;
-  top: 0;
   box-sizing: border-box;
-  transform: translateX(-100%);
-  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); /* Slide animation */
+  overflow: hidden;
+  border-radius: 0 22px 22px 0;
+  background: var(--ks-bg);
+  color: var(--ks-text);
+  box-shadow: var(--ks-shadow);
+  font: 400 16px/1.35 system-ui, -apple-system, sans-serif;
+  letter-spacing: normal;
+  text-align: left;
+  outline: none;
+  opacity: 0;
+  transform: translateX(-40px);
+  transition: transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.16s ease;
 }
+#settings-overlay.open #settings-panel { opacity: 1; transform: none; }
 
-#settings-overlay.open #settings-panel {
-  transform: translateX(0);
-}
-
-/* ─── Scroll Affordance ─── */
-#settings-scroll-affordance {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 40px;
-  background: linear-gradient(to bottom, transparent, #1d1445);
-  pointer-events: none;
-  transition: opacity 0.2s;
-  z-index: 10;
-}
-
-/* ─── Drawer Header ─── */
-#settings-drawer-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 14px 24px;
-  border-bottom: 1px solid rgba(255,255,255,0.1);
-}
-
-#settings-drawer-header h2 {
+/* A page's own button and link styles stop at the menu's edge. */
+#settings-panel :is(button, a, select, input, label, h2, h3) {
   margin: 0;
-  font-size: 1.25em;
-  font-family: sans-serif;
-  font-weight: 600;
-  margin-right: auto;
+  font-family: inherit;
+  letter-spacing: inherit;
+  text-shadow: none;
+  text-transform: none;
+  box-shadow: none;
 }
+#settings-panel :is(button, a) {
+  box-sizing: border-box;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+#settings-panel [hidden] { display: none; }
 
-#settings-home-link,
-#settings-town-link {
+/* The close button lands exactly where ☰ was, so the same spot opens and closes. */
+#settings-drawer-header {
+  flex: none;
   display: flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0 14px;
-  box-sizing: border-box;
-  border: 1px solid rgba(255,255,255,0.18);
-  border-radius: 10px;
-  background: rgba(255,255,255,0.07);
-  color: white;
-  font: 600 0.95em system-ui, -apple-system, sans-serif;
-  text-decoration: none;
+  gap: 10px;
+  padding: 8px 14px 8px 8px;
+}
+#settings-drawer-header h2 {
+  min-width: 0;
+  overflow: hidden;
   white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 20px;
+  font-weight: 800;
+  color: inherit;
 }
-
-#settings-home-link:hover,
-#settings-town-link:hover {
-  background: rgba(255,255,255,0.15);
-}
-
 #settings-close-btn {
-  background: none;
-  border: none;
-  color: rgba(255,255,255,0.7);
-  font-size: 1.8em;
-  cursor: pointer;
+  flex: none;
+  display: grid;
+  place-items: center;
   width: 44px;
   height: 44px;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  background: var(--ks-sunk);
+  color: inherit;
+  cursor: pointer;
+}
+
+#settings-nav {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding: 2px 14px 10px;
+}
+.ks-nav-link {
+  flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
-  transition: background 0.2s, color 0.2s;
-  padding: 0;
-  margin-right: -10px; /* Pull to edge slightly */
-}
-
-#settings-close-btn:hover {
-  background: rgba(255,255,255,0.15);
-  color: white;
-}
-
-/* ─── Drawer Body (Scrollable) ─── */
-#settings-drawer-body {
-  flex-grow: 1;
-  overflow-y: auto;
-  padding: 20px 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-/* ─── Game Specific Section ─── */
-#settings-game-section {
-  display: none; /* Hidden unless a game injects content */
-  flex-direction: column;
-  gap: 22px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid rgba(255,255,255,0.1);
-  margin-bottom: 4px;
-}
-
-#settings-game-section:not(:empty) {
-  display: flex;
-}
-
-/* ─── Game sections and their controls (KamekoSettings.ui) ───
-   A section is a small caps heading over its controls; on/off and
-   pick-one settings sit as rows in a grouped card, label left, control
-   right, with an optional one-line hint under the label. */
-.ks-section {
-  display: flex;
-  flex-direction: column;
   gap: 8px;
+  min-height: 46px;
+  border: 1px solid var(--ks-line);
+  border-radius: 14px;
+  background: var(--ks-card);
+  color: var(--ks-text);
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
 }
+
+#settings-drawer-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 6px 14px 28px;
+  scrollbar-width: thin;
+}
+#settings-drawer-body > * { flex-shrink: 0; }
+
+#settings-scroll-affordance {
+  position: absolute;
+  inset: auto 0 0;
+  height: 36px;
+  background: linear-gradient(transparent, var(--ks-bg));
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+/* ─── Sections and rows (KamekoSettings.ui) ───
+   A small heading over cards of rows: label (and an optional hint) on the
+   left, the control on the right. */
+#settings-game-section { display: flex; flex-direction: column; gap: 20px; }
+#settings-game-section:empty,
+#settings-music-section:empty { display: none; }
+
+.ks-section, .ks-section-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 
 .ks-section-title {
-  margin: 0 0 0 4px;
-  font: 600 0.75em/1.2 system-ui, -apple-system, sans-serif;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(255,255,255,0.55);
+  padding-left: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ks-muted);
 }
 
-.ks-section-body {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.ks-group {
-  background: rgba(255,255,255,0.05);
-  border: 1px solid rgba(255,255,255,0.09);
-  border-radius: 12px;
+.ks-group,
+.ks-section-body > .ks-row {
   overflow: hidden;
+  border: 1px solid var(--ks-line);
+  border-radius: 16px;
+  background: var(--ks-card);
 }
 
 .ks-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
-  padding: 12px 14px;
+  width: 100%;
   min-height: 52px;
+  padding: 10px 14px;
   box-sizing: border-box;
-  font-family: system-ui, -apple-system, sans-serif;
-  color: #fff;
+  border-radius: 0;
+  font-size: 16px;
+  color: var(--ks-text);
 }
+.ks-row + .ks-row { border-top: 1px solid var(--ks-line); }
 
-.ks-row + .ks-row {
-  border-top: 1px solid rgba(255,255,255,0.08);
-}
+.ks-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ks-row-label { font-weight: 600; line-height: 1.25; }
+.ks-row-hint { font-size: 14px; line-height: 1.3; color: var(--ks-muted); }
+.ks-row-value { font-weight: 700; color: var(--ks-muted); font-variant-numeric: tabular-nums; }
+.ks-row > .ks-icon { color: var(--ks-muted); }
+.ks-row > .ks-icon-next { width: 18px; height: 18px; margin-right: -4px; opacity: 0.7; }
 
-/* The whole toggle row is the tap target, not just the switch. */
-.ks-row-toggle {
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
+/* The whole row is the tap target, not just the switch or the arrow. */
+.ks-row-toggle, .ks-row-action { cursor: pointer; user-select: none; -webkit-user-select: none; }
+.ks-row-action { border: none; background: none; text-align: left; }
+.ks-row-action[aria-expanded=true] > .ks-icon-next { transform: rotate(90deg); }
 @media (hover: hover) {
-  .ks-row-toggle:hover { background: rgba(255,255,255,0.04); }
+  .ks-row-toggle:hover, .ks-row-action:hover, .ks-song-btn:hover, .ks-nav-link:hover, #settings-close-btn:hover { background: color-mix(in srgb, var(--ks-accent) 14%, var(--ks-card)); }
 }
+.ks-row-action:active, .ks-nav-link:active { background: color-mix(in srgb, var(--ks-accent) 28%, var(--ks-card)); }
 
-.ks-row-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
+/* Pick-one rows: label on top, the full-width control under it … */
+.ks-row-stack { flex-direction: column; align-items: stretch; gap: 8px; padding-bottom: 12px; }
+/* … or beside it, when the choices are short. */
+.ks-row-inline { flex-direction: row; align-items: center; gap: 12px; padding-bottom: 6px; padding-top: 6px; }
+.ks-row-inline .ks-seg { flex: none; }
+.ks-row-inline .ks-seg-btn { min-width: 58px; }
 
-.ks-row-label {
-  font-size: 0.98em;
-  line-height: 1.25;
-}
-
-.ks-row-hint {
-  font-size: 0.8em;
-  line-height: 1.3;
-  color: rgba(255,255,255,0.55);
-}
-
-/* Pick-one rows stack: label on top, the full-width segmented control under it. */
-.ks-row-stack {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 10px;
-}
-
-.ks-seg {
-  display: flex;
-  gap: 3px;
-  padding: 3px;
-  background: rgba(0,0,0,0.3);
-  border-radius: 10px;
-}
-
+.ks-seg { display: flex; gap: 3px; padding: 3px; border-radius: 12px; background: var(--ks-sunk); }
 .ks-seg-btn {
   /* Widths follow the labels, so a long word (Нормально) takes the room it needs. */
   flex: 1 1 auto;
   min-width: 0;
   min-height: 42px;
-  padding: 0 6px;
-  white-space: nowrap;
+  padding: 0 8px;
   overflow: hidden;
+  white-space: nowrap;
   text-overflow: ellipsis;
   border: none;
-  border-radius: 8px;
+  border-radius: 10px;
   background: transparent;
-  color: rgba(255,255,255,0.72);
-  font: 600 0.92em system-ui, -apple-system, sans-serif;
+  color: var(--ks-text);
+  font-size: 15px;
+  font-weight: 650;
   cursor: pointer;
-  touch-action: manipulation;
-  transition: background 0.15s, color 0.15s;
+  transition: background 0.15s;
 }
+.ks-seg-btn.active { background: var(--ks-accent); color: var(--ks-on-accent); }
 
-@media (hover: hover) {
-  .ks-seg-btn:not(.active):hover { background: rgba(255,255,255,0.08); color: #fff; }
-}
-
-.ks-seg-btn.active {
-  background: var(--ks-accent);
-  color: var(--ks-on-accent);
-  box-shadow: 0 1px 4px rgba(0,0,0,0.35);
-}
-
-/* ─── Music player (music.js) ─── */
-#settings-music-section:empty { display: none; }
-
-.ks-song + .ks-song,
-.ks-song + .ks-volume {
-  border-top: 1px solid rgba(255,255,255,0.08);
-}
-
-.ks-song-btn {
-  width: 100%;
-  justify-content: flex-start;
-  border: none;
-  background: none;
-  font-size: 1em;
-  text-align: left;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-@media (hover: hover) {
-  .ks-song-btn:hover { background: rgba(255,255,255,0.04); }
-}
-
-/* Drawn in CSS: the ▶ and ⏸ characters turn into emoji on phones. */
-.ks-song-icon {
-  position: relative;
-  flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: rgba(255,255,255,0.12);
-}
-
-.ks-song-icon::before {
+/* ─── Switch ─── */
+.kameko-switch { position: relative; display: inline-block; flex: none; width: 50px; height: 30px; }
+.kameko-switch input { position: absolute; inset: 0; opacity: 0; margin: 0; }
+.kameko-slider { position: absolute; inset: 0; border-radius: 30px; background: var(--ks-off, rgba(128,128,150,0.5)); cursor: pointer; transition: background 0.18s; }
+.kameko-slider::before {
   content: '';
   position: absolute;
-  inset: 11px 10px 11px 13px;
+  left: 3px;
+  top: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
   background: #fff;
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  box-shadow: 0 1px 3px rgba(14,11,43,0.35);
+  transition: transform 0.18s ease-out;
 }
+.kameko-switch input:checked + .kameko-slider { background: var(--ks-accent, #ff9a4d); }
+.kameko-switch input:checked + .kameko-slider::before { transform: translateX(20px); }
 
-.ks-song.playing .ks-song-icon { background: var(--ks-accent); }
-
-.ks-song.playing .ks-song-icon::before {
-  background: var(--ks-on-accent);
-  inset: 11px 12px;
-  clip-path: polygon(0 0, 33% 0, 33% 100%, 67% 100%, 67% 0, 100% 0, 100% 100%, 0 100%);
-}
-
-.ks-song .ks-row-hint { font-variant-numeric: tabular-nums; }
-
-.ks-range {
-  accent-color: var(--ks-accent);
-  height: 44px;
-  margin: 0;
-  min-width: 0;
-  cursor: pointer;
-}
-
-.ks-song .ks-range {
-  display: block;
-  box-sizing: border-box;
-  width: calc(100% - 28px);
-  margin: -10px 14px 0;
-}
-
-.ks-song .ks-range[hidden] { display: none; }
-
-.ks-volume .ks-range { flex: 0 1 150px; }
-
-/* Folded options under a section's main control. */
-.ks-disclosure summary {
-  cursor: pointer;
-  list-style: none;
-  padding: 6px 4px;
-  font: 0.88em system-ui, -apple-system, sans-serif;
-  color: rgba(255,255,255,0.6);
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.ks-disclosure summary::-webkit-details-marker { display: none; }
-.ks-disclosure summary::after { content: ' ▸'; font-size: 0.85em; }
-.ks-disclosure[open] summary::after { content: ' ▾'; }
-.ks-disclosure[open] summary { margin-bottom: 6px; }
-
-/* Keyboard focus is visible on laptops; taps never show a ring. */
-#settings-panel button:focus-visible,
-#settings-panel a:focus-visible,
-#settings-panel select:focus-visible,
-#settings-panel .ks-range:focus-visible,
-#settings-panel summary:focus-visible,
-#settings-panel .kameko-switch input:focus-visible + .kameko-slider {
-  outline: 2px solid var(--ks-accent);
-  outline-offset: 2px;
-}
-
-#settings-panel .kameko-switch input:checked + .kameko-slider {
-  background-color: var(--ks-accent);
-}
-
-/* ─── Arcade Cluster ─── */
-.settings-arcade-cluster {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  background: rgba(255,255,255,0.03);
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 12px;
-  padding: 16px;
-  margin-top: 8px;
-}
-
-.settings-arcade-cluster-title {
-  margin: 0;
-  font-size: 1.1em;
-  font-family: sans-serif;
-  color: rgba(255,255,255,0.85);
-  font-weight: 600;
-}
-
-/* ─── Quick Game Switcher ─── */
+/* ─── Row of games ─── */
 #settings-game-switcher {
+  position: relative;
   display: flex;
-  flex-shrink: 0; /* the drawer body is a flex column — don't collapse the row */
-  gap: 8px;
+  gap: 10px;
+  margin: 0 -14px;
+  padding: 2px 14px 6px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  touch-action: pan-x;
-  padding: 2px 0 6px;
-  scrollbar-width: thin;
+  touch-action: pan-x pan-y;
+  scrollbar-width: none;
 }
-
+#settings-game-switcher::-webkit-scrollbar { display: none; }
 .kameko-switcher-icon {
-  flex-shrink: 0;
-  width: 76px;
-  height: 57px;
-  overflow: hidden;
-  border: 2px solid rgba(255,255,255,0.2);
-  border-radius: 10px;
-  box-sizing: border-box;
+  flex: none;
+  width: 120px;
+  color: var(--ks-text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
 }
-
 .kameko-switcher-icon img {
   display: block;
   width: 100%;
-  height: 100%;
+  height: 86px;
+  margin-bottom: 5px;
+  box-sizing: border-box;
   object-fit: cover;
+  border-radius: 12px;
 }
+.kameko-switcher-icon.current img { box-shadow: 0 0 0 3px var(--ks-accent); }
+@media (hover: hover) { .kameko-switcher-icon:not(.current):hover img { box-shadow: 0 0 0 2px var(--ks-text); } }
 
-@media (hover: hover) {
-  .kameko-switcher-icon:hover { border-color: rgba(255,255,255,0.7); }
+/* ─── Music player (music.js) ─── */
+.ks-song + .ks-song, .ks-song + .ks-volume { border-top: 1px solid var(--ks-line); }
+.ks-song-btn { border: none; background: none; text-align: left; cursor: pointer; }
+/* Drawn in CSS: the ▶ and ⏸ characters turn into emoji on phones. */
+.ks-song-icon { position: relative; flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--ks-sunk); }
+.ks-song-icon::before { content: ''; position: absolute; inset: 12px 11px 12px 14px; background: var(--ks-text); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.ks-song.playing .ks-song-icon { background: var(--ks-accent); }
+.ks-song.playing .ks-song-icon::before {
+  background: var(--ks-on-accent);
+  inset: 12px 13px;
+  clip-path: polygon(0 0, 33% 0, 33% 100%, 67% 100%, 67% 0, 100% 0, 100% 100%, 0 100%);
 }
+.ks-song .ks-row-hint { font-variant-numeric: tabular-nums; }
+.ks-range { min-width: 0; height: 44px; accent-color: var(--ks-accent); cursor: pointer; }
+.ks-song .ks-range { display: block; box-sizing: border-box; width: calc(100% - 28px); margin: -10px 14px 0 !important; }
+.ks-volume .ks-range { flex: 0 1 160px; margin-left: auto !important; }
 
-.kameko-switcher-icon.current { border-color: var(--ks-accent); }
-
-/* ─── Compact side-by-side chrome row ─── */
-.settings-row-pair {
+/* ─── Folded options ─── */
+.ks-disclosure summary {
   display: flex;
-  gap: 8px;
-}
-
-.settings-btn.compact {
-  flex: 1;
-  justify-content: center;
-  text-align: center;
-  padding: 10px 8px;
+  align-items: center;
   min-height: 44px;
-  font-size: 0.92em;
-  white-space: nowrap;
-}
-
-/* ─── App disclosure (version, updates, dev tools) ─── */
-#settings-app-details {
-  border-top: 1px solid rgba(255,255,255,0.15);
-  padding-top: 12px;
-  margin-top: 4px;
-  font-family: sans-serif;
-}
-
-#settings-app-details summary {
-  cursor: pointer;
+  padding: 0 4px;
   list-style: none;
-  color: rgba(255,255,255,0.6);
-  font-size: 0.9em;
-  padding: 6px 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ks-muted);
+  cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
 }
-
-#settings-app-details summary::-webkit-details-marker {
-  display: none;
+.ks-disclosure summary::-webkit-details-marker { display: none; }
+.ks-disclosure summary::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin: 0 0 0 9px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
 }
+.ks-disclosure[open] summary::after { transform: rotate(45deg); }
 
-#settings-app-details summary::after {
-  content: ' ▸';
-  font-size: 0.85em;
-}
+.ks-group-more { display: flex; flex-direction: column; gap: 8px; padding: 4px 14px 14px; }
+.ks-group-more .ks-row { padding-inline: 0; }
 
-#settings-app-details[open] summary::after {
-  content: ' ▾';
-}
+/* ─── Buttons ─── */
+.settings-row-pair { display: flex; gap: 8px; }
 
-#settings-app-details[open] {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-/* ─── Shared UI Elements ─── */
-.settings-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: rgba(255,255,255,0.05);
-  border: 1px solid rgba(255,255,255,0.1);
-  border-radius: 10px;
-  padding: 12px 16px;
-  font-family: sans-serif;
-  font-size: 0.95em;
-  min-height: 48px;
-  box-sizing: border-box;
-}
-
-.settings-btn {
-  background: rgba(255,255,255,0.1);
-  color: white;
-  border: 1px solid rgba(255,255,255,0.25);
-  border-radius: 10px;
-  padding: 14px 16px;
-  font-size: 1em;
-  cursor: pointer;
-  text-align: left;
-  transition: background 0.2s;
-  min-height: 48px;
-  font-family: sans-serif;
-  width: 100%;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  text-decoration: none;
-}
-
-.settings-btn:hover {
-  background: rgba(255,255,255,0.2);
-}
-
-.settings-primary-btn {
-  background: #ff9a4d;
-  color: #2a1238;
-  border: none;
-  border-radius: 8px;
-  padding: 12px 16px;
-  font-weight: 600;
-  cursor: pointer;
-  width: 100%;
-  font-size: 1em;
-  font-family: sans-serif;
-  transition: background 0.2s, transform 0.1s;
-}
-
-.settings-primary-btn:hover {
-  background: #ffb074;
-}
-
-.settings-primary-btn:active {
-  transform: scale(0.97);
-}
-
+.settings-btn,
+.settings-primary-btn,
 .settings-danger-btn {
-  background: rgba(220, 38, 38, 0.8);
-  color: white;
-  border: 1px solid #ef4444;
-  border-radius: 8px;
-  padding: 12px 16px;
-  font-size: 1em;
-  font-weight: 600;
-  cursor: pointer;
-  text-align: left;
-  transition: background 0.2s;
-  font-family: sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   width: 100%;
-}
-
-.settings-danger-btn:hover {
-  background: #b91c1c;
-}
-
-/* A destructive action that isn't the point of the drawer: outlined, not filled. */
-.settings-danger-btn.quiet {
-  background: transparent;
-  color: #fca5a5;
-  border: 1px solid rgba(239,68,68,0.55);
-  font-weight: 600;
-  text-align: center;
   min-height: 48px;
-}
-
-.settings-danger-btn.quiet:hover {
-  background: rgba(239,68,68,0.15);
-}
-
-/* ─── Toggle Switch ─── */
-.kameko-switch {
-  position: relative;
-  display: inline-block;
-  width: 48px;
-  height: 28px;
-  flex-shrink: 0;
-}
-
-.kameko-switch input {
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-
-.kameko-slider {
-  position: absolute;
+  padding: 10px 14px;
+  box-sizing: border-box;
+  border: 1px solid var(--ks-line);
+  border-radius: 14px;
+  background: var(--ks-card);
+  color: var(--ks-text);
+  font: 700 16px/1.25 system-ui, -apple-system, sans-serif;
+  text-align: center;
+  text-decoration: none;
   cursor: pointer;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(255,255,255,0.25);
-  transition: 0.4s;
-  border-radius: 28px;
 }
-
-.kameko-slider:before {
-  position: absolute;
-  content: "";
-  height: 20px;
-  width: 20px;
-  left: 4px;
-  bottom: 4px;
-  background-color: white;
-  transition: 0.4s;
-  border-radius: 50%;
+.settings-btn.compact { flex: 1; min-height: 46px; }
+.settings-primary-btn { border-color: transparent; background: var(--ks-accent); color: var(--ks-on-accent); }
+/* Something you can't undo: outlined and last, never the brightest thing. */
+.settings-danger-btn { border-color: color-mix(in srgb, var(--ks-danger) 45%, transparent); background: transparent; color: var(--ks-danger); }
+@media (hover: hover) {
+  .settings-btn:hover { background: color-mix(in srgb, var(--ks-accent) 14%, var(--ks-card)); }
+  .settings-primary-btn:hover { background: #ffb074; }
+  .settings-danger-btn:hover { background: color-mix(in srgb, var(--ks-danger) 12%, transparent); }
 }
+.settings-btn:active, .settings-primary-btn:active, .settings-danger-btn:active { transform: scale(0.98); }
 
-.kameko-switch input:checked + .kameko-slider {
-  background-color: #2196F3;
+/* A row made by hand looks like one from KamekoSettings.ui. */
+#settings-panel .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; font-size: 16px; }
+
+/* Keyboard focus shows on laptops; taps never leave a ring. */
+#settings-panel :is(button, a, select, summary, .ks-range):focus-visible,
+#settings-panel .kameko-switch input:focus-visible + .kameko-slider,
+#ks-install :is(button, summary):focus-visible {
+  outline: 3px solid var(--ks-accent);
+  outline-offset: 2px;
 }
+#settings-panel :is(.ks-row, .ks-seg-btn):focus-visible { outline-offset: -3px; }
 
-.kameko-switch input:checked + .kameko-slider:before {
-  transform: translateX(20px);
-}
-
-/* ─── Form Elements ─── */
-.kameko-select {
-  background: rgba(0,0,0,0.3);
-  color: white;
-  border: 1px solid rgba(255,255,255,0.2);
-  border-radius: 6px;
-  padding: 6px 10px;
-  font-family: sans-serif;
-  font-size: 1em;
-  outline: none;
-}
-
-.kameko-input {
-  background: rgba(0,0,0,0.3);
-  color: white;
-  border: 1px solid rgba(255,255,255,0.2);
-  border-radius: 6px;
-  padding: 6px 10px;
-  font-family: sans-serif;
-  font-size: 1em;
-  width: 100px;
-  outline: none;
-}
-
-.kameko-input:focus {
-  border-color: #2196F3;
-}
-
-/* ─── Updates Banner ─── */
+/* ─── Messages ─── */
+.ks-toast,
 #kameko-update-banner {
   position: fixed;
-  bottom: 24px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
   left: 50%;
-  transform: translateX(-50%);
-  background: rgba(20,20,40,0.85);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(100,100,255,0.4);
-  border-radius: 12px;
-  padding: 12px 16px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.6);
   z-index: 20000;
-  color: white;
-  font-family: sans-serif;
-  width: max-content;
-  max-width: 90vw;
-  animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  transform: translateX(-50%);
+  padding: 12px 18px;
+  border: 1px solid var(--ks-line);
+  border-radius: 16px;
+  background: var(--ks-card);
+  color: var(--ks-text);
+  box-shadow: var(--ks-shadow);
+  font: 600 16px/1.3 system-ui, -apple-system, sans-serif;
+  animation: ks-rise 0.24s ease-out;
 }
+#kameko-update-banner { display: flex; align-items: center; gap: 12px; width: max-content; padding: 10px 8px 10px 16px; }
+@keyframes ks-rise { from { opacity: 0; transform: translate(-50%, 16px); } }
+.ks-update-text { display: flex; flex-direction: column; }
+.ks-update-text strong { font-weight: 750; }
+.ks-update-text span { font-size: 14px; font-weight: 500; color: var(--ks-muted); }
+#kameko-update-banner button { margin: 0; min-height: 44px; border: none; border-radius: 12px; font: 750 16px system-ui, sans-serif; cursor: pointer; }
+.ks-update-go { padding: 0 16px; background: var(--ks-accent); color: var(--ks-on-accent); }
+.ks-update-close { display: grid; place-items: center; width: 44px; padding: 0; background: none; color: var(--ks-muted); }
 
-@keyframes slideUp { 
-  from { transform: translate(-50%, 100%); opacity: 0; } 
-  to { transform: translate(-50%, 0); opacity: 1; } 
-}
-
-/* ─── Install & back up panel (install.js) ─── */
+/* ─── Install and back up (install.js) ─── */
 #ks-install {
-  --ks-accent: #ff9a4d;
-  --ks-on-accent: #2a1238;
   width: min(440px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
   margin: auto;
-  padding: 18px 20px 22px;
+  padding: 10px 18px 20px;
   box-sizing: border-box;
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
-  background: #1d1445;
-  color: #fff;
-  border: 1px solid rgba(255,255,255,0.14);
-  border-radius: 18px;
+  background: var(--ks-bg);
+  color: var(--ks-text);
+  border: none;
+  border-radius: 22px;
+  box-shadow: var(--ks-shadow);
   font: 16px/1.5 system-ui, -apple-system, sans-serif;
   text-align: left;
 }
-
-#ks-install::backdrop { background: rgba(0,0,0,0.65); }
-
-.ks-install-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-#ks-install h2 { margin: 0; outline: none; font: 650 1.25em/1.3 system-ui, -apple-system, sans-serif; }
-#ks-install h3 { margin: 22px 0 4px; font: 650 1em/1.3 system-ui, -apple-system, sans-serif; }
-#ks-install p { margin: 0 0 12px; color: rgba(255,255,255,0.75); font-size: 0.92em; }
+#ks-install::backdrop { background: rgba(14,11,43,0.55); }
+.ks-install-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+#ks-install h2 { margin: 0; outline: none; font: 800 20px/1.3 system-ui, -apple-system, sans-serif; }
+#ks-install h3 { margin: 22px 0 4px; font: 750 16px/1.3 system-ui, -apple-system, sans-serif; }
+#ks-install p { margin: 0 0 12px; color: var(--ks-muted); font-size: 15px; }
 #ks-install ol { margin: 12px 0 0; padding-left: 1.4em; }
 #ks-install li { margin-bottom: 8px; }
+#ks-install button { margin: 0; }
 #ks-install .ks-row { padding: 0; }
-#ks-install .ks-install-result { margin: 10px 0 0; color: #fff; }
+#ks-install .ks-install-result { margin: 10px 0 0; color: var(--ks-text); }
 #ks-install .ks-install-result:empty { display: none; }
-#ks-install .ks-install-now { margin-bottom: 14px; min-height: 48px; }
+#ks-install .ks-install-now { margin-bottom: 14px; }
+#ks-install .ks-install-now[hidden] { display: none; }
 #ks-install .ks-install-again { margin-top: 14px; }
-#ks-install .ks-install-again summary { padding: 11px 0; }
-
 .ks-install-close {
   width: 44px;
   height: 44px;
-  margin-right: -10px;
-  background: none;
+  margin-right: -8px !important;
   border: none;
-  color: rgba(255,255,255,0.7);
-  font-size: 1.8em;
-  line-height: 1;
+  border-radius: 12px;
+  background: var(--ks-sunk);
+  color: inherit;
+  display: grid;
+  place-items: center;
+  padding: 0;
   cursor: pointer;
 }
 
-#ks-install button:focus-visible,
-#ks-install summary:focus-visible {
-  outline: 2px solid var(--ks-accent);
-  outline-offset: 2px;
+@media (prefers-reduced-motion: reduce) {
+  #settings-panel, #settings-overlay, .ks-toast, #kameko-update-banner { transition: none; animation: none; }
 }

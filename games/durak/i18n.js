@@ -127,19 +127,19 @@ const EN = {
   'names.seat': n => `Seat ${n}`,
   'names.subtitle': (mode, n) => `${modeStr(mode)} — ${n} players`,
 
-  'act.rules': '❓ Rules of Durak', 'act.log': '📜 Game Log', 'act.rulesShort': '❓ Rules',
+  'act.rules': '❓ Rules of Durak', 'act.log': 'Game log', 'act.rulesShort': 'Rules',
   'act.endRound': 'End round & back to menu',
 
-  'set.aids': 'Play Aids',
+  'set.aids': 'Play aids',
   'set.showPlayable': 'Show playable cards',
   'set.showPlayableHint': 'On your turn, cards you can’t play are dimmed',
   'set.sound': 'Sound effects',
   'set.coach': 'Coach hints',
   'set.coachHint': 'A banner suggests a move on your turn',
-  'set.title': 'Game Settings',
-  'set.aiDifficulty': 'AI Difficulty',
+  'set.title': 'Settings',
+  'set.aiDifficulty': 'Opponents',
   'set.diffEasy': 'Easy', 'set.diffNormal': 'Normal', 'set.diffHard': 'Hard',
-  'set.handSort': 'Hand Sort',
+  'set.handSort': 'Sort my hand',
   'set.sortOff': 'Off', 'set.sortSuit': 'Suit', 'set.sortStrength': 'Strength',
 
   'howto': () => HOWTO_EN,
@@ -223,7 +223,7 @@ const RU = {
   'names.seat': n => `Место ${n}`,
   'names.subtitle': (mode, n) => `${modeStr(mode)} — ${n} ${ruPlayerWord(n)}`,
 
-  'act.rules': '❓ Правила Дурака', 'act.log': '📜 Журнал игры', 'act.rulesShort': '❓ Правила',
+  'act.rules': '❓ Правила Дурака', 'act.log': 'Журнал игры', 'act.rulesShort': 'Правила',
   'act.endRound': 'Завершить раунд и вернуться в меню',
 
   'set.aids': 'Помощь в игре',
