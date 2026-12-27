@@ -29,6 +29,8 @@ const HEAD = { x: 0, y: 4, z: -8.1 };            // 1 m above the water, 1.8 m b
 const DRAG_GAIN = 26;                            // river units per metre of hand travel
 const POINT_REACH = 14;                          // river units past the boat where pointing stops counting
 const LOST_HAND_MS = 800;                        // a steering hand gone this long gives the boat to the other
+const SHOT_DOTS = 6;                              // between the boat and what it aims at
+const AIM_HINT_MS = 8000;
 const AIM_ANGLE = 7;                             // degrees either side of the pointer
 const MENU_GUARD_MS = 700;                       // a shot at the moment of a crash isn't "Restart"
 const TOUCH_RANGE = 0.12;                        // metres: closer than this, the finger takes over from the ray
@@ -40,6 +42,7 @@ let session = null;
 let rig, origin, scenery, menu, hud, pauseButton;
 let hands = new Map();                           // XRInputSource → what that hand is doing
 let paused = false;
+let aimHintUntil = 0;                            // the first cross a player ever sees is explained
 let started = false;                             // a run has been played since entering VR
 let menuShownAt = 0;
 let lastTime = 0;
@@ -164,7 +167,8 @@ function menuContent() {
       paused
         ? { id: 'sound', label: game.muted ? 'Sound off' : 'Sound on', x: 527, y: 535, w: 435, h: 105 }
         : { id: 'sound', label: game.muted ? 'Sound off' : 'Sound on', x: 682, y: 535, w: 280, h: 105, size: 34 },
-      { id: 'leave', label: 'Leave VR', x: 62, y: 665, w: 900, h: 95, color: '#4a3390' }
+      { id: 'autofire', label: game.autoFire ? 'Auto-fire on' : 'Auto-fire off', x: 62, y: 665, w: 435, h: 95, size: 34, color: '#4a3390' },
+      { id: 'leave', label: 'Leave VR', x: 527, y: 665, w: 435, h: 95, size: 34, color: '#4a3390' }
     ]
   };
 }
@@ -174,6 +178,7 @@ function press(id, h) {
   if (id === 'pause') return setPaused(true);
   if (id === 'resume') return setPaused(false);
   if (id === 'sound') return game.toggleMute();
+  if (id === 'autofire') return game.setAutoFire(!game.autoFire);
   if (id === 'leave') return session && session.end();
   if (id === 'mode') game.mode = game.mode === 'trip' ? 'endless' : 'trip';
   if (id === 'start' || id === 'watch' || id === 'mode') {
@@ -273,7 +278,7 @@ function addHand(source) {
   h.line.matrixAutoUpdate = false;
   h.line.frustumCulled = false;
   h.cursor = new THREE.Mesh(new THREE.SphereGeometry(0.007, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }));
-  h.aim = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.07, 6, 24), new THREE.MeshBasicMaterial({ color: 0xffff00, fog: false, depthTest: false, transparent: true }));
+  h.aim = gunSight();
   h.aim.visible = false;
   game.scene.add(h.aim);
 
@@ -395,6 +400,31 @@ function touchPanels(h) {
     if (step.pressed && h.hover) touched = h.hover;
   }
   return touched;
+}
+
+/** A cross on what the next shot will hit, and dots from the boat to it. A ring looked like something to pick up. */
+function gunSight() {
+  const material = new THREE.MeshBasicMaterial({ color: 0xff5570, fog: false, depthTest: false, transparent: true });
+  const sight = new THREE.Group(), cross = new THREE.Group();
+  for (let i = 0; i < 4; i++) {
+    const tick = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.6), material);
+    tick.position.set(Math.sin(i * Math.PI / 2) * 0.65, Math.cos(i * Math.PI / 2) * 0.65, 0);
+    tick.rotation.z = -i * Math.PI / 2;
+    cross.add(tick);
+  }
+  cross.add(new THREE.Mesh(new THREE.CircleGeometry(0.1, 12), material));
+  const dot = new THREE.SphereGeometry(0.09, 8, 6);
+  sight.userData = { cross, dots: Array.from({ length: SHOT_DOTS }, () => new THREE.Mesh(dot, material)) };
+  sight.add(cross, ...sight.userData.dots);
+  sight.traverse(part => { part.renderOrder = 5; });
+  return sight;
+}
+
+function placeSight(sight, target) {
+  const { cross, dots } = sight.userData;
+  cross.position.copy(target);
+  cross.lookAt(rig.position);
+  dots.forEach((dot, i) => dot.position.copy(game.muzzle).lerp(target, (i + 1) / (dots.length + 1.5)));
 }
 
 /** The obstacle a hand is pointing at, in river coordinates. */
@@ -534,6 +564,9 @@ function hudLines() {
   if (fork) {
     lines.push({ text: `◄ ${fork.left[0]}`, x: 256, y: 120, size: 32 }, { text: fork.left[1], x: 256, y: 180, size: 46, plain: true, color: '#6ff5d0' },
       { text: `${fork.right[0]} ►`, x: 768, y: 120, size: 32 }, { text: fork.right[1], x: 768, y: 180, size: 46, plain: true, color: '#6ff5d0' });
+  } else if (performance.now() < aimHintUntil) {
+    lines.push({ text: 'The red cross is what you’ll hit.', y: 120, size: 42, plain: true },
+      { text: usingHands() ? 'Pinch to shoot it.' : 'Pull the trigger to shoot it.', y: 180, size: 42, plain: true, color: '#6ff5d0' });
   } else if (trip) {
     const stretch = window.riverTrip.STRETCHES[window.riverTrip.stretchOf(trip)];
     lines.push({ text: `${stretch.name}: ${stretch.hint}`, y: 120, size: 42, plain: true },
@@ -564,11 +597,14 @@ function draw() {
     const length = at ? at.point.distanceTo(h.rayOrigin) : 0.35;
     h.line.matrix.scale(v1.set(1, 1, length));
 
-    const target = playing() && !at ? aimedObstacle(h) : null;
+    const target = playing() && !at && !game.watching && localStorage.getItem('riverRun_aimCross') !== 'false' ? aimedObstacle(h) : null;
     h.aim.visible = !!target;
     if (target) {
-      h.aim.position.copy(target.mesh.position);
-      h.aim.lookAt(rig.position);
+      placeSight(h.aim, target.mesh.position);
+      if (!localStorage.getItem('riverRun_sawAim')) {
+        localStorage.setItem('riverRun_sawAim', 'true');
+        aimHintUntil = performance.now() + AIM_HINT_MS;
+      }
     }
   }
 

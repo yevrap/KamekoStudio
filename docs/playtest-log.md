@@ -8,6 +8,8 @@
 
 ## Log
 
+2026-12-27 — [river-run](games/river-run/README.md) (arcade, in VR and by touch) — iterate — **Yev's own read:** "i don't understand the objects being circled or selectable"; "i also see that it auto fires when i drag"; "i was expecting to have options and settings but a nice default as well". Became p1-84.
+
 2026-12-27 — [durak](games/durak/README.md) (arcade, on a Quest 3) — invest — **Yev's own read:** "i don't like how i have to scroll to start a game of durak. scrolling is fine but should be avoided if there is screen space for a better layout". Became p1-83, for every game.
 
 2026-12-27 — [maze-warden](games/maze-warden/README.md) (arcade) — bug — **Yev's own read:** "if i don't build any towers and they all hit the bottom thing it says i cleared the level even when none of them were killed." Fixed the same day (p0-19): a wave counts when at least half of it is stopped.

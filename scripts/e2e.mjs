@@ -732,15 +732,46 @@ await test('river-run: moving and shooting work at the same time with a mouse, t
   await sleep(100);
   now = await look();
   assert(Math.abs(now.x + 3) < 0.3, 'the first finger stopped steering: ' + JSON.stringify(now));
-  // One finger: while it steers, the boat shoots at what's ahead by itself.
+  // One finger only steers (Yev, 2026-12-27), until the player turns auto-fire on.
   await page.evaluate(() => {
     const rock = new THREE.Mesh(new THREE.SphereGeometry(0.6), new THREE.MeshStandardMaterial());
     rock.position.set(boat.position.x, WATER_LEVEL, 15);
     scene.add(rock);
     obstacles.push({ mesh: rock, boundingBox: new THREE.Box3().setFromObject(rock) });
   });
+  await sleep(300);
+  const { shots } = await look();
+  await sleep(500);
+  assert((await look()).shots <= shots && await page.evaluate(() => score) === 0, 'dragging alone must not shoot');
+  await page.evaluate(() => setAutoFire(true));
   await page.waitForFunction(() => score >= 5, { timeout: 4000 });
   await finger.end();
+  await page.evaluate(() => setAutoFire(false));
+});
+
+await test('river-run: the controls are in one place, from the start card and the menu, and they are kept', async page => {
+  await page.setViewport({ width: 390, height: 664, hasTouch: true, isMobile: true });
+  await page.goto(RR, { waitUntil: 'load' });
+  await page.waitForSelector('#start-controls', { visible: true });
+  assert(await page.$eval('#how-to', h => /Tap Fire/.test(h.textContent)), 'the card should say how to shoot');
+  await page.tap('#start-controls');
+  const section = '#game-settings-riverrun-settings-section';
+  await page.waitForSelector(section, { visible: true });
+  await sleep(400);
+  const press = label => page.evaluate((section, label) => {
+    const row = [...document.querySelectorAll(section + ' .ks-row')].find(r => r.textContent.startsWith(label[0]));
+    (label[1] ? [...row.querySelectorAll('button')].find(b => b.textContent === label[1]) : row.querySelector('input, button')).click();
+  }, section, label);
+  await press(['Auto-fire']);
+  await press(['Fire button', 'Left']);
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#start-controls', { visible: true });
+  assert(await page.$eval('#how-to', h => /shoots by itself/.test(h.textContent)), 'auto-fire was not kept');
+  await page.tap('#start-button');
+  await sleep(300);
+  const [fire, left] = await page.evaluate(() => ['btn-fire', 'btn-left'].map(id => document.getElementById(id).getBoundingClientRect().left));
+  assert(fire < left, 'Fire should be on the left: ' + [fire, left]);
+  await page.evaluate(() => { localStorage.removeItem('riverRun_autoFire'); localStorage.removeItem('riverRun_fireSide'); });
 });
 
 await test('river-run: the river fills phone and laptop windows, with nothing on top of anything else (p1-73)', async page => {
@@ -1050,6 +1081,8 @@ await test('river-run: VR with controllers — point and pull to start, steer, s
     o.x = -6; o.z = 22;
     point(quest.controllers.right, [0.2, 1.3, -0.2], [6 / 4.5, 1.6 - 4.5 / 4.5, -(22 + 8.1) / 4.5]);
   });
+  await sleep(100);
+  assert(await page.evaluate(() => scene.children.some(o => o.visible && o.userData.cross)) && await page.evaluate(() => localStorage.getItem('riverRun_sawAim') === 'true'), 'nothing marks what the shot will hit');
   await button('trigger', 1);
   await button('trigger', 0);
   await page.waitForFunction(() => score >= 5, { timeout: 5000 });

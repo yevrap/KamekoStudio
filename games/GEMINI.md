@@ -180,6 +180,10 @@ The only full list. A new key gets a row here and an entry in `clearAllGameData`
 | `keypadQuest_autoPlay` | keypad-quest | `'true'`\|`'false'` | Watch Mode on/off (mirrored in `state.autoPlay` — the drawer's watch section syncs it via `onStart`/`onStop`) |
 | `keypadQuest_autoPlaySpeed` | keypad-quest | `'slow'`\|`'normal'`\|`'fast'` | Watch Mode typing speed |
 | `riverRun_autoPlay` | river-run | `'true'`\|`'false'` | Watch Mode on/off (mirrored in the inline script's `autoPlay` var) |
+| `riverRun_autoFire` | river-run | `'true'`\|`'false'` | The boat shoots by itself; off by default |
+| `riverRun_fireSide` | river-run | `'left'`\|`'right'` | Which end of the bar has Fire |
+| `riverRun_aimCross` | river-run | `'true'`\|`'false'` | The aim cross in VR; on by default |
+| `riverRun_sawAim` | river-run | `'true'` | The cross has been explained once |
 | `riverRun_invertDrag` | river-run | `'true'`\|`'false'` | Reverses touch drag and arrow keys. Replaced `riverRun_invertControls` on 2026-12-27, when the default direction was corrected; the old key is ignored |
 | `muted` | river-run | `'true'`\|`'false'` | Audio mute state (unnamespaced — legacy) |
 | `lastPlayed_astroSalon` | astro-salon | timestamp (ms) | Set on session start |
