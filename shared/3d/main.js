@@ -7,6 +7,7 @@ import { GAMES } from './games.js';
 import { buildWorld, makePerson, makeGameSign, fadeHouses } from './world.js';
 import { createMusic } from './music.js';
 import { createVR } from './vr.js';
+import { createDurakTable } from './durak-table.js';
 import { vrSupported } from '../vr/actions.js';
 
 const SPEED = 4.5;             // meters a second
@@ -76,6 +77,7 @@ function run() {
     let place = null;
 
     const music = createMusic(() => fail('Lava Music couldn’t load. Check the connection and reload.'));
+    let durakTable = null;    // made when you first sit down at it
     const vr = createVR({ renderer, scene, camera, rig, music, signs, onPlay: () => door && openGame(door.game),
         onSign(sign) {
             const pointed = doors.find(d => d.sign === sign);
@@ -123,7 +125,9 @@ function run() {
     // The drawer offers the way back to the town while this is there: see settings.js.
     function openGame(game) {
         sessionStorage.setItem(SAVED_SPOT, JSON.stringify({ x: spot.x, z: spot.z, heading }));
-        if (inVR) {
+        if (inVR && game.slug === 'durak') {
+            sitDown();
+        } else if (inVR) {
             leaving = game;
             vr.leave();
         } else if (game.over) {
@@ -131,6 +135,18 @@ function run() {
         } else {
             location.href = game.url;
         }
+    }
+
+    function sitDown() {
+        if (!durakTable) {
+            const at = doors.find(d => d.game.slug === 'durak');
+            durakTable = createDurakTable(scene, at, () => {
+                music.atTable(false);
+                vr.stand(nearestOpen(at));
+            });
+        }
+        music.atTable(true);
+        vr.sit(durakTable);
     }
 
     // A card game over the town: the music goes on, and you never leave the table.
@@ -167,7 +183,8 @@ function run() {
         const now = doorNear(doors, spot.x, spot.z);
         if (now === door) return;
         door = now;
-        vr.panel.offer(door && `▶ ${door.game.verb} ${door.game.name}`);
+        vr.panel.offer(door && `▶ ${door.game.verb} ${door.game.name}`,
+            door && door.game.slug === 'durak' ? 'Sit down at the table' : 'Leaves VR and opens on the screen');
         $('play').hidden = !door;
         if (!door) return;
         $('play').href = door.game.url;
@@ -393,6 +410,7 @@ function run() {
         resize();
         follow(0);
         music.hold(false);
+        if (!playing) music.atTable(false);
         showSound();
         $('start').hidden = false;
         $('hud').hidden = true;
@@ -428,5 +446,5 @@ function run() {
     });
 
     // For tests.
-    window.arcadeTown = { spot, doors, music, vr, rig, camera, renderer, state: () => ({ entered, inVR, door: door && door.game.slug, heading, ...rate }) };
+    window.arcadeTown = { spot, doors, table: () => durakTable, music, vr, rig, camera, renderer, state: () => ({ entered, inVR, door: door && door.game.slug, heading, ...rate }) };
 }

@@ -900,6 +900,78 @@ await test('town: in VR, point at a far sign to hop to its door, then press Play
   assert(new URL(page.url()).pathname === '/games/hidden-object/', 'opened ' + page.url());
 });
 
+await test('town: in VR you sit down at the Durak table, put a card down, and stand up again', async page => {
+  await page.evaluateOnNewDocument(await fs.readFile(path.join(ROOT, 'node_modules/iwer/build/iwer.min.js'), 'utf8') + `
+    ;window.quest = new IWER.XRDevice(IWER.metaQuest3);
+    window.quest.installRuntime({ forceInstall: true });`);
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#start .vr-button', { visible: true });
+  await page.evaluate(async () => {
+    window.THREE = await import('/shared/vendor/three-r185/three.module.min.js');
+    window.durak = await import('/shared/3d/durak-game.js');
+    quest.position.set(0, 1.25, 0);
+    // The right controller, 15 cm in front of you, points at a place in the world.
+    window.aimAt = target => {
+      const from = new THREE.Vector3(0.15, 1.1, -0.1);
+      const to = arcadeTown.rig.worldToLocal(new THREE.Vector3().copy(target));
+      const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(from, to, new THREE.Vector3(0, 1, 0)));
+      quest.controllers.right.position.set(from.x, from.y, from.z);
+      quest.controllers.right.quaternion.set(q.x, q.y, q.z, q.w);
+    };
+    window.cardAt = id => arcadeTown.table().cards.get(id).mesh.getWorldPosition(new THREE.Vector3());
+    window.trigger = value => quest.controllers.right.updateButtonValue('trigger', value);
+  });
+  await page.click('#start .vr-button');
+  await page.waitForFunction(() => arcadeTown.state().inVR, { timeout: 5000 });
+  await sleep(500);
+  await page.evaluate(async () => {
+    const { nearestOpen } = await import('/shared/3d/town.js');
+    arcadeTown.vr.hopTo(nearestOpen(arcadeTown.doors.find(d => d.game.slug === 'durak')));
+  });
+  await page.waitForFunction(() => arcadeTown.state().door === 'durak', { timeout: 5000 });
+  await page.evaluate(() => arcadeTown.vr.panel.press('play'));
+  await page.waitForFunction(() => arcadeTown.vr.isSeated() && arcadeTown.table().game.inPlay(), { timeout: 5000 });
+
+  // Pinned: it is your attack, with these cards.
+  await page.evaluate(() => {
+    const { state, ME } = durak;
+    Object.assign(state, { attackerSeat: ME, defenderSeat: 1, prioritySeat: ME });
+  });
+  await sleep(1800);
+  const id = await page.evaluate(() => durak.state.players[0].hand[2].id);
+  const holds = () => page.evaluate(id => durak.state.players[0].hand.some(c => c.id === id), id);
+
+  // Picked up and let go beside the table, the card comes back.
+  await page.evaluate(id => aimAt(cardAt(id)), id);
+  await sleep(250);
+  await page.evaluate(() => trigger(1));
+  await sleep(700);
+  await page.evaluate(() => aimAt(arcadeTown.table().group.localToWorld(new THREE.Vector3(2, 1.2, 0))));
+  await sleep(300);
+  await page.evaluate(() => trigger(0));
+  await sleep(900);
+  assert(await holds(), 'a card let go away from the table was played');
+
+  // Put down on the table, it is played, and the computer answers.
+  await page.evaluate(id => aimAt(cardAt(id)), id);
+  await sleep(250);
+  await page.evaluate(() => trigger(1));
+  await sleep(200);
+  await page.evaluate(() => aimAt(arcadeTown.table().group.localToWorld(new THREE.Vector3(0, 0.8, -0.05))));
+  await sleep(400);
+  await page.evaluate(() => trigger(0));
+  await sleep(200);
+  assert(!await holds(), 'the card put on the table was not played');
+  await page.waitForFunction(() => durak.state.prioritySeat === 0 && durak.state.phase !== 'start', { timeout: 8000 });
+
+  await page.evaluate(() => aimAt(arcadeTown.table().buttons.stand.getWorldPosition(new THREE.Vector3())));
+  await sleep(250);
+  await page.evaluate(() => trigger(1));
+  await sleep(200);
+  await page.evaluate(() => trigger(0));
+  await page.waitForFunction(() => !arcadeTown.vr.isSeated() && arcadeTown.state().door === 'durak', { timeout: 5000 });
+});
+
 // ── Shared drawer: Clear All Game Data must not crash (post-token removal) ──
 
 await test('gallery: Clear All Game Data completes without throwing', async page => {

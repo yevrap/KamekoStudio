@@ -37,13 +37,16 @@ If the headset can't hold 72 after tuning, the fallback is an installed app, mos
 - **Finding it:** first on the arcade's home page, on every device, and behind the 3D button at the top. In a browser that can open VR, that section is called "Play in VR" and leads to a page with one large Enter VR button.
 - **VR with controllers:** push a thumbstick forward to aim and let go to hop, with a short blink. Left or right turns 45°, and back steps back. The trigger aims a hop too.
 - **VR with bare hands:** pinch to aim, let go to hop. A thumb swipe along the index finger turns.
-- **Games in VR:** point at a sign and pull the trigger or pinch to hop to its door. A Play button then floats above the row; point at it or touch it. This leaves VR and opens the game on the headset's flat screen, because a web page can't carry VR over to the next one. River Run then has its own VR button.
+- **Games in VR:** point at a sign and pull the trigger or pinch to hop to its door. A Play button then floats above the row; point at it or touch it. This leaves VR and opens the game on the headset's flat screen, because a web page can't carry VR over to the next one. River Run then has its own VR button. Durak is the exception: see the next line.
+- **Durak in VR:** at the left card table, Play Durak sits you down across from one computer player. Your cards stand in front of you. Pinch or grab one, close by or by pointing, and let go of it over the table; a quick press plays it too. Cards you can't play are dimmed. Let go on top of an attack to beat that one, or beside it to transfer when transfers are on. Take, Pass and Stand up are buttons on the table. Standing up, or leaving VR, keeps the game for when you sit down again; reloading the page does not.
 - **VR help:** a board explains this on arrival, worded for controllers or hands, and goes away after three hops. A row of buttons below your view has Turn, Help, Music and Leave VR; point at one, or touch it.
 - You can only land on the lighter ground.
 - **Sound:** the song is at full volume on the porch, faint in the square and silent in the courtyard. It is heard from where it is played, and opens into its full stereo mix up close. It holds its place while you are out of earshot, and rests 15 seconds before it repeats.
 
 ## Decisions and why
 
+- **One Durak.** The VR table (`shared/3d/durak-game.js`, `durak-table.js`) uses the arcade game's rules, computer player, card drawings, words, settings and win record, all from `games/durak/`. Only the table around them is new.
+- **Table cards are larger than life and propped up a little.** Flat, real-size cards can't be read from a chair in a headset.
 - **Gray on purpose.** Yev makes all the art. Only the game signs have color, taken from the home page, so that you can find them. Boxes stand in until a handmade piece replaces them; nothing here is generated or bought.
 - **Same town, two modes.** `town.js` holds the plan and rules with no drawing in it, so both modes and the tests share it. Only the camera and controls differ.
 - **One set of VR controls for the arcade.** `shared/vr/actions.js` follows Meta's input maps for controllers and hands. River Run agreed to the same set.
@@ -56,5 +59,5 @@ If the headset can't hold 72 after tuning, the fallback is an installed app, mos
 ## Next
 
 1. **First playable:** 12 pieces of Yev's art replace the boxes, and Durak opens over the town.
-2. **VR table:** Durak at a real table in the headset.
+2. **More at the VR table:** card sounds, more than one opponent, and 1000.
 3. **First release:** six places, six pieces of music, five people, and a tape deck of songs you have kept.
