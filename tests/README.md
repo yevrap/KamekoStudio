@@ -2,10 +2,10 @@
 
 Run all tests:
 ```
-node --test tests/
+npm test
 ```
 
-Requires Node.js 18+. No npm install needed.
+Requires Node.js 18+. The browser tests also need `npm install` once, and Chrome.
 
 ## Coverage
 

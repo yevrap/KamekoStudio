@@ -43,7 +43,7 @@ shared/
   settings.js       — Global settings panel + token system (included in every page)
   utils.js          — Pure utility functions (tested; loaded by keypad-quest)
 tests/
-  keypad-quest.test.js      — Unit tests for shared/utils.js (node --test tests/)
+  keypad-quest.test.js      — Unit tests for shared/utils.js (npm test)
   durak.test.mjs            — Unit tests for games/durak/ pure rules (constants, state, gameplay, AI pacing, field layout)
   durak-alchemist.test.mjs  — Unit tests for games/durak-alchemist/ pure rules (gridLogic, combatLogic, constants)
   tysiacha.test.mjs         — Unit tests for games/tysiacha/ pure rules (constants, state, gameplay)
@@ -261,7 +261,8 @@ Keypad Quest (`games/keypad-quest/`) is the most complex game in the studio. Key
 
 Pure utility functions in `shared/utils.js`, and pure game-logic modules in `games/durak/` and `games/durak-alchemist/`, are covered by Node.js tests.
 
-**Run:** `node --test tests/` (or `npm test`) — requires Node.js 18+
+**Run:** `npm test` (`node --test`, which finds every `*.test.js` / `*.test.mjs` file) — requires Node.js 18+. Don't pass `tests/` as an argument: Node 22 reads it as a file and fails.
+**Cloud sessions:** `.claude/hooks/cloud-setup.sh` fetches the full git history and installs `node_modules` at session start. The environment also has to allow `cdnjs.cloudflare.com` (three.js and Tone.js); without it the River Run and 3D page checks fail.
 **Page-load smoke test:** `npm run smoke` (after a one-time `npm install`) — serves the repo locally and loads every page (gallery, 3d, Lab, all game dirs) in headless system Chrome via `puppeteer-core`, failing on any uncaught error at load. Run it before shipping anything that touches boot paths, `shared/settings.js`, or game `index.html` structure — the unit suite runs gameplay headless and cannot catch a page that crashes on load. Override the browser binary with `CHROME_PATH` if needed.
 **Browser e2e tests:** `npm run e2e` (`scripts/e2e.mjs`, same puppeteer-core setup as smoke) — drives real clicks in headless Chrome and asserts game behavior: Watch Mode start/stop/take-over (keypad-quest, river-run), Clear All Game Data, and Lab games starting free. Run it whenever touching Watch Mode, the settings drawer, or game start flows. Probing trick for module games: `page.evaluate(() => import('/games/<name>/state.js'))` returns the live state singleton (ES modules are cached by URL); for inline-script games, top-level `let` bindings are directly visible from `evaluate`.
 **Coverage:**
