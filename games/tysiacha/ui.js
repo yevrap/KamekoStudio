@@ -234,6 +234,29 @@ export function localizeDrawer() {
     setText('opt-diff-hard', t('set.diffHard'));
 }
 
+// ── Whose turn, doing what, against what number (p1-26) ─────────────────
+
+/** { text, mine }: the line that says who acts now and how. */
+export function turnLine() {
+    const line = (p, you, other) => p === 0
+        ? { text: t(you, state.currentBid + 10), mine: true }
+        : { text: t(other, playerName(p)), mine: false };
+    if (state.phase === 'bidding') return line(state.bidTurn, 'turn.youBid', 'turn.bids');
+    if (state.phase === 'talon' && state.declarer !== null) return { text: t('turn.talon', playerName(state.declarer), state.declarer === 0), mine: false };
+    if (state.phase === 'exchange') return line(state.declarer, 'turn.youGive', 'turn.gives');
+    if (state.phase === 'play' && state.trick.length < 3) {
+        return state.trick.length ? line(state.turn, 'turn.youPlay', 'turn.plays') : line(state.turn, 'turn.youLead', 'turn.leads');
+    }
+    return { text: '', mine: false };
+}
+
+/** What the declarer must make, once the auction is over. */
+export function contractText() {
+    if (state.phase !== 'play' && state.phase !== 'exchange') return '';
+    if (state.isRaspasy) return t('turn.raspasy');
+    return state.declarer === null ? '' : t('turn.contract', playerName(state.declarer), state.currentBid, state.declarer === 0);
+}
+
 // ── Main render ──────────────────────────────────────────────────────────
 
 function bidLabelText(lbl) {
@@ -299,7 +322,10 @@ export function render() {
         dealEnd: () => t('phase.dealEnd', state.dealNum),
         matchEnd: () => t('phase.matchEnd'),
     }[state.phase];
-    $('status').textContent = phaseTxt ? phaseTxt() : '';
+    $('status-info').textContent = [phaseTxt ? phaseTxt() : '', contractText()].filter(Boolean).join(' · ');
+    const turn = turnLine();
+    $('status-turn').textContent = turn.text;
+    $('status-turn').classList.toggle('mine', turn.mine);
 
     // trump chip — during a trick it gains a second column naming the led suit
     const ledSuit = state.phase === 'play' && state.trick.length ? state.trick[0].card.s : null;

@@ -60,6 +60,7 @@ Classic tournament rules, toggled on the New Match screen:
 - **🇷🇺 Русский язык**: full Russian translation behind a toggle in ⚙️ — every banner and log line, the coach, the rules overlay, settings, scoring notes, and the rank letters on the cards themselves (Т В Д К instead of A J Q K). Switching applies **live, mid-deal, no restart**, and because game history is stored as typed events, the whole 📜 log re-renders in the new language. Default English; you're addressed as «Вы». Wording settled July 12, 2026: «объявляет марьяж» stays (no «Хвалюсь!»), English default stays — per the archived [Tysiacha Questionnaire — Language, Difficulty & Sound](../../archive/questionnaires/tysiacha-language-difficulty-and-sound.md).
 - **AI difficulty** (⚙️, live): **Easy** — timid bids, ~⅓ random misplays, forgets marriages, never re-raises; **Normal** — the original heuristic; **Hard** — tight bid pricing, protects K+Q pairs, contests points sooner, and wins a trick specifically to unlock declaring a held marriage. No look-ahead at any level, by design.
 - **Player names** (on the New Match screen since July 11; applied at next match): rename any of the three seats; defaults stay localized (You/Vera/Boris ↔ Вы/Вера/Борис). Renaming yourself switches the log to third person; Russian lines use «игроку <имя>» so custom names never need grammatical declension. *(Was briefly broken July 10 by the drawer migration — the boot crash fixed in p0-12.)*
+- **Whose turn** (2026-12-27, p1-26): a line on the table says who acts and what to do, gold when it's you; the line above it says who needs how many points.
 - **Sound** (⚙️ toggle, default on): three synthesized WebAudio effects, no audio files — card snap on every play, a two-note chime on a declared marriage, a gavel knock when the bidding is won.
 
 ## The teaching layer (the point of this draft)
@@ -92,6 +93,6 @@ Full browser playthroughs at phone size: a deal as declarer (♣ marriage declar
 ## Where this goes next
 
 1. **All questionnaires answered & archived** as of July 12, 2026 — Rules & Direction, Language/Difficulty/Sound, and (same day, evening) [Tysiacha Questionnaire — Open Decisions (July 2026)](../../archive/questionnaires/tysiacha-open-decisions-july-2026.md). That last one confirmed the relaxed-bidding all-pass default (p2-30), made Scripted First Deal the teaching priority with an added tutorial-mode ask (p2-15), greenlit AI personalities (new: p2-31), and confirmed Hot-Seat Mode should actually be built (p3-05).
-2. **Next up on the roadmap:** turn/phase + contract HUD (p1-26), more sounds (p1-27), free match-end restart (p1-28), relaxed bidding (p2-30), scripted first deal + tutorial (p2-15), AI personalities (p2-31). Idea inbox: [Improvements](ideas.md).
+2. **Next up on the roadmap:** more sounds (p1-27), free match-end restart (p1-28), relaxed bidding (p2-30), scripted first deal + tutorial (p2-15), AI personalities (p2-31). Idea inbox: [Improvements](ideas.md).
 
 *Related: [Kameko Arcade](../README.md) hub · [Kameko Studio — Agent Game Loop Roadmap](../../planning/agent-game-loop.md) · ship details in [Dev Log](../../archive/dev-logs/arcade.md).*

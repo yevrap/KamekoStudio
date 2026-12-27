@@ -1,9 +1,11 @@
 import { state, getPlayer } from './state.js';
 import { t, cardText } from './i18n.js';
+import { playEvent } from './sfx.js';
 
 export function logEvent(type, data = {}) {
     const entry = { type, bout: state.boutNum, ...data };
     state.log.push(entry);
+    playEvent(type);
     return entry;
 }
 

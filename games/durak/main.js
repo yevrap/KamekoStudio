@@ -14,6 +14,7 @@ import {
 } from './gameplay.js';
 import { scheduleAiAction, scheduleForcedAction, clearAiTimeout } from './ai.js';
 import { t, getLang, setLang, defaultPlayerName } from './i18n.js';
+import { isMuted, setMuted, yourTurn, matchOver } from './sfx.js';
 import { wireHandTap, cardUnder, TAP_SLOP } from '../../shared/hand-tap.js';
 
 // ── Persisted setup ────────────────────────────────────────────────────────
@@ -206,12 +207,15 @@ function refreshDefaultPlayerNames() {
 
 // ── Tick ───────────────────────────────────────────────────────────────────
 
+var turnSeat = null;   // whose turn the last tick saw
+
 function tick() {
   state.selection = null;
   renderAll();
   if (checkGameOver()) {
     clearAiTimeout();
     showGameOver(state.winnerOutcome, getMatchStats());
+    matchOver(state.mode === 'ai' && !!state.winnerOutcome.isYou);
     renderAll();
     if (localStorage.getItem('durak_autoRestart') === 'true') {
       setTimeout(function() {
@@ -226,6 +230,9 @@ function tick() {
 
   var p = getPlayer(state.prioritySeat);
   if (!p) return;
+  // Head to head every move hands you the turn, so the nudge is for bigger tables.
+  if (p.isHuman && state.mode === 'ai' && state.players.length > 2 && turnSeat !== null && turnSeat !== p.seat) yourTurn();
+  turnSeat = p.seat;
   if (p.isHuman && localStorage.getItem('durak_autoPlay') !== 'true') {
     if (forcedAction(state.prioritySeat)) scheduleForcedAction(state.prioritySeat, handleAfterAction);
     return;
@@ -401,6 +408,7 @@ document.addEventListener('pointerdown', function (e) {
 
 function startGame() {
   clearAiTimeout();
+  turnSeat = null;
   newGame(setupMode, setupCount);
   dealInitial();
   hideOverlays();
@@ -546,6 +554,12 @@ function injectDurakSettings() {
           value: localStorage.getItem('durak_difficulty') || 'normal',
           onChange: function(d) { localStorage.setItem('durak_difficulty', d); }
         }) : null,
+        ui.toggle({
+          id: 'durak-sound',
+          label: t('set.sound'),
+          checked: !isMuted(),
+          onChange: function(on) { setMuted(!on); }
+        }),
         // Bilingual label so it can be found from either language.
         ui.segmented({
           label: 'Language / Язык',
