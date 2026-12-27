@@ -228,6 +228,7 @@ export function playCard(p, card, declare) {
         state.players[p].marriages.push(card.s);
         announce('marriage', { p, suit: card.s });
         chime();
+        if (p === 0 && !state.autoPlay) globalThis.KamekoSeason?.report('tysiacha', { marriage: 1 });
     }
     logEvent('play', { p, card, isLead: state.trick.length === 0, trump: state.trump });
     state.trick.push({ p, card });

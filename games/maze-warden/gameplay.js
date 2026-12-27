@@ -549,6 +549,7 @@ function endWave() {
   state.gold += bonus;
   showToast('Wave ' + state.wave + (state.leaked ? ' passed, ' + state.leaked + ' got through. ' : ' cleared! ') + bonus + ' gold', 2600);
   audio.waveClear();
+  globalThis.KamekoSeason?.report('mazeWarden', { wave: 1, cleared: state.wave });
   state.wave += 1;
 }
 

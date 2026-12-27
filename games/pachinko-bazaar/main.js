@@ -298,6 +298,7 @@ function loop(t) {
                 state.coins += bonus;
                 state.runScore += state.roundScore;
                 state.mode = 'shop';
+                globalThis.KamekoSeason?.report('pachinkoBazaar', { round: 1, cleared: state.round });
                 showBanner('Round cleared!');
                 setTimeout(() => { if (state.mode === 'shop') openShop(bonus); }, 900);
             } else if (state.drops <= 0) {

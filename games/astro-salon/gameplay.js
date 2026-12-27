@@ -203,6 +203,7 @@ function endSession() {
     const mySign = getMySign();
     G.daily = dailyReadIndices(todayYMD(), mySign === null ? GENERIC_SIGN : mySign);
     G.bestStars = reportSessionStars(G.stars, G.mode);
+    globalThis.KamekoSeason?.report('astroSalon', { stars: G.stars, [G.mode]: G.stars });
     setWheelActive(false);
     renderEnd();
 }

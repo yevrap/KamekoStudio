@@ -516,6 +516,7 @@ export function holeComplete() {
     if (markGlossarySeen('hole')) hooks.glossary();
     const diff = S.strokes - S.par;
     S.totalDiff += diff;
+    if (S.mode === 'endless') globalThis.KamekoSeason?.report('blackHoleInOne', { hole: 1, reached: S.hole, par: diff <= 0 ? 1 : 0 });
     S.roundCard.push({ hole: S.hole, strokes: S.strokes, par: S.par, hopped: S.hopsThisHole > 0 });
     const lab = holeLabel(S.strokes, S.par);
     const hopTag = S.hopsThisHole > 0 ? ' · 🪐' : '';
