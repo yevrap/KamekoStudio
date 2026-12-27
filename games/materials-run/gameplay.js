@@ -9,6 +9,7 @@ import {
     CROSSING_GAP, CRASH_PAUSE, pickBoardShape, formatTime,
 } from './constants.js';
 import { state, dom } from './state.js';
+import { paintGround, DRIFTER, PIN } from './art.js';
 import { targetHit, crash, dangerAppears, dangerInside, survived, crossInto } from './sfx.js';
 
 function isInBounds(x, y) {
@@ -27,6 +28,15 @@ export function fitBoard({ reshape = false } = {}) {
     dom.gridElement.style.setProperty('--cols', state.cols);
     dom.gridElement.style.setProperty('--rows', state.rows);
     dom.gridElement.style.setProperty('--scale', state.scale);
+}
+
+/** The ground is one picture under the cells, painted again when the theme changes. */
+export function drawGround() {
+    if (!state.gridData.length) return;
+    const unit = Math.min(64, Math.ceil(state.cellSize * state.scale * Math.min(window.devicePixelRatio || 1, 2)));
+    dom.ground.width = state.cols * unit;
+    dom.ground.height = state.rows * unit;
+    paintGround(dom.ground.getContext('2d'), state.gridData, unit, document.body.classList.contains('dark-mode'));
 }
 
 function getMaterialAtPixel(px, py) {
@@ -151,7 +161,7 @@ function resetGame() {
     state.nextDangerZoneAppearTime = state.clock + DANGER_ZONE_APPEAR_INTERVAL;
     state.timePlayerInDangerZone = 0;
     state.gameStartTime = state.clock;
-    if (dom.timerDisplay) dom.timerDisplay.style.display = 'none';
+    if (dom.timerBox) dom.timerBox.style.display = 'none';
 
     // Regenerate grid materials
     const zoneMaterials = [];
@@ -179,6 +189,8 @@ function resetGame() {
         }
         state.gridData.unshift(row);
     }
+
+    drawGround();
 
     // Find a starting position for the player (prefer grass)
     let startGridX = -1, startGridY = -1;
@@ -221,7 +233,7 @@ function renderPlayer() {
 }
 
 function updateScoreDisplay() {
-    if (dom.scoreDisplay) dom.scoreDisplay.textContent = `Score: ${state.score}`;
+    if (dom.scoreDisplay) dom.scoreDisplay.textContent = state.score;
 }
 
 function renderBullets() {
@@ -251,6 +263,7 @@ function renderEnemies() {
             enemy.element = document.createElement('div');
             enemy.element.classList.add('enemy');
             enemy.element.id = `enemy-${enemy.id}`;
+            enemy.element.innerHTML = DRIFTER;
             dom.gridElement.appendChild(enemy.element);
         }
         enemy.element.style.transform = `translate(${enemy.x}px, ${enemy.y}px)`;
@@ -276,26 +289,28 @@ export function handlePointerDown(event) {
         event.preventDefault(); // Prevent default actions like text selection
         state.lastManualTakeoverTime = state.clock;
 
-        // Create pin data
-        const newPin = {
-            id: state.nextPinId++,
-            x: pos.x,
-            y: pos.y,
-            creationTime: state.clock,
-            element: null,
-        };
-
-        // Create pin visual element
-        const pinElement = document.createElement('div');
-        pinElement.classList.add('pin');
-        pinElement.id = `pin-${newPin.id}`;
-        pinElement.style.left = `${newPin.x}px`;
-        pinElement.style.top = `${newPin.y}px`;
-        dom.gridElement.appendChild(pinElement);
-
-        newPin.element = pinElement;
-        state.activePins.push(newPin);
+        dropPin(pos.x, pos.y);
     }
+}
+
+function dropPin(x, y, byBot = false) {
+    const element = document.createElement('div');
+    element.className = byBot ? 'pin bot' : 'pin';
+    element.style.left = `${x}px`;
+    element.style.top = `${y}px`;
+    element.innerHTML = PIN;
+    dom.gridElement.appendChild(element);
+    state.activePins.push({ id: state.nextPinId++, x, y, creationTime: state.clock, element });
+}
+
+/** A dotted line from the player to the middle of the pins, which is where it is pulled. */
+function renderPull() {
+    const from = state.playerPos, half = state.playerSize / 2, to = state.targetPos;
+    dom.pull.style.display = to ? '' : 'none';
+    if (!to) return;
+    const dx = to.x - from.x - half, dy = to.y - from.y - half;
+    dom.pull.style.width = `${Math.hypot(dx, dy)}px`;
+    dom.pull.style.transform = `translate(${from.x + half}px, ${from.y + half}px) rotate(${Math.atan2(dy, dx)}rad)`;
 }
 
 function getTopScore(mode) {
@@ -313,14 +328,6 @@ function updateTopScore(mode, currentScore) {
     return topScore;
 }
 
-/** Toggles the celebratory gold pulse + badge on whichever score span matches the mode just played */
-function applyRecordCelebration(isNewRecord, scoreEl, badgeEl, otherScoreEl, otherBadgeEl) {
-    otherScoreEl?.classList.remove('new-record');
-    otherBadgeEl?.classList.remove('show');
-    scoreEl?.classList.toggle('new-record', isNewRecord);
-    badgeEl?.classList.toggle('show', isNewRecord);
-}
-
 /** Displays end screen (Game Over or Win). `delay` leaves the crash in view for a moment; the score is saved right away. */
 function showEndScreen(isWin, delay = 0) {
     const finalScore = state.score;
@@ -331,33 +338,15 @@ function showEndScreen(isWin, delay = 0) {
         globalThis.KamekoSeason?.report('materialsRun', { targets: finalScore, survived: isWin && state.currentGameMode === 'survival' ? 1 : 0 });
     }
 
-    const topScoreScore = getTopScore('score'); // Get latest scores for display
-    const topScoreSurvival = getTopScore('survival');
-
-    if (isWin) {
-        if (dom.winFinalScoreElement) dom.winFinalScoreElement.textContent = finalScore;
-        if (dom.winTopScoreScoreElement) dom.winTopScoreScoreElement.textContent = topScoreScore;
-        if (dom.winTopScoreSurvivalElement) dom.winTopScoreSurvivalElement.textContent = topScoreSurvival;
-        if (state.currentGameMode === 'survival') {
-            applyRecordCelebration(isNewRecord, dom.winTopScoreSurvivalElement, dom.winTopScoreSurvivalBadge, dom.winTopScoreScoreElement, dom.winTopScoreScoreBadge);
-        } else {
-            applyRecordCelebration(isNewRecord, dom.winTopScoreScoreElement, dom.winTopScoreScoreBadge, dom.winTopScoreSurvivalElement, dom.winTopScoreSurvivalBadge);
-        }
-        if (dom.winOverlay) dom.winOverlay.style.display = 'flex';
-    } else {
-        if (dom.finalScoreElement) dom.finalScoreElement.textContent = finalScore;
-        if (dom.topScoreScoreElement) dom.topScoreScoreElement.textContent = topScoreScore;
-        if (dom.topScoreSurvivalElement) dom.topScoreSurvivalElement.textContent = topScoreSurvival;
-        if (state.currentGameMode === 'survival') {
-            applyRecordCelebration(isNewRecord, dom.topScoreSurvivalElement, dom.topScoreSurvivalBadge, dom.topScoreScoreElement, dom.topScoreScoreBadge);
-        } else {
-            applyRecordCelebration(isNewRecord, dom.topScoreScoreElement, dom.topScoreScoreBadge, dom.topScoreSurvivalElement, dom.topScoreSurvivalBadge);
-        }
-        const run = state.runId;
-        setTimeout(() => {
-            if (state.runId === run && state.gameState === 'gameover' && dom.gameOverOverlay) dom.gameOverOverlay.style.display = 'flex';
-        }, delay);
-    }
+    const mode = state.currentGameMode, run = state.runId;
+    if (!dom.gameOverOverlay) return; // no page: the unit tests run the rules alone
+    dom.endTitle.textContent = isWin ? 'You made it!' : 'Crash!';
+    dom.finalScoreElement.textContent = finalScore;
+    dom.endBest.textContent = isNewRecord ? 'New best!' : `Your best in ${mode === 'survival' ? 'Survival' : 'Score Attack'}: ${getTopScore(mode)}`;
+    dom.endBest.classList.toggle('new-best', isNewRecord);
+    setTimeout(() => {
+        if (state.runId === run && (state.gameState === 'gameover' || state.gameState === 'won')) dom.gameOverOverlay.style.display = 'flex';
+    }, delay);
 
     if (localStorage.getItem('materialsRun_autoRestart') === 'true') {
         setTimeout(() => {
@@ -369,10 +358,17 @@ function showEndScreen(isWin, delay = 0) {
     }
 }
 
+/** The best scores on the start card's two buttons, and in the scores card. */
+function showBests() {
+    for (const [mode, places] of [['score', dom.bestScore], ['survival', dom.bestSurvival]]) {
+        for (const place of places) place.textContent = getTopScore(mode);
+    }
+}
+
 /** Cleans up game state and shows the start screen */
 export function goToStartScreen() {
     if (dom.gameOverOverlay) dom.gameOverOverlay.style.display = 'none';
-    if (dom.winOverlay) dom.winOverlay.style.display = 'none';
+    showBests();
     if (dom.startScreenOverlay) dom.startScreenOverlay.style.display = 'flex';
     if (dom.topScoresOverlay) dom.topScoresOverlay.style.display = 'none';
     state.gameState = 'menu';
@@ -385,6 +381,7 @@ export function goToStartScreen() {
     dom.gridElement?.querySelectorAll('.pin').forEach(p => p.remove()); // Clear pins on menu return
     state.activePins = []; // Clear pin data
     if (dom.playerElement) dom.playerElement.style.transform = 'translate(-1000px, -1000px)'; // Hide player
+    if (dom.pull) dom.pull.style.display = 'none';
 
     // Stop game loop when returning to menu
     if (state.animationFrameId) {
@@ -416,7 +413,7 @@ function burst(x, y, color, count) {
 
 function showCrash() {
     if (!dom.gridElement) return;
-    burst(state.playerPos.x + state.playerSize / 2, state.playerPos.y + state.playerSize / 2, 'var(--player-color)', 14);
+    burst(state.playerPos.x + state.playerSize / 2, state.playerPos.y + state.playerSize / 2, '#ff9a4d', 14);
     dom.gridElement.classList.add('crashed');
     setTimeout(() => dom.gridElement.classList.remove('crashed'), 400);
     if (navigator.vibrate) navigator.vibrate(60);
@@ -499,14 +496,12 @@ function updateEnemies(deltaTime, now) {
 
 export function handleResize() {
     fitBoard({ reshape: state.gameState === 'menu' });
+    if (state.gameState !== 'menu') drawGround();
 }
 
 export function showTopScores() {
     if (!dom.topScoresOverlay) return;
-    const topScoreScore = getTopScore('score');
-    const topScoreSurvival = getTopScore('survival');
-    if (dom.infoTopScoreScoreElement) dom.infoTopScoreScoreElement.textContent = topScoreScore;
-    if (dom.infoTopScoreSurvivalElement) dom.infoTopScoreSurvivalElement.textContent = topScoreSurvival;
+    showBests();
     dom.topScoresOverlay.style.display = 'flex';
     state.paused = true;
 }
@@ -566,24 +561,7 @@ function autoPlayBot(now) {
         }
     }
 
-    const newPin = {
-        id: state.nextPinId++,
-        x: bestX,
-        y: bestY,
-        creationTime: now,
-        element: null
-    };
-    const pinElement = document.createElement('div');
-    pinElement.classList.add('pin');
-    pinElement.id = `pin-${newPin.id}`;
-    pinElement.style.left = `${newPin.x}px`;
-    pinElement.style.top = `${newPin.y}px`;
-    pinElement.style.borderColor = 'rgba(0, 255, 255, 0.8)';
-    pinElement.style.boxShadow = '0 0 10px rgba(0, 255, 255, 0.8)';
-    dom.gridElement.appendChild(pinElement);
-    newPin.element = pinElement;
-    state.activePins.push(newPin);
-
+    dropPin(bestX, bestY, true);
     state.lastAutoPinTime = now;
 }
 
@@ -725,7 +703,7 @@ export function update(deltaTime) {
         if (state.targetTile.x !== null && bullet.x >= targetLeft && bullet.x <= targetRight && bullet.y >= targetTop && bullet.y <= targetBottom) {
             hit = true;
             targetHit();
-            burst((targetLeft + targetRight) / 2, (targetTop + targetBottom) / 2, 'var(--target-blink-outline)', 8);
+            burst((targetLeft + targetRight) / 2, (targetTop + targetBottom) / 2, '#ffd166', 8);
             state.score++;
             updateScoreDisplay();
             selectNewTarget(); // Select a new target immediately
@@ -785,7 +763,7 @@ export function update(deltaTime) {
     if (state.currentGameMode === 'survival') {
         const elapsedTime = now - state.gameStartTime;
         const remainingTime = SURVIVAL_DURATION - elapsedTime;
-        if (dom.timerDisplay) dom.timerDisplay.textContent = `Time: ${formatTime(remainingTime)}`;
+        if (dom.timerDisplay) dom.timerDisplay.textContent = formatTime(remainingTime);
         if (remainingTime <= 0) {
             triggerWin();
             return; // Exit update early
@@ -801,9 +779,9 @@ export function gameLoop(timestamp) {
     if (state.gameState === 'playing') {
         update(deltaTime);
         renderPlayer();
+        renderPull();
         renderBullets();
         renderEnemies();
-        // Pin rendering is handled by creation/deletion
     }
     // Only request next frame if not in menu state
     if (state.gameState !== 'menu') {
@@ -818,11 +796,12 @@ export function startGame(mode) {
     state.currentGameMode = mode;
     state.runId++;
     if (dom.startScreenOverlay) dom.startScreenOverlay.style.display = 'none';
+    if (dom.gameOverOverlay) dom.gameOverOverlay.style.display = 'none';
     state.gameState = 'playing';
     resetGame(); // Full reset before starting
     state.lastTimestamp = 0; // Reset timestamp for deltaTime calculation
     state.gameStartTime = state.clock; // Reset game start time
-    if (dom.timerDisplay) dom.timerDisplay.style.display = (mode === 'survival' ? 'block' : 'none');
+    if (dom.timerBox) dom.timerBox.style.display = (mode === 'survival' ? 'block' : 'none');
 
     // Stop any previous loop and start a new one
     if (state.animationFrameId) {

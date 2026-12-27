@@ -18,7 +18,7 @@ tags: [game, action]
 **Live URL:** https://yevrap.github.io/KamekoStudio/games/materials-run/
 
 ## What it is
-Materials Run is a DOM/CSS grid-based game where the player controls a spinning pin that skates across a grid of about 400 cells: 15 × 25 on a phone, 25 × 15 on a wide screen, 20 × 20 in between. The grid is made of different materials (grass, water, ice, sand) that affect acceleration and friction. The player moves by clicking/tapping the grid to place "movement pins," and the character accelerates towards the average position of all active pins. The character automatically shoots bullets towards a blinking target tile when moving fast enough.
+Materials Run is a DOM/CSS grid-based game where the player controls a small coral cube that skates across a grid of about 400 cells: 15 × 25 on a phone, 25 × 15 on a wide screen, 20 × 20 in between. The grid is made of different materials (grass, water, ice, sand) that affect acceleration and friction. The player moves by clicking/tapping the grid to place "movement pins," and the character accelerates towards the average position of all active pins. The character automatically shoots bullets towards a blinking target tile when moving fast enough.
 
 ## Game Modes
 - **Score Attack:** The goal is to hit the blinking target tile as many times as possible to score points while avoiding enemies and a randomly appearing 3x3 danger zone.
@@ -33,12 +33,20 @@ Materials Run is a DOM/CSS grid-based game where the player controls a spinning 
 - **Help** is on the start screen.
 - **Ice is slippery, water and sand slow you down.** With no pins down, ice used to stop the player fastest while water and sand sped them up. Yev chose to swap them (2026-12-27). To undo it, revert the commit that added `glide` to `PHYSICS_MODIFIERS`.
 
+## The look (2026-12-27: p1-79, p1-45)
+- **All of it is AI-made for now**, drawn in `games/materials-run/art.js`, and waits for Yev's own pieces: four grounds, the player, the drifter, the target, the pin.
+- **The grounds are one painted canvas** under the cells, with marks in every zone and a line where two grounds meet, so they read without relying on color. It is painted again when the theme changes.
+- **The player is the cube from the cover**, not the three spinning arcs. What must not be touched is violet with a scowl; the target is the only bullseye; danger zones are red stripes.
+- **Drawings are a little bigger than what can be hit.** The sizes in `constants.js` didn't change.
+- **A dotted line runs from the player to the middle of the pins.** That is where they pull, and nothing showed it before.
+- **The two modes are the two big buttons on the start card**, each with its best. How to play moved to its own card, and one end card replaces two.
+
 ## Auto Play Visualizer
 The game features a "Pathfinder Bot" auto-play mode (added July 2026). When enabled, a bot evaluates the grid and automatically drops movement pins to navigate towards the target tile (Score Attack) or maximize distance from enemies (Survival) while staying out of the danger zone.
 
 ## Known Simplifications
 - Pathfinding is a simple greedy algorithm over a down-sampled grid (checking every 2nd tile). It does not use A* or look ahead multiple steps, but is sufficient to dodge enemies and the danger zone reasonably well.
-- The physics engine is tied to DOM rendering (no separate WebGL/Canvas layer), so it relies on CSS transitions and standard DOM updates.
+- The physics engine is tied to DOM rendering (the canvas is only the painted ground), so it relies on CSS transitions and standard DOM updates.
 
 ## Next Steps
 - See [Improvements](ideas.md) for potential features or tweaks.
