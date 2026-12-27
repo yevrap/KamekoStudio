@@ -909,6 +909,29 @@ await test('river-run: the shield takes one hit, the spread shoots three, and ic
   assert(seen.first < 1 && seen.farthest > 4.1 && Math.abs(seen.settled - 4) < 0.3 && seen.direct === -2, 'sliding: ' + JSON.stringify(seen));
 });
 
+await test('river-run: a new drawing never changes what counts as a hit (p1-79)', async page => {
+  await page.goto(RR, { waitUntil: 'load' });
+  await sleep(400);
+  const wrong = await page.evaluate(() => {
+    const plain = {
+      boat: () => new THREE.BoxGeometry(1, 0.5, 2),
+      rock: size => new THREE.SphereGeometry(0.6 * size, 8, 6),
+      log: size => new THREE.BoxGeometry(0.5 * size, 0.5 * size, 2.5 * size),
+      floe: size => new THREE.CylinderGeometry(1.1 * size, 1.25 * size, 0.5, 7),
+      snapper: size => new THREE.ConeGeometry(0.55 * size, 2.4 * size, 5).rotateX(-Math.PI / 2)
+    };
+    const out = [];
+    for (const kind of Object.keys(plain)) for (const size of [0.8, 1.3]) for (const turn of [0, Math.PI / 2]) {
+      const drawn = kind === 'boat' ? riverArt.buildBoat() : riverArt.buildObstacle(kind, size), simple = new THREE.Mesh(plain[kind](size));
+      for (const mesh of [drawn, simple]) { mesh.position.set(2, WATER_LEVEL, 9); mesh.rotation.y = turn; }
+      const a = riverArt.hitBox(new THREE.Box3(), drawn), b = new THREE.Box3().setFromObject(simple);
+      if (a.min.distanceTo(b.min) > 1e-4 || a.max.distanceTo(b.max) > 1e-4) out.push([kind, size, turn, a, b]);
+    }
+    return out;
+  });
+  assert(!wrong.length, 'the hit box moved: ' + JSON.stringify(wrong));
+});
+
 await test('river-run: Watch Mode opens no rivers, and Endless is one press away', async page => {
   await page.goto(RR, { waitUntil: 'load' });
   await page.evaluate(() => localStorage.clear());
@@ -1003,7 +1026,7 @@ await test('river-run: VR with controllers — point and pull to start, steer, s
     scale: camera.scale.x, points: waterParticles.material.size, fog: scene.fog
   }));
   assert(after.over && after.best >= 5, 'leaving VR did not end the run and save the score');
-  assert(after.scale === 1 && after.points === 0.15 && !after.fog, 'the flat game was not put back: ' + JSON.stringify(after));
+  assert(after.scale === 1 && after.points === 0.6 && !after.fog, 'the flat game was not put back: ' + JSON.stringify(after));
 });
 
 await test('river-run: VR with hands — touch to start, one hand steers and shoots, the other can shoot too, pause', async page => {
