@@ -125,8 +125,8 @@ Agents do not have a human's time pressure and can afford to double-check before
 ### Working agreements
 
 - **Autonomy.** A well-specified item — clear scope and a verifiable outcome, or an unambiguous small fix — ships end to end without pausing for plan approval. Stop and report only when two reasonable implementations would differ in product behavior (write a questionnaire instead of guessing), an action is destructive or hard to reverse (history rewrite, force push, dropping players' saved data), something touches accounts, money or paid services, or tests can only go green by changing what they assert.
-- **`main` changes through pull requests.** Pushing to `main` publishes the site, so no agent pushes there, from the cloud or from a terminal. Work goes on a branch, the branch gets a pull request, and Yevster merges it. (Shadow Studio's skills still describe their own flow; the restart brings them in line.)
-- **Done means shipped.** Tests green → version bumped if the site changed → docs updated → pull request open with its checks green → merged by Yevster → the Pages deploy succeeded → the live URL serves the change. An open pull request is ready for review, not shipped.
+- **Agents merge their own work.** Yevster doesn't review or merge pull requests; he tests on the live site. Work goes on a branch and into a pull request, so the checks run before the site changes. Once they're green, the agent merges it. Never merge red, and don't push straight to `main`. (Shadow Studio's skills still describe their own flow; the restart brings them in line.)
+- **Done means shipped.** Tests green → version bumped if the site changed → docs updated → pull request checks green → merged → the Pages deploy succeeded → the live URL serves the change. Merged is not shipped. Then tell Yevster what to try and where.
 - **Docs are part of done.** Every ship marks its roadmap row `✅` with the date. A ship that adds or changes a product surface (a game, mode, mechanic, ruleset) also updates `docs/games/<slug>/README.md` (what it is, decisions and why, cut scope), puts cut or discovered ideas in that game's `ideas.md`, and turns each open judgment call into a questionnaire in `docs/questionnaires/`. A fresh agent reading only `docs/` should know what exists, why it's shaped that way, and what's waiting on a decision.
 - **Direction arrives in chat; record it in the repo.** When Yevster gives a verdict, answers a question or drops an idea, write it into the right file — verdicts to `docs/playtest-log.md`, answers into the questionnaire, ideas into `docs/games/<slug>/ideas.md` or `docs/planning/ideas.md` — and commit it with the work it drives. Nothing that matters lives only in chat or in one tool's private memory.
 - **Questionnaires over chat back-and-forth.** When a product decision needs Yevster, write the options into `docs/questionnaires/<topic>.md` as checkboxes with a recommendation, and keep working on whatever doesn't depend on the answer.
@@ -140,7 +140,7 @@ Agents do not have a human's time pressure and can afford to double-check before
 
 | Skill | Say | What it does |
 |---|---|---|
-| `ship` | "ship p1-22", "ship the next thing" | A roadmap item end to end: verify it's real → plan → implement → test → update docs → pull request → after the merge, verify the deploy |
+| `ship` | "ship p1-22", "ship the next thing" | A roadmap item end to end: verify it's real → plan → implement → test → update docs → pull request → merge when the checks pass → verify the deploy |
 | `fix` | "the drawer shows the wrong label", "log this bug" | Bug lane: capture a 🐞 row, or reproduce → root-cause → regression test → ship |
 | `triage` | "what should I work on" | Read-only briefing: open rows, decisions waiting, verdicts to act on; recommends and hands over prompts |
 | `refine` | "act on the maze warden answers", "plan a sprint for tysiacha" | Ideas, answers and verdicts → agent-shippable roadmap rows and questionnaires; ends with a prompt list |
@@ -158,7 +158,7 @@ The same repo, skills and rules work in both; GitHub is what they share.
 - **Hand over** by pushing the branch. Uncommitted work exists only on the machine it was made on.
 - **One branch, one session at a time.** To continue a cloud branch in a terminal, `git fetch origin && git switch <branch>`.
 - **Set-up:** cloud sessions set themselves up (`.claude/hooks/cloud-setup.sh`). On a computer, run `npm install` once; smoke and e2e use the installed Google Chrome.
-- **GitHub commands:** in a terminal use `gh pr create`, `gh pr checks` and so on. Cloud sessions only have the REST API, so use `gh api` there.
+- **GitHub commands:** in a terminal use `gh pr create`, `gh pr checks`, `gh pr merge` and so on. Cloud sessions only have the REST API, so use `gh api` there.
 
 ### Antigravity / Gemini notes
 

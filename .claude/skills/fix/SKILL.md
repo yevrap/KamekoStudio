@@ -14,8 +14,8 @@ request, verify — is the `ship` skill's phases 5–9.
 ## Mode
 
 - **Capture** — Yevster is reporting, not asking for work now ("log this", a bug mentioned in
-  passing during something else). Write the row, put it in a pull request (or the one already
-  open for this work), and stop.
+  passing during something else). Write the row, merge it as in `ship` phases 0 and 7 (or add it
+  to the branch already open for this work), and stop.
 - **Fix** — anything else. Capture first, then fix. The default when in doubt.
 
 ## Capture
