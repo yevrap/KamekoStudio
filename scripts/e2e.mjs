@@ -1712,6 +1712,45 @@ await test('music: a song that will not load says so and does not break the page
 
 const BH = base + '/games/black-hole-in-one/';
 
+await test('astro-salon: a whole evening by tapping, leaving keeps the table, and the sound switch is saved (p1-79, p2-61)', async page => {
+  await page.setViewport({ width: 402, height: 760, hasTouch: true, isMobile: true });
+  await page.goto(base + '/games/astro-salon/', { waitUntil: 'load' });
+  const game = () => page.evaluate(async () => {
+    const { G } = await import('/games/astro-salon/state.js');
+    return { idx: G.idx, phase: G.phase, answer: G.answer, chips: !!G.chipKeys, done: G.done, stars: G.stars, answered: G.answered };
+  });
+  const tapSign = async id => {
+    const at = await page.evaluate(id => {
+      const r = document.getElementById('wheel').getBoundingClientRect(), a = (id * 30 - 90) * Math.PI / 180, k = r.width / 400;
+      return { x: r.left + k * (200 + 140 * Math.cos(a)), y: r.top + k * (200 + 140 * Math.sin(a)) };
+    }, id);
+    await page.touchscreen.tap(at.x, at.y);
+  };
+  await page.tap('#btn-start');
+  // the first sign with a second tap on the wheel, the later ones with the button
+  let g = await game();
+  await tapSign(g.answer);
+  assert(!(await game()).answered, 'one tap already chose the sign');
+  await tapSign(g.answer);
+  assert((await game()).stars === 2, 'the second tap did not choose the sign');
+  await page.tap('#btn-leave');
+  await page.tap('#btn-resume');
+  assert((await game()).stars === 2, 'leaving lost the evening');
+  await page.tap('#btn-continue');
+  for (let i = 0; i < 12 && !(g = await game()).done; i++) {
+    if (g.chips) await page.tap(`.chip[data-key="${g.answer}"]`);
+    else { await tapSign(g.answer); await page.tap('#btn-continue'); }
+    await page.tap('#btn-continue');
+  }
+  assert((g = await game()).done && g.stars === 23, 'a perfect evening gave ' + JSON.stringify(g));
+  assert(await page.$eval('#ov-end', o => o.classList.contains('show')), 'no end card');
+  assert(!(await page.evaluate(() => /[\u2648-\u2653\u2B50]/.test(document.body.innerText))), 'a symbol is left for the phone to draw as an emoji');
+  await page.tap('#settings-hamburger-btn');
+  await sleep(400);
+  await page.$eval('#as-sound-toggle', t => t.click());
+  assert(await page.evaluate(() => localStorage.getItem('astroSalon_muted')) === 'true', 'the switch was not saved');
+});
+
 await test('black-hole-in-one: ✕ on the first menu and a lost focus never leave a dead screen (p1-77)', async page => {
   await page.setViewport({ width: 402, height: 760, hasTouch: true, isMobile: true });
   await page.goto(BH, { waitUntil: 'load' });

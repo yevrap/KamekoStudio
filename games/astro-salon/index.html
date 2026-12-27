@@ -7,23 +7,19 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" content="#0b0a1a" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#f4f2ff" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#180f38" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#a5d9fa" media="(prefers-color-scheme: light)">
     <title>Astro Salon</title>
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body class="dark-mode">
     <header>
-        <div class="title" id="app-title">🔮 Astro <span>Salon</span></div>
-        <div class="hud">
-            <div class="streak" id="streak"></div>
-            <div class="stars" id="stars">⭐ 0</div>
-            <button class="icon-btn lang-btn" id="btn-lang" aria-label="Switch language">RU</button>
-            <button class="icon-btn" id="btn-daily" aria-label="Daily horoscope">✨</button>
-            <button class="icon-btn" id="btn-learn" aria-label="Learn the wheel">📖</button>
-            <button class="icon-btn" id="btn-restart" aria-label="Restart">↻</button>
-        </div>
+        <h2 id="app-title"></h2>
+        <div class="streak" id="streak"></div>
+        <div class="stars" id="stars"></div>
+        <button class="icon-btn" id="btn-learn"></button>
+        <button class="icon-btn" id="btn-leave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h5v16h-5M4 12h10M10 8l4 4-4 4"/></svg></button>
     </header>
 
     <div class="wheel-wrap">
@@ -33,64 +29,68 @@
     <div class="stage">
         <div class="card">
             <div class="client-row">
-                <div class="client-emoji" id="c-emoji">🔮</div>
+                <div id="c-emoji"></div>
                 <div>
                     <div class="client-name" id="c-name"></div>
-                    <div class="client-sub" id="c-sub"></div>
+                    <div class="speech" id="speech"></div>
                 </div>
             </div>
-            <div class="speech" id="speech"></div>
             <div class="bday" id="bday"></div>
             <div class="prompt" id="prompt"></div>
-            <div class="feedback" id="feedback"></div>
+            <div class="feedback" id="feedback" role="status"></div>
             <div class="chips" id="chips"></div>
         </div>
-        <button class="continue-btn" id="btn-continue">Continue →</button>
+        <button class="big-btn main continue-btn" id="btn-continue"></button>
     </div>
 
     <div class="overlay show" id="ov-start">
         <div class="panel">
-            <h1 id="start-title">🔮 Astro <span>Salon</span></h1>
+            <img class="cover" src="../../shared/covers/astro-salon.svg" alt="">
+            <h1 id="start-title"></h1>
             <p id="start-p1"></p>
             <p id="start-p2"></p>
-            <p id="start-p3"></p>
+            <button class="big-btn main" id="btn-resume" hidden></button>
             <button class="big-btn" id="btn-start"></button>
-            <button class="big-btn ghost" id="btn-start-chart"></button>
-            <button class="big-btn ghost slim" id="btn-start-daily"></button>
-            <button class="big-btn ghost slim" id="btn-start-lang"></button>
-            <p class="ver" id="best-line"></p>
+            <div class="rows">
+                <button id="btn-start-chart"></button>
+                <button id="btn-start-daily"></button>
+                <button id="btn-start-learn"></button>
+            </div>
+            <div class="lang"><button data-lang="en">English</button><button data-lang="ru">Русский</button></div>
+            <p id="best-line"></p>
         </div>
     </div>
 
     <div class="overlay" id="ov-daily">
         <div class="panel">
-            <h1 id="daily-title">✨</h1>
+            <h1 id="daily-title"></h1>
             <div id="daily-body"></div>
-            <button class="big-btn ghost slim" id="btn-daily-change"></button>
-            <button class="big-btn ghost" id="btn-daily-close"></button>
+            <button class="big-btn main" id="btn-daily-close"></button>
+            <button class="big-btn" id="btn-daily-change"></button>
         </div>
     </div>
 
     <div class="overlay" id="ov-learn">
         <div class="panel">
-            <h1 id="learn-title">📖</h1>
+            <h1 id="learn-title"></h1>
             <div class="rulebox" id="rule-year"></div>
             <div class="rulebox" id="rule-elements"></div>
             <div class="rulebox" id="rule-mods"></div>
             <div class="rulebox" id="rule-opps"></div>
             <table class="learn-table" id="learn-table"></table>
-            <button class="big-btn ghost" id="btn-learn-close"></button>
+            <button class="big-btn main" id="btn-learn-close"></button>
         </div>
     </div>
 
     <div class="overlay" id="ov-end">
         <div class="panel">
-            <h1 id="end-title">🌙</h1>
+            <h1 id="end-title"></h1>
             <div class="end-stars" id="end-stars"></div>
-            <div class="client-sub" id="end-detail"></div>
+            <p id="end-detail"></p>
             <div class="end-line" id="end-line"></div>
             <p class="fortune" id="end-fortune"></p>
-            <button class="big-btn" id="btn-again"></button>
+            <button class="big-btn main" id="btn-again"></button>
+            <button class="big-btn" id="btn-end-home"></button>
         </div>
     </div>
 

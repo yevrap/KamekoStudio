@@ -309,7 +309,7 @@
       'tysiacha_lang', 'tysiacha_difficulty', 'tysiacha_muted',
       'tysiacha_settings', 'tysiacha_autoPlay', 'tysiacha_autoPlaySpeed', 'tysiacha_revealHands', 'tysiacha_autoRestart',
       // Astro Salon
-      'astroSalon_lang', 'astroSalon_mySign',
+      'astroSalon_lang', 'astroSalon_mySign', 'astroSalon_muted',
       // Black Hole in One
       'blackHoleInOne_mode', 'blackHoleInOne_muted', 'blackHoleInOne_myMaps',
       'blackHoleInOne_freezeAim', 'blackHoleInOne_stardust', 'blackHoleInOne_upgrades', 'blackHoleInOne_inventory',
