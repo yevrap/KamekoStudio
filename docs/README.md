@@ -89,7 +89,7 @@ game's design doc; rows gated on a decision link the questionnaire.
 - **Backlog:** tech debt, picked up when a game is getting other attention.
 
 Arcade-wide ideas that haven't become rows yet: [arcade idea inbox](planning/ideas.md).
-- **In progress:** [the arcade upgrade](planning/arcade-upgrade.md), a round for every game, with the art Yev is making. **[Publishing readiness](planning/readiness.md)** counts what Yev has made in each and lists what is left.
+- **In progress:** [the arcade upgrade](planning/arcade-upgrade.md), a round for every game, with the art Yev is making. **[Publishing readiness](planning/readiness.md)** counts what Yev has made in each and lists what is left. The shared look is in [art direction](planning/art-direction.md).
 
 ## Steering
 
