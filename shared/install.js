@@ -12,8 +12,8 @@ const DEVICES = {
     label: 'iPhone & iPad',
     steps: [
       'Open the arcade in <b>Safari</b>.',
-      'Tap <b>Share</b>, the square with an arrow. If you don’t see it, tap <b>•••</b> first.',
-      'Scroll down and tap <b>Add to Home Screen</b>.',
+      'Tap <b>Share</b>, the square with an arrow. If you don’t see it, tap the button with three lines (or <b>•••</b> on iOS 26) beside the address, then <b>Share</b>.',
+      'Tap <b>View More</b> if you see it, then <b>Add to Home Screen</b>. Not in the list? Scroll to the bottom and tap <b>Edit Actions</b> to add it.',
       'Leave <b>Open as Web App</b> on if you see it, then tap <b>Add</b>.'
     ]
   },
