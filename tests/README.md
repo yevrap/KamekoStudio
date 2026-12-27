@@ -12,6 +12,7 @@ Requires Node.js 18+. The browser tests also need `npm install` once, and Chrome
 | Test file | Functions covered |
 |-----------|------------------|
 | `keypad-quest.test.js` | `shared/utils.js`: `parsePlainText`, `deckToPlainText`, `typeForStreak`, `shuffle`, `lerpHex` |
+| `keypad-decks.test.mjs` | `games/keypad-quest/constants.js`: the built-in decks (answers right and typeable, all 50 states) |
 | `durak.test.mjs` | `games/durak/`: constants, state, gameplay rules, AI logic (`_test_aiTurn`) |
 | `durak-alchemist.test.mjs` | `gridLogic.js` (`spawnCard`, `getEmptyCells`, `spawnRandomBaseCard`, `slideGrid`, `isGameOver`), `combatLogic.js` (`canBeat`, `canTransfer`, `getExposedRanks`), `constants.js` (`getRankLabel`) |
 | `durak-dungeon.test.mjs` | `constants.js` (`mulberry32`, `seedFromString`, `shuffle`, `displayValue`, `suitEmoji`, `suitName`), `state.js` (`hasRelic`, `getActiveTrumpSuit`, `canDefend` incl. the `no-trumps` mutation branch) |

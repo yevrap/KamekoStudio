@@ -12,6 +12,7 @@
   <div id="header">
     <span id="wave-display">Wave 1</span>
     <span id="streak-display"></span>
+    <button id="btn-help" aria-label="How to play">?</button>
   </div>
 
   <canvas id="game-canvas"></canvas>
@@ -53,10 +54,26 @@
   <button class="mbtn pink" id="btn-chill" style="text-align:center;">😌 Chill / Practice</button>
   <button class="mbtn dim" id="btn-choose-decks" style="margin-top:12px;border-color:rgba(0,255,238,0.2);color:rgba(0,255,238,0.6);text-align:center;">📚 Choose Decks</button>
   <button class="mbtn dim" id="btn-deck-mgr" style="border-color:rgba(255,255,255,0.12);color:rgba(255,255,255,0.4);text-align:center;">✏️ Manage My Decks</button>
+  <button class="mbtn dim center" id="btn-menu-help">How to play</button>
+</div>
+
+<!-- Help overlay -->
+<div id="help-overlay" class="overlay hidden" role="dialog" aria-labelledby="help-title">
+  <div id="help-panel">
+    <h2 id="help-title">How to play</h2>
+    <p><b>Every right answer builds a tower.</b> Towers fire on their own. A streak builds better ones:</p>
+    <ul id="help-towers"></ul>
+    <p>A wrong answer, a hint or a skip ends the streak. Every tenth right answer makes one tower stronger.</p>
+    <p><b>Waves never stop.</b> Each one is tougher, and you can't lose. Clear a wave faster to beat your best time. Every fifth wave is saved.</p>
+    <p><b>Move a tower</b> by tapping it, then an empty spot.</p>
+    <p><b>Chill</b> halves the enemies' speed, and hints and skips keep your streak. <b>Watch</b> plays by itself until you press a key.</p>
+    <p><b>Change how you type</b> in the ☰ menu. <b>Change the questions</b> with Choose Decks on the start screen, or add your own under Manage My Decks.</p>
+    <button class="mbtn teal center" id="btn-help-close">Got it</button>
+  </div>
 </div>
 
 <!-- Deck selector overlay -->
-<div id="deck-selector-overlay" class="overlay hidden" style="justify-content:flex-start;padding-top:18px;">
+<div id="deck-selector-overlay" class="overlay hidden">
   <div id="deck-selector-header" style="display:flex;align-items:center;gap:10px;width:100%;max-width:340px;margin-bottom:8px;">
     <button id="deck-selector-back" style="background:none;border:1px solid rgba(255,255,255,0.2);border-radius:8px;color:rgba(255,255,255,0.6);font-size:0.9em;cursor:pointer;padding:6px 12px;min-height:36px;font-family:'Courier New',monospace;-webkit-tap-highlight-color:transparent;flex-shrink:0;">← Back</button>
     <span style="flex:1;font-size:1em;color:#00ffee;font-weight:bold;">CHOOSE DECKS</span>
@@ -66,7 +83,7 @@
 </div>
 
 <!-- Deck manager overlay -->
-<div id="deck-overlay" class="overlay hidden" style="justify-content:flex-start;padding-top:18px;">
+<div id="deck-overlay" class="overlay hidden">
   <div id="deck-header">
     <button id="deck-back">← Back</button>
     <span id="deck-title">MY DECKS</span>

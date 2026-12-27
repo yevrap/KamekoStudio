@@ -3,6 +3,7 @@
 import { state } from './state.js';
 import { TR, ER_X, ER_Y, TTYPES } from './constants.js';
 import { burst, ripple, floatText } from './fx.js';
+import { towerFire, enemyDown, waveClear } from './sfx.js';
 import { updateMenuPlayBtn, buildActiveDeck } from './deck-manager.js';
 
 // ─── Persistence ──────────────────────────────────────────────────────────────
@@ -54,6 +55,7 @@ export function killEnemy(e) {
   e.dead = true;
   burst(e.ex, e.ey, lerpHex('#4488ff','#ff4422', 1 - e.hp/e.maxHp), 12); // lerpHex: global from shared/utils.js
   state.waveScore += 10;
+  enemyDown();
 }
 
 // ─── Towers ───────────────────────────────────────────────────────────────────
@@ -109,6 +111,7 @@ export function updateTowers(dt) {
     }
     if (!target) continue;
     t.cd = t.type.rate;
+    towerFire();
     const dx = target.ex - t.slot.x, dy = target.ey - t.slot.y, len = Math.hypot(dx, dy) || 1;
     state.projs.push({ x: t.slot.x, y: t.slot.y, vx: (dx/len)*210, vy: (dy/len)*210,
       dmg: t.type.dmg * t.lv, color: t.type.color, splash: !!t.type.splash, trail: [], dead: false });
@@ -176,6 +179,7 @@ export function endWave() {
   const newBest = !state.chillMode && saveBT(state.wave, elapsed);
   if (!state.chillMode && state.wave % 5 === 0) saveCP();
   const msg = newBest ? 'Wave ' + state.wave + ' — new best!' : 'Wave ' + state.wave + ' clear!';
+  waveClear(newBest);
   startWave(state.wave + 1);
   floatText(state.pathCX, state.pathCY - state.pathRY * 0.5, msg, newBest ? '#ffd76a' : '#00ffee');
 }
