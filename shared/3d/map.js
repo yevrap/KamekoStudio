@@ -33,6 +33,7 @@ export function drawMap(style, scale) {
         for (const p of outside) block(color, (p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2, p.x1 - p.x0 + grow * 2, p.z1 - p.z0 + grow * 2, 0.6);
     }
     HOUSES.forEach((h, i) => {
+        if (h.shop) block('#ffffff', h.x, h.z, h.w + 1, h.d + 1, 0.8);      // the ones you can go into
         const roof = i % 2 ? style.roofB : style.roofA;
         block(mix(roof, COLOR.plum, 0.35), h.x, h.z, h.w, h.d);
         const flat = h.w >= h.d;       // the lit half of the roof
@@ -87,7 +88,7 @@ export function makeBoard() {
             const map = drawMap(style, 14), g = map.getContext('2d');
             g.setTransform(1, 0, 0, 1, 0, 0);
             const at = (p, dy = 0) => [onMap(p).x * map.width, onMap(p).y * map.height + dy];
-            for (const p of PLACES) label(g, p.name.replace('The ', '').toUpperCase(), ...at(p), 50);
+            for (const p of PLACES) label(g, p.name.replace('The ', '').toUpperCase(), ...at(p.label || p), 44);
             g.fillStyle = '#ff5570';
             g.strokeStyle = '#ffffff';
             g.lineWidth = 7;
@@ -140,7 +141,7 @@ export function createMaps({ mini, full, go, onClose }) {
         const button = document.createElement('button');
         button.type = 'button';
         button.textContent = place.name;
-        const at = onMap(place);
+        const at = onMap(place.label || place);
         button.style.left = at.x * 100 + '%';
         button.style.top = at.y * 100 + '%';
         button.addEventListener('click', () => go(place));

@@ -6,6 +6,7 @@ import { COLOR, DAY, NIGHT, SUNSET, paint, plain, shapes, picture, dice, slot, r
 import { makePerson, NEIGHBORS } from './people.js';
 import { buildHall, cabinetPaint } from './hall.js';
 import { makeAir } from './air.js';
+import { makeEmblem, buildRoom } from './shops.js';
 
 // Two chosen colors make five roofs, and two make four walls.
 const roofs = ({ roofA, roofB }) => [roofA, roofB, mix(roofA, COLOR.plum, 0.4), mix(roofB, COLOR.plum, 0.4), mix(roofA, COLOR.gold, 0.35)];
@@ -23,7 +24,7 @@ function roofGeometry(w, d, h) {
 }
 
 function buildHouse(scene, spec) {
-    const { x, z, w, d, h, roof, door } = spec;
+    const { x, z, w, d, h, roof, door, shop } = spec;
     const body = shapes(), glass = shapes();
     const top = slot('roof');
     body.box(slot('wall'), w, h, d, 0, h / 2, 0)
@@ -39,14 +40,29 @@ function buildHouse(scene, spec) {
     const width = facesZ ? w : d, depth = facesZ ? d : w;
     const on = (set, color, bw, bh, bd, along, y, out) =>
         set.add(color, new THREE.BoxGeometry(bw, bh, bd).translate(along, y, depth / 2 + out).rotateY(turn));
-    on(body, COLOR.plum, 1.3, 2.3, 0.1, 0, 1.15, 0.02);
-    on(body, top, 1.05, 2.1, 0.12, 0, 1.05, 0.05);
-    on(body, COLOR.gold, 0.1, 0.1, 0.1, 0.36, 1.05, 0.13);
-    on(body, COLOR.stone, 1.7, 0.16, 0.7, 0, 0.08, 0.35);
-    on(body, top, 1.8, 0.12, 0.9, 0, 2.5, 0.4);
+    if (shop) {
+        // An open door with light behind it, a mat, and a striped awning.
+        on(body, COLOR.plum, 1.9, 2.4, 0.1, 0, 1.2, 0.02);
+        on(glass, 0xffd98a, 1.55, 2.2, 0.1, 0, 1.1, 0.05);
+        for (const side of [-1, 1]) on(body, COLOR.wood, 0.12, 2.2, 0.75, side * 0.84, 1.1, 0.4);
+        on(body, COLOR.stone, 2.1, 0.1, 0.9, 0, 0.05, 0.45);
+        on(body, COLOR.rose, 1.3, 0.04, 0.6, 0, 0.12, 0.45);
+        for (let i = 0; i < 7; i++) on(body, i % 2 ? COLOR.white : COLOR.rose, 0.36, 0.08, 1, (i - 3) * 0.36, 2.55, 0.5);
+        const emblem = makeEmblem(shop);
+        const reach = depth / 2 - 0.1;
+        emblem.position.set(x + Math.sin(turn) * reach, h + 1.5, z + Math.cos(turn) * reach);
+        emblem.rotation.y = turn * 0.45;       // half towards the south, where the camera is
+        scene.add(emblem);
+    } else {
+        // No door, and a hedge along the front: this house is there to look at.
+        for (let i = 0; i <= width / 0.7; i++) {
+            body.add(slot('hedge'), new THREE.SphereGeometry(0.42, 10, 7).scale(1, 0.95, 0.8).translate(-width / 2 + i * 0.7, 0.3, depth / 2 + 0.25).rotateY(turn));
+        }
+    }
     const rows = h > 4 ? [1.55, 3.5] : [1.6];
     for (const y of rows) {
-        for (const along of [-width * 0.32, width * 0.32]) {
+        for (const along of shop ? [-width * 0.32, width * 0.32] : [-width * 0.3, 0, width * 0.3]) {
+            if (!along && width < 6.5) continue;
             on(body, COLOR.white, 1.2, 1.25, 0.1, along, y, 0.02);
             on(glass, 0xffffff, 0.98, 1.02, 0.1, along, y, 0.05);
             on(body, COLOR.white, 0.07, 1.02, 0.1, along, y, 0.08);
@@ -273,7 +289,7 @@ function buildHills(scene) {
 
 // ─── Places ────────────────────────────────────────────────────────────────
 
-const LAMPS = [[-3.4, 9.2], [3.4, 9.2], [-8.6, -3.4], [8.6, 3.2], [-3.2, 17.5], [-9.2, 17.9], [11.2, -7], [16.8, -12], [11.2, -18], [7, -23], [21, -23], [-20.4, 18]];
+const LAMPS = [[-3.4, 9.2], [3.4, 9.2], [-8.7, -3.6], [8.8, 2.4], [-3.2, 17.5], [-9.2, 17.9], [11.2, -7], [16.8, -12], [11.2, -18], [7, -23], [21, -23], [-20.4, 18]];
 
 function buildPlaces(scene) {
     const still = shapes();
@@ -388,13 +404,14 @@ export function buildWorld() {
     const hall = buildHall(scene);
     const houses = [...homes, hall];
     const hallLight = new THREE.Color();
-    const lamplit = [...hall.lamplit, cabinetPaint];
+    const fitting = buildRoom(scene);
+    const lamplit = [...hall.lamplit, ...fitting.lamplit, cabinetPaint];
     const air = makeAir();
     scene.add(air.points);
     let green = null, greenKind = '', pavingKind = '';
 
     const world = {
-        scene, houses, hallLight, air, dark: false,
+        scene, houses, hallLight, air, room: fitting.room, dark: false,
         // Paints the town in this style (style.js). dark: whether the arcade is in dark mode.
         // Returns true if a shape changed, so the shadow has to be drawn again.
         setStyle(style, dark) {
@@ -447,7 +464,7 @@ export function buildWorld() {
             }
             for (const mesh of [green, hills, solids]) recolor(mesh, colors);
             const roof = roofs(style), wall = walls(style);
-            homes.forEach((home, i) => recolor(home.body, { roof: roof[i % roof.length], wall: wall[i % wall.length] }));
+            homes.forEach((home, i) => recolor(home.body, { roof: roof[i % roof.length], wall: wall[i % wall.length], hedge: colors.leafB }));
             hall.setStyle(style);
             air.set(style.air);
 

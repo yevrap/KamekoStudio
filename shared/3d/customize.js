@@ -11,14 +11,14 @@ function el(tag, cls, text) {
 // tabs: [{ id, title, groups, get, set(values, key), shuffle, reset }]
 // onGroup(tab, group) says what is on show; onClose() when the panel asks to be closed.
 export function createCustomize(root, tabs, { onGroup, onClose }) {
-    let tab = tabs[0], group = tab.groups[0];
+    let tab = tabs[0], group = tab.groups[0], shown = [];
 
     const header = el('header');
-    const switcher = el('div', 'tabs');
+    const title = el('h2');
     const done = el('button', 'done', 'Done');
     done.type = 'button';
     done.addEventListener('click', onClose);
-    header.append(switcher, done);
+    header.append(title, done);
     const groups = el('div', 'groups');
     const body = el('div', 'fields');
     const footer = el('footer');
@@ -87,14 +87,13 @@ export function createCustomize(root, tabs, { onGroup, onClose }) {
         return { set, show };
     }
 
-    let shown = [];
     function sync() {
         const values = tab.get();
         for (const { show } of shown) show(values);
     }
 
     function draw() {
-        switcher.replaceChildren(...tabs.map(t => chooser(t.title, t === tab, () => show(t.id))));
+        title.textContent = tab.title;
         groups.replaceChildren(...tab.groups.map(g => chooser(g.title, g === group, () => show(tab.id, g.id))));
         shown = group.fields.map(drawField);
         body.replaceChildren(...shown.map(f => f.set));
@@ -102,7 +101,7 @@ export function createCustomize(root, tabs, { onGroup, onClose }) {
     }
 
     function show(tabId, groupId) {
-        tab = tabs.find(t => t.id === tabId) || tabs[0];
+        tab = tabs.find(t => t.id === tabId);
         group = tab.groups.find(g => g.id === groupId) || tab.groups[0];
         draw();
         body.scrollTop = 0;
@@ -112,7 +111,7 @@ export function createCustomize(root, tabs, { onGroup, onClose }) {
     return {
         open(tabId) {
             root.hidden = false;
-            show(tabId || tab.id);
+            show(tabId);
             done.focus({ preventScroll: true });
         },
         close() { root.hidden = true; }
