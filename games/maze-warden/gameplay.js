@@ -12,7 +12,7 @@ import {
   COLS, ROWS, SPAWN, CORE, LEAK_DAMAGE, SELL_REFUND_RATIO, TOWER_DEFS,
   BOMBER_START_WAVE, bomberChance, bomberFuseSeconds, BOMBER_EXPLOSION_RADIUS, BOMBER_EXPLOSION_DMG, BOMBER_COLOR,
   META_NODES, essenceReward, MAX_PARTICLES, MAX_BLASTS,
-  waveEnemyCount, waveEnemyHp, waveEnemySpeed, waveSpawnInterval, killReward, waveClearBonus,
+  waveEnemyCount, waveEnemyHp, waveEnemySpeed, waveSpawnInterval, killReward, waveClearBonus, waveHeld,
   cellKey, inBounds, isSpecialCell
 } from './constants.js';
 import {
@@ -204,6 +204,7 @@ export function updateEnemies(dt) {
       var col = e.targetCol, row = e.targetRow;
       if (col === CORE.col && row === CORE.row) {
         state.coreHp = Math.max(0, state.coreHp - LEAK_DAMAGE);
+        state.leaked += 1;
         spawnBurst(e.pos.x, e.pos.y, '#ff5570', 10);
         audio.leak();
         state.enemies.splice(i, 1);
@@ -513,6 +514,7 @@ export function startWave() {
   if (state.phase !== 'build') return;
   state.phase = 'wave';
   state.enemiesToSpawn = waveEnemyCount(state.wave);
+  state.leaked = 0;
   state.spawnTimer = 0;
   audio.waveStart();
   if (waveReachedHook) waveReachedHook(state.wave);
@@ -529,14 +531,25 @@ export function updateSpawning(dt) {
       state.spawnTimer = waveSpawnInterval(state.wave);
     }
   } else if (state.enemies.length === 0) {
-    var bonus = waveClearBonus(state.wave);
-    state.gold += bonus;
-    showToast('Wave ' + state.wave + ' cleared, ' + bonus + ' gold');
-    audio.waveClear();
-    state.wave += 1;
-    state.phase = 'build';
+    endWave();
     updateHud();
   }
+}
+
+// Too many through and the wave doesn't count: no gold, and it comes again.
+function endWave() {
+  state.phase = 'build';
+  var total = waveEnemyCount(state.wave);
+  if (!waveHeld(state.leaked, total)) {
+    showToast((state.leaked === total ? 'They all' : state.leaked + ' of ' + total) + ' got through. Stop at least half to pass wave ' + state.wave + '.', 5000);
+    audio.reject();
+    return;
+  }
+  var bonus = waveClearBonus(state.wave);
+  state.gold += bonus;
+  showToast('Wave ' + state.wave + (state.leaked ? ' passed, ' + state.leaked + ' got through. ' : ' cleared! ') + bonus + ' gold', 2600);
+  audio.waveClear();
+  state.wave += 1;
 }
 
 // ------------------------------------------------------------------
@@ -801,11 +814,11 @@ export function updateHud() {
 // Toast
 // ------------------------------------------------------------------
 var toastTimer = null;
-export function showToast(msg) {
+export function showToast(msg, ms) {
   dom.toastEl.textContent = msg;
   dom.toastEl.classList.add('show');
   if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(function () { dom.toastEl.classList.remove('show'); }, 1600);
+  toastTimer = setTimeout(function () { dom.toastEl.classList.remove('show'); }, ms || 1600);
 }
 
 // ------------------------------------------------------------------

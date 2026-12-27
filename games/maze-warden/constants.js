@@ -129,4 +129,6 @@ export function waveEnemySpeed(n) { // cells/sec
 }
 export function waveSpawnInterval(n) { return Math.max(0.9 - n * 0.02, 0.28); } // seconds
 export function killReward(n) { return 3 + Math.floor(n / 4); }
+// A wave only counts when at least half of it was stopped before the core.
+export function waveHeld(leaked, total) { return leaked * 2 <= total; }
 export function waveClearBonus(n) { return 10 + n * 2; }

@@ -354,6 +354,27 @@ await test('maze-warden: towers go up where you tap, between waves and during on
   assert(!await page.$eval('#cardsRow', r => r.hidden), 'the towers to pick from did not come back');
 });
 
+await test('maze-warden: a wave nobody stopped is not cleared (p0-19)', async page => {
+  await page.evaluateOnNewDocument(() => localStorage.setItem('mazeWarden_speed', '3'));
+  await page.goto(base + '/games/maze-warden/', { waitUntil: 'load' });
+  await page.click('#howtoCloseBtn');
+  const run = (kills) => page.evaluate(async kills => {
+    const { state } = await import('/games/maze-warden/state.js');
+    const game = await import('/games/maze-warden/gameplay.js');
+    const gold = state.gold;
+    game.startWave(); // past the button, which wants a tower
+    while (state.phase === 'wave') {
+      await new Promise(r => setTimeout(r, 30));
+      if (kills > 0 && state.enemies.length) { game.killEnemy(state.enemies[0]); kills--; }
+    }
+    return { wave: state.wave, hearts: state.coreHp, earned: state.gold - gold, says: document.getElementById('toast').textContent };
+  }, kills);
+  const none = await run(0);
+  assert(none.wave === 1 && none.earned === 0 && none.hearts === 13 && !/cleared/.test(none.says), 'with nobody stopped: ' + JSON.stringify(none));
+  const all = await run(7);
+  assert(all.wave === 2 && all.earned > 0 && all.hearts === 13 && /Wave 1 cleared/.test(all.says), 'with everybody stopped: ' + JSON.stringify(all));
+});
+
 await test('materials-run: the board fills a phone, a tap lands where the finger is, and turning the phone keeps the run (p1-47)', async page => {
   await page.setViewport({ width: 390, height: 844 });
   await page.goto(MR, { waitUntil: 'load' });

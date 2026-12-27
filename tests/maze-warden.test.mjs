@@ -4,7 +4,7 @@ import {
   COLS, ROWS, SPAWN, CORE, cellKey, LATE_WAVE_START,
   waveEnemyCount, waveEnemyHp, waveEnemySpeed,
   killReward, waveClearBonus, essenceReward,
-  bomberChance, bomberFuseSeconds, MAX_PARTICLES
+  bomberChance, bomberFuseSeconds, MAX_PARTICLES, waveHeld
 } from '../games/maze-warden/constants.js';
 import { state, resetState, meta, defaultMeta, effectiveCost, effectiveDmg, effectiveHp } from '../games/maze-warden/state.js';
 import {
@@ -233,4 +233,12 @@ test('pathFrom: the dotted line runs from the gate to the core, one step at a ti
     assert.ok(!towers[cellKey(path[i].col, path[i].row)], 'the line crosses a tower');
   }
   assert.ok(path.some(p => p.col === 0 && p.row === 4), 'the line misses the only gap');
+});
+
+test('waveHeld: a wave counts when at least half of it was stopped', () => {
+  assert.equal(waveHeld(0, 7), true);
+  assert.equal(waveHeld(3, 7), true);
+  assert.equal(waveHeld(4, 7), false);
+  assert.equal(waveHeld(7, 7), false);
+  assert.equal(waveHeld(4, 8), true);
 });
