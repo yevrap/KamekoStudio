@@ -17,6 +17,15 @@ Requires Node.js 18+. The browser tests also need `npm install` once, and Chrome
 | `durak-dungeon.test.mjs` | `constants.js` (`mulberry32`, `seedFromString`, `shuffle`, `displayValue`, `suitEmoji`, `suitName`), `state.js` (`hasRelic`, `getActiveTrumpSuit`, `canDefend` incl. the `no-trumps` mutation branch) |
 | `docs-links.test.mjs` | `docs/`: relative links resolve, game-doc and questionnaire frontmatter, the Studio Dashboard lists every game doc and questionnaire with its status |
 | `durak-tactics.test.mjs` | `constants.js` (`getDisplayVal`). Combat/map logic lives in `gameplay.js`, which reads DOM elements at module load and can't be unit-tested without a DOM shim. |
+| `durak-i18n.test.mjs` | `games/durak/`: English and Russian text |
+| `tysiacha.test.mjs` | `games/tysiacha/`: constants, state, scoring, log text, AI bidding |
+| `astro-salon.test.mjs` | `games/astro-salon/`: sign data, scoring, charts, text |
+| `black-hole-in-one.test.mjs`, `explore.test.mjs` | `games/black-hole-in-one/`: physics, holes, rounds, Explore mode |
+| `maze-warden.test.mjs` | `games/maze-warden/`: pathfinding, wave scaling, costs |
+| `pachinko-bazaar.test.mjs` | `games/pachinko-bazaar/`: quotas, pegs, scoring |
+| `guard-localStorage.test.mjs` | `clearAllGameData` in `shared/settings.js` covers the keys games save |
+| `repo-hygiene.test.mjs` | Tracked markdown holds no secrets, contact details or personal paths |
+| `studio/` | Shadow Studio's checks and games; some drive a browser (see `studio/README.md`) |
 
 Browser-side logic (game loop, DOM, T9 input state machine) is verified manually by playing the game.
 

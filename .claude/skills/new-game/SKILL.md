@@ -100,14 +100,14 @@ over, restart — at phone width, with zero console errors. Fix whatever breaks.
 2. `git add drafts/<slug>/ drafts/index.html docs/ version.json` (plus `drafts/CLAUDE.md` if
    changed — then regenerate with `node scripts/generate-context-docs.js`)
 3. `git commit -m "feat(drafts): add <slug> prototype"` with a one-paragraph body on the concept
-4. `npm test` green, then `git push origin main`
-5. `gh run watch` the Pages deploy and confirm
+4. `npm test` green, then push the branch and open a pull request, as in `ship` phases 0 and 7
+5. After Yevster merges, verify the deploy as in `ship` phase 8 and confirm
    `https://yevrap.github.io/KamekoStudio/drafts/<slug>/` serves the prototype
 
 ## 9. Report
 
-Three to five sentences: the concept, what the prototype includes and leaves out, the live
-URL, and the questionnaire path. Ask for the verdict in chat — when it comes, record it in
+Three to five sentences: the concept, what the prototype includes and leaves out, the pull
+request (then the live URL, once merged), and the questionnaire path. Ask for the verdict in chat — when it comes, record it in
 `docs/playtest-log.md` and act on it: iterate, promote through
 `docs/promotion-checklist.md`, or kill.
 

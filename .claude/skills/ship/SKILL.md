@@ -1,12 +1,12 @@
 ---
 name: ship
-description: "Ship a Kameko Studio roadmap item end to end: verify it is real, plan, implement, test, commit, push, verify the live deploy, and update the docs. Use for 'ship p1-22', 'ship the next thing', 'build X', 'implement the next roadmap item', or any request to make a change and put it live. Bugs go to the fix skill; new prototypes to new-game."
+description: "Ship a Kameko Studio roadmap item end to end: verify it is real, plan, implement, test, update the docs, open a pull request, and verify the live deploy once Yevster merges it. Use for 'ship p1-22', 'ship the next thing', 'build X', 'implement the next roadmap item', or any request to make a change and put it live. Bugs go to the fix skill; new prototypes to new-game."
 ---
 
 # Ship
 
-One roadmap item, taken all the way to production: tested, pushed, deploy-verified and
-documented. The working agreements in `CLAUDE.md` apply.
+One roadmap item, taken to a tested, documented pull request that Yevster only has to merge,
+and checked on the live site after the merge. The working agreements in `CLAUDE.md` apply.
 
 **Argument:** `$ARGUMENTS` — a roadmap ID (`p1-22`), a short description, or empty. Empty
 means the highest-priority open item that isn't waiting on a questionnaire.
@@ -25,6 +25,12 @@ end. Stop and report only when:
 - tests can only go green by changing what they assert;
 - the change would touch `studio/`, `docs/studio/` or `tests/studio/` — Shadow Studio's
   paths, which change only through `studio-iteration`.
+
+## 0. Start from the latest `main`
+
+`git fetch origin`. In a terminal, `git switch -c <item-id>-<slug> origin/main`; if there is
+uncommitted work, stop and ask first. A cloud session uses the branch it was given, brought up
+to date with `origin/main`. If an open pull request already covers the item, continue that one.
 
 ## 1. Select
 
@@ -79,29 +85,38 @@ In the same commit:
   why, cut scope); cut or discovered ideas into that game's `ideas.md`; each open judgment
   call into a questionnaire in `docs/questionnaires/`.
 - If the change adds `localStorage` keys, modules or games: the tables in `CLAUDE.md` and
-  `games/CLAUDE.md`, and the key list in `clearAllGameData` (`shared/settings.js`). After any
+  `games/CLAUDE.md` (keys only in the latter), and the key list in `clearAllGameData` (`shared/settings.js`). After any
   `CLAUDE.md` edit, run `node scripts/generate-context-docs.js`.
 
-## 7. Commit and push
+## 7. Commit and open a pull request
 
 ```
-node scripts/bump-version.js
+node scripts/bump-version.js                # only when the site changes
 git add <the specific files> version.json
 git commit -m "<type>: <what changed>"      # feat | fix | refactor | test | docs | chore
-git push origin main
+git push -u origin HEAD
 ```
 
-Never `--force`, never `--no-verify`.
+Open a pull request into `main`: what changed for a player, how it was tested, and what to
+look at. In a terminal use `gh pr create`; in a cloud session, `gh api repos/{owner}/{repo}/pulls`.
+Wait for the `checks` run and fix what fails.
+
+If `main` moved and the branch conflicts, merge `origin/main` in. For `version.json`, take
+`main`'s copy and run the bump again.
+
+Never push to `main`, never merge the pull request yourself, never `--force`, never `--no-verify`.
 
 ## 8. Verify the deploy
 
-Pushed is not shipped. `gh run list --limit 1`, then `gh run watch <id>` until the Pages run
-succeeds. Then confirm the live site serves the new build:
+This runs once Yevster has merged; until then, report the pull request as ready and stop here.
+Merging to `main` publishes the site. `gh run list --branch main --limit 3`, then
+`gh run watch <id>` until the Pages run succeeds (in a cloud session,
+`gh api repos/{owner}/{repo}/actions/runs`). Then confirm the live site serves the new build:
 `curl -s "https://yevrap.github.io/KamekoStudio/version.json?cb=$(date +%s)"` matches
-`version.json`, and the changed page loads. A red or stuck deploy is part of this item: fix it
+`version.json` on `main`, and the changed page loads. A red or stuck deploy is part of this item: fix it
 or report it.
 
 ## 9. Report
 
-Three to five sentences: what shipped, how it was tested, the deploy result, the live URL to
-check it at, and any questionnaire written for Yevster.
+Three to five sentences: the pull request link, what it changes, how it was tested, and any
+questionnaire written for Yevster. After the merge: the deploy result and the live URL.

@@ -49,3 +49,21 @@ Only one enemy archetype exists (a plain HP/speed-scaling dot — no behavior va
 ## What happens next
 
 Ship-now item (no creative fork): **p1-52**, an in-game help/rules overlay. Everything else — a real fail/pressure state, player-chosen tower type, deepening upgrades into a real spend, a second enemy behavior, sound, and built-in deck topics — is a genuine creative-direction fork and gated on [Keypad Quest Questionnaire — Sprint Direction](../../questionnaires/keypad-quest-sprint-direction.md) (open, asked 2026-07-22). Roadmap rows: **p1-52**, **p2-45…p2-49** (new), **p2-03/p2-04** (existing, enriched with this pass's findings). Full backlog: `docs/roadmap.md`.
+
+## Architecture notes
+
+How the code in `games/keypad-quest/` works, for anyone changing it:
+
+- **Three input modes:** Tap to Spell (T9 scroll-select), T9 Smart (guided per-char typing), Keyboard. Mode persisted in `keypadQuest_inputMode`. The mode selector (`.mode-btn` buttons) lives in the ☰ drawer, registered as the `kq-input-mode` section in `main.js`. Click handling uses document-level delegation; `setInputMode()` updates active state via `querySelectorAll('.mode-btn')`.
+- **T9 Smart:** Each key press is validated against the next expected character (`t9pos` integer). Special characters are auto-inserted; leading non-alphanumeric chars are auto-skipped on prompt show. User must press OK to submit when complete.
+- **Tap to Spell:** Mirrors T9 Smart — `autoFillScrollSpecials()` appends consecutive specials after each confirmed char. User must press OK to submit when complete.
+- **Mode switching preserves input progress:** `setInputMode()` converts typed progress across modes — `t9buf.length` (scroll) / `t9pos` (predict) / alphanumeric char count in `ki.value` (keyboard). Pending scroll char (`t9pend`) is always cleared. `t9timer` (scroll auto-confirm) is cancelled on mode switch.
+- **Keyboard mode:** Uses a near-invisible fixed `<input>` (1×1px, opacity 0.01) at viewport center so focusing it never causes scroll/layout shift on mobile. `ki.value` stores **alphanumeric chars only** — the `input` handler strips anything else. Display shows the same answer template as other modes (specials always visible, alphanum positions filled from `ki.value`). On submit, `buildKeyboardAnswer(typed)` reconstructs the full answer by inserting typed chars into the alphanum slots of the template, so users never need to type `(`, `)`, spaces, hyphens, etc. Submit handlers clear `ki.value` **before** calling `submitAnswer(buildKeyboardAnswer(...))`. `showNextPrompt()` also clears `ki.value`.
+- **Skip button:** Skips current question, resets streak (no other penalty). Calls `showNextPrompt()`.
+- **Circular enemy path:** Enemies travel an ellipse (`pathCX/CY/RX/RY`) by `e.angle` in radians/sec. Slots are in two rings around the ellipse. `pathRX/RY` are derived from available canvas room to prevent top-slot clipping.
+- **Built-in decks:** `BUILTIN_DECKS` array, ids `b-capitals`, `b-math`, `b-elements`. Not in localStorage.
+- **User decks:** `keypadQuest_decks` — `[{id, name, pairs:[{k,v}]}]`. IDs prefixed `u-`.
+- **Active deck selection:** `keypadQuest_activeDeckIds` — array of IDs from built-in + user decks.
+- **Deck share/import:** Plain text format (`# Name\nkey: value`). Share links use `?import=<base64-json>` — parsed on `init()`, URL cleaned with `history.replaceState`.
+- **Wave flow:** Continuous — `endWave()` calls `startWave(wave+1)` immediately. No summary screen. `startWave` only calls `showNextPrompt()` if `currentPair === null` (i.e. game start / checkpoint resume) — wave transitions never disturb the active question.
+- **Drawer:** `main.js` registers the input mode selector, the Watch Mode section and a "Current Run" stats section that shows only during a run. The drawer rebuilds them each time it opens.

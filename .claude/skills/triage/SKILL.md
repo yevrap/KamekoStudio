@@ -18,7 +18,9 @@ A briefing, not work. It changes nothing and commits nothing.
 3. `docs/playtest-log.md` — verdicts newer than the game's last roadmap change, especially
    *keep* verdicts on Lab games (promotion candidates) and agent-verified verdicts still
    waiting for Yevster's own play.
-4. `git log --oneline -15` and `git status -sb` — recent work; anything uncommitted or unpushed.
+4. `git fetch origin`, then `git log --oneline -15 origin/main` and `git status -sb` — recent
+   work; anything uncommitted or unpushed. List the open pull requests: each one waits on
+   Yevster to merge, and its items are in progress whatever the roadmap says.
 5. `docs/studio/steering/handoff.md` — one line on where Shadow Studio stands.
 
 Spot-check every row you're about to recommend against the code (grep for the behavior). A
