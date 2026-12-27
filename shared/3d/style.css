@@ -1,17 +1,35 @@
+/* Arcade Town. Light glass over the world, orange for the main choice: the look is
+   docs/planning/art-direction.md. */
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
+
+body {
+    --glass: #ffffffcc;
+    --edge: #ffffff;
+    --ink: #24304f;
+    --soft: #4d5877;
+    --main: #ff9a4d;
+    --on-main: #3a1030;
+}
+body.dark-mode {
+    --glass: #180f38c4;
+    --edge: #8f7fe066;
+    --ink: #f1edff;
+    --soft: #c3b8ec;
+}
 
 html, body {
     height: 100%;
     overflow: hidden;
     overscroll-behavior: none;
-    background: #b9bcc0;
-    color: #1d1f22;
+    background: #8ecbf5;
+    color: var(--ink);
     font: 16px/1.5 'Inter', system-ui, sans-serif;
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
 }
+body.dark-mode { background: #241a55; }
 
 #town {
     position: fixed;
@@ -26,76 +44,94 @@ html, body {
     width: 100px;
     height: 100px;
     margin: -50px 0 0 -50px;
-    border: 2px solid #ffffffaa;
+    border: 2px solid #ffffffcc;
     border-radius: 50%;
-    background: #ffffff33;
+    background: #ffffff40;
     pointer-events: none;
 }
 #stick-knob {
     position: absolute;
-    left: 28px;
-    top: 28px;
-    width: 40px;
-    height: 40px;
+    left: 26px;
+    top: 26px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
-    background: #ffffffdd;
+    background: #ffffffee;
 }
 
 button, nav a {
     min-height: 48px;
     border: 0;
-    border-radius: 12px;
+    border-radius: 14px;
     font: inherit;
     font-weight: 600;
     cursor: pointer;
 }
-button:focus-visible, a:focus-visible { outline: 3px solid #1d1f22; outline-offset: 3px; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
 #hud > * { position: fixed; z-index: 1; }
 #hud .vr-button {
     top: calc(env(safe-area-inset-top) + 12px);
     right: calc(env(safe-area-inset-right) + 12px);
-    padding: 0 16px;
-    background: #1d1f22;
-    color: #fff;
+    padding: 0 18px;
+    background: var(--main);
+    color: var(--on-main);
 }
-#place {
-    left: 16px;
-    right: 16px;
-    bottom: calc(env(safe-area-inset-bottom) + 112px);
+#place, #hint {
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100% - 32px);
+    padding: 6px 18px;
+    border: 1px solid var(--edge);
+    border-radius: 14px;
+    background: var(--glass);
     text-align: center;
-    font-size: 20px;
-    font-weight: 600;
-    text-shadow: 0 0 8px #fff, 0 0 8px #fff;
-    opacity: 0;
-    transition: opacity .6s;
     pointer-events: none;
 }
+#place {
+    top: calc(env(safe-area-inset-top) + 68px);
+    font-size: 18px;
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity .2s;
+}
 #place.show { opacity: 1; }
+#hint { bottom: calc(env(safe-area-inset-bottom) + 28px); }
+#play:not([hidden]) ~ #hint { display: none; }
+
+/* The one prompt: what you stand at, and one press to play it. */
 #play {
     left: 50%;
     transform: translateX(-50%);
-    bottom: calc(env(safe-area-inset-bottom) + 28px);
-    width: min(calc(100% - 32px), 340px);
-    min-height: 64px;
-    padding: 8px 16px;
+    bottom: calc(env(safe-area-inset-bottom) + 24px);
+    width: min(calc(100% - 32px), 360px);
+    min-height: 68px;
+    padding: 10px 20px;
     display: grid;
     place-content: center;
     text-align: center;
-    border-radius: 16px;
-    background: #1d1f22;
-    color: #fff;
+    border: 2px solid #ffffff;
+    border-radius: 18px;
+    background: var(--main);
+    color: var(--on-main);
     text-decoration: none;
     -webkit-tap-highlight-color: transparent;
+    animation: rise .18s ease-out;
 }
+@keyframes rise { from { opacity: 0; transform: translate(-50%, 14px); } }
+@media (prefers-reduced-motion: reduce) { #play { animation: none; } }
+#play:active { filter: brightness(.93); }
 #play strong { font-size: 20px; font-weight: 600; line-height: 1.3; }
-#play span { font-size: 14px; color: #d3d4d6; }
+#play span { font-size: 14px; }
+#play span:empty { display: none; }
 #settings-hamburger-btn { top: calc(env(safe-area-inset-top) + 12px); left: calc(env(safe-area-inset-left) + 15px); }
 #rate {
-    left: calc(env(safe-area-inset-left) + 72px);
-    top: calc(env(safe-area-inset-top) + 27px);
-    font-size: 13px;
+    right: calc(env(safe-area-inset-right) + 14px);
+    bottom: calc(env(safe-area-inset-bottom) + 6px);
+    font-size: 11px;
     font-variant-numeric: tabular-nums;
+    opacity: .7;
     pointer-events: none;
 }
 
@@ -108,42 +144,45 @@ button:focus-visible, a:focus-visible { outline: 3px solid #1d1f22; outline-offs
     display: flex;
     flex-direction: column;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-    background: #1d1f22;
+    background: #180f38;
     color: #fff;
 }
 #game-layer header { display: flex; align-items: center; justify-content: space-between; padding: 0 8px; }
 #game-layer h2 { flex: 1; text-align: center; font-size: 16px; font-weight: 600; }
 #game-layer button { min-width: 80px; min-height: 44px; background: none; color: #fff; text-align: left; }
 #game-layer #game-sound { text-align: right; font-size: 18px; }
-#game-layer #game-sound[hidden] { display: block; visibility: hidden; }
+#game-layer #game-sound[hidden] { display: block !important; visibility: hidden; }
 #game-layer button:focus-visible { outline-color: #fff; outline-offset: -3px; }
 #game-layer iframe { flex: 1; width: 100%; min-height: 0; border: 0; }
 @media (min-width: 800px) and (min-height: 600px) {
-    #game-layer { inset: 4vh 5vw; border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 100vmax #00000066; }
+    #game-layer { inset: 4vh 5vw; border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 100vmax #180f3888; }
 }
 
+/* In a headset, VR is the way in and the flat screen is the other option. */
 #start {
     position: fixed;
     z-index: 1;
-    inset: 0;
+    inset: auto 0 0;
+    max-height: 100%;
     overflow: auto;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: safe center;
-    gap: 16px;
-    padding: calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px);
+    gap: 14px;
+    width: min(100% - 32px, 520px);
+    margin: 0 auto calc(env(safe-area-inset-bottom) + 20px);
+    padding: 24px;
+    border: 1px solid var(--edge);
+    border-radius: 18px;
+    background: var(--glass);
     text-align: center;
-    background: #e9eaecdd;
 }
-#start h1 { font-size: 34px; line-height: 1.1; }
-#start p { max-width: 34ch; }
-#start button { width: min(100%, 300px); background: #1d1f22; color: #fff; }
-/* In a headset, VR is the way in and the flat screen is the other option. */
-.has-vr #start .vr-button { width: min(100%, 420px); min-height: 84px; font-size: 26px; }
-.has-vr #start #enter { background: none; color: #1d1f22; text-decoration: underline; }
+#start h1 { font-size: 32px; line-height: 1.1; }
+#start p { max-width: 44ch; }
+#start button { width: min(100%, 420px); }
+#start .vr-button { min-height: 84px; background: var(--main); color: var(--on-main); font-size: 26px; }
+#start #enter { background: none; color: var(--ink); text-decoration: underline; }
 #start button:disabled { opacity: .5; }
-#how { white-space: pre-line; color: #45494f; }
+#how { font-size: 14px; color: var(--soft); }
 #problem { font-weight: 600; }
-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; }
-nav a { display: grid; place-items: center; padding: 0 8px; color: #1d1f22; }
+nav a { display: grid; place-items: center; padding: 0 8px; color: var(--ink); }

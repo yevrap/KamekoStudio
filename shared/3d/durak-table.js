@@ -49,10 +49,10 @@ function drawCards(texture) {
     };
     for (const suit of SUIT_IDS) {
         for (let value = RANK_MIN; value <= RANK_MAX; value++) {
-            draw(cellOf({ suit, value }), buildCardFaceSvg(suit, value), '#ffffff', suit > 2 ? '#c62828' : '#1d1f22');
+            draw(cellOf({ suit, value }), buildCardFaceSvg(suit, value), '#fff6e6', suit > 2 ? '#d42a4c' : '#2b1a59');
         }
     }
-    draw(BACK, buildCardBackSvg(), '#5c5f64', '#ffffff');
+    draw(BACK, buildCardBackSvg(), '#4a3390', '#ffffff');
     texture.needsUpdate = true;
 }
 
@@ -90,7 +90,7 @@ export function createDurakTable(scene, spot, onStand) {
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = 8;
     const bright = new THREE.MeshBasicMaterial({ map: texture, alphaTest: 0.5 });
-    const dim = new THREE.MeshBasicMaterial({ map: texture, alphaTest: 0.5, color: 0x8a8d92 });
+    const dim = new THREE.MeshBasicMaterial({ map: texture, alphaTest: 0.5, color: 0x8f86a8 });
 
     const cards = new Map();   // card id → { mesh, card, to, turn, shown }
     for (const suit of SUIT_IDS) {
@@ -102,7 +102,7 @@ export function createDurakTable(scene, spot, onStand) {
         }
     }
 
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(W, 1, H), new THREE.MeshLambertMaterial({ color: 0xd3d4d6 }));
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(W, 1, H), new THREE.MeshLambertMaterial({ color: 0xfff6e6 }));
     group.add(deck);
 
     const label = (w, h, x, z, size) => {
@@ -121,7 +121,7 @@ export function createDurakTable(scene, spot, onStand) {
     const buttons = [choice, stand];
 
     const frame = [0, 1].map(() => {
-        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.01, H + 0.01), new THREE.MeshBasicMaterial({ color: 0xffb300 }));
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.01, H + 0.01), new THREE.MeshBasicMaterial({ color: 0x6ff5d0 }));
         mesh.visible = false;
         group.add(mesh);
         return mesh;
@@ -142,8 +142,8 @@ export function createDurakTable(scene, spot, onStand) {
         const { g, texture: picture, size } = mesh.userData;
         const { width, height } = g.canvas;
         g.clearRect(0, 0, width, height);
-        rounded(g, 0, 0, width, height, 14, lit ? '#ffffff' : plain ? '#1d1f22cc' : '#1d1f22');
-        g.fillStyle = lit ? '#1d1f22' : '#ffffff';
+        rounded(g, 0, 0, width, height, 14, lit ? '#ffffff' : plain ? '#180f38cc' : '#4a3390');
+        g.fillStyle = lit ? '#24304f' : '#f1edff';
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         g.font = `600 ${size}px ${FONT}`;

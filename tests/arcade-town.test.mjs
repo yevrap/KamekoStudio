@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { GAMES } from '../shared/3d/games.js';
 import * as town from '../shared/3d/town.js';
 
-const { START, PLACES, GROUND, HOUSES, canStand, walk, placeAt, hopArc, doorOf, doorNear, nearestOpen } = town;
+const { START, PLACES, GROUND, HOUSES, HALL, canStand, walk, findPath, placeAt, inHall, hopArc, doorOf, doorNear, nearestOpen } = town;
 
 test('you can walk from the start to every place', () => {
   const cell = 0.5;
@@ -27,10 +27,10 @@ test('you can walk from the start to every place', () => {
 });
 
 test('no house stands on walkable ground or in another house', () => {
-  const rects = HOUSES.map(h => ({ x0: h.x - h.w / 2, x1: h.x + h.w / 2, z0: h.z - h.d / 2, z1: h.z + h.d / 2 }));
+  const rects = HOUSES.concat(HALL).map(h => ({ x0: h.x - h.w / 2, x1: h.x + h.w / 2, z0: h.z - h.d / 2, z1: h.z + h.d / 2 }));
   const overlap = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.z0 < b.z1 && b.z0 < a.z1;
   rects.forEach((r, i) => {
-    assert.ok(!GROUND.some(g => overlap(r, g)), `house ${i} is on the path`);
+    if (i < HOUSES.length) assert.ok(!GROUND.some(g => overlap(r, g)), `house ${i} is on the path`);
     assert.ok(!rects.some((other, j) => j > i && overlap(r, other)), `house ${i} touches another`);
   });
 });
@@ -38,7 +38,7 @@ test('no house stands on walkable ground or in another house', () => {
 test('walking slides along a wall and round the fountain, and never leaves the ground', () => {
   const along = walk({ x: -16, z: 18.95 }, 0.05, -0.05);
   assert.ok(along.x > -16 && along.z === 18.95);
-  let p = { x: 0, z: 6 };
+  let p = { x: -5, z: 6 };
   for (let i = 0; i < 600; i++) {
     p = walk(p, 0.02, -0.05);
     assert.ok(canStand(p.x, p.z));
@@ -46,12 +46,41 @@ test('walking slides along a wall and round the fountain, and never leaves the g
   assert.ok(p.z < -2, `stuck at ${p.x}, ${p.z}`);
 });
 
+test('straight ahead from the start is the arcade, and you walk in', () => {
+  let p = START;
+  for (let i = 0; i < 400 && !inHall(p.x, p.z); i++) p = walk(p, 0, -0.05);
+  assert.ok(inHall(p.x, p.z), `stopped at ${p.x}, ${p.z}`);
+});
+
+test('a tap finds a way round walls and cabinets to every game, from everywhere', () => {
+  const stands = GAMES.map(g => nearestOpen(doorOf(g.at).stand));
+  const corners = PLACES.map(p => nearestOpen(p));
+  for (const from of [START, ...corners, ...stands]) {
+    for (const to of stands) {
+      const path = findPath(from, to);
+      assert.ok(path && path.length, `no way from ${from.x}, ${from.z} to ${to.x}, ${to.z}`);
+      assert.deepEqual(path.at(-1), { x: to.x, z: to.z });
+      let here = from;
+      for (const next of path) {
+        const steps = Math.ceil(Math.hypot(next.x - here.x, next.z - here.z) / 0.1);
+        for (let i = 1; i <= steps; i++) {
+          const x = here.x + (next.x - here.x) * i / steps, z = here.z + (next.z - here.z) * i / steps;
+          assert.ok(canStand(x, z), `walks through something at ${x}, ${z}`);
+        }
+        here = next;
+      }
+    }
+  }
+  assert.equal(findPath(START, { x: 60, z: 60 }), null);
+});
+
 test('a hop lands on the ground, and only where you may stand', () => {
   const level = hopArc({ x: START.x, y: 1.2, z: START.z }, { x: 1, y: 0, z: 0 });
   assert.ok(Math.abs(level.points.at(-1).y) < 1e-9);
   assert.ok(level.x > START.x + 2 && level.x < START.x + 6);
   assert.equal(level.ok, true);
-  const intoHouse = hopArc({ x: START.x, y: 1.2, z: START.z }, { x: 0, y: 0.5, z: -0.87 });
+  const porch = PLACES.find(p => p.name === 'The porch');
+  const intoHouse = hopArc({ x: porch.x, y: 1.2, z: porch.z }, { x: 0, y: 0.5, z: -0.87 });
   assert.equal(intoHouse.ok, false);
 });
 
@@ -61,13 +90,13 @@ test('every arcade game has a door in the town, and every door opens a page', ()
   assert.ok(arcade.size >= 10);
   assert.deepEqual(GAMES.map(g => g.slug).filter(s => s !== 'lab').sort(), [...arcade].sort());
   for (const { url } of GAMES) assert.ok(fs.existsSync(url + 'index.html'), url);
-  assert.equal(new Set(GAMES.map(g => g.at)).size, GAMES.length, 'two games share a door');
+  assert.equal(new Set(GAMES.map(g => g.at)).size, GAMES.length, 'two games share a place');
 });
 
 test('you can stand at every door, and get that game there', () => {
   const doors = GAMES.map(g => ({ ...doorOf(g.at), slug: g.slug }));
   for (const door of doors) {
-    const spot = nearestOpen(door);
+    const spot = nearestOpen(door.stand);
     assert.equal(doorNear(doors, spot.x, spot.z)?.slug, door.slug, `${door.slug} from ${spot.x}, ${spot.z}`);
   }
   assert.equal(doorNear(doors, START.x, START.z), null, 'you should not arrive at a door');

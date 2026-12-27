@@ -2,17 +2,17 @@
 // The controls are the arcade's shared set: see shared/vr/actions.js.
 import * as THREE from '../vendor/three-r185/three.module.min.js';
 import { createActions } from '../vr/actions.js';
-import { hopArc, walk } from './town.js';
+import { hopArc, walk, inHall } from './town.js';
 import { createPanel } from './panel.js';
 
 const TURN = Math.PI / 4;
 const STEP = 0.8;
-const SIGN_REACH = 14;          // meters you can point at a game's sign from
+const SIGN_REACH = 14;          // meters you can point at a game from
 const BLINK_OUT = 0.1;
 const BLINK_IN = 0.18;
 const HOPS_LEARNED = 3;       // the help board goes away once you have hopped this often
 
-export function createVR({ renderer, scene, camera, rig, music, signs, onPlay, onSign }) {
+export function createVR({ renderer, scene, camera, rig, music, targets, onPlay, onSign }) {
     const xr = renderer.xr;
     xr.enabled = true;
     xr.setReferenceSpaceType('local-floor');
@@ -54,7 +54,7 @@ export function createVR({ renderer, scene, camera, rig, music, signs, onPlay, o
         return mesh;
     };
     const arc = line(24);
-    const marker = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.4, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }));
+    const marker = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.4, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x6ff5d0, fog: false }));
     marker.visible = false;
     scene.add(marker);
 
@@ -177,8 +177,9 @@ export function createVR({ renderer, scene, camera, rig, music, signs, onPlay, o
     const ray = new THREE.Raycaster();
     ray.far = SIGN_REACH;
     function pointAtSign(hand) {
+        if (!inHall(head.position.x, head.position.z)) return null;    // not through the arcade's walls
         ray.set(hand.origin, hand.direction);
-        const hit = ray.intersectObjects(signs, false)[0];
+        const hit = ray.intersectObjects(targets, false)[0];
         return hit ? { id: null, sign: hit.object, distance: hit.distance } : null;
     }
 

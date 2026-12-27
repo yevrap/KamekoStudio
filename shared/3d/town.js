@@ -3,58 +3,70 @@
 
 export const PLAYER_RADIUS = 0.3;
 
-export const START = { x: -16, z: 21.6 };
+export const START = { x: 0, z: 6 };
 
 export const PLACES = [
+    { name: 'The arcade', x: 0, z: -15, reach: 7, sign: null },
+    { name: 'The square', x: 0, z: 0, reach: 8, sign: { x: 5.2, z: 8.6 } },
     { name: 'The porch', x: -16, z: 20, reach: 6, sign: { x: -11.2, z: 18.2 } },
-    { name: 'The square', x: 0, z: 0, reach: 9, sign: { x: 3, z: 8.4 } },
-    { name: 'The courtyard', x: 14, z: -28.5, reach: 8, sign: { x: 11.4, z: -21.6 } }
+    { name: 'The garden', x: 14, z: -28.5, reach: 8, sign: { x: 11.4, z: -21.6 } }
 ];
 
 // The chair on the porch.
 export const CHAIR = { x: -16, z: 16.6 };
 
-// The ground you can stand on: overlapping rectangles, minus round things.
+// The arcade: a hall you walk into, open to the square. Center, width, depth, wall height.
+export const HALL = { x: 0, z: -15, w: 18, d: 12, h: 4.4, wall: 0.3, door: 4.4 };
+
+// The ground you can stand on: overlapping rectangles, minus round things and cabinets.
 export const GROUND = [
     { x0: -21, z0: 18.6, x1: -9, z1: 24 },    // porch yard
     { x0: -9.5, z0: 18.6, x1: 2, z1: 22.6 },  // lane
     { x0: -2, z0: 7.5, x1: 2, z1: 22.6 },     // up to the square
     { x0: -9, z0: -8, x1: 9, z1: 8 },         // square
+    { x0: -2.2, z0: -9.8, x1: 2.2, z1: -7.5 },// through the arcade's door
+    { x0: -8.7, z0: -20.7, x1: 8.7, z1: -9.3 },// the arcade
     { x0: 8.5, z0: -5, x1: 16, z1: -1 },      // out of the square
-    { x0: 12, z0: -22.5, x1: 16, z1: -1 },    // up to the courtyard
-    { x0: 6, z0: -35, x1: 22, z1: -22 }       // courtyard
+    { x0: 12, z0: -22.5, x1: 16, z1: -1 },    // up to the garden
+    { x0: 6, z0: -35, x1: 22, z1: -22 }       // garden
 ];
 
-export const FOUNTAIN = { x: 0, z: 0, r: 2 };
+export const FOUNTAIN = { x: -5.2, z: 1, r: 1.8 };
+export const POND = { x: 14, z: -29, r: 3 };
 export const TABLES = [
-    { name: 'left table', x: 10.8, z: -29, r: 1.7 },
-    { name: 'right table', x: 17.2, z: -29, r: 1.7 }
+    { name: 'left table', x: -5.6, z: -12, r: 1.7 },
+    { name: 'right table', x: 5.6, z: -12, r: 1.7 }
 ];
 export const TREES = [
-    { x: -6, z: 5, r: 0.5 }, { x: 6, z: -5.5, r: 0.5 }, { x: -2.3, z: -6.6, r: 0.5 },
-    { x: 8.5, z: -32, r: 0.5 }, { x: 19.5, z: -25, r: 0.5 }
+    { x: -7.6, z: 6.4, r: 0.5 }, { x: 7.4, z: 5.2, r: 0.5 },
+    { x: 8.5, z: -32, r: 0.5 }, { x: 19.5, z: -25, r: 0.5 }, { x: 20, z: -32.5, r: 0.5 }, { x: 8.2, z: -25, r: 0.5 }
 ];
-const ROUND_THINGS = [FOUNTAIN, ...TABLES, ...TREES];
+const ROUND_THINGS = [FOUNTAIN, POND, ...TABLES, ...TREES];
+
+// The cabinets stand in two rows that face the door, so you see every screen as you come in.
+export const CABINET = { w: 1.3, d: 1.1 };
+const row = (name, z, xs) => xs.map((x, i) => ({ name: `${name} ${i + 1}`, x, z }));
+export const CABINETS = [
+    ...row('front', -15.7, [-6.6, -3.5, 3.5, 6.6]),
+    ...row('back', -20, [-6.4, -3.2, 0, 3.2, 6.4])
+];
 
 // Center, width (x), depth (z), wall height, roof height, and the side its door is on.
-// A game opens from the houses that have a name: see games.js.
 export const HOUSES = [
     { x: -16, z: 11, w: 10, d: 7, h: 3.2, roof: 2.2, door: 's' },   // behind the porch
-    { name: 'porch neighbor', x: -6, z: 13.5, w: 6, d: 7, h: 3.4, roof: 2, door: 's' },
+    { x: -6, z: 13.5, w: 6, d: 7, h: 3.4, roof: 2, door: 's' },
     { x: -16, z: 28.5, w: 8, d: 6, h: 3, roof: 1.8, door: 'n' },
     { x: -7, z: 27, w: 7, d: 6, h: 3, roof: 2, door: 'n' },
     { x: 0, z: 27.5, w: 5, d: 6, h: 3.6, roof: 1.6, door: 'n' },
-    { name: 'lane house', x: 6.2, z: 23.5, w: 5, d: 6, h: 3, roof: 1.8, door: 'w' },
-    { name: 'corner house', x: 7, z: 14.5, w: 7, d: 7, h: 4.6, roof: 2, door: 'w' },
-    { name: 'square west', x: -13.5, z: -1, w: 6, d: 8, h: 5, roof: 2.4, door: 'e' },
-    { name: 'square north west', x: -6, z: -12.5, w: 7, d: 6, h: 5, roof: 2.2, door: 's' },
-    { name: 'square north', x: 1.5, z: -12.5, w: 6, d: 6, h: 3.8, roof: 2, door: 's' },
-    { name: 'hill west', x: 8, z: -14, w: 6, d: 8, h: 3.4, roof: 2, door: 'e' },
-    { name: 'square east', x: 13.5, z: 5, w: 6, d: 8, h: 4, roof: 2, door: 'w' },
+    { x: 6.2, z: 23.5, w: 5, d: 6, h: 3, roof: 1.8, door: 'w' },
+    { x: 7, z: 14.5, w: 7, d: 7, h: 4.6, roof: 2, door: 'w' },
+    { x: -13.5, z: -1, w: 6, d: 8, h: 5, roof: 2.4, door: 'e' },
+    { x: -14, z: -14, w: 7, d: 9, h: 4.4, roof: 2.2, door: 'e' },
+    { x: 13.5, z: 5, w: 6, d: 8, h: 4, roof: 2, door: 'w' },
     { x: 20, z: -6, w: 6, d: 8, h: 3.4, roof: 2, door: 'w' },
-    { name: 'hill east', x: 20, z: -16, w: 6, d: 7, h: 4.2, roof: 2, door: 'w' },
-    { x: 14, z: -39.5, w: 14, d: 6, h: 4.6, roof: 2.4, door: 's' }, // round the courtyard
-    { x: 2, z: -28.5, w: 6, d: 10, h: 3.6, roof: 2, door: 'e' },
+    { x: 20, z: -16, w: 6, d: 7, h: 4.2, roof: 2, door: 'w' },
+    { x: 14, z: -39.5, w: 14, d: 6, h: 4.6, roof: 2.4, door: 's' }, // round the garden
+    { x: 1.5, z: -28.5, w: 6, d: 10, h: 3.6, roof: 2, door: 'e' },
     { x: 26.5, z: -28.5, w: 7, d: 10, h: 3.8, roof: 2, door: 'w' }
 ];
 
@@ -63,7 +75,12 @@ export function canStand(x, z) {
     // Checking the four edges of the body lets rectangles join without a seam.
     const onGround = (px, pz) => GROUND.some(g => px >= g.x0 && px <= g.x1 && pz >= g.z0 && pz <= g.z1);
     return onGround(x - r, z) && onGround(x + r, z) && onGround(x, z - r) && onGround(x, z + r) &&
-        ROUND_THINGS.every(t => Math.hypot(x - t.x, z - t.z) >= t.r + r);
+        ROUND_THINGS.every(t => Math.hypot(x - t.x, z - t.z) >= t.r + r) &&
+        CABINETS.every(c => Math.abs(x - c.x) >= CABINET.w / 2 + r || Math.abs(z - c.z) >= CABINET.d / 2 + r);
+}
+
+export function inHall(x, z) {
+    return Math.abs(x - HALL.x) < HALL.w / 2 && Math.abs(z - HALL.z) < HALL.d / 2;
 }
 
 // One step of walking. Walls and corners are slid along, not stuck to.
@@ -86,19 +103,80 @@ export function placeAt(x, z) {
     return PLACES.find(p => Math.hypot(x - p.x, z - p.z) <= p.reach) || null;
 }
 
-// ─── Doors ─────────────────────────────────────────────────────────────────
+// ─── Finding the way to a tapped spot ──────────────────────────────────────
 
-const DOOR_REACH = 3.2;
-const OUT = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
+const CELL = 0.5;
 
-// The place a game opens from: { x, z, reach, sign }. The sign hangs over it.
+function clear(a, b) {
+    const steps = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.04);
+    for (let i = 1; i <= steps; i++) {
+        if (!canStand(a.x + (b.x - a.x) * i / steps, a.z + (b.z - a.z) * i / steps)) return false;
+    }
+    return true;
+}
+
+// The corners to walk through from one spot to another, or null when there is no way.
+export function findPath(from, to) {
+    if (!canStand(to.x, to.z)) return null;
+    if (clear(from, to)) return [{ x: to.x, z: to.z }];
+    const at = (i, j) => ({ x: from.x + i * CELL, z: from.z + j * CELL });
+    const left = (i, j) => Math.hypot(from.x + i * CELL - to.x, from.z + j * CELL - to.z);
+    const nodes = new Map([['0,0', { i: 0, j: 0, cost: 0, total: left(0, 0), back: null, done: false }]]);
+    const open = [nodes.get('0,0')];
+    while (open.length) {
+        open.sort((a, b) => b.total - a.total);
+        const node = open.pop();
+        if (node.done) continue;
+        node.done = true;
+        if (left(node.i, node.j) < CELL * 1.5 && clear(at(node.i, node.j), to)) {
+            const points = [{ x: to.x, z: to.z }];
+            for (let n = node; n; n = n.back) points.unshift(at(n.i, n.j));
+            return straighten(points);
+        }
+        for (let di = -1; di <= 1; di++) {
+            for (let dj = -1; dj <= 1; dj++) {
+                const i = node.i + di, j = node.j + dj, key = i + ',' + j;
+                const p = at(i, j);
+                if ((!di && !dj) || !canStand(p.x, p.z)) continue;
+                if (di && dj && !(canStand(p.x, p.z - dj * CELL) && canStand(p.x - di * CELL, p.z))) continue;
+                const cost = node.cost + Math.hypot(di, dj) * CELL;
+                const known = nodes.get(key);
+                if (known && known.cost <= cost) continue;
+                const next = { i, j, cost, total: cost + left(i, j), back: node, done: false };
+                nodes.set(key, next);
+                open.push(next);
+            }
+        }
+    }
+    return null;
+}
+
+// Leaves out every corner you can see past.
+function straighten(points) {
+    const path = [];
+    let here = 0;
+    while (here < points.length - 1) {
+        let next = points.length - 1;
+        while (next > here + 1 && !clear(points[here], points[next])) next--;
+        path.push(points[next]);
+        here = next;
+    }
+    return path;
+}
+
+// ─── Cabinets and card tables ──────────────────────────────────────────────
+
+// The place a game opens from: { x, z, reach, stand, sign }. You play from in front of a
+// cabinet, or from round a table; its sign hangs over it.
 export function doorOf(at) {
     const table = TABLES.find(t => t.name === at);
-    if (table) return { x: table.x, z: table.z, reach: table.r + 1.4, sign: { x: table.x, y: 2.5, z: table.z - 1.7 } };
-    const house = HOUSES.find(h => h.name === at);
-    const [ox, oz] = OUT[house.door];
-    const x = house.x + ox * house.w / 2, z = house.z + oz * house.d / 2;
-    return { x, z, reach: DOOR_REACH, sign: { x: x + ox * 1.55, y: 2.9, z: z + oz * 0.8 } };
+    if (table) {
+        return { x: table.x, z: table.z, reach: table.r + 1, stand: { x: table.x, z: table.z + table.r + 0.4 },
+            sign: { x: table.x, y: 2.5, z: table.z - 1.7 } };
+    }
+    const { x, z } = CABINETS.find(c => c.name === at);
+    const stand = { x, z: z + 1.4 };
+    return { ...stand, reach: 1.5, stand, sign: { x, y: 2.72, z: z + 0.1 } };
 }
 
 // Of these doors, the nearest one within reach of here, or null.
