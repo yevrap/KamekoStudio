@@ -594,7 +594,8 @@ await test('river-run: moving and shooting work at the same time with a mouse, t
     window.shots = () => PROJECTILE_POOL_SIZE - projectilePool.length;
   }).then(() => sleep(200));
   const look = () => page.evaluate(() => ({ x: boat.position.x, shots: shots() }));
-  const river = await page.$eval('#game-container', el => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+  // The river is steered across a strip in the middle, however wide the window is.
+  const river = await page.evaluate(() => ({ x: (innerWidth - steerWidth()) / 2, y: 0, w: steerWidth(), h: innerHeight }));
   const at = across => [river.x + river.w * across, river.y + river.h * 0.6];
 
   await run();
@@ -649,6 +650,37 @@ await test('river-run: moving and shooting work at the same time with a mouse, t
   });
   await page.waitForFunction(() => score >= 5, { timeout: 4000 });
   await finger.end();
+});
+
+await test('river-run: the river fills phone and laptop windows, with nothing on top of anything else (p1-73)', async page => {
+  for (const [width, height] of [[390, 844], [844, 390], [1280, 720]]) {
+    await page.setViewport({ width, height });
+    await page.goto(RR, { waitUntil: 'load' });
+    await page.evaluate(() => localStorage.clear());
+    await page.reload({ waitUntil: 'load' });
+    await sleep(300);
+    const card = await page.evaluate(() => {
+      const box = document.getElementById('message-box'), r = box.getBoundingClientRect();
+      return { fits: r.top >= 0 && r.bottom <= innerHeight && box.scrollHeight <= box.clientHeight + 1, help: document.getElementById('how-to').textContent };
+    });
+    assert(card.fits && /steer/i.test(card.help), 'the start card at ' + width + ': ' + JSON.stringify(card));
+    await page.click('#start-sound');
+    assert(await page.evaluate(() => isMuted) === false, 'the sound button on the card did nothing');
+    await page.click('#start-button');
+    await sleep(300);
+    const seen = await page.evaluate(() => {
+      scoreElement.textContent = 'Score: 12345';
+      const rect = q => { const r = document.querySelector(q).getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
+      const names = ['#settings-hamburger-btn', '#score', '#mute-toggle', '#controls-bar'];
+      const at = names.map(rect), c = rect('#game-container canvas'), overlaps = [];
+      at.forEach((a, i) => at.slice(i + 1).forEach((b, j) => {
+        if (a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b) overlaps.push(names[i] + ' and ' + names[i + 1 + j]);
+      }));
+      return { overlaps, fills: c.l === 0 && c.t === 0 && c.r === innerWidth && c.b === innerHeight };
+    });
+    assert(seen.fills && !seen.overlaps.length, 'at ' + width + ': ' + JSON.stringify(seen));
+    await page.evaluate(() => gameOver());
+  }
 });
 
 // Puts a rock on the boat's bow, so the next step crashes.

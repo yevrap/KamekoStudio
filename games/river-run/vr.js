@@ -240,7 +240,8 @@ function scalePoints(view) {
   const viewport = session.renderState.baseLayer.getViewport(view);
   const pageHeight = game.renderer.getSize(new THREE.Vector2()).y;
   if (!viewport || !viewport.height || !pageHeight) return;
-  const k = view.projectionMatrix[5] * viewport.height / pageHeight / UNITS_PER_METRE;
+  const k = view.projectionMatrix[5] * viewport.height / pageHeight / UNITS_PER_METRE
+    / game.renderer.getPixelRatio();             // the page's, which three.js applies here too
   savedPointSizes = game.pointClouds.map(points => [points.material, points.material.size]);
   for (const [material, size] of savedPointSizes) material.size = size * k;
   pointsScaled = true;

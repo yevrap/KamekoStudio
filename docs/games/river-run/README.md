@@ -53,6 +53,14 @@ One controller or one hand does everything, left or right. With two, the second 
 - **Watch Mode doesn't set the best score**, even if you take over partway.
 - **The river moves by real time.** The page used to count frames, so a 120 Hz screen ran it twice as fast. A slow screen takes several small steps per frame, so a shot can't jump over a rock.
 
+## The river on the page
+
+- **It fills the window** (p1-73). It used to sit in a bordered box 500 px wide, with nothing beyond the water.
+- **Steering didn't change.** A finger or the mouse covers the same distance as before, up to 500 px from bank to bank (`steerWidth()`), so a wide screen needs no sweep.
+- **A tall phone looks further up and down** instead of showing less of the river from side to side (`fitView()`).
+- **Banks, trees and sky are plain stand-ins** made in code, until Yev's own. The trees slide past, so the speed shows. VR keeps its own still banks, because moving scenery all around can make people queasy.
+- **The start card** says how to steer and shoot, for a finger or for a mouse and keys. The game starts silent, so the card has a sound switch too.
+
 ## Which way is left
 
 The camera looks along +z, so +x is on the **left** of the screen. Until 2026-12-27 every control had this backwards, and Invert Drag was the way around it. The default is now right, and the switch starts off again under a new key.
