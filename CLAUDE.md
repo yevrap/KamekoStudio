@@ -38,7 +38,7 @@ See `docs/mission.md` for the full studio philosophy.
 
 ```
 index.html          — Arcade home
-3d.html             — Arcade Town: a 3D town with a door to each game (code in shared/3d/)
+3d.html             — Arcade Town: a 3D town with an arcade you walk into, a cabinet per game (code in shared/3d/)
 shared/             — Drawer, theme and utilities used by every page (see shared/CLAUDE.md)
 games/              — One folder per game (see games/CLAUDE.md)
 sw.js, manifest.webmanifest, offline-files.js — The installable, offline app (see shared/CLAUDE.md)
@@ -103,7 +103,7 @@ Browser-side logic (game loops, DOM state, T9 input state machine) is not unit-t
 ## Development Notes
 
 - Each game is self-contained in its own directory — editing one never affects others
-- When adding a new game: create `games/<name>/` with `index.html`, `style.css`, and ES module files (`main.js` + supporting modules per <!-- GEMINI-OVERRIDE:games-file-ref -->`games/CLAUDE.md`<!-- /GEMINI-OVERRIDE -->); add a card to `index.html` and a door in the 3D town (`shared/3d/games.js`); use `href="games/<name>/"` (trailing slash — see below); include `shared/utils.js` (if needed) + `settings.js`; add the `lastPlayed` write; add `settingsOpened`/`settingsClosed` pause/resume listeners (full checklist: `docs/promotion-checklist.md`)
+- When adding a new game: create `games/<name>/` with `index.html`, `style.css`, and ES module files (`main.js` + supporting modules per <!-- GEMINI-OVERRIDE:games-file-ref -->`games/CLAUDE.md`<!-- /GEMINI-OVERRIDE -->); add a card to `index.html` and a cabinet in the 3D town (`shared/3d/games.js`); use `href="games/<name>/"` (trailing slash — see below); include `shared/utils.js` (if needed) + `settings.js`; add the `lastPlayed` write; add `settingsOpened`/`settingsClosed` pause/resume listeners (full checklist: `docs/promotion-checklist.md`)
 - **Game link trailing slash** — links to games in `index.html` and `shared/3d/games.js` must use `href="games/<name>/"` with a trailing slash, **not** `href="games/<name>/index.html"`. `npx serve` redirects `foo/index.html` → `foo/index` → `foo` (strips extension then `index`), landing without a trailing slash. At that URL the browser treats `<name>` as a filename, so relative assets (`style.css`, `main.js`) resolve from the wrong directory and 404. Trailing slash avoids the redirect entirely.
 - Inline `//` comments inside single-line JS functions comment out everything after them including closing braces — avoid this pattern; it causes silent syntax errors
 - Game state in materials-run uses a `gameState` string: `'menu'`, `'playing'`, `'gameover'`, `'won'`

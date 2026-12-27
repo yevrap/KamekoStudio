@@ -47,12 +47,12 @@ const HELP = {
     controller: [
         ['Move', 'Push a thumbstick forward and aim at the ground. Let go to hop there.'],
         ['Turn', 'Push a thumbstick left or right. Pull it back to step back.'],
-        ['Games', 'Stand by a door and a Play button appears. Point at it and pull the trigger.']
+        ['Games', 'In the arcade, point at a game and pull the trigger to go to it. Then press Play the same way.']
     ],
     hand: [
         ['Move', 'Point at the ground and pinch. Let go to hop there.'],
         ['Turn', 'Touch a Turn button below, or slide your thumb sideways along your curled index finger.'],
-        ['Games', 'Stand by a door and a Play button appears. Touch it, or point at it and pinch.']
+        ['Games', 'In the arcade, point at a game and pinch to go to it. Then touch Play, or point at it and pinch.']
     ]
 };
 
@@ -89,13 +89,13 @@ export function createPanel(rig, actions) {
     function drawRow() {
         const { g, texture } = row.userData;
         g.clearRect(0, 0, g.canvas.width, g.canvas.height);
-        rounded(g, 0, 0, g.canvas.width, g.canvas.height, 24, '#1d1f22cc');
+        rounded(g, 0, 0, g.canvas.width, g.canvas.height, 24, '#180f38cc');
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         g.font = `600 29px ${FONT}`;
         for (const b of buttons) {
-            rounded(g, b.x * PIXELS, GAP * PIXELS, b.w * PIXELS, HEIGHT * PIXELS, 14, hovered.split(' ').includes(b.id) ? '#ffffff' : '#5c5f64');
-            g.fillStyle = hovered.split(' ').includes(b.id) ? '#1d1f22' : '#ffffff';
+            rounded(g, b.x * PIXELS, GAP * PIXELS, b.w * PIXELS, HEIGHT * PIXELS, 14, hovered.split(' ').includes(b.id) ? '#ffffff' : '#4a3390');
+            g.fillStyle = hovered.split(' ').includes(b.id) ? '#24304f' : '#f1edff';
             g.fillText(b.text(), (b.x + b.w / 2) * PIXELS, (GAP + HEIGHT / 2) * PIXELS);
         }
         texture.needsUpdate = true;
@@ -106,10 +106,10 @@ export function createPanel(rig, actions) {
         const { width: w, height: h } = g.canvas;
         const lit = hovered.split(' ').includes('play');
         g.clearRect(0, 0, w, h);
-        rounded(g, 0, 0, w, h, 28, lit ? '#ffffff' : '#1d1f22');
+        rounded(g, 0, 0, w, h, 28, lit ? '#ffffff' : '#ff9a4d');
         g.textAlign = 'center';
         g.textBaseline = 'middle';
-        g.fillStyle = lit ? '#1d1f22' : '#ffffff';
+        g.fillStyle = '#2a1238';
         g.font = `600 44px ${FONT}`;
         g.font = `600 ${Math.min(44, 44 * (w - 40) / g.measureText(playText).width)}px ${FONT}`;
         g.fillText(playText, w / 2, 46);
@@ -122,8 +122,8 @@ export function createPanel(rig, actions) {
         const { g, texture } = help.userData;
         const W = g.canvas.width;
         g.clearRect(0, 0, W, g.canvas.height);
-        rounded(g, 0, 0, W, g.canvas.height, 36, '#1d1f22ee');
-        g.fillStyle = '#ffffff';
+        rounded(g, 0, 0, W, g.canvas.height, 36, '#180f38ee');
+        g.fillStyle = '#f1edff';
         g.textAlign = 'left';
         g.textBaseline = 'alphabetic';
         let y = 86;

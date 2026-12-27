@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" content="#b9bcc0">
+    <meta name="theme-color" content="#8ecbf5">
     <title>Arcade Town — Vibe Arcade</title>
     <link rel="stylesheet" href="shared/fonts/inter.css">
     <link rel="stylesheet" href="shared/3d/style.css">
@@ -18,21 +18,19 @@
         <button class="vr-button" type="button" hidden>Enter VR</button>
         <p id="place" role="status"></p>
         <a id="play" hidden><strong id="play-name"></strong><span id="play-best"></span></a>
+        <p id="hint"></p>
         <p id="rate"></p>
     </div>
 
-    <main id="start">
+    <main id="start" hidden>
         <h1>Arcade Town</h1>
-        <p>Every game has a door here. Walk up to one and press Play. Durak and 1000 are at the card tables, past the square.</p>
+        <p>Walk into the arcade and pick a game. Every one has a cabinet or a table.</p>
         <button class="vr-button" type="button" hidden>Enter VR</button>
-        <button id="enter" type="button">Enter the town</button>
-        <p id="how"></p>
+        <button id="enter" type="button">Walk on this flat screen</button>
+        <p id="how">Use controllers or your bare hands. A board inside shows you how to move, and Leave VR is on the buttons below your view.</p>
         <p id="vr-result" hidden></p>
         <p id="problem" role="alert" hidden></p>
-        <nav>
-            <a id="send" hidden>Send this page to a Quest</a>
-            <a href="./">Back to the arcade</a>
-        </nav>
+        <nav><a href="./">Back to the arcade</a></nav>
     </main>
 
     <!-- A card game, played over the town -->

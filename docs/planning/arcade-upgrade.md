@@ -31,7 +31,7 @@ Every arcade game gets a round. The pace is slow on purpose: Yev has little time
 
 **Any time:** a picture for a home page tile (p1-71). They can arrive one by one.
 
-**Its own track:** the arcade town, Gray Town and the 3D page merged into one place with doors to the games. See [Music Town](../games/music-town/README.md).
+**Its own track:** the arcade town, Gray Town and the 3D page merged into one place, with an arcade hall that holds the games. See [Music Town](../games/music-town/README.md).
 
 ## Why this order
 

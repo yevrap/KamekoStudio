@@ -937,7 +937,7 @@ await test('river-run: a music restart that fails still starts the run (SHS-066)
       (pageErrors.length ? ' — ' + pageErrors[0] : '')); });
 });
 
-// ── Arcade Town: the 3D page, where every game has a door ───────────────────
+// ── Arcade Town: the 3D page, where every game has a cabinet or a table ───────────────────
 
 const TOWN = base + '/3d.html';
 const standAt = (page, slug) => page.evaluate(async slug => {
@@ -945,12 +945,12 @@ const standAt = (page, slug) => page.evaluate(async slug => {
   Object.assign(arcadeTown.spot, nearestOpen(arcadeTown.doors.find(d => d.game.slug === slug)));
 }, slug);
 
-await test('town: walk to a door, play that game, and come back to the same door', async page => {
+await test('town: walk to a cabinet, play that game, and come back to the same spot', async page => {
   await page.setViewport({ width: 390, height: 844 });
   await page.goto(TOWN, { waitUntil: 'load' });
-  await page.click('#enter');
+  await page.waitForSelector('#hud:not([hidden])');
   await page.evaluate(() => localStorage.setItem('mazeWarden_bestWave', '12'));
-  assert(await page.evaluate(() => document.getElementById('play').hidden), 'Play shows with no door near');
+  assert(await page.evaluate(() => document.getElementById('play').hidden), 'Play shows with no game near');
   const x = await page.evaluate(() => arcadeTown.spot.x);
   await page.keyboard.down('d');
   await page.waitForFunction(x => arcadeTown.spot.x > x + 1, { timeout: 5000 }, x);
@@ -982,12 +982,36 @@ await test('town: walk to a door, play that game, and come back to the same door
   assert(await page.$('#settings-town-link') === null, 'Town is offered to someone who came from the home page');
 });
 
-await test('town: tapping a sign opens its game, dragging over it does not', async page => {
+await test('town: tap the arcade to walk in, a cabinet to walk up to it, and again to play', async page => {
+  await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  await page.waitForFunction(() => !document.getElementById('hint').hidden && document.getElementById('hint').textContent.includes('tap'), { timeout: 5000 });
+  await sleep(3000);
+  const onScreen = (what, slug) => page.evaluate((what, slug) => {
+    const at = arcadeTown.doors.find(d => d.game.slug === slug);
+    const p = (what === 'arcade' ? at.sign.position.clone().set(0, 5, -9) : at[what].getWorldPosition(at.sign.position.clone())).project(arcadeTown.camera);
+    return [(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight];
+  }, what, slug);
+  await page.touchscreen.tap(...await onScreen('arcade', 'lab'));
+  await page.waitForFunction(() => arcadeTown.spot.z < -11, { timeout: 15000 });
+  assert(await page.evaluate(() => document.getElementById('hint').hidden), 'the hint stays after you have walked');
+  await sleep(2500);
+
+  await page.touchscreen.tap(...await onScreen('screen', 'river-run'));
+  await page.waitForFunction(() => arcadeTown.state().door === 'river-run' && !document.getElementById('play').hidden, { timeout: 15000 });
+  assert(new URL(page.url()).pathname === '/3d.html', 'the first tap opened the game from across the room');
+  await sleep(2500);
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), onScreen('sign', 'river-run').then(at => page.touchscreen.tap(...at))]);
+  assert(new URL(page.url()).pathname === '/games/river-run/', 'opened ' + page.url());
+});
+
+await test('town: dragging past a game does not choose it, and arrow keys stop a tapped walk', async page => {
   await page.setViewport({ width: 1024, height: 768 });
   await page.goto(TOWN, { waitUntil: 'load' });
-  await page.click('#enter');
+  await page.waitForSelector('#hud:not([hidden])');
   await standAt(page, 'durak');
-  await sleep(1500);
+  await sleep(2500);
   const at = await page.evaluate(() => {
     const p = arcadeTown.doors.find(d => d.game.slug === 'durak').sign.position.clone().project(arcadeTown.camera);
     return [(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight];
@@ -998,11 +1022,17 @@ await test('town: tapping a sign opens its game, dragging over it does not', asy
   await page.mouse.move(...at);
   await page.mouse.up();
   await sleep(300);
-  assert(new URL(page.url()).pathname === '/3d.html', 'a drag opened the game');
-  await standAt(page, 'durak');
-  await sleep(1500);
-  await page.mouse.click(...at);
-  await page.waitForSelector('#game-layer iframe', { timeout: 5000 });
+  assert(await page.evaluate(() => document.getElementById('game-layer').hidden), 'a drag opened the game');
+
+  await page.evaluate(() => arcadeTown.walkTo({ x: 14, z: -24 }));
+  await sleep(600);
+  await page.keyboard.down('ArrowLeft');
+  await sleep(200);
+  await page.keyboard.up('ArrowLeft');
+  const stopped = await page.evaluate(() => ({ ...arcadeTown.spot }));
+  await sleep(800);
+  const later = await page.evaluate(() => ({ ...arcadeTown.spot }));
+  assert(Math.hypot(later.x - stopped.x, later.z - stopped.z) < 0.6, 'the walk went on after a key press');
 });
 
 await test('town: Durak opens over the town, your music goes on, and Back or its links leave it', async page => {
@@ -1012,7 +1042,7 @@ await test('town: Durak opens over the town, your music goes on, and Back or its
     Object.keys(localStorage).filter(k => k.startsWith('music_')).forEach(k => localStorage.removeItem(k));
   });
   await page.reload({ waitUntil: 'load' });
-  await page.click('#enter');
+  await page.waitForSelector('#hud:not([hidden])');
   await standAt(page, 'durak');
   await page.waitForFunction(() => !document.getElementById('play').hidden, { timeout: 5000 });
   const open = async () => {
@@ -1056,7 +1086,7 @@ await test('town: Durak opens over the town, your music goes on, and Back or its
   assert(/\/(index\.html)?$/.test(new URL(page.url()).pathname), 'Home opened inside the layer: ' + page.url());
 });
 
-await test('town: in VR, point at a far sign to hop to its door, then press Play', async page => {
+await test('town: in VR, point at a far sign to hop to its cabinet, then press Play', async page => {
   await page.evaluateOnNewDocument(await fs.readFile(path.join(ROOT, 'node_modules/iwer/build/iwer.min.js'), 'utf8') + `
     ;window.quest = new IWER.XRDevice(IWER.metaQuest3);
     window.quest.installRuntime({ forceInstall: true });`);
@@ -1090,13 +1120,15 @@ await test('town: in VR, point at a far sign to hop to its door, then press Play
     await page.evaluate(() => quest.controllers.right.updateButtonValue('trigger', 0));
     await sleep(700);
   };
-  await page.evaluate(() => aimAt(arcadeTown.doors.find(d => d.game.slug === 'hidden-object').sign.position));
+  await page.evaluate(() => arcadeTown.vr.hopTo({ x: 0, z: -11 }));
+  await sleep(700);
+  await page.evaluate(() => aimAt(arcadeTown.doors.find(d => d.game.slug === 'river-run').sign.position));
   await pull();
-  assert(await page.evaluate(() => arcadeTown.state().door) === 'hidden-object', 'did not hop to the door');
+  assert(await page.evaluate(() => arcadeTown.state().door) === 'river-run', 'did not hop to the cabinet');
   await sleep(1000);
   await page.evaluate(() => aimAt(arcadeTown.vr.panel.center('play')));
   await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 8000 }), pull().catch(() => {})]);
-  assert(new URL(page.url()).pathname === '/games/hidden-object/', 'opened ' + page.url());
+  assert(new URL(page.url()).pathname === '/games/river-run/', 'opened ' + page.url());
 });
 
 await test('town: in VR you sit down at the Durak table, put a card down, and stand up again', async page => {
