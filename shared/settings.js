@@ -318,7 +318,7 @@
     // Per-seat / per-wave keys have dynamic suffixes — clear by prefix.
     const prefixesToRemove = [
       'tysiacha_name_', 'durak_name_ai_', 'durak_name_hotseat_',
-      'keypadQuestBestTime_', 'materialsRun_', 'mazeWarden_', 'music_'
+      'keypadQuestBestTime_', 'materialsRun_', 'mazeWarden_', 'music_', 'arcadeTown_'
     ];
 
     // A playing song would save itself back while the page reloads.

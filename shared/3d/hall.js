@@ -1,7 +1,7 @@
 // The arcade: a hall with a cabinet for every game and two card tables.
 import * as THREE from '../vendor/three-r185/three.module.min.js';
 import { HALL, TABLES, CABINETS, CABINET } from './town.js';
-import { COLOR, paint, shapes, picture } from './paint.js';
+import { COLOR, paint, shapes, picture, slot, recolor, mix } from './paint.js';
 import { makePerson, NEIGHBORS } from './people.js';
 
 const FONT = 'Inter, system-ui, sans-serif';
@@ -103,17 +103,28 @@ function standIn(game) {
 
 // ─── The building ──────────────────────────────────────────────────────────
 
-function carpet() {
+const css = color => '#' + color.toString(16).padStart(6, '0');
+
+function carpet({ carpet: base, carpetPattern: pattern, runner }) {
     return picture(1024, 704, (g, w, h) => {
         const px = w / (HALL.w - 0.6);
         const X = x => (x - left - 0.3) * px, Z = z => (z - back - 0.3) * px;
-        g.fillStyle = '#3d2a78';
+        g.fillStyle = base;
         g.fillRect(0, 0, w, h);
+        const threads = [0.16, 0.24, 0.09].map(share => css(mix(base, 0xffffff, share)));
+        if (pattern === 'checks' || pattern === 'stripes') {
+            const size = w / 24;
+            g.fillStyle = threads[0];
+            for (let i = 0; i < 24; i += pattern === 'checks' ? 1 : 2) {
+                if (pattern === 'stripes') g.fillRect(i * size, 0, size, h);
+                else for (let j = i % 2; j * size < h; j += 2) g.fillRect(i * size, j * size, size, size);
+            }
+        }
         // Stars and dots, sewn in.
-        for (let j = 0; j < 12; j++) {
+        for (let j = 0; pattern === 'stars' && j < 12; j++) {
             for (let i = 0; i < 18; i++) {
                 const x = (i + (j % 2) / 2 + 0.25) * w / 18, y = (j + 0.5) * h / 12;
-                g.fillStyle = ['#5b3fa8', '#6a4bbd', '#4d3594'][(i * 2 + j) % 3];
+                g.fillStyle = threads[(i * 2 + j) % 3];
                 g.save();
                 g.translate(x, y);
                 g.rotate(Math.PI / 4);
@@ -122,10 +133,10 @@ function carpet() {
             }
         }
         // The runner from the door, and across in front of each row.
-        g.fillStyle = '#ff8570';
+        g.fillStyle = runner;
         g.fillRect(X(-1.3), Z(-18.8), 2.6 * px, h);
         for (const z of [-18.4, -14.2]) g.fillRect(X(-7.9), Z(z) - 0.55 * px, 15.8 * px, 1.1 * px);
-        g.fillStyle = '#ffb074';
+        g.fillStyle = css(mix(runner, 0xffe3b8, 0.3));
         g.fillRect(X(-1.05), Z(-18.6), 2.1 * px, h);
         for (const z of [-18.4, -14.2]) g.fillRect(X(-7.7), Z(z) - 0.38 * px, 15.4 * px, 0.76 * px);
         // Soft shade where things stand.
@@ -152,7 +163,7 @@ export function buildHall(scene) {
     const inside = new THREE.Group();
     const floor = new THREE.Mesh(
         new THREE.PlaneGeometry(HALL.w - 0.6, HALL.d - 0.6).rotateX(-Math.PI / 2),
-        new THREE.MeshLambertMaterial({ map: carpet() }));
+        new THREE.MeshLambertMaterial());
     floor.position.set(HALL.x, 0.035, HALL.z);
     inside.add(floor);
 
@@ -160,11 +171,11 @@ export function buildHall(scene) {
     const room = shapes();
     const t = HALL.wall, h = HALL.h;
     const wall = (w, d, x, z, inX, inZ) => {
-        room.box(COLOR.lilac, w, h, d, x, h / 2, z);
+        room.box(slot('paper'), w, h, d, x, h / 2, z);
         const thinX = w < d;
         const bw = thinX ? 0.06 : w, bd = thinX ? d : 0.06;
         const px = x + inX * (t / 2 + 0.03), pz = z + inZ * (t / 2 + 0.03);
-        room.box(COLOR.berry, bw, 1, bd, px, 0.5, pz);
+        room.box(slot('panels'), bw, 1, bd, px, 0.5, pz);
         room.box(COLOR.peach, bw, 0.08, bd, px + inX * 0.02, 1.02, pz + inZ * 0.02);
         room.box(COLOR.gold, bw, 0.07, bd, px, 3.5, pz);
     };
@@ -172,11 +183,11 @@ export function buildHall(scene) {
     wall(t, HALL.d, left + t / 2, HALL.z, 1, 0);
     wall(t, HALL.d, right - t / 2, HALL.z, -1, 0);
     // Outside, the side and back walls are the town's cream.
-    room.box(COLOR.cream, 0.1, h, HALL.d, left - 0.05, h / 2, HALL.z)
-        .box(COLOR.cream, 0.1, h, HALL.d, right + 0.05, h / 2, HALL.z)
-        .box(COLOR.cream, HALL.w + 0.2, h, 0.1, HALL.x, h / 2, back - 0.05)
-        .box(COLOR.coral, 0.16, 0.7, HALL.d, left - 0.08, 0.35, HALL.z)
-        .box(COLOR.coral, 0.16, 0.7, HALL.d, right + 0.08, 0.35, HALL.z);
+    room.box(slot('front'), 0.1, h, HALL.d, left - 0.05, h / 2, HALL.z)
+        .box(slot('front'), 0.1, h, HALL.d, right + 0.05, h / 2, HALL.z)
+        .box(slot('front'), HALL.w + 0.2, h, 0.1, HALL.x, h / 2, back - 0.05)
+        .box(slot('trim'), 0.16, 0.7, HALL.d, left - 0.08, 0.35, HALL.z)
+        .box(slot('trim'), 0.16, 0.7, HALL.d, right + 0.08, 0.35, HALL.z);
     const walls = room.mesh(paint(), false);
     walls.castShadow = true;
     inside.add(walls);
@@ -189,24 +200,24 @@ export function buildHall(scene) {
     const gap = HALL.door / 2, side = (HALL.w - HALL.door) / 2;
     for (const s of [-1, 1]) {
         const x = HALL.x + s * (gap + side / 2);
-        face.box(COLOR.cream, side, h, t, x, h / 2, front - t / 2)
-            .box(COLOR.coral, side + 0.04, 0.7, t + 0.1, x, 0.35, front - t / 2)
-            .box(COLOR.berry, 0.34, h, 0.5, HALL.x + s * (gap + 0.05), h / 2, front)
+        face.box(slot('front'), side, h, t, x, h / 2, front - t / 2)
+            .box(slot('trim'), side + 0.04, 0.7, t + 0.1, x, 0.35, front - t / 2)
+            .box(slot('posts'), 0.34, h, 0.5, HALL.x + s * (gap + 0.05), h / 2, front)
             .box(COLOR.plum, 4.5, 2.2, 0.08, x + s * 0.2, 2, front + 0.02);
         for (const i of [-1, 0, 1]) lit.box(0xffffff, 1.32, 1.95, 0.05, x + s * 0.2 + i * 1.45, 2, front + 0.06);
         // A striped awning over each window.
-        for (let i = 0; i < 9; i++) face.box(i % 2 ? COLOR.white : COLOR.rose, 0.54, 0.07, 1.1, x + s * 0.2 + (i - 4) * 0.54, 3.35, front + 0.5, 0.42);
+        for (let i = 0; i < 9; i++) face.box(i % 2 ? COLOR.white : slot('awning'), 0.54, 0.07, 1.1, x + s * 0.2 + (i - 4) * 0.54, 3.35, front + 0.5, 0.42);
         face.tube(COLOR.leaf, 0.5, 0.36, 0.5, HALL.x + s * 3.1, 0.75, front + 0.55).tube(COLOR.peach, 0.4, 0.3, 0.5, HALL.x + s * 3.1, 0.25, front + 0.55);
     }
-    face.box(COLOR.cream, HALL.door, h - 3, t, HALL.x, 3 + (h - 3) / 2, front - t / 2)
+    face.box(slot('front'), HALL.door, h - 3, t, HALL.x, 3 + (h - 3) / 2, front - t / 2)
         .box(COLOR.stone, HALL.door + 1.2, 0.06, 1.3, HALL.x, 0.03, front + 0.55)
         // A flat roof with a rim, and a stepped front like an old picture house.
-        .box(COLOR.lilac, HALL.w + 0.5, 0.3, HALL.d + 0.4, HALL.x, h + 0.15, HALL.z)
-        .box(COLOR.coral, HALL.w + 0.7, 0.45, 0.6, HALL.x, h + 0.2, front)
-        .box(COLOR.cream, 11, 1.2, 0.5, HALL.x, h + 1, front)
-        .box(COLOR.coral, 11.3, 0.2, 0.6, HALL.x, h + 1.7, front)
-        .box(COLOR.cream, 6.4, 1, 0.5, HALL.x, h + 2.3, front)
-        .box(COLOR.coral, 6.7, 0.2, 0.6, HALL.x, h + 2.9, front)
+        .box(slot('paper'), HALL.w + 0.5, 0.3, HALL.d + 0.4, HALL.x, h + 0.15, HALL.z)
+        .box(slot('trim'), HALL.w + 0.7, 0.45, 0.6, HALL.x, h + 0.2, front)
+        .box(slot('front'), 11, 1.2, 0.5, HALL.x, h + 1, front)
+        .box(slot('trim'), 11.3, 0.2, 0.6, HALL.x, h + 1.7, front)
+        .box(slot('front'), 6.4, 1, 0.5, HALL.x, h + 2.3, front)
+        .box(slot('trim'), 6.7, 0.2, 0.6, HALL.x, h + 2.9, front)
         .box(COLOR.plum, 8.4, 1.75, 0.3, HALL.x, h + 1.35, front + 0.35);
     // Lamps in the ceiling, for whoever stands inside in a headset.
     for (const z of [-11.5, -15, -18.5]) for (const x of [-5, 0, 5]) lamps.box(COLOR.cream, 1.6, 0.06, 0.4, x, h - 0.03, z);
@@ -220,7 +231,19 @@ export function buildHall(scene) {
     // Everything inside is lit by the arcade's lamps: see hallLight in world.js.
     const lamplit = new Set();
     inside.traverse(o => { if (o.material) lamplit.add(o.material); });
-    return { lamplit, materials: [...shell, name.material], glass: [shell[1]], bounds, opacity: 1, hides: true };
+    let laid = '';
+    function setStyle(style) {
+        const colors = { ...style, posts: mix(style.trim, COLOR.plum, 0.45) };
+        recolor(walls, colors);
+        recolor(frontMesh, colors);
+        const wanted = style.carpet + style.carpetPattern + style.runner;
+        if (wanted === laid) return;
+        laid = wanted;
+        if (floor.material.map) floor.material.map.dispose();
+        else floor.material.needsUpdate = true;
+        floor.material.map = carpet(style);
+    }
+    return { lamplit, setStyle, materials: [...shell, name.material], glass: [shell[1]], bounds, opacity: 1, hides: true };
 }
 
 function marquee() {

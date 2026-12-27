@@ -103,6 +103,9 @@ The only full list. A new key gets a row here and an entry in `clearAllGameData`
 | Key | Owner | Type | Notes |
 |-----|-------|------|-------|
 | `theme` | settings.js | `'dark'`\|`'light'` | Default `'dark'` |
+| `arcadeTown_look` | 3D town | JSON | How your character looks (`shared/3d/look.js`) |
+| `arcadeTown_style` | 3D town | JSON | How your town looks (`shared/3d/style.js`) |
+| `arcadeTown_minimap` | 3D town | `on` / `off` | Whether the mini map shows; on until switched off |
 | `music_song` | music.js | string | File name of the chosen song |
 | `music_on` | music.js | `'true'`\|`'false'` | Whether music plays; the next page resumes it |
 | `music_position` | music.js | number string | Seconds into the song |
@@ -222,7 +225,7 @@ In Three.js games, obstacle arrays store objects of shape `{ mesh, boundingBox }
 
 1. Create `games/<game-name>/` with `index.html`, `style.css`, and ES module files (`main.js` + supporting modules)
 2. Add a card to root `index.html` with `href="games/<game-name>/"` (**trailing slash, not** `index.html`) and `id` matching `lastPlayed_<id>` key
-3. Add a door in the 3D town: name a house in `shared/3d/town.js` and add a row to `shared/3d/games.js`. `npm test` fails while an arcade game has no door
+3. Add a cabinet in the 3D town: a place in `CABINETS` in `shared/3d/town.js` and a row in `shared/3d/games.js`. `npm test` fails while an arcade game has none
 4. Include `shared/utils.js` (if needed) and `shared/settings.js` with `data-gallery-depth="2"`
 5. Add `localStorage.setItem('lastPlayed_<id>', Date.now())` at session start
 6. Add `settingsOpened` / `settingsClosed` pause/resume listeners
