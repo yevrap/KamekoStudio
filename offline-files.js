@@ -130,7 +130,7 @@ self.OFFLINE_FILES = {
   "shared/icons/icon-192.png": "b16d64e088400459",
   "shared/icons/icon-512.png": "2a97b66bf921aa59",
   "shared/icons/icon-maskable-512.png": "570ac30dad5dd660",
-  "shared/install.js": "ddbf2d7ee5060b9c",
+  "shared/install.js": "fc38655c2fcc3d3a",
   "shared/music.js": "e579f1868ed7c998",
   "shared/music/lava-music.mp3": "173bd5302eddbb7f",
   "shared/settings.css": "4d01d5a9ce5b5a1a",
@@ -138,5 +138,5 @@ self.OFFLINE_FILES = {
   "shared/utils.js": "11334871fc28b33e",
   "shared/vendor/three-r128.min.js": "9274bbcec8d96168",
   "shared/vendor/tone-14.8.49.js": "413f8625d42e68a9",
-  "version.json": "88b035e590692293"
+  "version.json": "fb4e0f29e0574a79"
 };
