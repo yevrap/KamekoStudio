@@ -187,3 +187,13 @@ small { font-size: 0.875rem; font-weight: 500; }
 .mnPip { width: 10px; height: 10px; border-radius: 50%; background: var(--track); }
 .mnPip.filled { background: var(--go); }
 .mnBuy { flex: 0 0 76px; padding: 0 8px; }
+
+/* The start screen fits without scrolling: the picture gives up its height
+   first, and a wide window puts it beside the steps. */
+#howtoOverlay .cover { height: calc(100dvh - 494px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); max-height: 25vh; }
+@media (min-width: 700px) and (orientation: landscape) {
+  #howtoOverlay { padding-top: 12px; padding-bottom: 12px; }
+  #howtoOverlay .panel { display: grid; grid-template-columns: 1fr 1fr; align-content: center; gap: 12px 32px; max-width: 720px; }
+  #howtoOverlay .cover { height: auto; max-height: 40vh; }
+  #howtoOverlay .steps { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+}

@@ -220,17 +220,20 @@
         /* Nothing to steer while a card is up. */
         body:has(#message-box[style*="display: block"]) :is(#controls-bar, #score, #trip, #banner, #mute-toggle) { visibility: hidden; }
 
-        @media (max-height: 620px) {
-            #cover { height: 120px; }
+        @media (max-height: 660px) {
+            #cover { height: calc(100dvh - 480px); }
         }
-        /* A phone on its side: the picture goes beside the words. */
-        @media (max-height: 480px) {
+        /* A short, wide window: the picture goes beside the words. */
+        @media (max-height: 480px), (min-width: 760px) and (max-height: 620px) {
             #message-box { top: 50%; width: 640px; max-width: calc(100% - 140px); max-height: calc(100% - 16px); }
             #message-box .words { padding: 12px 16px; }
             #message-box:not(.after) .words { margin-left: 210px; }
             #cover { position: absolute; left: 0; top: 0; width: 210px; height: 100%; border-bottom: none; border-right: 3px solid var(--line); }
             #message-text { margin-bottom: 8px; font-size: 22px; }
             #message-text span { font-size: 16px; }
+        }
+        /* A phone on its side. */
+        @media (max-height: 480px) {
             #how-to { gap: 2px; margin-bottom: 10px; font-size: 15px; }
             .buttons { gap: 8px; }
             .buttons button, .buttons #start-button { min-height: 44px; }
