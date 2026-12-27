@@ -6,7 +6,7 @@
 - **`utils.js`** — pure utility functions, unit-tested in `tests/keypad-quest.test.js`.
 - **`install.js`** — the 📲 Install & back up panel, loaded only when opened.
 - **`vendor/`**, **`fonts/`** — three.js, Tone.js and the web fonts, kept here so pages work offline.
-- **`icons/`** — the home-screen icon. To change it, replace `source.svg` (or add `source.png`), then run `node scripts/make-icons.mjs && node scripts/bump-version.js`. The current one is a stand-in; Yevster makes the visuals.
+- **`icons/`** — the home-screen icon. To change it, replace `source.png` (square, 1024×1024), then run `node scripts/make-icons.mjs && node scripts/bump-version.js`. Yevster drew it; don't change the artwork.
 - **`3d/`** — the code behind `3d.html`.
 
 ## `settings.js`
