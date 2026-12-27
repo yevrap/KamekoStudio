@@ -9,7 +9,9 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest is moving to 26.04, where headless Chrome can't create
+    # a WebGL context, so every River Run and 3D page test fails there.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       CHROME_PATH: /usr/bin/google-chrome
