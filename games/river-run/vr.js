@@ -138,9 +138,9 @@ function menuContent() {
     lines.push({ text: 'Paused', size: 60, y: 90 }, { text: `Score ${game.score}`, size: 36, y: 180 });
   } else if (crashed) {
     lines.push({ text: 'Game over', size: 60, y: 90 },
-      { text: `Score ${game.score}   Best ${bestScore()}`, size: 34, y: 180 });
+      { text: `Score ${game.score}   ${game.newBest ? 'New best!' : `Best ${game.best}`}`, size: 34, y: 180, color: game.newBest ? '#fde047' : undefined });
   } else {
-    lines.push({ text: 'River Runner', size: 60, y: 90 }, { text: `Best ${bestScore()}`, size: 34, y: 180 });
+    lines.push({ text: 'River Runner', size: 60, y: 90 }, { text: `Best ${game.best}`, size: 34, y: 180 });
   }
   const help = usingHands()
     ? ['The boat goes where you point. Pinch to shoot.', 'The hand that presses Start steers. Both can shoot.']
@@ -161,10 +161,6 @@ function menuContent() {
       { id: 'leave', label: 'Leave VR', x: 62, y: 665, w: 900, h: 95, color: '#475569' }
     ]
   };
-}
-
-function bestScore() {
-  return Math.max(game.score, parseInt(localStorage.getItem('riverRunHighScore') || '0', 10) || 0);
 }
 
 function press(id, h) {
@@ -514,6 +510,8 @@ function onFrame(time, frame) {
     } else if (game.score - before >= 5) {
       for (const h of hands.values()) buzz(h, 0.6, 50);
     }
+  } else if (started && game.isGameOver) {
+    game.sink(step);                             // the wreck; the view itself never shakes
   }
   game.boat.material.emissive.setHex([...hands.values()].some(h => h.steer || (playing() && steersByHand(h) && h.hasRay)) ? 0x552200 : 0x000000);
 
