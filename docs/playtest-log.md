@@ -8,6 +8,8 @@
 
 ## Log
 
+2026-12-27 — arcade — meh — **Yev's own read:** "with a lot of these games, like river run and the emoji finding one and others too - i feel like i need a better game loop. not just playing an endless scene." Became p2-62 (River Run, first), p2-63 and p2-64.
+
 2026-12-27 — arcade on a Quest 3 — invest — **Yev's own read:** "i found that river run and a lot of the other games have nice vr experiences", but "selecting cards from the hand seemed iffy" and River Run must move and shoot at once, one-handed or two-handed. Became p1-66 and p1-67.
 
 2026-12-27 — [river-run](games/river-run/README.md) (arcade, on a Quest 3) — invest — **Yev's own read:** "it was doable but could use some work i think. i would like it to follow the vr world's both controller and hand actions." There was no VR mode yet; it was the phone page on the headset's flat screen. Became p1-65.

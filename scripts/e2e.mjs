@@ -671,7 +671,7 @@ await test('river-run: the river fills phone and laptop windows, with nothing on
     const seen = await page.evaluate(() => {
       scoreElement.textContent = 'Score: 12345';
       const rect = q => { const r = document.querySelector(q).getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
-      const names = ['#settings-hamburger-btn', '#score', '#mute-toggle', '#controls-bar'];
+      const names = ['#settings-hamburger-btn', '#score', '#mute-toggle', '#controls-bar', '#trip', '#banner'];
       const at = names.map(rect), c = rect('#game-container canvas'), overlaps = [];
       at.forEach((a, i) => at.slice(i + 1).forEach((b, j) => {
         if (a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b) overlaps.push(names[i] + ' and ' + names[i + 1 + j]);
@@ -695,7 +695,7 @@ await test('river-run: a crash shows the wreck, then the score and whether it is
   await page.goto(RR, { waitUntil: 'load' });
   await sleep(500);
   const crashAt = async (points, watch) => {
-    await page.evaluate((points, watch) => startRun(watch).then(() => { score = points; }), points, watch);
+    await page.evaluate((points, watch) => (mode = 'endless', startRun(watch)).then(() => { score = points; }), points, watch);
     await sleep(100);
     await rrCrash(page);
     await page.waitForFunction(() => isGameOver);
@@ -717,6 +717,7 @@ await test('river-run: the river runs at the same speed at 30, 60 and 120 frames
   await sleep(500);
   const travelled = await page.evaluate(async () => {
     const out = [];
+    mode = 'endless';   // a trip changes speed on its own
     for (const fps of [30, 60, 120]) {
       await startRun(false);
       cancelAnimationFrame(animationFrameId);
@@ -736,6 +737,103 @@ await test('river-run: the river runs at the same speed at 30, 60 and 120 frames
     return out;
   });
   assert(travelled.every(d => Math.abs(d - 12) < 0.2), 'two seconds of river at 30, 60, 120 fps: ' + travelled.map(d => d.toFixed(2)));
+});
+
+// Runs the river by hand from here on: no frames of its own, and nothing to hit.
+const rrByHand = page => page.evaluate(() => {
+  window.requestAnimationFrame = () => 0;
+  cancelAnimationFrame(animationFrameId);
+  spawnObstacle = () => { obstacleSpawnTimer = 0; };
+  obstacles.forEach(o => scene.remove(o.mesh)); obstacles = [];
+  /** Steps until `done`, holding the boat at x. */
+  window.sail = (done, x = 0) => {
+    for (let i = 0; i < 20000 && !done() && !isGameOver; i++) { if (x !== null) steerTo(x); updateGame(1); }
+  };
+});
+
+await test('river-run: a trip forks twice, gives what the sign says, and ends at the sea', async page => {
+  await page.goto(RR, { waitUntil: 'load' });
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: 'load' });
+  await sleep(400);
+  assert(await page.$eval('#start-button', el => el.textContent) === 'Start River 1', 'the first river is not on the card');
+  await page.click('#start-button');
+  await sleep(300);
+  await rrByHand(page);
+  const seen = await page.evaluate(() => {
+    const out = [];
+    for (const side of ['left', 'right']) {
+      sail(() => gate && gate.fork && !gate.side);
+      const want = gate.fork[side], shown = banner.textContent;
+      // +x is on the left. Holding toward the middle must not run the boat onto the island.
+      sail(() => gate.side, side === 'left' ? 4 : -4);
+      let nearest = Infinity;
+      const island = gate.group;
+      sail(() => { if (Math.abs(island.position.z + 7) < 1) nearest = Math.min(nearest, Math.abs(boat.position.x)); return island.position.z < -14; }, 0);
+      out.push({ shown, want: want.stretch, got: riverTrip.stretchOf(trip), reward: want.reward, shieldOn, spreadOn, nearest });
+    }
+    sail(() => false);
+    return { out, won, over: isGameOver, river: localStorage.getItem('riverRun_river'), routes: JSON.parse(localStorage.getItem('riverRun_routes')), best: localStorage.getItem('riverRunHighScore') };
+  });
+  for (const fork of seen.out) {
+    assert(fork.want === fork.got && (fork.reward === 'shield' ? fork.shieldOn : fork.spreadOn), 'the fork gave something else: ' + JSON.stringify(fork));
+    assert(/Shield/.test(fork.shown) && /Spread/.test(fork.shown), 'the fork was not announced: ' + fork.shown);
+    assert(fork.nearest >= 1.8, 'the boat went through the island: ' + fork.nearest);
+  }
+  assert(seen.won && seen.over && seen.river === '2' && seen.routes.length === 1 && seen.best === null, 'at the sea: ' + JSON.stringify(seen));
+  await page.evaluate(() => showFinalScore());
+  assert(/sea/.test(await page.$eval('#message-text', el => el.textContent)), 'the card does not say the sea was reached');
+  assert(await page.$eval('#start-button', el => el.textContent) === 'Start River 2', 'the next river is not offered');
+  await page.reload({ waitUntil: 'load' });
+  await sleep(400);
+  assert(await page.$eval('#start-button', el => el.textContent) === 'Start River 2', 'the next river was forgotten');
+});
+
+await test('river-run: the shield takes one hit, the spread shoots three, and ice slides', async page => {
+  await page.goto(RR, { waitUntil: 'load' });
+  await sleep(400);
+  await page.click('#start-button');
+  await sleep(300);
+  await rrByHand(page);
+  const seen = await page.evaluate(() => {
+    const rock = () => { addObstacle('rock', boat.position.x); obstacles[obstacles.length - 1].mesh.position.z = 1; };
+    const before = projectilePool.length;
+    shootProjectile(); const plain = before - projectilePool.length;
+    spreadOn = true; shootProjectile(); const spread = before - projectilePool.length - plain;
+    setShield(true); rock(); updateGame(1);
+    const survived = !isGameOver && !shieldOn && obstacles.length === 0;
+    trip.route.push('ice'); boat.position.x = helmX = 0; slideSpeed = 0;
+    steerTo(4); updateGame(1);
+    const first = boat.position.x;
+    let farthest = 0;
+    for (let i = 0; i < 120; i++) { updateGame(1); farthest = Math.max(farthest, boat.position.x); }
+    const settled = boat.position.x;
+    trip.route.pop(); steerTo(-2);
+    const direct = boat.position.x;
+    safeSteps = 0; rock(); updateGame(1);
+    return { plain, spread, survived, first, farthest, settled, direct, over: isGameOver };
+  });
+  assert(seen.plain === 1 && seen.spread === 3, 'shots: ' + JSON.stringify(seen));
+  assert(seen.survived && seen.over, 'the shield should take the first hit and only that: ' + JSON.stringify(seen));
+  assert(seen.first < 1 && seen.farthest > 4.1 && Math.abs(seen.settled - 4) < 0.3 && seen.direct === -2, 'sliding: ' + JSON.stringify(seen));
+});
+
+await test('river-run: Watch Mode opens no rivers, and Endless is one press away', async page => {
+  await page.goto(RR, { waitUntil: 'load' });
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: 'load' });
+  await sleep(400);
+  await page.click('#start-watch-button');
+  await sleep(300);
+  await rrByHand(page);
+  const watched = await page.evaluate(() => { sail(() => false, null); return { won, forks: trip.route.length, river: localStorage.getItem('riverRun_river') }; });
+  assert(watched.won && watched.forks === 3 && watched.river === null, 'a watched trip: ' + JSON.stringify(watched));
+  await page.reload({ waitUntil: 'load' });
+  await sleep(400);
+  await page.click('#start-mode');
+  await sleep(300);
+  const endless = await page.evaluate(() => ({ playing: !isGameOver, trip, shown: getComputedStyle(document.getElementById('trip')).display }));
+  assert(endless.playing && endless.trip === null && endless.shown === 'none', 'Endless: ' + JSON.stringify(endless));
 });
 
 // A pretend Quest 3 (Meta's WebXR emulator) for the VR tests.
@@ -764,6 +862,7 @@ const boatX = page => page.evaluate(() => boat.position.x);
 
 await test('river-run: VR with controllers — point and pull to start, steer, shoot, leave', async page => {
   await openInHeadset(page);
+  await page.evaluate(() => { riverRunGame.mode = 'endless'; });   // the one that keeps a best score
   const button = (id, value) => page.evaluate((id, value) => quest.controllers.right.updateButtonValue(id, value), id, value).then(() => sleep(200));
   await page.evaluate(to => point(quest.controllers.right, [0.2, 1.3, -0.2], to), START);
   await sleep(200);
@@ -889,6 +988,29 @@ await test('river-run: VR with hands — touch to start, one hand steers and sho
   await sleep(900);
   await pinchStart();
   assert(await page.evaluate(() => !isGameOver && score === 0), 'Play again did not start a new run');
+});
+
+await test('river-run: a trip in VR shows the fork, and the sea brings the menu back', async page => {
+  await openInHeadset(page);
+  await page.evaluate(() => { riverRunGame.start(false); spawnObstacle = () => { obstacleSpawnTimer = 0; }; });
+  await sleep(300);
+  const ends = await page.evaluate(async () => {
+    const wait = () => new Promise(r => setTimeout(r, 200));
+    const seen = [];
+    for (let i = 0; i < 2; i++) {
+      trip.secondsLeft = 0.01;
+      await wait();
+      seen.push(!!riverRunGame.fork);
+      for (let n = 0; n < 2000 && !gate.side; n++) updateGame(1);
+      await wait();
+      for (let n = 0; n < 700; n++) updateGame(1);
+    }
+    trip.secondsLeft = 0.01;
+    for (let n = 0; n < 2000 && !isGameOver; n++) updateGame(1);
+    await wait();
+    return { seen, won, title: riverRunGame.outcome.title, inVR };
+  });
+  assert(ends.seen.every(Boolean) && ends.won && ends.inVR && /sea/.test(ends.title), 'VR trip: ' + JSON.stringify(ends));
 });
 
 await test('river-run: twenty restarts in a row each start the game loop and the music (SHS-066, p0-17)', async (page, pageErrors) => {

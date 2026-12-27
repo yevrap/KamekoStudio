@@ -11,9 +11,38 @@ tags: [game, action, vr]
 
 # River Run
 
-Steer a boat up a river, dodge rocks and logs, and shoot the ones in the way. The river speeds up every 25 points. Watch Mode plays it for you.
+Take a boat down a river to the sea. Dodge what floats, or shoot it, and pick a side where the river forks. Endless mode is the old river that never stops and speeds up every 25 points. Watch Mode plays either one.
 
-There are two builds. This page is about the arcade one, where all new work goes since 2026-12-27 ([arcade upgrade](../../planning/arcade-upgrade.md)). The [Shadow Studio fork](../../studio/steering/backlog.md) has power-ups and no VR. Ideas: [idea inbox](ideas.md).
+There are two builds. This page is about the arcade one, where all new work goes since 2026-12-27 ([arcade upgrade](../../planning/arcade-upgrade.md)). The [Shadow Studio fork](../../studio/steering/backlog.md) is frozen: it has no trips and no VR. Ideas: [idea inbox](ideas.md).
+
+## A trip to the sea
+
+Yev, 2026-12-27: "i feel like i need a better game loop. not just playing an endless scene." Yev picked River Run to go first.
+
+**One run** is three stretches of river, about two minutes. It always starts in the Woods. After each of the first two stretches an island splits the river, and signs say what is down each side: the next stretch, and a shield or a spread shot. Going past the island on that side takes both.
+
+| Stretch | What is different |
+|---|---|
+| Woods | Rocks and logs |
+| Canyon (first fork) | Logs drift from bank to bank |
+| Ice (first fork) | The boat slides after the helm and overshoots; wide floes |
+| Rapids (second fork) | The fastest; rows of rocks with one gap |
+| Marsh (second fork) | Snappers turn toward the boat until they are close |
+
+**It ends** when the boat is hit without a shield, or reaches the sea.
+
+**Why play again:** reaching the sea opens the next river, 8% faster each time up to 1.6 times. There are four routes down, and the end card counts the ones sailed. Which stretch and which reward are on which side changes every trip.
+
+**Why it is this way**
+
+- **The choice is made by steering**, so it needs no new control and works the same on every input.
+- **No obstacles arrive while a fork is on its way**, so there is time to read it. The island pushes the boat aside and never sinks it.
+- **A shield lasts until it is hit; the spread shot lasts one stretch.** Yev asked for both on 2026-07-22, along with stretches that play differently.
+- **Endless keeps the best score.** A trip's score isn't comparable, because the rapids hand out far more points. Trips count rivers and routes instead.
+- **Watch Mode opens no rivers and counts no routes.**
+- **The rules are in `trip.js`**, with no page code, so they are unit-tested. On rivers 1, 3 and 6, Watch Mode's pilot reached the sea in 34 of 36 simulated trips, and in 16 of 36 without shooting.
+
+**Not done:** this is the short version, to try. The idea was five stretches, about five minutes. Colors, shapes and sounds are stand-ins. Nobody has judged the difficulty by hand yet.
 
 ## In VR
 
@@ -50,7 +79,7 @@ One controller or one hand does everything, left or right. With two, the second 
 ## Crashes, scores and speed
 
 - **A crash takes half a second.** The boat tips over with a red flash, a shake and a sound, then the score appears. It also keeps a last frantic tap from landing on Restart. In VR the boat sinks but the view never shakes, and a device set to reduced motion gets no shake or flash.
-- **Watch Mode doesn't set the best score**, even if you take over partway.
+- **Watch Mode doesn't set the best score**, even if you take over partway. The best score is Endless's.
 - **The river moves by real time.** The page used to count frames, so a 120 Hz screen ran it twice as fast. A slow screen takes several small steps per frame, so a shot can't jump over a rock.
 
 ## The river on the page
