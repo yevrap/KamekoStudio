@@ -1,0 +1,248 @@
+// offline.mjs — checks the installed app in a real browser: every arcade page
+// opens with the server gone, updates arrive whole, and saves can be backed up.
+//
+// Run:  npm run offline    (needs `npm install` once, and Google Chrome)
+// Override the browser binary with CHROME_PATH if Chrome lives elsewhere.
+
+import http from 'node:http';
+import crypto from 'node:crypto';
+import { promises as fs } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import puppeteer from 'puppeteer-core';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const MIME = {
+  '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+  '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg'
+};
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const assert = (cond, msg) => { if (!cond) throw new Error(msg); };
+async function until(what, fn, timeout = 20000) {
+  for (const end = Date.now() + timeout; Date.now() < end; await sleep(150)) {
+    // A page that is reloading throws; ask again.
+    const value = await Promise.resolve().then(fn).catch(() => null);
+    if (value) return value;
+  }
+  throw new Error('timed out waiting for ' + what);
+}
+
+// A site of its own per test, served under a subfolder like GitHub Pages.
+// `changed` holds files that differ from the ones on disk.
+async function openSite() {
+  const site = { down: false, changed: new Map() };
+  const read = file => site.changed.has(file) ? site.changed.get(file) : fs.readFile(path.join(ROOT, file));
+  const server = http.createServer(async (req, res) => {
+    if (site.down) { req.socket.destroy(); return; }
+    try {
+      const url = new URL(req.url, 'http://x');
+      let file = decodeURIComponent(url.pathname).replace(/^\/arcade\//, '');
+      if (file === '' || file.endsWith('/')) file += 'index.html';
+      if (!path.join(ROOT, file).startsWith(ROOT)) throw new Error('outside');
+      const body = await read(file);
+      res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
+      res.end(body);
+    } catch {
+      res.writeHead(404);
+      res.end('not found');
+    }
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  site.base = 'http://127.0.0.1:' + server.address().port + '/arcade/';
+
+  // Publishes a new version with these files changed. `lagging` files are in the
+  // new list, but the server still hands out the old copy.
+  site.deploy = async (files, lagging = {}) => {
+    const version = JSON.parse(await read('version.json'));
+    version.version++;
+    version.timestamp++;
+    const all = { ...files, 'version.json': JSON.stringify(version) };
+    let list = String(await read('offline-files.js'));
+    for (const [file, body] of Object.entries({ ...all, ...lagging })) {
+      const hash = crypto.createHash('sha256').update(body).digest('hex').slice(0, 16);
+      list = list.replace(new RegExp('("' + file.replaceAll('.', '\\.') + '": )"\\w+"'), '$1"' + hash + '"');
+    }
+    for (const [file, body] of Object.entries(all)) site.changed.set(file, body);
+    site.changed.set('offline-files.js', list);
+    return version.version;
+  };
+  site.close = () => { server.closeAllConnections(); server.close(); };
+  return site;
+}
+
+const browser = await puppeteer.launch({
+  executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  headless: 'new'
+});
+let failures = 0, passed = 0;
+
+async function test(name, fn) {
+  const site = await openSite();
+  const context = await browser.createBrowserContext();
+  const errors = [];
+  const open = async (url = '') => {
+    const page = await context.newPage();
+    await page.setViewport({ width: 390, height: 844 });
+    page.on('pageerror', err => errors.push(page.url() + ': ' + (err && err.message || err)));
+    await page.evaluateOnNewDocument(() => { window.KAMEKO_OFFLINE = true; });
+    await page.goto(site.base + url, { waitUntil: 'load' });
+    return page;
+  };
+  const saved = page => until('the arcade to be saved', () => page.evaluate(() => !!navigator.serviceWorker.controller));
+  try {
+    await fn({ site, open, saved });
+    assert(!errors.length, 'page error(s): ' + errors.join(' | '));
+    passed++;
+    console.log('✓ ' + name);
+  } catch (err) {
+    failures++;
+    console.error('✗ ' + name + '\n    ' + err.message);
+  } finally {
+    await context.close();
+    site.close();
+  }
+}
+
+const runningVersion = page => page.evaluate(() => fetch(
+  document.querySelector('script[src*="settings.js"]').src.replace('shared/settings.js', 'version.json')
+).then(r => r.json()).then(v => v.version));
+
+await test('every arcade and Lab page opens with the server gone, with nothing missing', async ({ site, open, saved }) => {
+  const home = await open();
+  await saved(home);
+  site.down = true;
+  const pages = ['', 'index.html', '3d.html', 'drafts/'];
+  for (const dir of ['games', 'drafts']) {
+    for (const entry of await fs.readdir(path.join(ROOT, dir), { withFileTypes: true })) {
+      if (entry.isDirectory()) pages.push(dir + '/' + entry.name + '/');
+    }
+  }
+  const missing = [];
+  // The browser's own guess at /favicon.ico is outside the arcade's folder.
+  const note = url => { if (!url.endsWith('/favicon.ico')) missing.push(home.url() + ' → ' + url); };
+  home.on('requestfailed', req => note(req.url()));
+  home.on('response', res => { if (res.status() >= 400) note(res.url()); });
+  for (const url of pages) {
+    await home.goto(site.base + url, { waitUntil: 'load' });
+    await sleep(500);
+  }
+  assert(pages.length > 16, 'found too few pages: ' + pages.length);
+  assert(!missing.length, 'not available offline:\n    ' + missing.join('\n    '));
+});
+
+await test('offline, an address without its slash still opens, and a page that isn’t saved says so', async ({ site, open, saved }) => {
+  const page = await open();
+  await saved(page);
+  site.down = true;
+  await page.goto(site.base + 'games/durak?x=1');
+  assert(page.url() === site.base + 'games/durak/?x=1', 'expected the slash back, got ' + page.url());
+  await page.goto(site.base + 'studio/');
+  const text = await page.evaluate(() => document.body.innerText);
+  assert(/needs a connection/.test(text), 'expected the no-connection page, got: ' + text.slice(0, 80));
+});
+
+await test('saved files answer byte ranges, which Safari needs to play audio', async ({ open, saved }) => {
+  const page = await open();
+  await saved(page);
+  const got = await page.evaluate(async () => {
+    const ask = range => fetch('version.json', { headers: { Range: range } })
+      .then(async r => [r.status, (await r.text()).length, r.headers.get('Content-Range')]);
+    const size = (await (await fetch('version.json')).text()).length;
+    return { size, first: await ask('bytes=0-3'), rest: await ask('bytes=5-'), last: await ask('bytes=-4') };
+  });
+  const s = got.size;
+  assert(JSON.stringify(got.first) === JSON.stringify([206, 4, 'bytes 0-3/' + s]), JSON.stringify(got));
+  assert(JSON.stringify(got.rest) === JSON.stringify([206, s - 5, 'bytes 5-' + (s - 1) + '/' + s]), JSON.stringify(got));
+  assert(JSON.stringify(got.last) === JSON.stringify([206, 4, 'bytes ' + (s - 4) + '-' + (s - 1) + '/' + s]), JSON.stringify(got));
+});
+
+await test('a song is saved the first time it plays, and then plays and seeks offline', async ({ site, open, saved }) => {
+  const page = await open();
+  await saved(page);
+  const ask = range => page.evaluate(range => fetch('shared/music/lava-music.mp3', { headers: { Range: range } })
+    .then(async r => [r.status, (await r.arrayBuffer()).byteLength]), range);
+  await ask('bytes=0-');
+  await until('the song to be saved', () => page.evaluate(async () => {
+    const saved = await (await caches.open('kameko-offline')).matchAll();
+    return saved.some(r => r.headers.get('Content-Type') === 'audio/mpeg');
+  }));
+  site.down = true;
+  // The server drops everything from here on, so an answer comes from the saved copy.
+  const got = await ask('bytes=2000000-2000999');
+  assert(JSON.stringify(got) === '[206,1000]', 'expected a seek to work, got ' + JSON.stringify(got));
+});
+
+const newHome = async () => String(await fs.readFile(path.join(ROOT, 'index.html'))).replace('<body>', '<body data-new="yes">');
+
+await test('opening home after a deploy moves to the new version by itself', async ({ site, open, saved }) => {
+  const page = await open();
+  await saved(page);
+  const version = await site.deploy({ 'index.html': await newHome() });
+  await page.goto(site.base, { waitUntil: 'load' });
+  await until('the new home page', () => page.evaluate(() => document.body.dataset.new === 'yes'));
+  assert(await runningVersion(page) === version, 'version.json should match the new version');
+});
+
+await test('in a game, an update waits for the menu, and Update runs it', async ({ site, open, saved }) => {
+  await saved(await open());
+  const page = await open('games/durak/');
+  const version = await site.deploy({ 'index.html': await newHome() });
+  await page.evaluate(() => { window.sameVisit = true; document.dispatchEvent(new Event('visibilitychange')); });
+  await until('the update to be saved', () => page.evaluate(() => !!window.KamekoPendingUpdate));
+  assert(await page.evaluate(() => window.sameVisit && !document.getElementById('kameko-update-banner')),
+    'a game should be left alone until the menu opens');
+  await page.evaluate(() => KamekoSettings.openDrawer());
+  await until('the update offer', () => page.$('#kameko-update-banner'));
+  await page.evaluate(() => document.querySelector('#kameko-update-banner button').click());
+  await until('the reload', () => page.evaluate(() => !window.sameVisit && document.readyState === 'complete'));
+  assert(await runningVersion(page) === version, 'the game should run the new version');
+});
+
+await test('a half-finished deploy changes nothing', async ({ site, open, saved }) => {
+  const page = await open();
+  await saved(page);
+  const before = await runningVersion(page);
+  await site.deploy({ 'index.html': await newHome() }, { 'shared/utils.js': '// not on the server yet' });
+  await page.goto(site.base, { waitUntil: 'load' });
+  await sleep(2500);
+  assert(await runningVersion(page) === before && await page.evaluate(() => !document.body.dataset.new),
+    'the old version should keep running whole');
+});
+
+await test('the menu opens the install panel, and a backup brings saves back', async ({ open, saved }) => {
+  const page = await open('games/durak/');
+  await saved(page);
+  await page.evaluate(() => { localStorage.setItem('durak_wins', '7'); KamekoSettings.openDrawer(); });
+  await sleep(400);
+  await page.evaluate(() => document.getElementById('settings-install-btn').click());
+  await until('the panel', () => page.$('#ks-install[open]'));
+  await until('the offline state', () => page.evaluate(() => /Saved on this device/.test(document.querySelector('.ks-install-offline').textContent)));
+  assert(await page.evaluate(() => document.querySelectorAll('.ks-install-steps li').length >= 2), 'no install steps');
+
+  const file = path.join(await fs.mkdtemp(path.join((await import('node:os')).tmpdir(), 'kameko-')), 'backup.json');
+  await fs.writeFile(file, await page.evaluate(async () => {
+    const src = document.querySelector('script[src*="settings.js"]').src.replace('settings.js', 'install.js');
+    return JSON.stringify((await import(src)).makeBackup(localStorage));
+  }));
+  await page.evaluate(() => { localStorage.setItem('durak_wins', '0'); window.sameVisit = true; });
+  page.on('dialog', d => d.accept());
+  await (await page.$('#ks-install input[type=file]')).uploadFile(file);
+  await until('the reload', () => page.evaluate(() => !window.sameVisit && document.readyState === 'complete'));
+  assert(await page.evaluate(() => localStorage.getItem('durak_wins')) === '7', 'the save should be back');
+});
+
+await test('home’s install row opens the panel', async ({ open }) => {
+  const page = await open();
+  await page.click('.install-row');
+  await until('the panel', () => page.$('#ks-install[open]'));
+  await page.click('.ks-install-close');
+  await until('it to close', () => page.evaluate(() => !document.querySelector('#ks-install[open]') && !location.hash));
+});
+
+await browser.close();
+if (failures) {
+  console.error('\nOFFLINE FAILED: ' + failures + ' check(s).');
+  process.exit(1);
+}
+console.log('\nOffline passed: ' + passed + ' checks.');

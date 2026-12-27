@@ -5,9 +5,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Vibe Arcade</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="shared/icons/icon-192.png">
+    <link rel="apple-touch-icon" href="shared/icons/icon-180.png">
+    <meta name="apple-mobile-web-app-title" content="Kameko">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link href="shared/fonts/inter.css" rel="stylesheet">
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -177,6 +181,25 @@
             font-weight: 700;
         }
 
+        /* ── Install row ──────────────────────────────── */
+        .install-row {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            margin-bottom: 2rem;
+            padding: 0.85rem 1rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            line-height: 1.5;
+            text-decoration: none;
+        }
+        .install-row strong { color: var(--text); font-size: 0.88rem; }
+        .install-icon { font-size: 1.6rem; }
+        @media (display-mode: standalone) { .install-row { display: none; } }
+
         /* ── Games grid ───────────────────────────────── */
         .games-grid {
             display: grid;
@@ -273,6 +296,12 @@
             <div class="section-label">Your Best Scores</div>
             <div id="scoresGrid" class="scores-grid"></div>
         </section>
+
+        <!-- Hidden once the arcade runs from the home screen -->
+        <a href="#install" class="install-row">
+            <span class="install-icon">📲</span>
+            <span><strong>Put the arcade on your home screen</strong><br>Full screen, and it works without a connection</span>
+        </a>
 
         <!-- All Games -->
         <section>

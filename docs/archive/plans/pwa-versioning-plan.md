@@ -1,5 +1,7 @@
 # PWA Versioning Plan
 
+> **Superseded December 27, 2026.** The arcade now has a service worker (p1-63); see *Installed App and Offline* in `shared/CLAUDE.md`.
+
 > **Archived July 12, 2026 — implemented.** version.json + bump-version script + settings footer + update banner all shipped; version display now lives in the drawer's ⚙️ App section (p1-19).
 
 **Goal:** Gracefully prompt the user to refresh their iOS PWA when a new version of Kameko Studio is deployed. It needs to show a visible version number in the settings, look visually premium, and be easily testable, all without a build step or service worker.

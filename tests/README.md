@@ -24,6 +24,7 @@ Requires Node.js 18+. The browser tests also need `npm install` once, and Chrome
 | `maze-warden.test.mjs` | `games/maze-warden/`: pathfinding, wave scaling, costs |
 | `pachinko-bazaar.test.mjs` | `games/pachinko-bazaar/`: quotas, pegs, scoring |
 | `guard-localStorage.test.mjs` | `clearAllGameData` in `shared/settings.js` covers the keys games save |
+| `offline.test.mjs` | `offline-files.js` is up to date, pages load nothing from other sites, backup and restore in `shared/install.js` |
 | `repo-hygiene.test.mjs` | Tracked markdown holds no secrets, contact details or personal paths |
 | `studio/` | Shadow Studio's checks and games; some drive a browser (see `studio/README.md`) |
 
