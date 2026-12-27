@@ -710,30 +710,9 @@ body:not(.dark-mode) .placement-row { background: rgba(0,0,0,0.06); }
 .placement-row.is-durak .placement-rank { color: #ff8888; }
 body:not(.dark-mode) .placement-row.is-durak .placement-rank { color: #d32f2f; }
 
-.g-cover { width: min(320px, 80vw); aspect-ratio: 2 / 1; object-fit: cover; border-radius: 16px; border: 3px solid var(--table-border); }
-@media (max-height: 500px) { .g-cover { display: none; } }
 .g-title { font-size: clamp(2rem, 8vw, 3.5rem); font-weight: 800; letter-spacing: 0.06em; color: var(--text); }
 .g-sub   { font-size: clamp(0.85rem, 3vw, 1.1rem); color: var(--text-muted); text-align: center; max-width: 300px; line-height: 1.4; }
 .g-rules { font-size: clamp(0.72rem, 2.5vw, 0.88rem); color: var(--text-muted); text-align: center; max-width: 320px; line-height: 1.5; }
-
-.setup-label {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-muted);
-  margin-top: 8px;
-}
-
-.setup-rule-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: min(320px, 82vw);
-  font-size: 0.85rem;
-  color: var(--text);
-  flex-shrink: 0;
-}
 
 .mbtn {
   white-space: nowrap;
@@ -782,8 +761,32 @@ body:not(.dark-mode) .placement-row.is-durak .placement-rank { color: #d32f2f; }
 .status-thinking { animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
 
-#start-overlay { padding-top: max(66px, calc(env(safe-area-inset-top) + 60px)); }
-#start-overlay .mbtn { padding: 12px 24px; }
+/* --- Start screen: Play is in view without scrolling. The picture gives up its
+   height first; a wide window puts it beside the choices. --- */
+#start-overlay { padding: calc(env(safe-area-inset-top, 0px) + 56px) 16px calc(env(safe-area-inset-bottom, 0px) + 12px); }
+.start-card { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 360px; margin: auto; }
+.start-about { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.g-cover { width: 100%; height: clamp(0px, calc(100dvh - 500px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)), 180px); object-fit: cover; border-radius: 16px; border: 3px solid var(--table-border); }
+.start-about .g-title { font-size: 2rem; line-height: 1.2; }
+.start-about .g-sub { max-width: none; font-size: 1rem; }
+.start-about .g-rules { max-width: none; font-size: 0.95rem; }
+.start-setup { display: flex; flex-direction: column; gap: 6px; }
+.setup-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; color: var(--text); font-size: 1rem; font-weight: 600; }
+.setup-row .mode-btn { padding: 8px 12px; }
+.start-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+.start-buttons .mbtn { min-height: 44px; padding: 6px 12px; font-size: 1rem; }
+.start-buttons #btn-play { grid-column: 1 / -1; min-height: 54px; font-size: 1.2rem; }
+@media (max-height: 560px) { .g-cover { display: none; } }
+@media (max-height: 779px) { .start-about .g-rules { display: none; } }
+@media (min-height: 780px) { .g-cover { height: clamp(0px, calc(100dvh - 640px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)), 200px); } }
+@media (min-width: 700px) and (orientation: landscape) {
+  #start-overlay { padding-top: 12px; }
+  .start-card { flex-direction: row; align-items: center; gap: 36px; max-width: 730px; }
+  .start-about, .start-setup { flex: 1 1 0; min-width: 0; }
+  .g-cover { display: block; height: clamp(90px, 42dvh, 230px); }
+  .start-about .g-rules { display: block; margin-top: 6px; }
+}
+@media (min-width: 700px) and (max-height: 440px) { .start-about .g-rules { display: none; } }
 body:not(.dark-mode) .overlay .kameko-switch input:not(:checked) + .kameko-slider { background-color: rgba(36, 48, 79, 0.35); }
 .overlay .kameko-switch input:checked + .kameko-slider { background-color: var(--pick); }
 

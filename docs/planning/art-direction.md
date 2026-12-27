@@ -42,6 +42,7 @@ They are inspiration only. No characters, creatures, logos, names, fonts, music,
 
 ## Panels and touch
 
+- **Fit first, scroll last** (Yev, 2026-12-27: scrolling "should be avoided if there is screen space for a better layout"). The main button is in view from a 375 × 553 phone up. The picture gives up its height first; in a wide window it goes beside the words.
 - Panels are light glass by day and violet glass by night, with a thin bright edge and corners of 12 to 16 px.
 - Orange marks one thing on a screen: the main button, or the tile you're on.
 - Things light up under a pointer but never move, because a headset's ray shakes. A press answers at once.

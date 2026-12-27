@@ -267,3 +267,17 @@ svg.wheel.dimmed { opacity: 0.5; }
     .stage { margin: 0; padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px)); justify-content: center; }
     .card { flex: 0 1 auto; }
 }
+
+/* The start screen fits without scrolling: the picture gives up its height
+   first, and a wide window puts it beside the buttons. */
+.do { display: contents; }
+#ov-start .cover { height: calc(100dvh - 620px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); max-height: 24vh; }
+@media (max-height: 779px) { #start-p2 { display: none; } #ov-start .cover { height: calc(100dvh - 560px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); } }
+@media (max-height: 640px) and (max-aspect-ratio: 1/1) { #ov-start .cover { display: none; } #ov-start .panel { gap: 8px; } }
+@media (min-width: 700px) and (min-aspect-ratio: 1/1) {
+    #ov-start { padding-top: 12px; padding-bottom: 12px; }
+    #ov-start .panel { display: grid; grid-template-columns: 1fr 1fr; align-content: center; gap: 10px 32px; max-width: 720px; }
+    #ov-start .do { display: flex; flex-direction: column; align-items: center; gap: 10px; grid-column: 2; grid-row: 1 / span 6; align-self: center; }
+    #ov-start .cover { height: auto; max-height: 40vh; }
+}
+@media (max-height: 400px) { #ov-start .do { gap: 6px; } #ov-start .rows button { min-height: 54px; } }

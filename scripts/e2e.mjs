@@ -950,7 +950,38 @@ await test('river-run: Watch Mode opens no rivers, and Endless is one press away
   assert(endless.playing && endless.trip === null && endless.shown === 'none', 'Endless: ' + JSON.stringify(endless));
 });
 
-test('river-run: the VR button is big in a headset and small on a phone or computer', async (page) => {
+// Yev (2026-12-27): "i don't like how i have to scroll to start a game of durak".
+// The button that starts each game, on short phones, a laptop, a headset's browser and the town's frame.
+const START_BUTTONS = {
+  'durak': '#btn-play', 'tysiacha': '#setup-play', 'keypad-quest': '#btn-play', 'pachinko-bazaar': '#btn-start',
+  'maze-warden': '#howtoCloseBtn', 'black-hole-in-one': '#modeEndless', 'astro-salon': '#btn-start', 'river-run': '#start-button',
+  'hidden-object': '#startGameButton', 'materials-run': '#start-score-button',
+};
+await test('every game: its start button is in view without scrolling', async page => {
+  for (const [game, button] of Object.entries(START_BUTTONS)) {
+    for (const lang of ['en', 'ru']) {
+      for (const [width, height] of [[390, 664], [375, 553], [1280, 640], [1024, 560], [900, 480], [844, 340]]) {
+        await page.setViewport({ width, height });
+        await page.evaluateOnNewDocument(l => { localStorage.setItem('durak_lang', l); localStorage.setItem('tysiacha_lang', l); localStorage.setItem('astroSalon_lang', l); }, lang);
+        await page.goto(`${base}/games/${game}/`, { waitUntil: 'load' });
+        await page.waitForSelector(button, { visible: true });
+        const at = await page.$eval(button, b => { const r = b.getBoundingClientRect(); return [r.top, r.bottom, b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))]; });
+        assert(at[0] >= 0 && at[1] <= height && at[2], `${game} ${lang} at ${width}x${height}: ${at}`);
+      }
+    }
+  }
+});
+await test('keypad-quest: every key is on the screen, on short phones and wide windows', async page => {
+  for (const [width, height] of [[390, 664], [375, 553], [1280, 640], [1024, 560], [844, 340]]) {
+    await page.setViewport({ width, height });
+    await page.goto(KQ, { waitUntil: 'load' });
+    await page.click('#btn-play');
+    const off = await page.$$eval('.t9-key', (keys, h) => keys.filter(k => k.getBoundingClientRect().bottom > h).length, height);
+    assert(off === 0, `${off} keys below the screen at ${width}x${height}`);
+  }
+});
+
+await test('river-run: the VR button is big in a headset and small on a phone or computer', async (page) => {
   await page.evaluateOnNewDocument(() => Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async () => true, addEventListener() {} } }));
   const share = async (agent) => {
     if (agent) await page.setUserAgent(agent);
