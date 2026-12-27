@@ -3,6 +3,7 @@
 import { SONG, loudness, stereoShare, edgeFade } from './town.js';
 
 const REST_SECONDS = 15;     // quiet between the end of a song and its next start
+const TABLE_LEVEL = 0.35;    // how loud the song is while you play cards
 const PAUSE_AFTER = 2;       // seconds of silence before the song holds its place
 
 export function createMusic(onError) {
@@ -14,6 +15,7 @@ export function createMusic(onError) {
     let volume, stereo, spot, panner;
     let on = true;
     let held = false;        // the page or the headset is put away
+    let atTable = false;     // a card game is open: the song plays softly, wherever you are
     let started = false;
     let restUntil = 0;
     let quietFor = 0;
@@ -83,6 +85,7 @@ export function createMusic(onError) {
 
         isOn: () => on,
         setOn(value) { on = value; },
+        atTable(value) { atTable = value; },
 
         hold(value) {
             held = value;
@@ -99,7 +102,7 @@ export function createMusic(onError) {
         update(dt, ear, forward, up) {
             if (!context || held) return;
             const distance = Math.hypot(ear.x - SONG.x, ear.z - SONG.z);
-            const level = on ? loudness(distance) : 0;
+            const level = !on ? 0 : atTable ? TABLE_LEVEL : loudness(distance);
 
             quietFor = level > 0.001 ? 0 : quietFor + dt;
             if (restUntil) {
@@ -114,7 +117,7 @@ export function createMusic(onError) {
             }
 
             const soon = context.currentTime;
-            const share = stereoShare(distance);
+            const share = atTable ? 1 : stereoShare(distance);
             volume.gain.setTargetAtTime(level * edgeFade(audio.currentTime, audio.duration), soon, 0.08);
             stereo.gain.setTargetAtTime(share, soon, 0.1);
             spot.gain.setTargetAtTime(1 - share, soon, 0.1);

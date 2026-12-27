@@ -706,6 +706,13 @@
     // any game, however long that game's own sections are (p1-37).
     const galleryPath = getGalleryPath();
     if (isHome()) sessionStorage.removeItem('arcadeTown_spot');
+    // Opened over the 3D town: links leave the town's page, not just the game's frame.
+    const overTown = window.parent !== window;
+    if (overTown) {
+      const base = document.createElement('base');
+      base.target = '_top';
+      document.head.appendChild(base);
+    }
     const pagePath = url => url.pathname.replace(/index(\.html)?$/, '');
     if (pagePath(new URL(galleryPath, location.href)) !== pagePath(location)) {
       const homeLink = document.createElement('a');
@@ -715,7 +722,7 @@
       header.appendChild(homeLink);
 
       // Games opened from a door in the 3D town also offer the way back to it.
-      if (sessionStorage.getItem('arcadeTown_spot') && !document.getElementById('town')) {
+      if (!overTown && sessionStorage.getItem('arcadeTown_spot') && !document.getElementById('town')) {
         const townLink = homeLink.cloneNode();
         townLink.id = 'settings-town-link';
         townLink.href = galleryPath.replace('index.html', '3d.html');
@@ -944,7 +951,7 @@
     document.body.appendChild(overlay);
 
     // The Shadow Studio's games and the 3D town keep their own music, so the player stays out.
-    if (!location.pathname.includes('/studio/') && !document.querySelector('script[data-own-music]')) {
+    if (!overTown && !location.pathname.includes('/studio/') && !document.querySelector('script[data-own-music]')) {
       const musicScript = document.createElement('script');
       musicScript.src = basePath + 'shared/music.js';
       document.body.appendChild(musicScript);

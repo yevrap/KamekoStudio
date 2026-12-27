@@ -69,6 +69,7 @@ function run() {
     let heading = saved ? saved.heading : 0;          // 0 faces north
     let door = null;          // the door you stand at
     let leaving = null;       // the game to open once VR has ended
+    let playing = null;       // the game open over the town
     let entered = false;
     let inVR = false;
     let bob = 0;
@@ -125,10 +126,42 @@ function run() {
         if (inVR) {
             leaving = game;
             vr.leave();
+        } else if (game.over) {
+            openOver(game);
         } else {
             location.href = game.url;
         }
     }
+
+    // A card game over the town: the music goes on, and you never leave the table.
+    function openOver(game) {
+        if (playing) return;
+        const frame = document.createElement('iframe');
+        frame.title = game.name;
+        frame.src = game.url;
+        frame.allow = 'autoplay';
+        frame.addEventListener('load', () => frame.focus());
+        playing = { game, frame };
+        keys.clear();
+        $('game-title').textContent = game.name;
+        $('game-layer').append(frame);
+        $('game-layer').hidden = false;
+        music.atTable(true);
+        music.unlock();
+        history.pushState({ over: game.slug }, '');      // the phone's back gesture closes the game
+    }
+
+    function closeOver() {
+        if (!playing) return;
+        playing.frame.remove();
+        playing = null;
+        $('game-layer').hidden = true;
+        music.atTable(false);
+        door = null;                                     // shows the new best score
+    }
+
+    $('game-close').addEventListener('click', () => history.back());
+    addEventListener('popstate', closeOver);
 
     function showDoor() {
         const now = doorNear(doors, spot.x, spot.z);
@@ -194,6 +227,7 @@ function run() {
 
     addEventListener('keydown', e => {
         const key = e.key.toLowerCase();
+        if (playing) return;
         if (entered && !inVR && !menuOpen && door && (key === 'e' || (key === 'enter' && e.target === document.body))) {
             openGame(door.game);
             return;
@@ -269,6 +303,10 @@ function run() {
         const gap = (now - last) / 1000;
         last = now;
         const dt = Math.min(0.05, Math.max(0, gap));
+        if (playing) {
+            music.update(dt, ear.set(spot.x, 1.6, spot.z), north, up);
+            return;
+        }
         countFrame(gap);
 
         if (inVR) {
@@ -313,14 +351,17 @@ function run() {
     }
     $('enter').addEventListener('click', enterTown);
 
-    $('sound').addEventListener('click', () => {
+    const soundButtons = [$('sound'), $('game-sound')];
+    soundButtons.forEach(button => button.addEventListener('click', () => {
         music.setOn(!music.isOn());
         music.unlock();
         showSound();
-    });
+    }));
     function showSound() {
-        $('sound').setAttribute('aria-pressed', String(music.isOn()));
-        $('sound').textContent = music.isOn() ? '🔊' : '🔇';
+        for (const button of soundButtons) {
+            button.setAttribute('aria-pressed', String(music.isOn()));
+            button.textContent = music.isOn() ? '🔊' : '🔇';
+        }
     }
 
     async function enterVR() {
@@ -340,8 +381,9 @@ function run() {
     function leaveVR() {
         inVR = false;
         if (leaving) {
-            location.href = leaving.url;
+            const game = leaving;
             leaving = null;
+            openGame(game);
         }
         me.visible = true;
         // A real step can end up inside a wall; go back to the nearest open ground.

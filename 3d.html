@@ -36,6 +36,15 @@
         </nav>
     </main>
 
+    <!-- A card game, played over the town -->
+    <section id="game-layer" hidden aria-labelledby="game-title">
+        <header>
+            <button id="game-close" type="button">← Town</button>
+            <h2 id="game-title"></h2>
+            <button id="game-sound" type="button" aria-label="Music" aria-pressed="true">🔊</button>
+        </header>
+    </section>
+
     <script type="module" src="shared/3d/main.js"></script>
     <!-- The town has its own music, so the drawer leaves its player out. -->
     <script src="shared/settings.js" data-gallery-depth="0" data-own-music></script>

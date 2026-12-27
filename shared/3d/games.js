@@ -1,5 +1,6 @@
 // The games you can open from the town. `at` says where each one is: a house or a card
-// table in town.js. Colors are the ones on the arcade's home page.
+// table in town.js.
+// `over` games open in a layer over the town; the others are a page of their own. Colors are the ones on the arcade's home page.
 
 const number = key => Number(localStorage.getItem(key)) || 0;
 const best = (key, before, after = '') => () => number(key) > 0 ? before + number(key) + after : '';
@@ -13,8 +14,8 @@ export const GAMES = [
     { slug: 'pachinko-bazaar', at: 'square north', name: 'Pachinko Bazaar', emoji: '🧿', color: '#e040fb', best: best('bestScore_pachinkoBazaar', 'Best: ', ' points') },
     { slug: 'materials-run', at: 'square east', name: 'Materials Run', emoji: '🏃', color: '#f44336', best: best('gridGameTopScoreScore', 'Best: ') },
     { slug: 'black-hole-in-one', at: 'hill west', name: 'Black Hole in One', emoji: '⚫', color: '#ff9a5c', best: bestRound },
-    { slug: 'durak', at: 'left table', name: 'Durak', emoji: '🃏', color: '#e53935', best: best('durak_wins', 'Wins: ') },
-    { slug: 'tysiacha', at: 'right table', name: '1000', emoji: '🎴', color: '#ffd54f', best: best('tysiachaHighScore', 'Best: ', ' points') },
+    { slug: 'durak', at: 'left table', name: 'Durak', emoji: '🃏', color: '#e53935', best: best('durak_wins', 'Wins: '), over: true },
+    { slug: 'tysiacha', at: 'right table', name: '1000', emoji: '🎴', color: '#ffd54f', best: best('tysiachaHighScore', 'Best: ', ' points'), over: true },
     { slug: 'lab', at: 'hill east', name: 'The Lab', emoji: '🧪', color: '#ffffff', url: 'drafts/', verb: 'Open' }
 ].map(game => ({ url: `games/${game.slug}/`, verb: 'Play', best: () => '', ...game }));
 
