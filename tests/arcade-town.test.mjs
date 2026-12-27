@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { GAMES } from '../shared/3d/games.js';
 import * as town from '../shared/3d/town.js';
 
-const { START, PLACES, SONG, GROUND, HOUSES, canStand, walk, placeAt, loudness, stereoShare, edgeFade, hopArc, doorOf, doorNear, nearestOpen } = town;
+const { START, PLACES, GROUND, HOUSES, canStand, walk, placeAt, hopArc, doorOf, doorNear, nearestOpen } = town;
 
 test('you can walk from the start to every place', () => {
   const cell = 0.5;
@@ -44,23 +44,6 @@ test('walking slides along a wall and round the fountain, and never leaves the g
     assert.ok(canStand(p.x, p.z));
   }
   assert.ok(p.z < -2, `stuck at ${p.x}, ${p.z}`);
-});
-
-test('the song is full on the porch, faint in the square and silent in the courtyard', () => {
-  const from = ({ x, z }) => loudness(Math.hypot(x - SONG.x, z - SONG.z));
-  const [porch, square, courtyard] = PLACES.map(from);
-  assert.equal(porch, 1);
-  assert.ok(square > 0 && square < 0.05, `square ${square}`);
-  assert.equal(courtyard, 0);
-  assert.equal(stereoShare(2), 1);
-  assert.equal(stereoShare(12), 0);
-});
-
-test('a song that starts and stops dead is faded at both ends', () => {
-  assert.equal(edgeFade(0, 220), 0);
-  assert.equal(edgeFade(100, 220), 1);
-  assert.equal(edgeFade(220, 220), 0);
-  assert.equal(edgeFade(5, NaN), 1);
 });
 
 test('a hop lands on the ground, and only where you may stand', () => {

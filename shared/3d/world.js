@@ -1,7 +1,7 @@
 // Everything you can see. Plain gray boxes on purpose: the real art is made by hand later.
 // Only the game signs have color, so that you can find them.
 import * as THREE from '../vendor/three-r185/three.module.min.js';
-import { HOUSES, GROUND, FOUNTAIN, TABLES, TREES, PLACES, SONG } from './town.js';
+import { HOUSES, GROUND, FOUNTAIN, TABLES, TREES, PLACES, CHAIR } from './town.js';
 
 const GRAY = { sky: 0xb9bcc0, land: 0x8f9296, path: 0xb4b6b9, wall: 0xd3d4d6, roof: 0x9a9da1, dark: 0x5c5f64, person: 0xf4f4f5 };
 
@@ -145,18 +145,18 @@ export function buildWorld() {
 
     const houses = HOUSES.map(spec => buildHouse(scene, spec));
 
-    // The porch, with the chair the music comes from.
+    // The porch, with someone in the chair.
     const wall = mat(GRAY.wall), dark = mat(GRAY.dark), roof = mat(GRAY.roof);
     box(scene, wall, 8, 0.3, 3.5, -16, 0.15, 16.25);
     box(scene, roof, 8.4, 0.15, 3.9, -16, 2.95, 16.25);
     for (const x of [-19.8, -12.2]) box(scene, dark, 0.16, 2.6, 0.16, x, 1.6, 17.8);
     box(scene, dark, 2, 0.15, 0.5, -16, 0.08, 18.2);
-    box(scene, dark, 0.6, 0.45, 0.6, SONG.x, 0.52, SONG.z);
-    box(scene, dark, 0.6, 0.7, 0.1, SONG.x, 1.1, SONG.z - 0.3);
+    box(scene, dark, 0.6, 0.45, 0.6, CHAIR.x, 0.52, CHAIR.z);
+    box(scene, dark, 0.6, 0.7, 0.1, CHAIR.x, 1.1, CHAIR.z - 0.3);
     const player = makePerson();
     player.scale.setScalar(0.85);
     player.rotation.y = Math.PI;
-    player.position.set(SONG.x, 0.3, SONG.z);
+    player.position.set(CHAIR.x, 0.3, CHAIR.z);
     scene.add(player);
 
     const ring = (r, h, material, spot, y) =>

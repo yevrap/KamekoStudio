@@ -1005,9 +1005,13 @@ await test('town: tapping a sign opens its game, dragging over it does not', asy
   await page.waitForSelector('#game-layer iframe', { timeout: 5000 });
 });
 
-await test('town: Durak opens over the town, with the music on, and Back or its links leave it', async page => {
+await test('town: Durak opens over the town, your music goes on, and Back or its links leave it', async page => {
   await page.setViewport({ width: 390, height: 844 });
   await page.goto(TOWN, { waitUntil: 'load' });
+  await page.evaluate(() => {
+    Object.keys(localStorage).filter(k => k.startsWith('music_')).forEach(k => localStorage.removeItem(k));
+  });
+  await page.reload({ waitUntil: 'load' });
   await page.click('#enter');
   await standAt(page, 'durak');
   await page.waitForFunction(() => !document.getElementById('play').hidden, { timeout: 5000 });
@@ -1021,7 +1025,8 @@ await test('town: Durak opens over the town, with the music on, and Back or its 
   await frame.click('#btn-play');
   await frame.waitForSelector('#start-overlay', { hidden: true, timeout: 5000 });
   assert(await frame.$('#settings-music-section .ks-song') === null, 'two music players at once');
-  await page.waitForFunction(() => arcadeTown.music.state().level > 0.2, { timeout: 8000 });
+  assert(!await page.evaluate(() => KamekoMusic.isPlaying()), 'music started by itself in the town');
+  assert(await page.$eval('#game-sound', b => getComputedStyle(b).visibility) === 'hidden', 'a music button with no music');
   const spot = await page.evaluate(() => ({ ...arcadeTown.spot }));
 
   await page.goBack();
@@ -1030,8 +1035,17 @@ await test('town: Durak opens over the town, with the music on, and Back or its 
   const now = await page.evaluate(() => ({ ...arcadeTown.spot, frames: document.querySelectorAll('iframe').length }));
   assert(now.x === spot.x && now.z === spot.z && now.frames === 0, 'not back at the table: ' + JSON.stringify(now));
 
+  await page.click('#settings-hamburger-btn');
+  await sleep(400);
+  await page.click('.ks-song-btn');
+  await page.waitForFunction(() => KamekoMusic.isPlaying(), { timeout: 5000 });
+  await page.evaluate(() => KamekoSettings.closeDrawer());
+  await sleep(500);
   await page.waitForFunction(() => !document.getElementById('play').hidden, { timeout: 5000 });
   await open();
+  assert(await page.evaluate(() => KamekoMusic.isPlaying()), 'the song stopped when the game opened');
+  await page.click('#game-sound');
+  assert(!await page.evaluate(() => KamekoMusic.isPlaying()), 'the button did not pause the song');
   await page.click('#game-close');
   await page.waitForFunction(() => document.getElementById('game-layer').hidden, { timeout: 5000 });
 
@@ -1064,6 +1078,11 @@ await test('town: in VR, point at a far sign to hop to its door, then press Play
   await page.click('#start .vr-button');
   await page.waitForFunction(() => arcadeTown.state().inVR, { timeout: 5000 });
   await sleep(500);
+  assert(!await page.evaluate(() => KamekoMusic.isPlaying()), 'music started by itself in VR');
+  await page.evaluate(() => arcadeTown.vr.panel.press('music'));
+  await page.waitForFunction(() => KamekoMusic.isPlaying(), { timeout: 5000 });
+  await page.evaluate(() => arcadeTown.vr.panel.press('music'));
+  assert(!await page.evaluate(() => KamekoMusic.isPlaying()), 'the Music button did not pause the song');
   const pull = async () => {
     await sleep(300);
     await page.evaluate(() => quest.controllers.right.updateButtonValue('trigger', 1));

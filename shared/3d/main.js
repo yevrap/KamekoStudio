@@ -1,11 +1,10 @@
-// Arcade Town: walk around to your own music, and open every game of the arcade from its
+// Arcade Town: walk around, and open every game of the arcade from its
 // door. In a browser or in VR. Still gray boxes: the art is made by hand later.
 // Design: docs/games/music-town/README.md
 import * as THREE from '../vendor/three-r185/three.module.min.js';
-import { START, SONG, walk, placeAt, doorOf, doorNear, nearestOpen } from './town.js';
+import { START, walk, placeAt, doorOf, doorNear, nearestOpen } from './town.js';
 import { GAMES } from './games.js';
 import { buildWorld, makePerson, makeGameSign, fadeHouses } from './world.js';
-import { createMusic } from './music.js';
 import { createVR } from './vr.js';
 import { createDurakTable } from './durak-table.js';
 import { vrSupported } from '../vr/actions.js';
@@ -76,7 +75,13 @@ function run() {
     let bob = 0;
     let place = null;
 
-    const music = createMusic(() => fail('Lava Music couldn’t load. Check the connection and reload.'));
+    // The arcade's player, loaded by settings.js. Music only plays once you start it there.
+    const music = {
+        isOn: () => Boolean(window.KamekoMusic && window.KamekoMusic.isPlaying()),
+        toggle: () => window.KamekoMusic && window.KamekoMusic.toggle(),
+        hold: away => window.KamekoMusic && window.KamekoMusic.hold(away),
+        setVR: value => window.KamekoMusic && window.KamekoMusic.setVR(value)
+    };
     let durakTable = null;    // made when you first sit down at it
     const vr = createVR({ renderer, scene, camera, rig, music, signs, onPlay: () => door && openGame(door.game),
         onSign(sign) {
@@ -104,7 +109,7 @@ function run() {
         if (now === place) return;
         place = now;
         if (now) {
-            $('place').textContent = now.name + (Math.hypot(now.x - SONG.x, now.z - SONG.z) < now.reach ? ' · ' + SONG.title : '');
+            $('place').textContent = now.name;
         }
         $('place').classList.toggle('show', Boolean(now));
         clearTimeout(showPlace.timer);
@@ -141,15 +146,13 @@ function run() {
         if (!durakTable) {
             const at = doors.find(d => d.game.slug === 'durak');
             durakTable = createDurakTable(scene, at, () => {
-                music.atTable(false);
                 vr.stand(nearestOpen(at));
             });
         }
-        music.atTable(true);
         vr.sit(durakTable);
     }
 
-    // A card game over the town: the music goes on, and you never leave the table.
+    // A card game over the town: your music goes on, and you never leave the table.
     function openOver(game) {
         if (playing) return;
         const frame = document.createElement('iframe');
@@ -162,8 +165,8 @@ function run() {
         $('game-title').textContent = game.name;
         $('game-layer').append(frame);
         $('game-layer').hidden = false;
-        music.atTable(true);
-        music.unlock();
+        $('game-sound').hidden = !music.isOn();
+        showSound();
         history.pushState({ over: game.slug }, '');      // the phone's back gesture closes the game
     }
 
@@ -172,7 +175,6 @@ function run() {
         playing.frame.remove();
         playing = null;
         $('game-layer').hidden = true;
-        music.atTable(false);
         door = null;                                     // shows the new best score
     }
 
@@ -213,7 +215,6 @@ function run() {
 
     canvas.addEventListener('pointerdown', e => {
         if (!entered || inVR || stick.id !== null) return;
-        music.unlock();
         canvas.setPointerCapture(e.pointerId);
         Object.assign(stick, { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0, tap: true });
         $('stick').style.left = e.clientX + 'px';
@@ -251,7 +252,6 @@ function run() {
         }
         if (!entered || menuOpen || !KEYS[key] || e.metaKey || e.ctrlKey || e.altKey) return;
         e.preventDefault();
-        music.unlock();
         keys.add(key);
     });
     addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
@@ -305,8 +305,6 @@ function run() {
     // ─── Every frame ───────────────────────────────────────────────────────
 
     const eye = new THREE.Vector3(), aim = new THREE.Vector3(), chest = new THREE.Vector3();
-    const north = new THREE.Vector3(0, 0, -1), up = new THREE.Vector3(0, 1, 0);
-    const ear = new THREE.Vector3();
     let last = 0;
 
     function follow(dt) {
@@ -320,19 +318,15 @@ function run() {
         const gap = (now - last) / 1000;
         last = now;
         const dt = Math.min(0.05, Math.max(0, gap));
-        if (playing) {
-            music.update(dt, ear.set(spot.x, 1.6, spot.z), north, up);
-            return;
-        }
+        if (playing) return;
         countFrame(gap);
 
         if (inVR) {
             if (vr.update(dt, xrFrame)) {
-                const { position, forward, up: crown } = vr.head;
+                const { position, forward } = vr.head;
                 spot.x = position.x;
                 spot.z = position.z;
                 heading = Math.atan2(-forward.x, -forward.z);
-                music.update(dt, position, forward, crown);
                 showDoor();
             }
         } else {
@@ -342,7 +336,6 @@ function run() {
             me.rotation.y = heading;
             follow(dt);
             fadeHouses(houses, camera.position, chest.set(spot.x, 1, spot.z), dt);
-            music.update(dt, ear.set(spot.x, 1.6, spot.z), north, up);
             if (entered) {
                 showPlace(spot.x, spot.z);
                 showDoor();
@@ -361,31 +354,28 @@ function run() {
     // ─── Buttons ───────────────────────────────────────────────────────────
 
     function enterTown() {
-        music.unlock();
         entered = true;
         $('start').hidden = true;
         $('hud').hidden = false;
     }
     $('enter').addEventListener('click', enterTown);
 
-    const soundButtons = [$('sound'), $('game-sound')];
-    soundButtons.forEach(button => button.addEventListener('click', () => {
-        music.setOn(!music.isOn());
-        music.unlock();
+    // While a card game covers the menu, a song that was playing can be paused here.
+    $('game-sound').addEventListener('click', () => {
+        music.toggle();
         showSound();
-    }));
+    });
     function showSound() {
-        for (const button of soundButtons) {
-            button.setAttribute('aria-pressed', String(music.isOn()));
-            button.textContent = music.isOn() ? '🔊' : '🔇';
-        }
+        $('game-sound').setAttribute('aria-pressed', String(music.isOn()));
+        $('game-sound').textContent = music.isOn() ? '🔊' : '🔇';
     }
 
     async function enterVR() {
-        music.unlock();
+        music.setVR(true);
         try {
             await vr.enter(spot.x, spot.z, heading, leaveVR, music.hold);
         } catch (err) {
+            music.setVR(false);
             fail('VR didn’t start: ' + err.message);
             return;
         }
@@ -409,9 +399,8 @@ function run() {
         camera.zoom = 1;
         resize();
         follow(0);
+        music.setVR(false);
         music.hold(false);
-        if (!playing) music.atTable(false);
-        showSound();
         $('start').hidden = false;
         $('hud').hidden = true;
         entered = false;
@@ -421,9 +410,6 @@ function run() {
             $('vr-result').hidden = false;
         }
     }
-
-    // Putting the page away stops the song. A headset reports that on its own session.
-    document.addEventListener('visibilitychange', () => { if (!inVR) music.hold(document.hidden); });
 
     const touch = matchMedia('(pointer: coarse)').matches;
     $('how').textContent = touch ? 'Drag anywhere to walk.' : 'Walk with the arrow keys or WASD, or drag with the mouse.';
@@ -446,5 +432,5 @@ function run() {
     });
 
     // For tests.
-    window.arcadeTown = { spot, doors, table: () => durakTable, music, vr, rig, camera, renderer, state: () => ({ entered, inVR, door: door && door.game.slug, heading, ...rate }) };
+    window.arcadeTown = { spot, doors, table: () => durakTable, vr, rig, camera, renderer, state: () => ({ entered, inVR, door: door && door.game.slug, heading, ...rate }) };
 }

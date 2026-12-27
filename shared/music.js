@@ -254,15 +254,17 @@
   });
 
   // Leaving the page or the app silences the music; coming back resumes it.
-  document.addEventListener('visibilitychange', () => {
+  function hold(away) {
     if (!wanted) return;
-    if (document.hidden) {
+    if (away) {
       saveState();
       audio.pause();
     } else {
       start();
     }
-  });
+  }
+  let inVR = false;
+  document.addEventListener('visibilitychange', () => { if (!inVR) hold(document.hidden); });
   window.addEventListener('pagehide', () => { if (wanted) saveState(); });
   window.addEventListener('pageshow', e => {
     // Back/forward restored this page: another one may have changed the music.
@@ -280,7 +282,11 @@
 
   window.KamekoMusic = {
     isPlaying: () => !audio.paused,
-    pause: pause
+    pause: pause,
+    toggle: () => { if (audio.paused) play(current); else pause(); },
+    // A headset hides the page during VR, and reports being put away on its own session.
+    setVR: value => { inVR = value; },
+    hold: hold
   };
 
   readState();
