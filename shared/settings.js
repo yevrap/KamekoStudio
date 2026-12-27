@@ -950,8 +950,8 @@
 
     document.body.appendChild(overlay);
 
-    // The Shadow Studio's games and the 3D town keep their own music, so the player stays out.
-    if (!overTown && !location.pathname.includes('/studio/') && !document.querySelector('script[data-own-music]')) {
+    // The Shadow Studio's games keep their own music. A game over the town leaves it to the town's player.
+    if (!overTown && !location.pathname.includes('/studio/')) {
       const musicScript = document.createElement('script');
       musicScript.src = basePath + 'shared/music.js';
       document.body.appendChild(musicScript);

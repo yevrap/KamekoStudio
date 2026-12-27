@@ -31,7 +31,7 @@ export function createVR({ renderer, scene, camera, rig, music, signs, onPlay, o
         turnLeft: () => blinkThen(() => turn(TURN)),
         turnRight: () => blinkThen(() => turn(-TURN)),
         musicOn: () => music.isOn(),
-        music: () => music.setOn(!music.isOn()),
+        music: () => music.toggle(),
         play: onPlay,
         leave: () => xr.getSession().end()
     });

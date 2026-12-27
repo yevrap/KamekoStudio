@@ -52,16 +52,9 @@ button, nav a {
 button:focus-visible, a:focus-visible { outline: 3px solid #1d1f22; outline-offset: 3px; }
 
 #hud > * { position: fixed; z-index: 1; }
-#hud .round {
-    top: calc(env(safe-area-inset-top) + 12px);
-    right: calc(env(safe-area-inset-right) + 12px);
-    width: 48px;
-    background: #ffffffcc;
-    font-size: 20px;
-}
 #hud .vr-button {
     top: calc(env(safe-area-inset-top) + 12px);
-    right: calc(env(safe-area-inset-right) + 72px);
+    right: calc(env(safe-area-inset-right) + 12px);
     padding: 0 16px;
     background: #1d1f22;
     color: #fff;
@@ -119,9 +112,10 @@ button:focus-visible, a:focus-visible { outline: 3px solid #1d1f22; outline-offs
     color: #fff;
 }
 #game-layer header { display: flex; align-items: center; justify-content: space-between; padding: 0 8px; }
-#game-layer h2 { font-size: 16px; font-weight: 600; }
+#game-layer h2 { flex: 1; text-align: center; font-size: 16px; font-weight: 600; }
 #game-layer button { min-width: 80px; min-height: 44px; background: none; color: #fff; text-align: left; }
 #game-layer #game-sound { text-align: right; font-size: 18px; }
+#game-layer #game-sound[hidden] { display: block; visibility: hidden; }
 #game-layer button:focus-visible { outline-color: #fff; outline-offset: -3px; }
 #game-layer iframe { flex: 1; width: 100%; min-height: 0; border: 0; }
 @media (min-width: 800px) and (min-height: 600px) {

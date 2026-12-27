@@ -11,8 +11,8 @@ export const PLACES = [
     { name: 'The courtyard', x: 14, z: -28.5, reach: 8, sign: { x: 11.4, z: -21.6 } }
 ];
 
-// Where the music comes from: the chair on the porch.
-export const SONG = { title: 'Lava Music', file: 'shared/music/lava-music.mp3', x: -16, y: 1.2, z: 16.6 };
+// The chair on the porch.
+export const CHAIR = { x: -16, z: 16.6 };
 
 // The ground you can stand on: overlapping rectangles, minus round things.
 export const GROUND = [
@@ -117,29 +117,6 @@ export function nearestOpen(p) {
         }
     }
     return { ...START };
-}
-
-// ─── Hearing ───────────────────────────────────────────────────────────────
-
-const FULL_WITHIN = 4;
-const SILENT_BEYOND = 26;
-const smooth = t => t * t * (3 - 2 * t);
-const clamp01 = t => Math.min(1, Math.max(0, t));
-
-// How loud a song is from this far away, 0 to 1.
-export function loudness(distance) {
-    return Math.pow(1 - clamp01((distance - FULL_WITHIN) / (SILENT_BEYOND - FULL_WITHIN)), 2);
-}
-
-// Up close a song opens out into its stereo mix; from afar it is one spot of sound.
-export function stereoShare(distance) {
-    return 1 - smooth(clamp01((distance - 3) / 6));
-}
-
-// Songs that start or stop dead get a short fade at each end.
-export function edgeFade(time, duration) {
-    if (!(duration > 0)) return 1;
-    return clamp01(Math.min(time / 1, (duration - time) / 2.5));
 }
 
 // ─── Hopping in VR ─────────────────────────────────────────────────────────

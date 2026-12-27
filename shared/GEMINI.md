@@ -51,10 +51,10 @@ Conventions: quick actions first (`.settings-btn` buttons — rules, game log, "
 
 ## Music player: `music.js`
 
-`settings.js` loads it on every page outside `studio/`, except the 3D town, which has its own music (`data-own-music` on the script tag), and games opened in a layer over the town. In such a layer the drawer's links leave the whole page (`<base target="_top">`). It fills the drawer's Music section: a song list with play/pause, position and volume, separate from every game's own sound effects and mute.
+`settings.js` loads it on every page outside `studio/`, except games opened in a layer over the 3D town, which keeps its own player. In such a layer the drawer's links leave the whole page (`<base target="_top">`). It fills the drawer's Music section: a song list with play/pause, position and volume, separate from every game's own sound effects and mute.
 
 - **Add a song:** put a 160 kbps MP3 in `shared/music/` and add a line to `SONGS` in `music.js`. `npm test` checks that the list and the folder match.
-- Each page is a new document, so the song, position and on/off state are saved and the next page resumes them, on the first tap where the browser blocks autoplay. Music pauses while the page is hidden.
+- Each page is a new document, so the song, position and on/off state are saved and the next page resumes them, on the first tap where the browser blocks autoplay. Music pauses while the page is hidden, except in the town's VR (`KamekoMusic.setVR`), where the headset's session decides.
 - A game with its own background tune stays quiet while `window.KamekoMusic?.isPlaying()` (River Run does).
 - An iPhone ignores `audio.volume`: it takes the value, then puts the old one back a moment later, so reading it back proves nothing. The song goes through a Web Audio gain instead, on every device. The audio context needs a tap before it runs, so the song waits for one rather than playing on in silence.
 

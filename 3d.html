@@ -15,7 +15,6 @@
     <div id="stick" hidden><div id="stick-knob"></div></div>
 
     <div id="hud" hidden>
-        <button id="sound" class="round" type="button" aria-label="Music" aria-pressed="true">🔊</button>
         <button class="vr-button" type="button" hidden>Enter VR</button>
         <p id="place" role="status"></p>
         <a id="play" hidden><strong id="play-name"></strong><span id="play-best"></span></a>
@@ -41,12 +40,11 @@
         <header>
             <button id="game-close" type="button">← Town</button>
             <h2 id="game-title"></h2>
-            <button id="game-sound" type="button" aria-label="Music" aria-pressed="true">🔊</button>
+            <button id="game-sound" type="button" aria-label="Music" aria-pressed="true" hidden>🔊</button>
         </header>
     </section>
 
     <script type="module" src="shared/3d/main.js"></script>
-    <!-- The town has its own music, so the drawer leaves its player out. -->
-    <script src="shared/settings.js" data-gallery-depth="0" data-own-music></script>
+    <script src="shared/settings.js" data-gallery-depth="0"></script>
 </body>
 </html>
