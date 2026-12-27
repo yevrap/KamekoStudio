@@ -950,6 +950,20 @@ await test('river-run: Watch Mode opens no rivers, and Endless is one press away
   assert(endless.playing && endless.trip === null && endless.shown === 'none', 'Endless: ' + JSON.stringify(endless));
 });
 
+test('river-run: the VR button is big in a headset and small on a phone or computer', async (page) => {
+  await page.evaluateOnNewDocument(() => Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async () => true, addEventListener() {} } }));
+  const share = async (agent) => {
+    if (agent) await page.setUserAgent(agent);
+    await page.goto(RR, { waitUntil: 'load' });
+    await page.waitForFunction(() => document.getElementById('start-vr-button').style.display === '');
+    return page.evaluate(() => { const b = document.getElementById('start-vr-button'); return [b.offsetWidth / b.parentElement.offsetWidth, b.offsetHeight]; });
+  };
+  const [small, height] = await share();
+  assert(small < 0.5 && height >= 44, 'outside a headset it is small, and still 44px high: ' + [small, height]);
+  const [big] = await share('Mozilla/5.0 (X11; Linux x86_64; Quest 3) AppleWebKit/537.36 Chrome/130.0 OculusBrowser/35.0 VR Safari/537.36');
+  assert(big > 0.95, 'in a headset it is as wide as Start: ' + big);
+});
+
 // A pretend Quest 3 (Meta's WebXR emulator) for the VR tests.
 async function openInHeadset(page) {
   await page.evaluateOnNewDocument(await fs.readFile(path.join(ROOT, 'node_modules/iwer/build/iwer.min.js'), 'utf8') + `

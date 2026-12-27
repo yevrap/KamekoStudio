@@ -18,6 +18,7 @@
 // Input is read from the WebXR session directly rather than through three.js
 // r128's controller objects, so swapping controllers for hands mid-game works.
 
+import { inHeadset } from '../../shared/vr/actions.js';
 import { stickAxis, pointedX, dragToX, pickTarget, leadDirection, buttonAt, fingerPress } from './vr-input.js';
 
 const THREE = window.THREE;
@@ -640,6 +641,7 @@ function leftVR() {
 }
 
 const button = document.getElementById('start-vr-button');
+button.classList.toggle('quiet', !inHeadset()); // a small last line on phones and computers
 async function offerVR() {
   const ok = await navigator.xr?.isSessionSupported('immersive-vr').catch(() => false);
   button.style.display = ok ? '' : 'none';
