@@ -80,7 +80,7 @@ export function restoreBackup(storage, saves) {
 
 async function saveBackupFile() {
   const backup = makeBackup(localStorage);
-  const name = 'kameko-saves-' + backup.savedAt.slice(0, 10) + '.json';
+  const name = 'vibe-arcade-saves-' + backup.savedAt.slice(0, 10) + '.json';
   const file = new File([JSON.stringify(backup)], name, { type: 'application/json' });
   // Phones: the share sheet, because a home-screen app has no downloads list.
   if (thisDevice() !== 'computer' && navigator.canShare && navigator.canShare({ files: [file] })) {

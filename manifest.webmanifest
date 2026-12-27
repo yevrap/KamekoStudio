@@ -1,7 +1,7 @@
 {
   "id": "/KamekoStudio/",
-  "name": "Kameko Arcade",
-  "short_name": "Kameko",
+  "name": "Vibe Arcade",
+  "short_name": "Vibe Arcade",
   "description": "A one-person arcade of small games: cards, puzzles, tower defense and more.",
   "start_url": "./",
   "scope": "./",

@@ -39,9 +39,12 @@ test('arcade pages load nothing from other sites', () => {
   }
 });
 
-test('the manifest names files that exist', () => {
+test('the installed app is called Vibe Arcade everywhere, and its icons exist', () => {
   const manifest = JSON.parse(read('manifest.webmanifest'));
   assert.equal(manifest.display, 'standalone');
+  assert.deepEqual([manifest.name, manifest.short_name], ['Vibe Arcade', 'Vibe Arcade']);
+  assert.match(read('index.html'), /apple-mobile-web-app-title" content="Vibe Arcade"/);
+  assert.match(read('shared/settings.js'), /apple-mobile-web-app-title', 'content', 'Vibe Arcade'/);
   for (const icon of manifest.icons) assert.ok(fs.existsSync(new URL(icon.src, root)), icon.src);
 });
 
