@@ -2528,6 +2528,40 @@ await test('durak: hot-seat — the pass-device cover goes to the player holding
     'the leader should be told why they go first; got "' + status + '"');
 });
 
+await test('pachinko-bazaar: a drop by keyboard, a bought item in the bag, and starting over asks first (p1-79)', async page => {
+  await page.goto(base + '/games/pachinko-bazaar/');
+  await page.click('#btn-start');
+  const read = () => page.evaluate(async () => {
+    const { state } = await import('/games/pachinko-bazaar/state.js');
+    return { mode: state.mode, drops: state.drops, floats: state.floats.length, round: state.round, owned: Object.keys(state.owned) };
+  });
+  const until = async (done, what) => {
+    let s;
+    for (const deadline = Date.now() + 15000; Date.now() < deadline; await sleep(100)) if (done(s = await read())) return s;
+    throw new Error(what + ': ' + JSON.stringify(s));
+  };
+  await page.keyboard.press('Space');
+  const s = await until(x => x.mode !== 'drop', 'the first orb never landed');
+  assert(s.drops === 4 || s.mode === 'shop', 'one orb should be used: ' + JSON.stringify(s));
+  await until(x => x.floats === 0, 'floating scores stayed on the board after the drop');
+
+  if (s.mode === 'aim') {
+    await page.evaluate(async () => { (await import('/games/pachinko-bazaar/state.js')).state.roundScore = 800; });
+    await page.keyboard.press('Space');
+  }
+  await page.waitForSelector('#shop:not(.hidden)', { timeout: 15000 });
+  await page.evaluate(() => document.querySelector('.shop-item:not(:disabled)').click());
+  await page.evaluate(() => document.getElementById('btn-continue').click());
+  assert((await read()).owned.length === 1, 'buying from the shop should give one item');
+  assert(await page.evaluate(() => document.querySelectorAll('#bag button').length) === 1, 'the bought item should show in the bag');
+
+  await page.click('#btn-restart');
+  assert((await read()).round === 2, 'starting over should ask before it throws the run away');
+  await page.click('#btn-restart-yes');
+  const fresh = await read();
+  assert(fresh.round === 1 && fresh.owned.length === 0, 'starting over should reset the run: ' + JSON.stringify(fresh));
+});
+
 await browser.close();
 server.close();
 

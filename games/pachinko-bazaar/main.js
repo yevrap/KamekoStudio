@@ -1,6 +1,7 @@
 import { state } from './state.js';
-import { BW, BH, ORB_R, PEG_R, WALL, BUCKET_TOP, DIVIDERS, BUCKET_MULTS, BASE_DROPS, START_COINS, quotaFor, ITEMS, STEP } from './constants.js';
-import { buildPegs, assignSpecials, stepPhysics, setSoundCallback } from './gameplay.js';
+import { BW, BH, ORB_R, PEG_R, WALL, BASE_DROPS, START_COINS, quotaFor, ITEMS, STEP } from './constants.js';
+import { buildPegs, assignSpecials, stepPhysics, stepEffects, setSoundCallback } from './gameplay.js';
+import { paintStall, drawTrays, drawPeg, drawOrb, drawClaw, picture, pegPicture } from './art.js';
 
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 function playSynth(freq, type, duration, vol) {
@@ -29,36 +30,58 @@ const $ = id => document.getElementById(id);
 const canvas = $('board'), ctx = canvas.getContext('2d');
 const hudRound = $('hud-round'), hudOrbs = $('hud-orbs'), hudCoins = $('hud-coins');
 const quotaFill = $('quota-fill'), quotaLabel = $('quota-label');
-const hint = $('hint'), banner = $('banner');
+const banner = $('banner'), stage = $('stage');
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+const stall = document.createElement('canvas'); // the parts that never move, painted once per size
 
 let scale = 1;
 
 function fitCanvas() {
-    const stage = $('stage');
-    const availW = stage.clientWidth - 8, availH = stage.clientHeight - 8;
+    const availW = stage.clientWidth - 20, availH = stage.clientHeight - 20;
     scale = Math.min(availW / BW, availH / BH);
-    const cssW = Math.floor(BW * scale), cssH = Math.floor(BH * scale);
+    const cssW = Math.max(1, Math.floor(BW * scale)), cssH = Math.max(1, Math.floor(BH * scale));
     const dpr = window.devicePixelRatio || 1;
     canvas.style.width = cssW + 'px';
     canvas.style.height = cssH + 'px';
     canvas.width = Math.floor(cssW * dpr);
     canvas.height = Math.floor(cssH * dpr);
     ctx.setTransform(canvas.width / BW, 0, 0, canvas.height / BH, 0, 0);
+    stall.width = canvas.width;
+    stall.height = canvas.height;
+    const sctx = stall.getContext('2d');
+    sctx.setTransform(canvas.width / BW, 0, 0, canvas.height / BH, 0, 0);
+    paintStall(sctx);
 }
-window.addEventListener('resize', fitCanvas);
+new ResizeObserver(fitCanvas).observe(stage);
 
 const fmt = n => n.toLocaleString('en-US');
 
 function updateHud() {
-    hudRound.textContent = 'R' + state.round;
-    hudOrbs.textContent = '🧿 ' + state.drops;
-    hudCoins.textContent = '🪙 ' + state.coins;
+    const left = state.drops - (state.mode === 'drop' ? 1 : 0); // the falling orb is already gone
+    hudRound.textContent = 'Round ' + state.round;
+    hudOrbs.innerHTML = picture('orb') + left;
+    hudOrbs.classList.toggle('last', state.mode === 'aim' && left === 1);
+    hudCoins.innerHTML = picture('coin') + state.coins;
     quotaFill.style.width = Math.min(100, state.roundScore / state.quota * 100) + '%';
     quotaLabel.textContent = fmt(state.roundScore) + ' / ' + fmt(state.quota);
 }
 
-function showBanner(text) {
+function renderBag() {
+    const bag = $('bag');
+    bag.innerHTML = '';
+    for (const it of ITEMS.filter(i => state.owned[i.id])) {
+        const btn = document.createElement('button');
+        btn.innerHTML = picture(it.id);
+        btn.setAttribute('aria-label', it.name + ': ' + it.desc);
+        btn.addEventListener('click', () => showBanner(it.name, it.desc));
+        bag.appendChild(btn);
+    }
+    bag.hidden = !bag.children.length;
+}
+
+function showBanner(text, small) {
     banner.textContent = text;
+    if (small) banner.appendChild(document.createElement('small')).textContent = small;
     banner.classList.remove('show');
     void banner.offsetWidth; // restart animation
     banner.classList.add('show');
@@ -72,14 +95,14 @@ function startRound(r) {
     state.orbs = []; state.particles = []; state.floats = [];
     assignSpecials();
     state.mode = 'aim';
-    hint.style.display = r === 1 ? '' : 'none';
-    showBanner('Round ' + r + ' — quota ' + fmt(state.quota));
+    showBanner('Round ' + r, 'Score ' + fmt(state.quota) + ' with ' + state.drops + ' orbs');
     updateHud();
+    renderBag();
+    canvas.focus({ preventScroll: true }); // so the arrows and space work at once
 }
 
 function dropOrb() {
     if (state.mode !== 'aim' || state.drops <= 0) return;
-    hint.style.display = 'none';
     state.dropMult = 1;
     state.dropSplitUsed = false;
     state.pegs.forEach(p => p.hit = false);
@@ -87,6 +110,7 @@ function dropOrb() {
     state.mode = 'drop';
     state.slowMo = 0;
     state.shake = 0;
+    updateHud();
 }
 
 function openShop(bonus) {
@@ -96,9 +120,9 @@ function openShop(bonus) {
         [pool[i], pool[j]] = [pool[j], pool[i]];
     }
     state.shopStock = pool.slice(0, 3);
-    $('shop-coins').innerHTML = '🪙 ' + state.coins + ' <span style="color:var(--text-muted);font-weight:400;font-size:0.72rem">(+' + bonus + ' for clearing with orbs to spare)</span>';
+    $('shop-bonus').textContent = '+' + bonus + ' coins for clearing the round' + (bonus > 3 ? ' with orbs to spare' : '') + '.';
     renderShop();
-    $('btn-continue').textContent = 'Drop into round ' + (state.round + 1) + ' →';
+    $('btn-continue').textContent = 'Go to round ' + (state.round + 1);
     $('shop').classList.remove('hidden');
     updateHud();
 }
@@ -106,52 +130,46 @@ function openShop(bonus) {
 function renderShop() {
     const box = $('shop-items');
     box.innerHTML = '';
+    $('shop-coins').innerHTML = picture('coin') + state.coins;
     if (state.shopStock.length === 0) {
-        box.innerHTML = '<p class="muted" style="font-size:0.78rem;color:var(--text-muted)">Sold out — you own the whole bazaar.</p>';
+        box.innerHTML = '<p class="muted">Sold out. You own the whole bazaar.</p>';
         return;
     }
     state.shopStock.forEach(it => {
-        const row = document.createElement('div');
-        row.className = 'shop-item';
-        row.innerHTML = '<div class="s-emoji">' + it.emoji + '</div>' +
-            '<div class="s-body"><span class="s-name">' + it.name + '</span>' +
-            '<span class="s-desc">' + it.desc + '</span></div>';
-        const btn = document.createElement('button');
-        btn.className = 'buy-btn';
-        if (state.owned[it.id]) {
-            btn.textContent = 'Owned';
-            btn.className += ' owned';
-            btn.disabled = true;
-        } else {
-            btn.textContent = '🪙 ' + it.price;
-            btn.disabled = state.coins < it.price;
-            btn.addEventListener('click', () => {
-                if (state.coins < it.price || state.owned[it.id]) return;
-                state.coins -= it.price;
-                state.owned[it.id] = true;
-                $('shop-coins').innerHTML = '🪙 ' + state.coins;
-                renderShop();
-                updateHud();
-            });
-        }
-        row.appendChild(btn);
-        box.appendChild(row);
+        const owned = state.owned[it.id];
+        const card = document.createElement('button');
+        card.className = 'shop-item' + (owned ? ' owned' : '');
+        card.disabled = owned || state.coins < it.price;
+        card.innerHTML = picture(it.id) +
+            '<span class="s-body"><span class="s-name">' + it.name + '</span>' +
+            '<span class="s-desc">' + it.desc + '</span></span>' +
+            '<span class="s-price">' + (owned ? 'Yours' : picture('coin') + it.price) + '</span>';
+        card.addEventListener('click', () => {
+            if (state.coins < it.price || state.owned[it.id]) return;
+            state.coins -= it.price;
+            state.owned[it.id] = true;
+            playSynth(1200, 'sine', 0.1, 0.1);
+            renderShop();
+            renderBag();
+            updateHud();
+        });
+        box.appendChild(card);
     });
 }
 
 function gameOver() {
     let best = parseInt(localStorage.getItem('bestScore_pachinkoBazaar') || '0', 10);
-    if (state.runScore > best) {
+    const isBest = state.runScore > best;
+    if (isBest) {
         best = state.runScore;
         try { localStorage.setItem('bestScore_pachinkoBazaar', best.toString()); } catch(e){}
     }
-    
-    $('go-stats').innerHTML =
-        '<div class="stat-row"><span>Reached</span><b>Round ' + state.round + '</b></div>' +
-        '<div class="stat-row"><span>Final quota</span><b>' + fmt(state.quota) + '</b></div>' +
-        '<div class="stat-row"><span>Scored this round</span><b>' + fmt(state.roundScore) + '</b></div>' +
-        '<div class="stat-row"><span>Run total</span><b>' + fmt(state.runScore) + '</b></div>' +
-        '<div class="stat-row" style="margin-top:0.4rem; border:none; color:var(--text-muted)"><span>Best run</span><b>' + fmt(best) + '</b></div>';
+
+    $('go-short').textContent = 'You were ' + fmt(state.quota - state.roundScore) + ' short of ' + fmt(state.quota) + '.';
+    const row = (name, value) => '<div class="stat-row"><span>' + name + '</span><b>' + value + '</b></div>';
+    $('go-stats').innerHTML = row('Reached', 'Round ' + state.round) +
+        row('Run total', fmt(state.runScore)) +
+        row('Best run', isBest ? 'New best!' : fmt(best));
     $('gameover').classList.remove('hidden');
 }
 
@@ -159,141 +177,96 @@ function restart() {
     state.owned = {};
     state.coins = START_COINS;
     state.runScore = 0;
-    ['shop', 'gameover', 'paused'].forEach(id => $(id).classList.add('hidden'));
+    ['shop', 'gameover', 'paused', 'confirm'].forEach(id => $(id).classList.add('hidden'));
     state.paused = false;
     startRound(1);
 }
 
-const PEG_COLORS = { blue: '#4d7cff', gold: '#ffcf4d', mult: '#b96bff', coin: '#3ce38f' };
-
 function render() {
     ctx.save();
-    if (state.shake > 0) {
+    if (state.shake > 0 && !calm.matches) {
         const amt = state.shake * 15;
         ctx.translate((Math.random()-0.5)*amt, (Math.random()-0.5)*amt);
     }
 
-    ctx.clearRect(0, 0, BW, BH);
+    ctx.drawImage(stall, 0, 0, BW, BH);
+    drawTrays(ctx, state.owned.heavy ? 1 : 0, state.trayGlow);
+    for (const p of state.pegs) drawPeg(ctx, p, p.hit && state.mode === 'drop');
 
-    // background
-    const bg = ctx.createLinearGradient(0, 0, 0, BH);
-    bg.addColorStop(0, '#10102a');
-    bg.addColorStop(1, '#0a0a18');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, BW, BH);
-
-    // walls
-    ctx.fillStyle = '#2a2a50';
-    ctx.fillRect(0, 0, WALL, BH);
-    ctx.fillRect(BW - WALL, 0, WALL, BH);
-    ctx.fillRect(0, 0, BW, 12);
-
-    // bucket zone
-    ctx.fillStyle = '#0d0d20';
-    ctx.fillRect(WALL, BUCKET_TOP, BW - WALL * 2, BH - BUCKET_TOP);
-    ctx.fillStyle = '#2a2a50';
-    for (const dx of DIVIDERS) {
-        ctx.beginPath();
-        ctx.roundRect(dx - 3, BUCKET_TOP, 6, BH - BUCKET_TOP, 3);
-        ctx.fill();
-    }
-    const edges = [WALL, ...DIVIDERS, BW - WALL];
-    ctx.font = '700 15px -apple-system, sans-serif';
-    ctx.textAlign = 'center';
-    for (let i = 0; i < 5; i++) {
-        const m = BUCKET_MULTS[i] + (state.owned.heavy ? 1 : 0);
-        const cx = (edges[i] + edges[i + 1]) / 2;
-        ctx.fillStyle = m >= 5 ? '#ffcf4d' : '#7777aa';
-        ctx.fillText('×' + m, cx, BH - 38);
-    }
-
-    // pegs
-    for (const p of state.pegs) {
-        const c = PEG_COLORS[p.type];
-        const dim = p.hit && state.mode === 'drop';
-        ctx.globalAlpha = dim ? 0.22 : 0.28;
-        ctx.fillStyle = c;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, PEG_R + 4 + p.flash * 6, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = dim ? 0.35 : 1;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, PEG_R, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = 1;
-    }
-
-    // launcher
+    // where the next orb falls, down to the first peg it meets
     if (state.mode === 'aim') {
-        ctx.strokeStyle = '#7777aa';
-        ctx.setLineDash([3, 7]);
-        ctx.beginPath();
-        ctx.moveTo(state.launchX, 36);
-        
-        let hitY = BH;
+        let hitY = BH - 74;
         for (const p of state.pegs) {
             if (Math.abs(p.x - state.launchX) < ORB_R + PEG_R) {
                 if (p.y - PEG_R - ORB_R < hitY) hitY = p.y - PEG_R - ORB_R;
             }
         }
-        ctx.lineTo(state.launchX, hitY);
-        ctx.stroke();
-        
-        ctx.setLineDash([]);
-        ctx.fillStyle = '#e0e0ff';
+        ctx.fillStyle = '#ffe3b8';
+        for (let y = 46; y < hitY; y += 11) {
+            ctx.beginPath();
+            ctx.arc(state.launchX, y, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.strokeStyle = '#ffe3b8';
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.arc(state.launchX, 26, ORB_R, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.arc(state.launchX, hitY, ORB_R, 0, Math.PI * 2);
+        ctx.stroke();
+        drawClaw(ctx, state.launchX, 26);
+        drawOrb(ctx, state.launchX, 26);
     }
 
     // orbs
     for (const o of state.orbs) {
+        ctx.fillStyle = '#ffb074';
         for (let i = 0; i < o.trail.length; i++) {
-            ctx.globalAlpha = (i / o.trail.length) * 0.3;
-            ctx.fillStyle = '#00e5a0';
+            ctx.globalAlpha = (i / o.trail.length) * 0.4;
             ctx.beginPath();
-            ctx.arc(o.trail[i].x, o.trail[i].y, ORB_R * (0.4 + 0.5 * i / o.trail.length), 0, Math.PI * 2);
+            ctx.arc(o.trail[i].x, o.trail[i].y, ORB_R * (0.3 + 0.6 * i / o.trail.length), 0, Math.PI * 2);
             ctx.fill();
         }
         ctx.globalAlpha = 1;
-        ctx.fillStyle = '#e0e0ff';
-        ctx.beginPath();
-        ctx.arc(o.x, o.y, ORB_R, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#00e5a0';
-        ctx.beginPath();
-        ctx.arc(o.x - 2, o.y - 2, ORB_R * 0.45, 0, Math.PI * 2);
-        ctx.fill();
+        drawOrb(ctx, o.x, o.y);
     }
 
-    // live drop meter
-    if (state.mode === 'drop' && state.orbs.length) {
-        const pts = state.orbs.reduce((s, o) => s + o.pts, 0);
-        ctx.fillStyle = '#7777aa';
-        ctx.font = '600 13px -apple-system, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('drop: ' + pts + (state.dropMult > 1 ? '  ×' + state.dropMult : ''), BW / 2, 30);
-    }
-
-    // particles
+    // sparks
     for (const p of state.particles) {
         ctx.globalAlpha = 1 - p.t / 0.6;
         ctx.fillStyle = p.color;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, 2.8, 0, Math.PI * 2);
         ctx.fill();
     }
     ctx.globalAlpha = 1;
 
-    // floating texts
-    ctx.font = '700 14px -apple-system, sans-serif';
     ctx.textAlign = 'center';
+    // floating scores
+    ctx.font = '800 15px system-ui, sans-serif';
+    ctx.lineWidth = 3.5;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#180f38';
     for (const f of state.floats) {
-        ctx.globalAlpha = 1 - f.t;
+        ctx.globalAlpha = Math.min(1, 2 - 2 * f.t);
+        const x = Math.max(54, Math.min(BW - 54, f.x)), y = f.y - f.t * 30;
+        ctx.strokeText(f.txt, x, y);
         ctx.fillStyle = f.color;
-        ctx.fillText(f.txt, f.x, f.y - f.t * 34);
+        ctx.fillText(f.txt, x, y);
     }
     ctx.globalAlpha = 1;
+
+    // what this drop is worth so far
+    if (state.mode === 'drop' && state.orbs.length) {
+        const pts = state.orbs.reduce((s, o) => s + o.pts, 0);
+        const text = pts + (state.dropMult > 1 ? ' × ' + state.dropMult : '');
+        ctx.font = '800 17px system-ui, sans-serif';
+        const w = ctx.measureText(text).width + 24;
+        ctx.fillStyle = 'rgba(24, 15, 56, 0.88)';
+        ctx.beginPath();
+        ctx.roundRect(BW / 2 - w / 2, 38, w, 28, 12);
+        ctx.fill();
+        ctx.fillStyle = state.dropMult > 1 ? '#ffd166' : '#f1edff';
+        ctx.fillText(text, BW / 2, 58);
+    }
     ctx.restore();
 }
 
@@ -320,22 +293,27 @@ function loop(t) {
 
         if (state.orbs.length === 0) {
             state.drops--;
-            updateHud();
             if (state.roundScore >= state.quota) {
                 const bonus = 3 + state.drops;
                 state.coins += bonus;
                 state.runScore += state.roundScore;
-                setTimeout(() => openShop(bonus), 500);
                 state.mode = 'shop';
+                showBanner('Round cleared!');
+                setTimeout(() => { if (state.mode === 'shop') openShop(bonus); }, 900);
             } else if (state.drops <= 0) {
                 state.runScore += state.roundScore;
-                setTimeout(gameOver, 500);
                 state.mode = 'over';
+                setTimeout(() => { if (state.mode === 'over') gameOver(); }, 700);
             } else {
                 state.mode = 'aim';
+                if (state.drops === 1) showBanner('Last orb', fmt(state.quota - state.roundScore) + ' to go');
             }
+            updateHud();
         }
     }
+    if (!state.paused) stepEffects(dt);
+    if (state.mode === 'drop') hudCoins.lastChild.data = String(state.coins);
+    if (state.mode === 'aim' && steer) aimAt(state.launchX + steer * 260 * dt);
     render();
 }
 
@@ -343,32 +321,66 @@ function pointerX(e) {
     const rect = canvas.getBoundingClientRect();
     return (e.clientX - rect.left) / rect.width * BW;
 }
-canvas.addEventListener('pointerdown', e => {
+function aimAt(x) {
+    state.launchX = Math.max(WALL + ORB_R + 4, Math.min(BW - WALL - ORB_R - 4, x));
+}
+// The whole street aims, so a thumb doesn't have to stay on the board.
+stage.addEventListener('pointerdown', e => {
     if (state.mode !== 'aim') return;
     state.aiming = true;
-    canvas.setPointerCapture(e.pointerId);
-    state.launchX = Math.max(WALL + ORB_R + 4, Math.min(BW - WALL - ORB_R - 4, pointerX(e)));
+    stage.setPointerCapture(e.pointerId);
+    aimAt(pointerX(e));
 });
-canvas.addEventListener('pointermove', e => {
-    if (!state.aiming || state.mode !== 'aim') return;
-    state.launchX = Math.max(WALL + ORB_R + 4, Math.min(BW - WALL - ORB_R - 4, pointerX(e)));
+stage.addEventListener('pointermove', e => {
+    // a mouse shows the aim before the button is down
+    if (state.mode === 'aim' && (state.aiming || e.pointerType === 'mouse')) aimAt(pointerX(e));
 });
-canvas.addEventListener('pointerup', () => {
+stage.addEventListener('pointerup', () => {
     if (state.aiming && state.mode === 'aim') dropOrb();
     state.aiming = false;
 });
-canvas.addEventListener('pointercancel', () => { state.aiming = false; });
+stage.addEventListener('pointercancel', () => { state.aiming = false; });
+
+// Keyboard: arrows aim, space or enter drops.
+let steer = 0;
+const isOpen = () => document.querySelector('.overlay:not(.hidden)');
+document.addEventListener('keydown', e => {
+    if (isOpen() || (e.target !== document.body && e.target !== canvas)) return;
+    if (e.key === 'ArrowLeft') steer = -1;
+    else if (e.key === 'ArrowRight') steer = 1;
+    else if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) dropOrb();
+    else return;
+    e.preventDefault();
+});
+document.addEventListener('keyup', e => { if (e.key.startsWith('Arrow')) steer = 0; });
+window.addEventListener('blur', () => { steer = 0; });
 
 $('btn-start').addEventListener('click', () => {
     $('howto').classList.add('hidden');
-    startRound(1);
+    if (state.mode === 'howto') startRound(1);
+    else state.paused = false;
 });
 $('btn-continue').addEventListener('click', () => {
     $('shop').classList.add('hidden');
     startRound(state.round + 1);
 });
 $('btn-again').addEventListener('click', restart);
-$('btn-restart').addEventListener('click', restart);
+$('btn-restart').addEventListener('click', () => {
+    if (state.mode === 'howto') return;
+    if (state.round === 1 && state.roundScore === 0 && state.mode === 'aim') return restart();
+    state.paused = true;
+    $('confirm').classList.remove('hidden');
+});
+$('btn-restart-yes').addEventListener('click', restart);
+$('btn-keep').addEventListener('click', () => {
+    $('confirm').classList.add('hidden');
+    state.paused = false;
+});
+$('btn-help').addEventListener('click', () => {
+    state.paused = true;
+    $('btn-start').textContent = 'Back to the game';
+    $('howto').classList.remove('hidden');
+});
 $('btn-resume').addEventListener('click', () => {
     state.paused = false;
     $('paused').classList.add('hidden');
@@ -392,6 +404,10 @@ function init() {
     if (document.body.clientWidth === 0) {
         requestAnimationFrame(init);
         return;
+    }
+    for (const [type, text] of [['blue', '10 points'], ['gold', '40 points'], ['mult', '+1 to the multiplier'], ['coin', 'a coin to spend']]) {
+        const item = $('legend').appendChild(document.createElement('span'));
+        item.append(pegPicture(type), text);
     }
     buildPegs();
     assignSpecials();

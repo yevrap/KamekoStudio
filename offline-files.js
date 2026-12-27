@@ -102,12 +102,15 @@ self.OFFLINE_FILES = {
   "games/maze-warden/sfx.js": "07f74485f55dcc94",
   "games/maze-warden/state.js": "66d77248802b85df",
   "games/maze-warden/style.css": "d410e55f8cb3b397",
-  "games/pachinko-bazaar/constants.js": "c79e552b632964d4",
-  "games/pachinko-bazaar/gameplay.js": "137925e055e202a2",
-  "games/pachinko-bazaar/index.html": "47483049bb36e2a9",
-  "games/pachinko-bazaar/main.js": "d2e6494aec150766",
-  "games/pachinko-bazaar/state.js": "20122c7b9df6be70",
-  "games/pachinko-bazaar/style.css": "5ab8d5d6263d2ccb",
+  "games/pachinko-bazaar/art.js": "f0553a8f8f598551",
+  "games/pachinko-bazaar/constants.js": "bae983fbc5255a32",
+  "games/pachinko-bazaar/gameplay.js": "e12f6998d310cdde",
+  "games/pachinko-bazaar/index.html": "b250e93289491c6c",
+  "games/pachinko-bazaar/main.js": "8b5143592601c3de",
+  "games/pachinko-bazaar/market-day.svg": "5aa309fabb33959f",
+  "games/pachinko-bazaar/market-night.svg": "02c9a5e04c20863c",
+  "games/pachinko-bazaar/state.js": "24853e203b8b8e63",
+  "games/pachinko-bazaar/style.css": "97b2cbcf03aaf160",
   "games/river-run/index.html": "757a99ce78b65054",
   "games/river-run/trip.js": "fee09bc598690aba",
   "games/river-run/vr-input.js": "9bd6bd7ee1574e76",
@@ -169,5 +172,5 @@ self.OFFLINE_FILES = {
   "shared/vendor/three-r185/three.module.min.js": "86bcee248b64f44b",
   "shared/vendor/tone-14.8.49.js": "413f8625d42e68a9",
   "shared/vr/actions.js": "8ec5db56b6e7fa1f",
-  "version.json": "3af5bfaa6fea062f"
+  "version.json": "7c9135c3a5373cf6"
 };
