@@ -184,8 +184,8 @@ export function buildHall(scene) {
     scene.add(inside);
 
     // The front and the roof go away when you are in, so the camera can see you.
-    const shell = [paint(), new THREE.MeshBasicMaterial({ vertexColors: true })];
-    const face = shapes(), lit = shapes();
+    const shell = [paint(), new THREE.MeshBasicMaterial({ vertexColors: true }), new THREE.MeshBasicMaterial({ vertexColors: true })];
+    const face = shapes(), lit = shapes(), lamps = shapes();
     const gap = HALL.door / 2, side = (HALL.w - HALL.door) / 2;
     for (const s of [-1, 1]) {
         const x = HALL.x + s * (gap + side / 2);
@@ -209,12 +209,12 @@ export function buildHall(scene) {
         .box(COLOR.coral, 6.7, 0.2, 0.6, HALL.x, h + 2.9, front)
         .box(COLOR.plum, 8.4, 1.75, 0.3, HALL.x, h + 1.35, front + 0.35);
     // Lamps in the ceiling, for whoever stands inside in a headset.
-    for (const z of [-11.5, -15, -18.5]) for (const x of [-5, 0, 5]) lit.box(COLOR.cream, 1.6, 0.06, 0.4, x, h - 0.03, z);
+    for (const z of [-11.5, -15, -18.5]) for (const x of [-5, 0, 5]) lamps.box(COLOR.cream, 1.6, 0.06, 0.4, x, h - 0.03, z);
     const frontMesh = face.mesh(shell[0]);
     const litMesh = lit.mesh(shell[1], false);
     const name = new THREE.Mesh(new THREE.PlaneGeometry(8, 1.45), new THREE.MeshBasicMaterial({ map: marquee(), transparent: true }));
     name.position.set(HALL.x, h + 1.35, front + 0.52);
-    scene.add(frontMesh, litMesh, name);
+    scene.add(frontMesh, litMesh, lamps.mesh(shell[2], false), name);
 
     const bounds = new THREE.Box3(new THREE.Vector3(left, 0, back), new THREE.Vector3(right, h + 3, front + 0.4));
     // Everything inside is lit by the arcade's lamps: see hallLight in world.js.
