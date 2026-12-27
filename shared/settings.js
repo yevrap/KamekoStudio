@@ -66,11 +66,18 @@
     navigator.serviceWorker.register(url, { updateViaCache: 'none' })
       .catch(err => console.warn('Offline support is off:', err));
 
+    // When this page was last opened or brought back to the front.
+    let shownAt = 0;
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) shownAt = performance.now();
+    });
+
     navigator.serviceWorker.addEventListener('controllerchange', function () {
       if (!hadVersion || updating) return;
-      // Home has nothing to lose, so a page that just opened moves to the new
-      // version by itself. Anywhere else the player decides when.
-      if (isHome() && performance.now() < 10000 &&
+      // Home has nothing to lose, so when it was just opened or brought back to
+      // the front it moves to the new version by itself. Anywhere else the
+      // player decides when.
+      if (isHome() && performance.now() - shownAt < 10000 &&
           !document.querySelector('#settings-overlay.open, dialog[open]') &&
           !(window.KamekoMusic && window.KamekoMusic.isPlaying())) {
         location.reload();
