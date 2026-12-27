@@ -37,6 +37,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
     let moving = loadMoving();
     let lift = 0;             // how far you are raised, playing seated
     let floor = 0;
+    let room = false;         // you stand in a small room, where you only look and choose
     let route = null;         // the corners still to walk through, to a place you picked
     let shade = 0;            // the dark edges, 0 to 1
     let turned = 0;           // seconds the stick has been held to the side
@@ -134,7 +135,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
     const hopping = () => moving.move === 'hop';
 
     function startAim(hand, by) {
-        if (hand.aim) return;
+        if (hand.aim || room) return;
         hands.forEach(h => { h.aim = h.pull = null; });
         halt();
         lead = hand;
@@ -205,6 +206,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
 
     function step(ahead) {
         const a = head.yaw + rig.rotation.y;
+        if (room) return;
         halt();
         blinkThen(() => {
             let p = { x: head.position.x, z: head.position.z };
@@ -292,7 +294,9 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
 
         const pace = PACE[moving.speed] * dt;
         const puller = hands.find(h => h.pull);
-        if (asked.side || asked.ahead) {
+        if (room) {
+            // Nothing to walk to.
+        } else if (asked.side || asked.ahead) {
             halt();
             const walker = hands.find(h => h.input && h.input.handedness === asked.by);
             const way = moving.toward === 'hand' && walker ? ahead.copy(walker.direction) : ahead.copy(head.forward);
@@ -365,6 +369,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
     ray.far = SIGN_REACH;
     function pointAtSign(hand) {
         // Not through the arcade's walls.
+        if (room) return null;
         const seen = inHall(head.position.x, head.position.z) ? targets : outside;
         ray.set(hand.origin, hand.direction);
         const hit = ray.intersectObjects(seen, false)[0];
@@ -427,7 +432,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
         // Bare hands always show where a pinch would take you; controllers do when that is
         // your way of moving, and otherwise while you hold the trigger.
         for (const hand of hands) {
-            const pointing = hand.input && !hand.on && !hand.pull && (hand.aim || moving.move === 'point' || hand.input.hand);
+            const pointing = !room && hand.input && !hand.on && !hand.pull && (hand.aim || moving.move === 'point' || hand.input.hand);
             hand.landing = pointing ? groundAt(hand.origin, hand.direction) : null;
         }
         const shown = [aiming, lead, ...hands].find(h => h && h.landing && h.landing.ok);
@@ -483,6 +488,24 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
             blinkThen(() => standAt(x, z));
         },
         goTo,
+        enterRoom({ x, y, z }, then) {
+            halt();
+            blinkThen(() => {
+                room = true;
+                floor = y;
+                rig.rotation.y = -head.yaw;       // facing north
+                standAt(x, z);
+                then();
+            });
+        },
+        leaveRoom({ x, z }, then) {
+            blinkThen(() => {
+                room = false;
+                floor = 0;
+                standAt(x, z);
+                then();
+            });
+        },
         moving: () => moving,
         leave: () => xr.getSession().end(),
 
@@ -492,6 +515,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
             arriving = { x, z, heading };
             hops = walked = lift = floor = shade = 0;
             route = null;
+            room = false;
             session.addEventListener('end', () => {
                 blink = null;
                 hands.forEach(h => { h.aim = h.pull = null; h.beam.visible = false; });

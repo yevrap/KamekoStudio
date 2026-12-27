@@ -259,7 +259,7 @@ function run() {
 
     // The drawer offers the way back to the town while this is there: see settings.js.
     function openGame(game) {
-        if (game.shop && !inVR) return visit(game);
+        if (game.shop) return inVR ? visitInVR(game) : visit(game);
         if (game.map) return inVR ? vr.goTo(nearestOpen(doorOf('map').stand)) : openMap();
         sessionStorage.setItem(SAVED_SPOT, JSON.stringify({ x: spot.x, z: spot.z, heading }));
         if (inVR && game.slug === 'durak') {
@@ -322,7 +322,8 @@ function run() {
         lightUp(door, true);
         const words = door && (door.game.shop || door.game.map ? door.game.verb : `▶ ${door.game.verb} ${door.game.name}`);
         vr.panel.offer(door && door.game.map ? 'Stand at the map' : words,
-            door && { durak: 'Sit down at the table', map: 'Then point at a place to go there' }[door.game.slug] || 'Leaves VR and opens on the screen');
+            door && { durak: 'Sit down at the table', map: 'Then point at a place to go there',
+                wardrobe: 'Your choices are on a board', workshop: 'Your choices are on a board' }[door.game.slug] || 'Leaves VR and opens on the screen');
         $('play').hidden = !door;
         if (!door) return;
         $('play').href = door.game.url || '#';
@@ -504,7 +505,7 @@ function run() {
     let changing = null;      // { view, turn }: the panel is open and you face the camera
     let room = 0;             // how far the picture has moved aside for the panel, 0 to 1
     const sheet = $('customize');
-    const customize = createCustomize(sheet, [{
+    const tabs = [{
         id: 'you', title: 'Wardrobe', groups: LOOK_GROUPS,
         get: () => look,
         set(next, key) {
@@ -523,7 +524,8 @@ function run() {
         },
         shuffle() { this.set(mixed(), 'all'); },
         reset() { this.set({ ...THEMES.sunny }, 'all'); }
-    }], {
+    }];
+    const customize = createCustomize(sheet, tabs, {
         onGroup(tab, group) {
             changing.sight = tab === 'town' ? SIGHTS[group] : null;
             changing.view = tab === 'town' ? null : group === 'hair' || group === 'face' ? 'face' : 'whole';
@@ -553,12 +555,57 @@ function run() {
     }
 
     function stopChanging() {
-        if (!changing) return;
+        if (!changing || inVR) return;
         changing = null;
         customize.close();
         document.body.classList.remove('changing');
         world.room.visible = false;
         cut();
+    }
+
+    // The same shops in VR, with the choices on a board. In the Wardrobe you stand before your
+    // own character; with the Workshop's board you can walk about and see the town change.
+    function visitInVR(shop) {
+        const tab = tabs.find(t => t.id === shop.tab), wardrobe = shop.tab === 'you';
+        let group = tab.groups[0];
+        const make = () => {
+            const now = tab.get();
+            const option = (field, value, looks) => ({ value, ...looks, on: now[field.key] === value, act: () => tab.set({ ...tab.get(), [field.key]: value }, field.key) });
+            return {
+                title: tab.title,
+                close: leaveShop,
+                tabs: tab.groups.map(g => ({ id: g.id, text: g.title, on: g === group, act: () => { group = g; } })),
+                fields: group.fields.filter(f => !f.when || f.when(now)).map(f => ({ ...f, options: f.options
+                    ? f.options.map(([value, text]) => option(f, value, { text }))
+                    : f.colors.map(color => option(f, color, { color })) })),
+                buttons: [
+                    { id: 'surprise', text: 'Surprise me', act: () => tab.shuffle() },
+                    { id: 'startOver', text: 'Start over', act: () => tab.reset() },
+                    ...wardrobe ? [{ id: 'turnRound', text: 'Turn round', act: () => { changing.turn += Math.PI / 2; } }] : []
+                ]
+            };
+        };
+        if (!wardrobe) return vr.panel.setHome('workshop', make);
+        vr.enterRoom({ x: ROOM.x, y: ROOM.y, z: ROOM.z + 1.9 }, () => {
+            changing = { view: 'whole', turn: 0 };
+            world.room.visible = me.visible = true;
+            air.points.material.visible = false;
+            vr.panel.offer(null);
+            vr.panel.setHome('wardrobe', make);
+        });
+    }
+
+    function leaveShop() {
+        vr.panel.setHome(null);
+        if (!changing) return;
+        vr.leaveRoom(nearestOpen(doorOf('wardrobe').stand), leaveRoomInVR);
+    }
+
+    function leaveRoomInVR() {
+        changing = null;
+        world.room.visible = me.visible = false;
+        air.points.material.visible = true;
+        door = null;
     }
 
     function pose(dt) {
@@ -711,7 +758,13 @@ function run() {
         countFrame(gap);
 
         if (inVR) {
-            if (vr.update(dt, xrFrame)) {
+            const tracked = vr.update(dt, xrFrame);
+            if (changing) {
+                pose(dt);
+                light(1);
+                me.position.set(ROOM.x, ROOM.y, ROOM.z);
+                me.rotation.y = heading;
+            } else if (tracked) {
                 const { position, forward } = vr.head;
                 spot.x = position.x;
                 spot.z = position.z;
@@ -799,6 +852,7 @@ function run() {
 
     function leaveVR() {
         inVR = false;
+        if (changing) leaveRoomInVR();
         me.visible = shade.visible = true;
         // A real step can end up inside a wall; go back to the nearest open ground.
         Object.assign(spot, nearestOpen(spot));

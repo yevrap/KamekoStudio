@@ -110,7 +110,9 @@ export function createPanel(rig, actions, moving) {
         texture.needsUpdate = true;
     }
 
+    let home = null;           // { name, make }: a shop's board, which help and settings give way to
     const hide = () => {
+        if (home && showing !== home.name) return open(home.name, home.make);
         menu.hide();
         showing = '';
     };
@@ -162,9 +164,13 @@ export function createPanel(rig, actions, moving) {
 
     return {
         showing: () => showing,
-        // Another board: make() says what is on it, as in menu.js.
-        show: open,
-        hide,
+        // Another board, open until it is taken away with null. make() says what is on it, as in menu.js.
+        setHome(name, make) {
+            home = name ? { name, make } : null;
+            if (home) return open(name, make);
+            menu.hide();
+            showing = '';
+        },
         open() {
             settled = stowed = false;
             row.visible = true;
@@ -173,6 +179,7 @@ export function createPanel(rig, actions, moving) {
         },
         close() {
             row.visible = play.visible = false;
+            home = null;
             hide();
         },
 
@@ -218,7 +225,7 @@ export function createPanel(rig, actions, moving) {
             };
             place(row, 0, 0.55, -0.42, -0.6);     // within arm's reach, to touch
             place(play, 0, 0.6, -0.27, -0.45);
-            place(menu.mesh, -0.62, 1.5, -0.02, 0);
+            place(menu.mesh, -0.66, 1.3, -0.02, 0);
         },
 
         // What the ray points at: { id, distance }, or null. A bare part of a board only blocks it.
