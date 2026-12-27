@@ -105,6 +105,7 @@ The only full list. A new key gets a row here and an entry in `clearAllGameData`
 | `theme` | settings.js | `'dark'`\|`'light'` | Default `'dark'` |
 | `arcadeTown_look` | 3D town | JSON | How your character looks (`shared/3d/look.js`) |
 | `arcadeTown_style` | 3D town | JSON | How your town looks (`shared/3d/style.js`) |
+| `arcadeTown_moving` | 3D town | JSON | How you move in VR: walking, pointing or hopping, and comfort (`shared/3d/moving.js`) |
 | `arcadeTown_minimap` | 3D town | `on` / `off` | Whether the mini map shows; on until switched off |
 | `music_song` | music.js | string | File name of the chosen song |
 | `music_on` | music.js | `'true'`\|`'false'` | Whether music plays; the next page resumes it |

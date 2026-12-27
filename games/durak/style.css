@@ -423,7 +423,7 @@ body:not(.dark-mode) .seat-role.role-thrower  { color: #6a3fb5; }
    Portrait keeps a band at the top clear of the deck and discard piles;
    landscape keeps bands at the sides instead. */
 #field {
-  --fc-max: 76px;
+  --fc-max: 96px;
   --fc-w: var(--fc-max);
   position: relative;
   z-index: 1;
@@ -877,7 +877,7 @@ body:not(.dark-mode) .mbtn.outline:active {
   #trump-slot { width: 40px; height: 56px; top: 6px; left: 28px; transform: rotate(90deg); }
   #discard-zone { top: 6px; right: 6px; left: auto; width: 40px; height: 56px; }
   #deck-zone .card-btn, #discard-zone .card-btn { width: 40px; height: 56px; }
-  #field { --fc-max: 66px; padding-top: 82px; }
+  #field { --fc-max: 84px; padding-top: 82px; }
   #deck-count, #discard-count { min-width: 22px; height: 22px; font-size: 0.72rem; line-height: 22px; border-radius: 11px; }
 }
 
@@ -890,7 +890,7 @@ body:not(.dark-mode) .mbtn.outline:active {
   #trump-slot { width: 56px; height: 78px; top: 12px; left: 40px; transform: rotate(90deg); }
   #discard-zone { top: 12px; right: 12px; left: auto; width: 56px; height: 78px; }
   #deck-zone .card-btn, #discard-zone .card-btn { width: 56px; height: 78px; }
-  #field { --fc-max: 84px; padding-top: 110px; }
+  #field { --fc-max: 108px; padding-top: 110px; }
   .seat-count, #deck-count, #discard-count { min-width: 28px; height: 28px; font-size: 0.9rem; line-height: 28px; border-radius: 14px; top: -7px; right: -7px; }
 }
 
@@ -904,7 +904,7 @@ body:not(.dark-mode) .mbtn.outline:active {
   #trump-slot { width: 62px; height: 87px; top: 14px; left: 45px; transform: rotate(90deg); }
   #discard-zone { top: 14px; right: 14px; left: auto; width: 62px; height: 87px; }
   #deck-zone .card-btn, #discard-zone .card-btn { width: 62px; height: 87px; }
-  #field { --fc-max: 94px; padding-top: 122px; }
+  #field { --fc-max: 124px; padding-top: 122px; }
   .seat-count, #deck-count, #discard-count { min-width: 32px; height: 32px; font-size: 1.05rem; line-height: 32px; border-radius: 16px; top: -8px; right: -8px; }
 }
 
@@ -964,6 +964,37 @@ body:not(.dark-mode) .mbtn.outline:active {
   #wait-spinner { height: 44px; gap: 10px; font-size: 1.2rem; }
 }
 
+/* --- A wide, short window: a headset's browser, or a small laptop ---
+   The table gets every spare pixel, because its cards are the ones to read.
+   Seats lie on their side, and the buttons go beside the hand. */
+@media (orientation: landscape) and (min-width: 768px) and (min-height: 521px) and (max-height: 759px) {
+  #app { max-width: 1160px; }
+  #header { height: 42px; }
+  :root { --menu-top: 0px; }
+  #opponents { gap: 28px; padding: 6px 12px 4px; }
+  .seat-tile { display: grid; grid-template-columns: auto auto; column-gap: 14px; row-gap: 2px; align-items: center; justify-items: start; }
+  .seat-tile .seat-card { grid-row: 1 / 3; width: 38px; height: 53px; }
+  .seat-tile .seat-card:only-child { grid-row: auto; }
+  .seat-count { min-width: 26px; height: 26px; font-size: 0.85rem; line-height: 26px; border-radius: 13px; top: -4px; right: -12px; }
+  .seat-name { font-size: 0.9rem; align-self: end; }
+  .seat-role { font-size: 0.75rem; align-self: start; }
+  #table-center { flex: 1 1 0; }
+  #field { --fc-max: 136px; padding: 6px 140px; }
+  #human-zone {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "status status" "hand options" "coach coach";
+    align-items: center;
+    padding-top: 0;
+  }
+  #status-display { grid-area: status; font-size: 1.15rem; }
+  #human-hand { grid-area: hand; }
+  #coach-banner { grid-area: coach; }
+  #human-options { grid-area: options; min-width: 150px; min-height: 0; padding: 0 12px 0 4px; }
+  .hand-row { padding: 14px 8px 8px; }
+}
+
 /* --- Big screens with height to spare: bigger cards and text --- */
 @media (min-width: 1024px) and (min-height: 760px) {
   #header { height: 48px; font-size: 0.9rem; }
@@ -976,6 +1007,6 @@ body:not(.dark-mode) .mbtn.outline:active {
   .seat-tile .seat-card { width: 70px; height: 98px; }
   .seat-name { font-size: 0.85rem; }
   .seat-role { font-size: 0.7rem; }
-  #field { --fc-max: 112px; }
+  #field { --fc-max: 144px; }
   .pile-label { font-size: 0.7rem; }
 }

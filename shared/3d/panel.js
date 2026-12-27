@@ -1,70 +1,59 @@
-// What floats in VR: a row of buttons below your view, and a help board.
+// What floats in VR: a row of buttons below your view, and a board for help and settings.
 // Point at a button and pull the trigger or pinch, or touch it with a finger.
 // By a game's door, a wide Play button appears above the row.
 import * as THREE from '../vendor/three-r185/three.module.min.js';
+import { PIXELS, FONT, board, rounded, createMenu } from './menu.js';
+import { MOVING, isLowMotion, lowMotion } from './moving.js';
 
-const PIXELS = 1000;          // per meter
+export { FONT, board, rounded };
+
 const FOLLOW_ANGLE = 0.9;     // radians you can look away before the buttons come along
 
-export function board(w, h) {
-    const canvas = document.createElement('canvas');
-    canvas.width = w * PIXELS;
-    canvas.height = h * PIXELS;
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = 4;
-    const mesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(w, h),
-        new THREE.MeshBasicMaterial({ map: texture, transparent: true, fog: false }));
-    mesh.userData = { w, h, g: canvas.getContext('2d'), texture };
-    return mesh;
-}
-
-export function rounded(g, x, y, w, h, r, color) {
-    g.fillStyle = color;
-    g.beginPath();
-    g.roundRect(x, y, w, h, r);
-    g.fill();
-}
-
-export const FONT = 'Inter, system-ui, sans-serif';
-
-// How far along a board, from its left edge, a fingertip went through it this frame; or 0.
+// Where a fingertip went through a board this frame, in meters from its top left corner; or null.
 const tipOnBoard = new THREE.Vector3();
 export function pushedThrough(mesh, tip, finger) {
     const before = finger.get(mesh);
     finger.delete(mesh);
-    if (!mesh.visible) return 0;
+    if (!mesh.visible) return null;
     mesh.updateWorldMatrix(true, false);
     const p = mesh.worldToLocal(tipOnBoard.copy(tip));
     const { w, h } = mesh.userData;
-    if (Math.abs(p.y) > h / 2 || Math.abs(p.x) > w / 2 || Math.abs(p.z) > 0.08) return 0;
+    if (Math.abs(p.y) > h / 2 || Math.abs(p.x) > w / 2 || Math.abs(p.z) > 0.08) return null;
     finger.set(mesh, p.z);
-    return before > 0 && p.z <= 0 ? p.x + w / 2 : 0;
+    return before > 0 && p.z <= 0 ? { x: p.x + w / 2, y: h / 2 - p.y } : null;
 }
 
-const HELP = {
-    controller: [
-        ['Move', 'Push a thumbstick forward and aim at the ground. Let go to hop there.'],
-        ['Turn', 'Push a thumbstick left or right. Pull it back to step back.'],
-        ['Games', 'In the arcade, point at a game and pull the trigger to go to it. Then press Play the same way.']
-    ],
-    hand: [
-        ['Move', 'Point at the ground and pinch. Let go to hop there.'],
-        ['Turn', 'Touch a Turn button below, or slide your thumb sideways along your curled index finger.'],
-        ['Games', 'In the arcade, point at a game and pinch to go to it. Then touch Play, or point at it and pinch.']
-    ]
+const GAMES_HELP = {
+    controller: ['Games', 'Point at a game and pull the trigger to go to it. Then press Play the same way.'],
+    hand: ['Games', 'Point at a game and pinch to go to it. Then touch Play, or point at it and pinch.']
+};
+const TURN_HELP = {
+    controller: 'Push a thumbstick left or right.',
+    hand: 'Touch a Turn button below, or slide your thumb sideways along your curled index finger.'
+};
+// How to move, for each way of moving. {stick} and {other} are left and right.
+const MOVE_HELP = {
+    controller: {
+        walk: ['Walk', 'Push the {stick} thumbstick, and press it in to run. Or point at the ground and pull the trigger to walk there.'],
+        point: ['Move', 'Point at the ground. A ring shows where you would go: pull the trigger to walk there.'],
+        hop: ['Hop', 'Push a thumbstick forward and aim at the ground. Let go to hop there. Pull it back to step back.']
+    },
+    hand: {
+        walk: ['Walk', 'Point at the ground and pinch to walk there. Or hold the pinch and move your hand: you walk that way until you let go.'],
+        point: ['Move', 'Point at the ground. A ring shows where you would go: pinch to walk there.'],
+        hop: ['Hop', 'Point at the ground and pinch. Let go to hop there.']
+    }
 };
 
-const CLOSE = 0.15;           // the help board's X: a square this wide in its top right corner
-
-export function createPanel(rig, actions) {
+// actions: what the buttons do. moving: { get, set } for how you move.
+export function createPanel(rig, actions, moving) {
     const buttons = [
-        { id: 'turnLeft', text: () => '↶ Turn', w: 0.15 },
-        { id: 'help', text: () => 'Help', w: 0.12 },
-        { id: 'music', text: () => actions.musicOn() ? 'Music on' : 'Music off', w: 0.17 },
-        { id: 'leave', text: () => 'Leave VR', w: 0.17 },
-        { id: 'turnRight', text: () => 'Turn ↷', w: 0.15 }
+        { id: 'turnLeft', text: () => '↶ Turn', w: 0.13 },
+        { id: 'help', text: () => 'Help', w: 0.1 },
+        { id: 'moving', text: () => 'Moving', w: 0.13 },
+        { id: 'music', text: () => actions.musicOn() ? 'Music on' : 'Music off', w: 0.15 },
+        { id: 'leave', text: () => 'Leave VR', w: 0.15 },
+        { id: 'turnRight', text: () => 'Turn ↷', w: 0.13 }
     ];
     const GAP = 0.012, HEIGHT = 0.08;
     const width = buttons.reduce((sum, b) => sum + b.w + GAP, GAP);
@@ -75,11 +64,12 @@ export function createPanel(rig, actions) {
     }
 
     const row = board(width, HEIGHT + GAP * 2);
-    const help = board(1.1, 0.82);
+    const menu = createMenu();
+    let showing = '';          // what the menu shows: 'help', 'moving', or something of the caller's
     const play = board(0.52, 0.12);
-    row.renderOrder = help.renderOrder = play.renderOrder = 10;
-    row.visible = help.visible = play.visible = false;
-    rig.add(row, help, play);
+    row.renderOrder = menu.mesh.renderOrder = play.renderOrder = 10;
+    row.visible = play.visible = false;
+    rig.add(row, menu.mesh, play);
     let playText = '', playHint = '', offered = false, stowed = false;
 
     let hovered = '';          // ids, joined
@@ -120,44 +110,38 @@ export function createPanel(rig, actions) {
         texture.needsUpdate = true;
     }
 
-    function drawHelp() {
-        const { g, texture } = help.userData;
-        const W = g.canvas.width;
-        g.clearRect(0, 0, W, g.canvas.height);
-        rounded(g, 0, 0, W, g.canvas.height, 36, '#180f38ee');
-        const lit = hovered.split(' ').includes('closeHelp'), middle = CLOSE * PIXELS / 2 + 8;
-        rounded(g, W - middle - 48, middle - 48, 96, 96, 48, lit ? '#ffffff' : '#ff9a4d');
-        g.strokeStyle = '#2a1238';
-        g.lineWidth = 10;
-        g.lineCap = 'round';
-        g.beginPath();
-        for (const slope of [-1, 1]) {
-            g.moveTo(W - middle - 20, middle - 20 * slope);
-            g.lineTo(W - middle + 20, middle + 20 * slope);
+    const hide = () => {
+        menu.hide();
+        showing = '';
+    };
+    const lowMotionButton = () => ({
+        id: 'lowMotion', text: isLowMotion(moving.get()) ? 'Low motion: on' : 'Low motion: off', on: isLowMotion(moving.get()),
+        act: () => moving.set(lowMotion(moving.get(), !isLowMotion(moving.get())))
+    });
+    const BOARDS = {
+        help() {
+            const now = moving.get();
+            const [title, text] = MOVE_HELP[kind][now.move];
+            return {
+                title: 'How to play', close: hide,
+                text: [[title, text.replace('{stick}', now.stick)], ['Turn', TURN_HELP[kind]], GAMES_HELP[kind], ['Feeling unwell?', 'Low motion hops instead of walking. More choices are under Moving.']],
+                buttons: [lowMotionButton(), { id: 'toMoving', text: 'Moving', act: () => open('moving') }]
+            };
+        },
+        moving() {
+            const now = moving.get();
+            return {
+                title: 'Moving', close: hide,
+                fields: MOVING.filter(f => !f.when || f.when(now)).map(f => ({
+                    ...f, options: f.options.map(([value, text]) => ({ value, text, on: now[f.key] === value, act: () => moving.set({ ...moving.get(), [f.key]: value }) }))
+                })),
+                buttons: [lowMotionButton(), { id: 'toHelp', text: 'Help', act: () => open('help') }]
+            };
         }
-        g.stroke();
-        g.fillStyle = '#f1edff';
-        g.textAlign = 'left';
-        g.textBaseline = 'alphabetic';
-        let y = 86;
-        for (const [title, text] of HELP[kind]) {
-            g.font = `600 54px ${FONT}`;
-            g.fillText(title, 56, y);
-            g.font = `400 46px ${FONT}`;
-            let line = '';
-            for (const word of text.split(' ')) {
-                if (g.measureText(line + word).width > W - 112) {
-                    y += 58;
-                    g.fillText(line, 56, y);
-                    line = '';
-                }
-                line += word + ' ';
-            }
-            y += 58;
-            g.fillText(line, 56, y);
-            y += 76;
-        }
-        texture.needsUpdate = true;
+    };
+    function open(name, make = BOARDS[name]) {
+        showing = name;
+        menu.show(make);
     }
 
     // Where a pointing ray meets a board, in meters from its top left corner.
@@ -177,14 +161,20 @@ export function createPanel(rig, actions) {
     }
 
     return {
-        helpShown: () => help.visible,
+        showing: () => showing,
+        // Another board: make() says what is on it, as in menu.js.
+        show: open,
+        hide,
         open() {
             settled = stowed = false;
-            row.visible = help.visible = true;
+            row.visible = true;
             drawRow();
-            drawHelp();
+            open('help');
         },
-        close() { row.visible = help.visible = play.visible = false; },
+        close() {
+            row.visible = play.visible = false;
+            hide();
+        },
 
         // The Play button, or null to put it away.
         offer(text, hint) {
@@ -199,17 +189,17 @@ export function createPanel(rig, actions) {
         stow(away) {
             stowed = away;
             row.visible = !away;
-            help.visible = false;
+            hide();
             play.visible = offered && !away;
         },
-        hideHelp() { help.visible = false; },
+        hideHelp() { if (showing === 'help') hide(); },
 
         // head: position and yaw inside the rig.
         update(dt, position, headYaw, usingHands) {
             const now = usingHands ? 'hand' : 'controller';
             if (now !== kind) {
                 kind = now;
-                drawHelp();
+                menu.redraw();
             }
             const away = Math.abs(Math.atan2(Math.sin(headYaw - goalYaw), Math.cos(headYaw - goalYaw)));
             const drifted = Math.hypot(goal.x - position.x, goal.z - position.z) > 0.4 || Math.abs(goal.y - position.y) > 0.25;
@@ -228,10 +218,10 @@ export function createPanel(rig, actions) {
             };
             place(row, 0, 0.55, -0.42, -0.6);     // within arm's reach, to touch
             place(play, 0, 0.6, -0.27, -0.45);
-            place(help, -0.62, 1.6, -0.02, 0);
+            place(menu.mesh, -0.62, 1.5, -0.02, 0);
         },
 
-        // What the ray points at: { id, distance }, or null. The help board only blocks it, except for its X.
+        // What the ray points at: { id, distance }, or null. A bare part of a board only blocks it.
         point(origin, direction) {
             const onPlay = meets(play, origin, direction);
             if (onPlay) return { id: 'play', distance: onPlay.distance };
@@ -240,17 +230,18 @@ export function createPanel(rig, actions) {
                 const b = buttons.find(b => at.x >= b.x - GAP / 2 && at.x <= b.x + b.w + GAP / 2);
                 return { id: b ? b.id : null, distance: at.distance };
             }
-            const onHelp = meets(help, origin, direction);
-            const onX = onHelp && onHelp.x > help.userData.w - CLOSE - 0.02 && onHelp.y < CLOSE + 0.02;
-            return onHelp && { id: onX ? 'closeHelp' : null, distance: onHelp.distance };
+            const onMenu = meets(menu.mesh, origin, direction);
+            return onMenu && { id: menu.at(onMenu.x, onMenu.y), distance: onMenu.distance };
         },
 
         // A fingertip pushed through a button presses it. Returns the button pushed this frame.
         poke(tip, finger) {
             if (!row.visible) return null;
             if (pushedThrough(play, tip, finger)) return 'play';
-            const x = pushedThrough(row, tip, finger);
-            const b = x && buttons.find(b => x >= b.x && x <= b.x + b.w);
+            const onMenu = pushedThrough(menu.mesh, tip, finger);
+            if (onMenu) return menu.at(onMenu.x, onMenu.y);
+            const at = pushedThrough(row, tip, finger);
+            const b = at && buttons.find(b => at.x >= b.x && at.x <= b.x + b.w);
             return b ? b.id : null;
         },
 
@@ -259,22 +250,20 @@ export function createPanel(rig, actions) {
             hovered = ids.join(' ');
             drawRow();
             if (play.visible) drawPlay();
-            if (help.visible) drawHelp();
+            menu.light(ids);
         },
 
         press(id) {
-            if (id === 'closeHelp') help.visible = false;
-            else if (id === 'help') {
-                help.visible = !help.visible;
-                drawHelp();
-            }
+            if (menu.press(id)) return;
+            if (id === 'help' || id === 'moving') showing === id ? hide() : open(id);
             else if (id && actions[id]) actions[id]();
             drawRow();
         },
 
         // For tests: a button's middle, in the world.
         center(id) {
-            if (id === 'closeHelp') return help.localToWorld(new THREE.Vector3((help.userData.w - CLOSE) / 2, (help.userData.h - CLOSE) / 2, 0));
+            const inMenu = menu.shown() && menu.center(id);
+            if (inMenu) return inMenu;
             if (id === 'play') return play.localToWorld(new THREE.Vector3());
             const b = buttons.find(b => b.id === id);
             return row.localToWorld(new THREE.Vector3(b.x + b.w / 2 - width / 2, 0, 0));

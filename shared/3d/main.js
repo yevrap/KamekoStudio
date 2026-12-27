@@ -219,7 +219,7 @@ function run() {
             }
             const pointed = doorAt(sign);
             if (pointed === door) openGame(door.game);
-            else vr.hopTo(nearestOpen(pointed.stand));
+            else vr.goTo(nearestOpen(pointed.stand));
         }
     });
 
@@ -260,7 +260,7 @@ function run() {
     // The drawer offers the way back to the town while this is there: see settings.js.
     function openGame(game) {
         if (game.shop && !inVR) return visit(game);
-        if (game.map) return inVR ? vr.hopTo(nearestOpen(doorOf('map').stand)) : openMap();
+        if (game.map) return inVR ? vr.goTo(nearestOpen(doorOf('map').stand)) : openMap();
         sessionStorage.setItem(SAVED_SPOT, JSON.stringify({ x: spot.x, z: spot.z, heading }));
         if (inVR && game.slug === 'durak') {
             sitDown();

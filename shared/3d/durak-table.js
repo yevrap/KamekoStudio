@@ -14,14 +14,18 @@ const W = 0.075, H = 0.105;              // a little larger than real cards, to 
 const SEAT = 0.8;                        // from the middle of the table to your eyes
 const RACK = { y: TOP + 0.06, z: 0.45, tilt: -0.62, width: 0.86 };
 const FIELD = { x: 0.4, z0: -0.36, z1: 0.2 };
-const LARGER = 1.45;                    // cards lying on the table, which are further from your eyes
+// Cards lying on the table are further from your eyes, so they are larger: up to three
+// attacks fill one row, and more need two rows of smaller ones.
+const FEW = { size: 1.9, across: 0.235, rows: [-0.1], over: 0.06 };
+const MANY = { size: 1.5, across: 0.2, rows: [0.0, -0.22], over: 0.045 };
+const TRUMP_SIZE = 1.45;
 const DECK = { x: 0.47, z: -0.12 };
 const PILE = { x: -0.47, z: -0.12 };      // cards out of the game
 const NEAR = 0.075;                      // how close a hand must be to a card to take it
 const TAP_TIME = 0.5, TAP_MOVE = 0.06;
 
 const turned = (x, y = 0, z = 0) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'YXZ'));
-const PLAYED = turned(-Math.PI / 2 + 0.45);         // propped up a little towards you, to read it
+const PLAYED = turned(-Math.PI / 2 + 0.55);         // propped up a little towards you, to read it
 const FACE_UP_ACROSS = turned(-Math.PI / 2, Math.PI / 2);
 const FACE_DOWN = turned(Math.PI / 2);
 const IN_RACK = turned(RACK.tilt);
@@ -169,7 +173,8 @@ export function createDurakTable(scene, spot, onStand) {
 
     // ─── Where every card belongs ──────────────────────────────────────────
 
-    const attackSpot = i => ({ x: (i % 3 - 1) * 0.19 - 0.05, z: i < 3 ? -0.02 : -0.22 });
+    const spread = () => state.field.attacks.length > 3 ? MANY : FEW;
+    const attackSpot = i => ({ x: (i % 3 - 1) * spread().across - 0.06, z: spread().rows[Math.floor(i / 3)] });
 
     function put(card, x, y, z, turn, shown = true, size = 1) {
         const item = cards.get(card.id);
@@ -187,17 +192,18 @@ export function createDurakTable(scene, spot, onStand) {
         const { deck: left, discard, field, players } = state;
         left.forEach((c, i) => put(c, DECK.x, TOP + 0.003 + left.length * 0.0008, DECK.z, FACE_DOWN, i === left.length - 1));
         // The trump lies face up under the deck, sticking out.
-        if (left.length) put(left[0], DECK.x - 0.08, TOP + 0.0015, DECK.z, FACE_UP_ACROSS, true, LARGER);
+        if (left.length) put(left[0], DECK.x - 0.08, TOP + 0.0015, DECK.z, FACE_UP_ACROSS, true, TRUMP_SIZE);
         deck.visible = left.length > 1;
         deck.scale.y = Math.max(0.0008, left.length * 0.0008);
         deck.position.set(DECK.x, TOP + 0.002 + deck.scale.y / 2, DECK.z);
         discard.forEach((c, i) => put(c, PILE.x, TOP + 0.001 + i * 0.0008, PILE.z, FACE_DOWN, i > discard.length - 3));
 
+        const { size, over: aside } = spread();
         field.attacks.forEach((c, i) => {
             const { x, z } = attackSpot(i);
-            put(c, x, TOP + 0.036, z, PLAYED, true, LARGER);
+            put(c, x, TOP + 0.05, z, PLAYED, true, size);
             const over = field.defenses[i];
-            if (over) put(over, x + 0.045, TOP + 0.042, z + 0.045, PLAYED, true, LARGER);
+            if (over) put(over, x + aside, TOP + 0.056, z + aside, PLAYED, true, size);
         });
 
         const other = players[1].hand;
@@ -244,7 +250,7 @@ export function createDurakTable(scene, spot, onStand) {
     const overField = p => Math.abs(p.x) < FIELD.x && p.z > FIELD.z0 && p.z < FIELD.z1 && p.y < TOP + 0.4;
 
     function attackUnder(p, card) {
-        let best = 'table', distance = 0.13;
+        let best = 'table', distance = 0.15;
         for (const i of defenseTargets(card)) {
             const { x, z } = attackSpot(i);
             const d = Math.hypot(p.x - x, p.z - z);
@@ -354,7 +360,7 @@ export function createDurakTable(scene, spot, onStand) {
                     mesh.position.lerp(held.at, quick);
                     const down = overField(held.at);
                     mesh.quaternion.slerp(down ? PLAYED : IN_RACK, quick);
-                    mesh.scale.setScalar(THREE.MathUtils.lerp(mesh.scale.x, down ? LARGER : 1, quick));
+                    mesh.scale.setScalar(THREE.MathUtils.lerp(mesh.scale.x, down ? spread().size : 1, quick));
                     mesh.visible = true;
                     continue;
                 }
