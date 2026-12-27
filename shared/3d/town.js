@@ -235,7 +235,34 @@ export function nearestOpen(p) {
     return { ...START };
 }
 
-// ─── Hopping in VR ─────────────────────────────────────────────────────────
+// ─── Pointing and hopping in VR ─────────────────────────────────────────────────────────
+
+const POINT_REACH = 14;
+
+// Whether no house and no wall of the arcade is between two places. You see through its door.
+function inSight(a, b) {
+    const steps = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.25) || 1;
+    let was = a;
+    for (let i = 1; i <= steps; i++) {
+        const p = { x: a.x + (b.x - a.x) * i / steps, z: a.z + (b.z - a.z) * i / steps };
+        if (HOUSES.some(h => Math.abs(p.x - h.x) < h.w / 2 && Math.abs(p.z - h.z) < h.d / 2)) return false;
+        if (inHall(p.x, p.z) !== inHall(was.x, was.z) && (Math.abs(p.x - HALL.x) > HALL.door / 2 || p.z < HALL.z)) return false;
+        was = p;
+    }
+    return true;
+}
+
+// The ground a straight line from a pointing hand meets, or the open ground right by it.
+export function groundAt(origin, direction) {
+    const none = { ok: false, x: 0, z: 0 };
+    if (direction.y > -0.02) return none;
+    const far = origin.y / -direction.y;
+    const p = { x: origin.x + direction.x * far, z: origin.z + direction.z * far };
+    if (Math.hypot(p.x - origin.x, p.z - origin.z) > POINT_REACH || !inSight(origin, p)) return none;
+    if (canStand(p.x, p.z)) return { ok: true, ...p };
+    const open = nearestOpen(p);
+    return Math.hypot(open.x - p.x, open.z - p.z) < 0.8 ? { ok: true, ...open } : none;
+}
 
 const THROW_SPEED = 7.5;
 const GRAVITY = 9.8;

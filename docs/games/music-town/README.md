@@ -44,11 +44,15 @@ If the headset can't hold 72 after tuning, the fallback is an installed app, mos
 - **The camera** follows from above, closer indoors. A house in the way goes away until you have passed, and so do the arcade's front and roof while you are in it.
 - **Day and night** follow the arcade's light and dark mode, unless you choose day, sunset or night in the Workshop. The arcade is lit the same in both.
 - **Finding it:** first on the arcade's home page, on every device, and behind the 3D button at the top. A phone or computer is in the town at once, with a small VR button beside ☰. It opens a card that says how to play in VR, with "Send this page to a Quest". Only a headset's own browser gets the large Enter VR button first.
-- **VR with controllers:** push a thumbstick forward to aim and let go to hop, with a short blink. Left or right turns 45°, and back steps back. The trigger aims a hop too.
-- **VR with bare hands:** pinch to aim, let go to hop. A thumb swipe along the index finger turns.
-- **Games in VR:** inside the arcade, point at a game and pull the trigger or pinch to hop to it. A Play button then floats above the row; point at it or touch it. This leaves VR and opens the game on the headset's flat screen, because a web page can't carry VR over to the next one. River Run then has its own VR button. Durak is the exception: see the next line.
+- **Moving in VR** comes in three ways, switched under Moving in the row of buttons:
+  - **Walking**, the default. The left stick walks and the right one turns; press the walking stick in to run. With a single controller, forward and back walk, and left and right turn. The trigger walks you to the spot you point at.
+  - **Pointing:** a ring shows where you would go, and the trigger or a pinch walks you there, round what is in the way.
+  - **Hopping:** push a stick forward, aim and let go, or hold the trigger and let go. You blink there.
+- **Bare hands** can do all of it with one hand. Pinch to walk to the ring. Or hold the pinch and move your hand: you walk that way, faster the further it goes, until you let go. A thumb swipe along the index finger turns, and there are Turn buttons.
+- **Low motion** is one button on the help board and under Moving: it hops, blinks when you turn, and darkens the edges more. Also under Moving: turning by 30°, 45° or 90° or smoothly, three speeds, how dark the edges get while you glide, whether forward is where you look or where you point, which stick walks, and sitting down, which lifts your eyes to a standing person's height. Your choices are saved.
+- **Games in VR:** inside the arcade, point at a game and pull the trigger or pinch to go to it. A Play button then floats above the row; point at it or touch it. This leaves VR and opens the game on the headset's flat screen, because a web page can't carry VR over to the next one. River Run then has its own VR button. Durak is the exception: see the next line.
 - **Durak in VR:** at the card table on the left as you come in, Play Durak sits you down across from one computer player. Your cards stand in front of you. Pinch or grab one, close by or by pointing, and let go of it over the table; a quick press plays it too. Cards you can't play are dimmed. Let go on top of an attack to beat that one, or beside it to transfer when transfers are on. Take, Pass and Stand up are buttons on the table. Standing up, or leaving VR, keeps the game for when you sit down again; reloading the page does not.
-- **VR help:** a board explains this on arrival, worded for controllers or hands, and goes away after three hops, or with the X in its corner. A row of buttons below your view has Turn, Help, Music and Leave VR; point at one, or touch it.
+- **VR help:** a board explains this on arrival, worded for controllers or hands, and goes away once you have got about a little, or with the X in its corner. A row of buttons below your view has Turn, Help, Moving, Music and Leave VR; point at one, or touch it.
 - You can only land on the lighter ground.
 - **Music:** the town is silent until you start a song in the ☰ menu's player, or with the Music button in VR. It then plays as on any other page. While a card game covers the menu, a 🔊 button at the top pauses it.
 
@@ -68,6 +72,9 @@ If the headset can't hold 72 after tuning, the fallback is an installed app, mos
 - **One prompt for everything you can use.** Walk up to a game, a shop or the map board, and one orange button says what it does. Yev, 2026-12-27, about the board: "i was expecing an interact button for the map. it opens when i click it but it's not obvious how it works".
 - **Far means go, near means play.** One tap never opens a game from across the room, by thumb, mouse or headset.
 - **Same town, two modes.** `town.js` holds the plan and rules with no drawing in it, so both modes and the tests share it. Only the camera and controls differ.
+- **Smooth walking first, low motion one press away.** Yev, 2026-12-27: "options for walking smooth vs jumps vs clicks", and "i like smooth walking with the controller but i want hand support and low motion options for people who don't like it". Meta's [guidance](https://developers.meta.com/horizon/design/locomotion-user-preferences/) is to start with the comfortable options; Yev chose otherwise, so dark edges are on from the start and speeds stay near real walking (1.4 to 2.8 m a second). Speed changes at once, because slow speeding up is what makes people unwell.
+- **The pull of a pinched hand is ours.** Meta's input maps have no smooth walking for bare hands and suggest teleporting. Yev wants pinching to be as good as controllers.
+- **Everything clear and readable.** Yev, 2026-12-27: "i want everything very clear and readable in this game. simple and intuitive is what i'm going for. but the wonder of the world with the stuff in the air is nice". Durak's table cards had shrunk to 36 pixels in the headset's browser window; now the table gets the spare room there, and cards on the VR table are up to a third larger. A test holds the sizes.
 - **One set of VR controls for the arcade.** `shared/vr/actions.js` follows Meta's input maps for controllers and hands. River Run agreed to the same set.
 - **Three.js r185, next to the arcade's r128.** VR needs a current release. r185 is the newest one that ships minified files.
 - **No music by itself.** Yev, 2026-12-27: "i'm not sure what to do with the music yet. i'm happy to have it be only in the player and not auto play in the 3d mode". Until then Lava Music started with the town and came from the porch, louder as you got closer; that code (`shared/3d/music.js`) is in the git history before v88. Don't bring it back without asking.
@@ -100,6 +107,7 @@ Everything you see is AI-made, drawn in code (◐). Nothing here is Yev's yet. M
 | ◐ Petals, leaves, snow, bubbles, fireflies | Drawn by the graphics chip | `air.js` |
 | ◐ The seven themes' colors | Picked by Claude; Yev may want to choose their own | `THEMES` in `style.js` |
 | ◐ Paving and grass | Cobbles, tiles, planks or smooth, on flat ground | `buildGround` in `world.js` |
+| ◐ Your hands and controllers in VR | Plain bones, and a small controller | `hands.js` |
 | ◐ The map and its board | Drawn from the plan; a good piece for Yev to draw by hand | `drawMap`, `makeBoard` in `map.js` |
 | ◐ Sky, clouds, stars | Painted in code | `buildSky` in `world.js` |
 

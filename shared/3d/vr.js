@@ -1,16 +1,25 @@
-// VR mode: you stand in the town at life size, and hop to where you point.
+// VR mode: you stand in the town at life size, and walk, point or hop, as you choose (moving.js).
 // The controls are the arcade's shared set: see shared/vr/actions.js.
 import * as THREE from '../vendor/three-r185/three.module.min.js';
 import { createActions } from '../vr/actions.js';
-import { hopArc, walk, inHall } from './town.js';
+import { hopArc, groundAt, walk, inHall, canStand, nearestOpen, findPath } from './town.js';
 import { createPanel } from './panel.js';
+import { loadMoving, saveMoving, readSticks, PACE, RUN } from './moving.js';
+import { createHandModel, createControllerModel } from './hands.js';
 
-const TURN = Math.PI / 4;
 const STEP = 0.8;
 const SIGN_REACH = 14;          // meters you can point at a game from
 const BLINK_OUT = 0.1;
 const BLINK_IN = 0.18;
-const HOPS_LEARNED = 3;       // the help board goes away once you have hopped this often
+const HOPS_LEARNED = 3;       // the help board goes away once you have hopped this often,
+const WALK_LEARNED = 8;       // or walked this many meters
+const TURN_AGAIN = 0.4;       // seconds between steps while you hold the stick to the side
+const TURN_SPEED = 1.9;       // radians a second, turning smoothly
+const PULL_START = 0.05;      // a pinched hand moved this far is walking you
+const PULL_FULL = 0.16;       // and this far, at full speed
+const EYES = 1.55;            // how high your eyes are lifted when you play sitting down
+// Dark edges: how far from the middle of your view they begin and are black, in radians.
+const EDGES = { some: [0.62, 0.95], strong: [0.36, 0.62] };
 
 export function createVR({ renderer, scene, camera, rig, music, targets, outside, onPlay, onSign }) {
     const xr = renderer.xr;
@@ -24,17 +33,38 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
     const v = new THREE.Vector3();
     let arriving = null;      // where to stand on the first frame
     let blink = null;         // { time, act }
-    let hops = 0;
+    let hops = 0, walked = 0;
+    let moving = loadMoving();
+    let lift = 0;             // how far you are raised, playing seated
+    let floor = 0;
+    let route = null;         // the corners still to walk through, to a place you picked
+    let shade = 0;            // the dark edges, 0 to 1
+    let turned = 0;           // seconds the stick has been held to the side
+    let lead = null;          // the hand that pointed last
     let table = null;         // the card table you sit at
 
     const panel = createPanel(rig, {
-        turnLeft: () => blinkThen(() => turn(TURN)),
-        turnRight: () => blinkThen(() => turn(-TURN)),
+        turnLeft: () => turnStep(1),
+        turnRight: () => turnStep(-1),
         musicOn: () => music.isOn(),
         music: () => music.toggle(),
         play: onPlay,
         leave: () => xr.getSession().end()
+    }, {
+        get: () => moving,
+        set(next) {
+            const height = next.height !== moving.height;
+            moving = next;
+            saveMoving(next);
+            halt();
+            if (height) blinkThen(() => { sitOrStand(); standAt(head.position.x, head.position.z); });
+        }
     });
+
+    // Sitting down to play, you still see the town from a grown person's height.
+    function sitOrStand() {
+        lift = moving.height === 'seated' ? Math.min(0.8, Math.max(0, EYES - head.local.y)) : 0;
+    }
 
     // A black shell round your eyes for the blink.
     const lid = new THREE.Mesh(
@@ -43,6 +73,18 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
     lid.renderOrder = 999;
     lid.visible = false;
     camera.add(lid);
+
+    // Dark edges while you glide keep most people well: a shell round your eyes, clear in front.
+    const edges = new THREE.Mesh(new THREE.SphereGeometry(0.5, 32, 24), new THREE.ShaderMaterial({
+        uniforms: { from: { value: 2 }, to: { value: 2.4 } },
+        vertexShader: 'varying vec3 way; void main() { way = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: 'varying vec3 way; uniform float from, to; void main() { float a = acos(clamp(-normalize(way).z, -1.0, 1.0)); gl_FragColor = vec4(0.04, 0.02, 0.1, smoothstep(from, to, a)); }',
+        side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false
+    }));
+    edges.renderOrder = 9;        // under the buttons
+    edges.frustumCulled = false;
+    edges.visible = false;
+    camera.add(edges);
 
     const line = points => {
         const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(points * 3), 3));
@@ -61,14 +103,20 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
     const hands = [0, 1].map(i => {
         const pointer = xr.getController(i);
         const grip = xr.getControllerGrip(i);
-        grip.add(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.12), new THREE.MeshLambertMaterial({ color: 0xf4f4f5 })));
-        rig.add(pointer, grip);
-        const hand = { pointer, input: null, aim: null, landing: null, on: null, finger: new Map(), beam: line(2), origin: new THREE.Vector3(), tip: new THREE.Vector3(), direction: new THREE.Vector3() };
-        pointer.addEventListener('connected', e => { hand.input = e.data; });
-        pointer.addEventListener('disconnected', () => { hand.input = null; hand.aim = null; if (table) table.drop(hand); });
+        const controller = createControllerModel(), fingers = createHandModel();
+        grip.add(controller);
+        rig.add(pointer, grip, fingers.mesh);
+        const hand = { pointer, controller, fingers, input: null, aim: null, landing: null, on: null, from: new THREE.Vector3(), pull: null, finger: new Map(), beam: line(2), origin: new THREE.Vector3(), tip: new THREE.Vector3(), direction: new THREE.Vector3() };
+        pointer.addEventListener('connected', e => {
+            hand.input = e.data;
+            controller.visible = !e.data.hand;
+        });
+        pointer.addEventListener('disconnected', () => { hand.input = null; hand.aim = hand.pull = null; fingers.mesh.visible = false; if (table) table.drop(hand); });
         pointer.addEventListener('selectstart', () => {
             point(hand);
+            lead = hand;
             if (table) return table.press(hand);
+            if (hand.on) buzz(hand, 0.5, 20);
             if (hand.on && hand.on.sign) onSign(hand.on.sign, hand.on.point);
             else if (hand.on) panel.press(hand.on.id);
             else startAim(hand, 'select');
@@ -77,21 +125,48 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
         return hand;
     });
 
+    // A short tick in a controller. Bare hands feel nothing.
+    function buzz(hand, strength, ms) {
+        const motor = hand.input && hand.input.gamepad && hand.input.gamepad.hapticActuators && hand.input.gamepad.hapticActuators[0];
+        if (motor && motor.pulse) motor.pulse(strength, ms).catch(() => {});
+    }
+
+    const hopping = () => moving.move === 'hop';
+
     function startAim(hand, by) {
         if (hand.aim) return;
-        hands.forEach(h => { h.aim = null; });
+        hands.forEach(h => { h.aim = h.pull = null; });
+        halt();
+        lead = hand;
         hand.landing = null;
         hand.aim = by;
+        hand.from.copy(hand.pointer.position);
     }
 
     function release(hand, by) {
         if (hand.aim !== by) return;
         hand.aim = null;
+        if (hand.pull) {
+            hand.pull = null;
+            return;
+        }
         const landing = hand.landing;
-        if (!landing || !landing.ok) return;
-        blinkThen(() => standAt(landing.x, landing.z));
+        if (landing && landing.ok) goTo(landing);
+    }
+
+    // To a place you picked, your own way: hop there, or walk round whatever is between.
+    function goTo(to) {
+        if (!hopping()) {
+            halt();
+            const here = canStand(head.position.x, head.position.z) ? head.position : nearestOpen(head.position);
+            route = findPath({ x: here.x, z: here.z }, nearestOpen(to));
+            if (route) return;
+        }
+        blinkThen(() => standAt(to.x, to.z));
         if (++hops === HOPS_LEARNED) panel.hideHelp();
     }
+
+    function halt() { route = null; }
 
     function blinkThen(act) {
         // While your eyes open again, the next move may already start.
@@ -117,7 +192,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
     // Moves the room so that your head, not the middle of your play area, is on the spot.
     function standAt(x, z) {
         v.copy(head.local).applyQuaternion(rig.quaternion);
-        rig.position.set(x - v.x, 0, z - v.z);
+        rig.position.set(x - v.x, table ? 0 : floor + lift, z - v.z);
         rig.updateMatrixWorld(true);
         placeHead();
     }
@@ -130,6 +205,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
 
     function step(ahead) {
         const a = head.yaw + rig.rotation.y;
+        halt();
         blinkThen(() => {
             let p = { x: head.position.x, z: head.position.z };
             for (let i = 0; i < 8; i++) p = walk(p, -Math.sin(a) * ahead / 8, -Math.cos(a) * ahead / 8);
@@ -146,20 +222,128 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
             if (letGo) table.release(hand);
             return;
         }
-        if (hand.aim === 'stick') {
-            if (action.cancel) hand.aim = null;
-            else if (!action.stickForward) release(hand, 'stick');
-        } else if (action.stickForward && !hand.stickUsed) {
-            startAim(hand, 'stick');
+        if (moving.move !== 'walk') {
+            if (hand.aim === 'stick') {
+                if (action.cancel) hand.aim = null;
+                else if (!action.stickForward) release(hand, 'stick');
+            } else if (action.stickForward && !hand.stickUsed) {
+                startAim(hand, 'stick');
+            }
         }
         hand.stickUsed = action.stickForward;
+        if (action.cancel) hand.running = true;
+        if (Math.hypot(action.stick.x, action.stick.y) < 0.2) hand.running = false;
         if (action.tap) {
-            if (hand.aim === 'tap') release(hand, 'tap');
+            if (!hopping()) {
+                if (hand.landing && hand.landing.ok && !hand.on) goTo(hand.landing);
+            } else if (hand.aim === 'tap') release(hand, 'tap');
             else startAim(hand, 'tap');
         }
-        if (action.turn) blinkThen(() => turn(-action.turn * TURN));
-        if (action.stepBack) step(-STEP);
+        if (action.isHand && action.turn) turnStep(-action.turn);
+        if (action.stepBack && (action.isHand || moving.move !== 'walk')) step(-STEP);
         if (action.stepForward) step(STEP);
+    }
+
+    // One step round. It is quick enough not to need a blink, unless you want little motion.
+    function turnStep(way) {
+        const angle = way * THREE.MathUtils.degToRad(Number(moving.turn) || 45);
+        if (moving.edges === 'strong') blinkThen(() => turn(angle));
+        else turn(angle);
+    }
+
+    // Moves you over open ground. dx and dz are in the world.
+    function glide(dx, dz) {
+        const { x, z } = head.position;
+        // Really stepping about can put your head in a wall. Then you go back to open ground.
+        if (!canStand(x, z)) {
+            const open = nearestOpen(head.position);
+            return blinkThen(() => standAt(open.x, open.z));
+        }
+        const p = walk(head.position, dx, dz);
+        standAt(p.x, p.z);
+        learnWalking(Math.hypot(p.x - x, p.z - z));
+    }
+
+    function learnWalking(distance) {
+        const before = walked;
+        walked += distance;
+        if (before < WALK_LEARNED && walked >= WALK_LEARNED) panel.hideHelp();
+    }
+
+    const ahead = new THREE.Vector3();
+    // Sticks and a pulling hand walk you; a route takes you to the place you picked.
+    // The change of speed is instant on purpose: speeding up slowly is what makes people unwell.
+    function travel(dt, actions) {
+        const sticks = actions.filter(a => !a.isHand && a.source.gamepad).map(a => ({ hand: a.source.handedness, ...a.stick }));
+        const asked = readSticks(sticks, moving);
+        let gliding = false;
+
+        if (!asked.turn) turned = 0;
+        else if (moving.turn === 'smooth') {
+            turn(-asked.turn * TURN_SPEED * dt);
+            gliding = true;
+        } else if (Math.abs(asked.turn) > 0.6) {
+            if (!turned || turned > TURN_AGAIN) {
+                turnStep(-Math.sign(asked.turn));
+                turned = 0;
+            }
+            turned += dt;
+        }
+
+        const pace = PACE[moving.speed] * dt;
+        const puller = hands.find(h => h.pull);
+        if (asked.side || asked.ahead) {
+            halt();
+            const walker = hands.find(h => h.input && h.input.handedness === asked.by);
+            const way = moving.toward === 'hand' && walker ? ahead.copy(walker.direction) : ahead.copy(head.forward);
+            // Looking straight down or up, forward is where the top of your head points.
+            if (Math.hypot(way.x, way.z) < 0.3 && moving.toward === 'look') way.copy(head.up).multiplyScalar(-Math.sign(head.forward.y));
+            const length = Math.hypot(way.x, way.z) || 1, fx = way.x / length, fz = way.z / length;
+            const go = pace * (walker && walker.running ? RUN : 1);
+            glide((fx * asked.ahead - fz * asked.side) * go, (fz * asked.ahead + fx * asked.side) * go);
+            gliding = true;
+        } else if (puller) {
+            glide(puller.pull.x * pace, puller.pull.z * pace);
+            gliding = Boolean(puller.pull.x || puller.pull.z);
+        } else if (route && !(blink && blink.act)) {
+            follow(pace * 1.2);
+            gliding = true;
+        }
+
+        const goal = gliding && moving.edges !== 'off' ? 1 : 0;
+        shade += (goal - shade) * (1 - Math.exp(-dt * (goal ? 14 : 6)));
+        if (shade < 0.01) shade = 0;
+        edges.visible = shade > 0;
+        const [from, to] = EDGES[moving.edges] || EDGES.some;
+        edges.material.uniforms.from.value = from + (1 - shade) * 0.8;
+        edges.material.uniforms.to.value = to + (1 - shade) * 0.8;
+    }
+
+    function follow(distance) {
+        let { x, z } = head.position;
+        learnWalking(distance);
+        while (route && distance > 0) {
+            const next = route[0], left = Math.hypot(next.x - x, next.z - z), go = Math.min(left, distance);
+            if (left > 0.001) {
+                x += (next.x - x) / left * go;
+                z += (next.z - z) / left * go;
+            }
+            distance -= go;
+            if (go === left) route.shift();
+            else break;
+            if (!route.length) route = null;
+        }
+        standAt(x, z);
+    }
+
+    // A pinch that is held and moved walks you: the further the hand goes, the faster.
+    function readPull(hand) {
+        if (hand.aim !== 'select' || moving.move !== 'walk' || !hand.input || !hand.input.hand) return;
+        v.copy(hand.pointer.position).sub(hand.from).setY(0);
+        const far = v.length();
+        if (!hand.pull && far < PULL_START) return;
+        const strength = Math.min(1, Math.max(0, (far - PULL_START * 0.6) / (PULL_FULL - PULL_START * 0.6)));
+        hand.pull = v.multiplyScalar(far ? strength / far : 0).applyQuaternion(rig.quaternion).clone();
     }
 
     function point(hand) {
@@ -171,7 +355,10 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
             hand.on = hand.input ? table.point(hand) : null;
             return;
         }
+        const was = hand.on && (hand.on.id || hand.on.sign);
         hand.on = hand.input && !hand.aim ? panel.point(hand.origin, hand.direction) || pointAtSign(hand) : null;
+        const now = hand.on && (hand.on.id || hand.on.sign);
+        if (now && now !== was) buzz(hand, 0.2, 10);
     }
 
     const ray = new THREE.Raycaster();
@@ -208,16 +395,48 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
         }
         panel.hover(hands.filter(h => h.on && h.on.id).map(h => h.on.id));
 
-        const hand = hands.find(h => h.aim);
-        arc.visible = Boolean(hand);
-        marker.visible = false;
-        if (!hand) return;
-        const landing = hand.landing = hopArc(hand.origin, hand.direction);
-        landing.points.forEach((p, i) => arc.geometry.attributes.position.setXYZ(i, p.x, p.y, p.z));
-        arc.geometry.attributes.position.needsUpdate = true;
-        arc.material.color.set(landing.ok ? 0xffffff : 0x3a3c40);
-        marker.visible = landing.ok;
-        marker.position.set(landing.x, 0.05, landing.z);
+        arc.visible = marker.visible = false;
+        if (table) return;
+        for (const hand of hands) {
+            readPull(hand);
+            if (!hand.pull) continue;
+            // A line from where you pinched to where your hand is now.
+            const p = hand.beam.geometry.attributes.position;
+            rig.localToWorld(v.copy(hand.from));
+            p.setXYZ(0, v.x, v.y, v.z);
+            p.setXYZ(1, hand.origin.x, hand.origin.y, hand.origin.z);
+            p.needsUpdate = true;
+            hand.beam.visible = true;
+        }
+
+        if (route) {
+            showMarker(route[route.length - 1]);
+            return;
+        }
+        const aiming = hands.find(h => h.aim);
+        if (hopping()) {
+            if (!aiming) return;
+            const landing = aiming.landing = hopArc(aiming.origin, aiming.direction);
+            landing.points.forEach((p, i) => arc.geometry.attributes.position.setXYZ(i, p.x, p.y, p.z));
+            arc.geometry.attributes.position.needsUpdate = true;
+            arc.material.color.set(landing.ok ? 0xffffff : 0x3a3c40);
+            arc.visible = true;
+            if (landing.ok) showMarker(landing);
+            return;
+        }
+        // Bare hands always show where a pinch would take you; controllers do when that is
+        // your way of moving, and otherwise while you hold the trigger.
+        for (const hand of hands) {
+            const pointing = hand.input && !hand.on && !hand.pull && (hand.aim || moving.move === 'point' || hand.input.hand);
+            hand.landing = pointing ? groundAt(hand.origin, hand.direction) : null;
+        }
+        const shown = [aiming, lead, ...hands].find(h => h && h.landing && h.landing.ok);
+        if (shown && !hands.some(h => h.pull) && shade < 0.5) showMarker(shown.landing);
+    }
+
+    function showMarker({ x, z }) {
+        marker.visible = true;
+        marker.position.set(x, 0.05, z);
     }
 
     function runBlink(dt) {
@@ -241,7 +460,9 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
         sit(at) {
             blinkThen(() => {
                 table = at;
-                hands.forEach(h => { h.aim = null; });
+                hands.forEach(h => { h.aim = h.pull = null; });
+                halt();
+                edges.visible = false;
                 rig.rotation.y = -head.yaw;
                 standAt(at.head.x, at.head.z);
                 panel.stow(true);
@@ -257,18 +478,24 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
             });
         },
         isSeated: () => Boolean(table),
-        hopTo: ({ x, z }) => blinkThen(() => standAt(x, z)),
+        hopTo({ x, z }) {
+            halt();
+            blinkThen(() => standAt(x, z));
+        },
+        goTo,
+        moving: () => moving,
         leave: () => xr.getSession().end(),
 
         // Call from a tap. heading is the way you face on arrival, in radians.
         async enter(x, z, heading, onEnd, onHidden) {
             const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'hand-tracking'] });
             arriving = { x, z, heading };
-            hops = 0;
+            hops = walked = lift = floor = shade = 0;
+            route = null;
             session.addEventListener('end', () => {
                 blink = null;
-                hands.forEach(h => { h.aim = null; h.beam.visible = false; });
-                lid.visible = arc.visible = marker.visible = false;
+                hands.forEach(h => { h.aim = h.pull = null; h.beam.visible = false; });
+                lid.visible = edges.visible = arc.visible = marker.visible = false;
                 if (table) table.leave();
                 table = null;
                 panel.close();
@@ -284,6 +511,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
             if (!frame || !readHead(frame)) return false;
             if (arriving) {
                 rig.rotation.y = arriving.heading - head.yaw;
+                sitOrStand();
                 standAt(arriving.x, arriving.z);
                 arriving = null;
                 panel.open();
@@ -294,7 +522,11 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
                 const hand = hands.find(h => h.input === action.source);
                 if (hand) act(hand, action);
             }
-            hands.forEach(hand => touch(hand, frame));
+            if (!table) travel(dt, actions);
+            for (const hand of hands) {
+                touch(hand, frame);
+                hand.fingers.update(hand.input, frame, xr.getReferenceSpace());
+            }
             drawPointing();
             if (table) table.update(dt, hands);
             runBlink(dt);
