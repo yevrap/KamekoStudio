@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Season · Vibe Arcade</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="shared/icons/icon-192.png">
+    <link rel="apple-touch-icon" href="shared/icons/icon-180.png">
+    <meta name="apple-mobile-web-app-title" content="Vibe Arcade">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link href="shared/fonts/inter.css" rel="stylesheet">
+    <style>
+        /* The colors and tiles of index.html: docs/planning/art-direction.md */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --sky:         linear-gradient(#0e0b2b, #21164f 55%, #4a3390);
+            --clouds:      url(shared/art/clouds-night.svg);
+            --panel:       rgba(30, 20, 72, 0.88);
+            --panel-hover: rgba(48, 34, 104, 0.95);
+            --edge:        rgba(190, 170, 255, 0.3);
+            --track:       rgba(190, 170, 255, 0.22);
+            --text:        #f1edff;
+            --text-muted:  #b9aee0;
+            --sky-text:    #f1edff;
+            --pick:        #ff9a4d;
+            --go:          #6ff5d0;
+            --shadow:      0 6px 20px rgba(5, 2, 25, 0.35);
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #21164f;
+            color: var(--text);
+            min-height: 100vh;
+            min-height: 100dvh;
+            padding-bottom: calc(3rem + env(safe-area-inset-bottom, 0px));
+        }
+        body:not(.dark-mode) {
+            --sky:         linear-gradient(#58b1f0, #a5d9fa 55%, #e4f5ff);
+            --clouds:      url(shared/art/clouds-day.svg);
+            --panel:       rgba(255, 255, 255, 0.9);
+            --panel-hover: #ffffff;
+            --edge:        rgba(255, 255, 255, 0.95);
+            --track:       rgba(36, 48, 79, 0.14);
+            --text:        #24304f;
+            --text-muted:  #56617f;
+            --sky-text:    #14264a;
+            --go:          #0b7a68;
+            --shadow:      0 6px 20px rgba(38, 84, 140, 0.18);
+            background: #a5d9fa;
+        }
+        .sky { position: fixed; inset: 0; z-index: -1; background: var(--clouds) center bottom / auto min(58vh, 520px) repeat-x, var(--sky); }
+
+        .site-header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--panel-hover);
+            border-bottom: 1px solid var(--edge);
+            box-shadow: var(--shadow);
+        }
+        .header-inner {
+            max-width: 1100px;
+            margin: 0 auto;
+            min-height: 60px;
+            padding: 0 1.5rem;
+            /* Clears the menu button, as on the home page */
+            padding-left: max(1.5rem, calc(64px - max(0px, (100vw - 1100px) / 2)));
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        h1 { font-size: 1.35rem; font-weight: 750; letter-spacing: -0.01em; }
+        .home-link {
+            display: flex;
+            align-items: center;
+            min-height: 44px;
+            padding: 0 0.95rem;
+            border: 1px solid color-mix(in srgb, var(--text-muted) 45%, transparent);
+            border-radius: 12px;
+            color: var(--text);
+            font-size: 0.88rem;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .home-link:focus-visible { outline: 3px solid var(--pick); outline-offset: 2px; }
+
+        .main { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
+        section { margin-bottom: 1.9rem; }
+        h2 { font-size: 1.05rem; font-weight: 700; color: var(--sky-text); margin-bottom: 0.75rem; }
+        .panel { background: var(--panel); border: 1px solid var(--edge); border-radius: 16px; box-shadow: var(--shadow); }
+
+        /* ── This season ──────────────────────────────── */
+        .now { display: flex; align-items: center; gap: 1.4rem; padding: 1.2rem 1.4rem; }
+        .now-coin { width: clamp(92px, 24vw, 140px); flex: none; }
+        .now-coin svg, .shelf svg { display: block; width: 100%; }
+        .now-words { flex: 1; min-width: 0; }
+        .now-words small { display: block; font-size: 0.88rem; font-weight: 650; color: var(--go); }
+        .now-words strong { display: block; font-size: clamp(1.35rem, 5vw, 1.8rem); line-height: 1.2; margin: 0.1rem 0 0.3rem; }
+        .now-words p { font-size: 0.92rem; line-height: 1.45; color: var(--text-muted); }
+
+        /* Cleared levels, with a coin where each medal is */
+        .road { position: relative; height: 8px; margin: 1.5rem 14px 2.3rem 0; border-radius: 4px; background: var(--track); }
+        .road-fill { height: 100%; border-radius: 4px; background: var(--go); }
+        .road-stop { position: absolute; top: 50%; width: 28px; margin: -14px 0 0 -14px; text-align: center; font-size: 0.78rem; font-weight: 650; color: var(--text-muted); }
+        .road-stop i { display: block; width: 28px; height: 28px; margin-bottom: 3px; border-radius: 50%; border: 3px solid #3a1030; background: var(--coin); }
+        .road-stop:not(.got) i { background: #8d84b5; }
+        .road-stop.got { color: var(--text); }
+
+        /* ── Levels ───────────────────────────────────── */
+        .levels { display: grid; gap: 0.75rem; }
+        @media (min-width: 700px) { .levels { grid-template-columns: 1fr 1fr; gap: 1rem; } }
+        .level {
+            display: flex;
+            align-items: center;
+            gap: 0.9rem;
+            min-height: 92px;
+            padding-right: 1rem;
+            overflow: hidden;
+            color: var(--text);
+            text-decoration: none;
+            transition: background 0.15s, box-shadow 0.15s;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .level img { width: 116px; align-self: stretch; object-fit: cover; flex: none; }
+        .level-words { flex: 1; min-width: 0; padding: 0.7rem 0; }
+        .level-words small { display: block; font-size: 0.8rem; color: var(--text-muted); }
+        .level-words strong { display: block; font-size: 1rem; line-height: 1.3; }
+        .bar { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.45rem; font-size: 0.8rem; font-weight: 650; color: var(--text-muted); white-space: nowrap; }
+        .bar i { flex: 1; height: 6px; border-radius: 3px; background: linear-gradient(var(--go), var(--go)) 0 / var(--have) 100% no-repeat, var(--track); }
+        .done { display: block; margin-top: 0.3rem; font-size: 0.85rem; font-weight: 700; color: var(--go); }
+        @media (hover: hover) { .level:hover { background: var(--panel-hover); box-shadow: 0 0 0 3px var(--pick), var(--shadow); } }
+        .level:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--pick), var(--shadow); }
+        .level:active { background: var(--panel-hover); box-shadow: 0 0 0 4px var(--pick); }
+
+        /* ── Medals kept ──────────────────────────────── */
+        .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 1.1rem 0.8rem; padding: 1.2rem; text-align: center; }
+        .shelf svg { width: 76px; margin: 0 auto 0.4rem; }
+        .shelf strong { display: block; font-size: 0.86rem; line-height: 1.3; }
+        .shelf span { font-size: 0.8rem; color: var(--text-muted); }
+        .next { font-size: 0.9rem; color: var(--sky-text); }
+        @media (max-width: 520px) {
+            .main { padding: 1rem; }
+            .now { gap: 1rem; padding: 1rem; }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="sky" aria-hidden="true"></div>
+    <header class="site-header">
+        <div class="header-inner">
+            <h1>Season</h1>
+            <a href="./" class="home-link">All games</a>
+        </div>
+    </header>
+
+    <main class="main">
+        <section class="panel now" id="now"></section>
+        <section>
+            <h2>Levels</h2>
+            <div class="levels" id="levels"></div>
+        </section>
+        <section id="shelfSection" hidden>
+            <h2>Medals you’ve kept</h2>
+            <div class="panel shelf" id="shelf"></div>
+        </section>
+        <p class="next" id="next"></p>
+    </main>
+
+    <script type="module">
+        import { MEDALS, GAMES, seasonAt, startOf, timeLeft, themeOf, levels, medals, medalFor, medalSvg } from './shared/season.js';
+
+        const day = date => date.toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
+        const medalName = id => MEDALS.find(m => m.id === id)?.name;
+
+        function draw() {
+            const season = seasonAt();
+            const list = levels(season);
+            const cleared = list.filter(l => l.cleared).length;
+            const medal = medalFor(cleared);
+            const goal = MEDALS.find(m => m.at > cleared);
+            const total = GAMES.length;
+
+            document.getElementById('now').innerHTML =
+                `<div class="now-coin">${medalSvg(season, medal)}</div>
+                <div class="now-words">
+                    <small>Season ${season + 1} · ${timeLeft(season)}</small>
+                    <strong>${themeOf(season).name}</strong>
+                    <p>${goal ? `Clear ${goal.at - cleared} more for ${goal.name.toLowerCase()}` : 'Every level cleared. Gold is yours!'}</p>
+                    <div class="road" role="img" aria-label="${cleared} of ${total} levels cleared">
+                        <div class="road-fill" style="width:${cleared / total * 100}%"></div>
+                        ${MEDALS.map(m => `<span class="road-stop${cleared >= m.at ? ' got' : ''}" style="left:${m.at / total * 100}%;--coin:${m.coin}"><i></i>${m.at}</span>`).join('')}
+                    </div>
+                </div>`;
+
+            // What's still to do first, and the nearly done before the rest
+            const order = [...list].sort((a, b) => a.cleared - b.cleared || b.have / b.need - a.have / a.need);
+            document.getElementById('levels').innerHTML = order.map(l =>
+                `<a class="panel level" href="games/${l.slug}/">
+                    <img src="shared/covers/${l.slug}.svg" alt="">
+                    <span class="level-words"><small>${l.name}</small><strong>${l.text}</strong>${l.cleared
+                        ? '<span class="done">✓ Cleared</span>'
+                        : `<span class="bar"><i style="--have:${l.have / l.need * 100}%"></i>${l.have} of ${l.need}</span>`}</span>
+                </a>`).join('');
+
+            const kept = medals().filter(s => s.season !== season && s.medal);
+            document.getElementById('shelfSection').hidden = kept.length === 0;
+            document.getElementById('shelf').innerHTML = kept.map(s =>
+                `<div>${medalSvg(s.season, s.medal)}<strong>${themeOf(s.season).name}</strong><span>${medalName(s.medal)} · Season ${s.season + 1}</span></div>`).join('');
+
+            document.getElementById('next').textContent =
+                `New levels on ${day(startOf(season + 1))}, when ${themeOf(season + 1).name} begins. Medals stay with you.`;
+        }
+
+        draw();
+        window.addEventListener('pageshow', e => { if (e.persisted) draw(); });
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) draw(); });
+    </script>
+    <script src="shared/settings.js" data-gallery-depth="0"></script>
+</body>
+
+</html>

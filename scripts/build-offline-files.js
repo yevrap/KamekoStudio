@@ -11,7 +11,7 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'offline-files.js');
-const PAGES = ['index.html', '3d.html', 'manifest.webmanifest', 'version.json'];
+const PAGES = ['index.html', 'season.html', '3d.html', 'manifest.webmanifest', 'version.json'];
 const FOLDERS = ['shared', 'games', 'drafts'];
 // The browser never asks for these.
 const SKIP = /\.(md|txt)$|(^|\/)package(-lock)?\.json$|(^|\/)\.|^shared\/icons\/source\./;

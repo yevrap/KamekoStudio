@@ -8,6 +8,7 @@
 - **`deck.js`** — the playing cards as SVG text: `faceSvg(suit, rank, label)`, `backSvg('rose' | 'teal')`. Durak, Tysiacha and the town share it; no page code. An AI-made stand-in for Yevster's deck.
 - **`hand-tap.js`** — taps on a hand of cards that survive a drifting pointer; Durak and Tysiacha use it. Hover may light a card or tile but never move it: things that shift under a headset pointer flicker and get missed.
 - **`install.js`** — the 📲 Install & back up panel, loaded only when opened.
+- **`season.js`** — the arcade's four-week seasons: calendar, goals, medals, the "level cleared" note (`docs/planning/seasons.md`). `settings.js` loads it on every page. Games call `globalThis.KamekoSeason?.report(gameId, { stat: amount })` where something is won; keep that line, and skip it in Watch Mode.
 - **`vendor/`**, **`fonts/`** — three.js, Tone.js and the web fonts, kept here so pages work offline. `three-r185/` is the ES-module build for the town (`3d/`), which needs a current release for VR; every other page uses r128.
 - **`covers/`**, **`art/`** — one cover per game (`<slug>.svg`, 400 × 300) for the home page, the drawer and the town, and the home page's clouds. AI-made stand-ins; a picture by Yevster replaces the file. Style: `docs/planning/art-direction.md`.
 - **`icons/`** — the home-screen icon. To change it, replace `source.png` (square, 1024×1024), then run `node scripts/make-icons.mjs && node scripts/bump-version.js`. Yevster drew it; don't change the artwork.

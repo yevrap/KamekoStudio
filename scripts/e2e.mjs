@@ -1374,6 +1374,36 @@ await test('gallery: Clear All Game Data completes without throwing', async page
   assert(toastShown, 'clear-data toast never appeared (KamekoTokens.toast regression?)');
 });
 
+// ── Seasons (shared/season.js) ─────────────────────────────────────────────
+
+await test('season: winning at Durak clears its level, the note takes no taps, and the season page shows it', async page => {
+  await page.goto(base + '/games/durak/', { waitUntil: 'load' });
+  await page.waitForFunction(() => window.KamekoSeason);
+  const win = () => page.evaluate(async () => {
+    localStorage.setItem('season_saves', JSON.stringify({ [KamekoSeason.seasonAt()]: { counts: { durak: 99 }, cleared: {} } }));
+    const { state } = await import('/games/durak/state.js');
+    const { checkGameOver } = await import('/games/durak/gameplay.js');
+    const seat = (n, isOut) => ({ seat: n, isHuman: n === 0, isOut, hand: [], name: 'CPU ' + n });
+    Object.assign(state, { phase: 'playing', finishOrder: [], players: [seat(0, true), seat(1, false), seat(2, true), seat(3, true)] });
+    checkGameOver();
+    return KamekoSeason.levels().find(l => l.id === 'durak').cleared;
+  });
+  await page.evaluate(() => localStorage.setItem('durak_autoPlay', 'true'));
+  assert(!(await win()), 'a game Watch Mode won must not count');
+  await page.evaluate(() => localStorage.setItem('durak_autoPlay', 'false'));
+  assert(await win(), 'the win did not clear the level');
+  assert(await page.$eval('#season-note', n => getComputedStyle(n).pointerEvents) === 'none', 'the note is in the way of taps');
+
+  await page.goto(base + '/', { waitUntil: 'load' });
+  await page.waitForSelector('#seasonTile .season-bar');
+  assert(/1 of 10/.test(await page.$eval('#seasonTile', n => n.textContent)), 'the home tile does not count the level');
+  await Promise.all([page.waitForNavigation(), page.click('#seasonTile')]);
+  await page.waitForSelector('.level');
+  assert(await page.$$eval('.level', l => l.length) === 10, 'the season page needs ten levels');
+  const last = await page.$eval('.level:last-child', n => n.textContent);
+  assert(/Durak/.test(last) && /Cleared/.test(last), 'the cleared level is not marked');
+});
+
 // ── Music player in the ☰ drawer ────────────────────────────────────────────
 
 const songState = page => page.evaluate(() => ({

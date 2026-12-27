@@ -327,6 +327,9 @@ function showEndScreen(isWin, delay = 0) {
     const priorTop = getTopScore(state.currentGameMode);
     updateTopScore(state.currentGameMode, finalScore); // Update score for the mode played
     const isNewRecord = finalScore > priorTop;
+    if (localStorage.getItem('materialsRun_autoPlay') !== 'true') {
+        globalThis.KamekoSeason?.report('materialsRun', { targets: finalScore, survived: isWin && state.currentGameMode === 'survival' ? 1 : 0 });
+    }
 
     const topScoreScore = getTopScore('score'); // Get latest scores for display
     const topScoreSurvival = getTopScore('survival');

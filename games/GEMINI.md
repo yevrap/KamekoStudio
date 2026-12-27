@@ -108,6 +108,7 @@ The only full list. A new key gets a row here and an entry in `clearAllGameData`
 | `music_position` | music.js | number string | Seconds into the song |
 | `music_volume` | music.js | number string (0-1) | Music only; default 0.8 |
 | `devMode` | settings.js | `'true'`\|`'false'` | Enables developer tools in settings panel |
+| `season_saves` | season.js | JSON `{[season]: {counts, cleared}}` | Season progress and medals; past seasons stay |
 | `lastPlayed_hiddenObject` | hidden-object | timestamp (ms) | Set on session start |
 | `lastPlayed_materialsRun` | materials-run | timestamp (ms) | Set on session start |
 | `lastPlayed_keypadQuest` | keypad-quest | timestamp (ms) | Set on session start |
