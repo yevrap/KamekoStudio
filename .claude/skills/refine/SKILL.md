@@ -38,7 +38,8 @@ questionnaires for whatever is still undecided, and a list of prompts.
    answers in chat.
 5. **Consumed questionnaires** — every question answered and reflected in rows — move to
    `docs/archive/questionnaires/`, and their row leaves `docs/README.md`.
-6. **Commit and push** the planning changes (`docs: plan <topic>`).
+6. **Merge** the planning changes (`docs: plan <topic>`) as in `ship` phases 0 and 7. No
+   version bump.
 
 ## Report
 

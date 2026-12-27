@@ -100,8 +100,8 @@ over, restart — at phone width, with zero console errors. Fix whatever breaks.
 2. `git add drafts/<slug>/ drafts/index.html docs/ version.json` (plus `drafts/CLAUDE.md` if
    changed — then regenerate with `node scripts/generate-context-docs.js`)
 3. `git commit -m "feat(drafts): add <slug> prototype"` with a one-paragraph body on the concept
-4. `npm test` green, then `git push origin main`
-5. `gh run watch` the Pages deploy and confirm
+4. `npm test` green, then open a pull request and merge it, as in `ship` phases 0 and 7
+5. Verify the deploy as in `ship` phase 8 and confirm
    `https://yevrap.github.io/KamekoStudio/drafts/<slug>/` serves the prototype
 
 ## 9. Report

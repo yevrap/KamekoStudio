@@ -17,7 +17,7 @@ Work through the phases in order — each builds on the previous.
 ## Phase 2 — Tests
 
 - [ ] `tests/<slug>.test.mjs` covering the pure-logic modules: rules/legality, scoring, win/lose conditions, any RNG helpers (seeded). Aim for the durak-alchemist bar (~25+ assertions over the core rules).
-- [ ] `node --test tests/` fully green.
+- [ ] `npm test` fully green.
 
 ## Phase 3 — Shared infrastructure
 
@@ -32,8 +32,8 @@ Work through the phases in order — each builds on the previous.
 ## Phase 4 — Mobile & platform patterns
 
 - [ ] Pointer events only (no mouse/touch pairs); `touch-action: none` on game surfaces; 44px minimum tap targets.
-- [ ] `100dvh` after `100vh` fallback on full-height containers; safe-area insets per the iOS PWA patterns in root `CLAUDE.md` if the game has fixed top/bottom UI.
-- [ ] Canvas games: zero-size guard + `requestAnimationFrame` retry in `init()` (pattern in root `CLAUDE.md`).
+- [ ] `100dvh` after `100vh` fallback on full-height containers; safe-area insets per the iOS PWA patterns in `games/CLAUDE.md` if the game has fixed top/bottom UI.
+- [ ] Canvas games: zero-size guard + `requestAnimationFrame` retry in `init()` (pattern in `games/CLAUDE.md`).
 
 ## Phase 5 — Register everywhere
 
@@ -41,13 +41,13 @@ Work through the phases in order — each builds on the previous.
 - [ ] Score entry in `SCORES_META` on root `index.html` if the game persists a best.
 - [ ] Portal link in `3d.html`.
 - [ ] Rows in `games/CLAUDE.md`: Games table, ES Module Refactor Status table, localStorage Keys table.
-- [ ] Rows in root `CLAUDE.md`: Games table, localStorage Keys table, project-structure tree.
+- [ ] Row in root `CLAUDE.md`: Games table.
 - [ ] Regenerate Gemini context files: `node scripts/generate-context-docs.js` (never hand-edit a `GEMINI.md`).
 - [ ] Add the game to `docs/roadmap.md` (a ✅ promotion row referencing the draft, plus any follow-up items the playtest verdict asked for).
 
 ## Phase 6 — Verify & ship
 
 - [ ] Full manual pass in browser via `npx serve .`: start → play → game over → restart; settings open/close pauses; zero console errors.
-- [ ] `node --test tests/` green, `node scripts/generate-context-docs.js --check` clean.
-- [ ] `node scripts/bump-version.js`, commit (`feat: promote <slug> from drafts to arcade`), push, watch the Pages deploy, confirm the live URL serves the game.
+- [ ] `npm test` green, `node scripts/generate-context-docs.js --check` clean.
+- [ ] `node scripts/bump-version.js`, commit (`feat: promote <slug> from drafts to arcade`), open a pull request, merge it when its checks pass, watch the Pages deploy and confirm the live URL serves the game.
 - [ ] Docs close-loop: `docs/games/<slug>/README.md` updated to production status; the playtest-log line that triggered the promotion annotated.

@@ -14,6 +14,7 @@ const PAIRS = [
   { name: 'docs', claude: 'docs/CLAUDE.md', gemini: 'docs/GEMINI.md' },
   { name: 'drafts', claude: 'drafts/CLAUDE.md', gemini: 'drafts/GEMINI.md' },
   { name: 'games', claude: 'games/CLAUDE.md', gemini: 'games/GEMINI.md' },
+  { name: 'shared', claude: 'shared/CLAUDE.md', gemini: 'shared/GEMINI.md' },
 ];
 
 const OVERRIDE_MARKER_RE = /<!-- GEMINI-OVERRIDE:([\w-]+) -->([\s\S]*?)<!-- \/GEMINI-OVERRIDE -->/g;

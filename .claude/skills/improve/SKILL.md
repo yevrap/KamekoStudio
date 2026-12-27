@@ -25,7 +25,7 @@ now. A false positive costs a whole implement-and-test cycle later. Before repor
 - JS files over 800 lines (candidates for a split)
 - Old `game.js` monoliths sitting beside newer module files (dead code)
 - Games missing from the games tables in `CLAUDE.md` and `games/CLAUDE.md`
-- The Project Structure tree and Testing section in `CLAUDE.md`, and the coverage table in
+- The Project Structure tree in `CLAUDE.md`, and the coverage table in
   `tests/README.md`, out of step with what's actually in `tests/` and each game's directory
 - `GEMINI.md` files out of sync: `node scripts/generate-context-docs.js --check`
 
