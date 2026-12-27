@@ -14,7 +14,7 @@ import puppeteer from 'puppeteer-core';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MIME = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
-  '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2'
+  '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg'
 };
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -155,6 +155,22 @@ await test('saved files answer byte ranges, which Safari needs to play audio', a
   assert(JSON.stringify(got.first) === JSON.stringify([206, 4, 'bytes 0-3/' + s]), JSON.stringify(got));
   assert(JSON.stringify(got.rest) === JSON.stringify([206, s - 5, 'bytes 5-' + (s - 1) + '/' + s]), JSON.stringify(got));
   assert(JSON.stringify(got.last) === JSON.stringify([206, 4, 'bytes ' + (s - 4) + '-' + (s - 1) + '/' + s]), JSON.stringify(got));
+});
+
+await test('a song is saved the first time it plays, and then plays and seeks offline', async ({ site, open, saved }) => {
+  const page = await open();
+  await saved(page);
+  const ask = range => page.evaluate(range => fetch('shared/music/lava-music.mp3', { headers: { Range: range } })
+    .then(async r => [r.status, (await r.arrayBuffer()).byteLength]), range);
+  await ask('bytes=0-');
+  await until('the song to be saved', () => page.evaluate(async () => {
+    const saved = await (await caches.open('kameko-offline')).matchAll();
+    return saved.some(r => r.headers.get('Content-Type') === 'audio/mpeg');
+  }));
+  site.down = true;
+  // The server drops everything from here on, so an answer comes from the saved copy.
+  const got = await ask('bytes=2000000-2000999');
+  assert(JSON.stringify(got) === '[206,1000]', 'expected a seek to work, got ' + JSON.stringify(got));
 });
 
 const newHome = async () => String(await fs.readFile(path.join(ROOT, 'index.html'))).replace('<body>', '<body data-new="yes">');

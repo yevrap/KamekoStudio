@@ -44,6 +44,15 @@ Conventions: quick actions first (`.settings-btn` buttons — rules, game log, "
 
 **Hamburger positioning:** injected as `position:fixed; top:15px; left:15px` (44×44). Games with a top header bar may override `#settings-hamburger-btn` in their CSS to align it within the header (add left padding to the header so content doesn't slide under it), including `env(safe-area-inset-top)` on iOS-styled games. Nothing readable or tappable may sit under the button at 390px: a page that keeps the default position leaves the first 70px of its top bar free. `npm run e2e` checks every gallery page.
 
+## Music player: `music.js`
+
+`settings.js` loads it on every page outside `studio/`. It fills the drawer's Music section: a song list with play/pause, position and volume, separate from every game's own sound effects and mute.
+
+- **Add a song:** put a 160 kbps MP3 in `shared/music/` and add a line to `SONGS` in `music.js`. `npm test` checks that the list and the folder match.
+- Each page is a new document, so the song, position and on/off state are saved and the next page resumes them, on the first tap where the browser blocks autoplay. Music pauses while the page is hidden.
+- A game with its own background tune stays quiet while `window.KamekoMusic?.isPlaying()` (River Run does).
+- iOS ignores volume set by a page, so the slider is left out there.
+
 ## Installed App and Offline
 
 - **`sw.js`** (repo root) saves every file listed in `offline-files.js` on the device and serves pages from there. Files are kept by content hash: an update downloads only what changed, and a deploy that is only half out is refused, so a version runs whole or not at all. MP3s are saved the first time they play. `studio/` and `docs/` are not saved.

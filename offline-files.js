@@ -102,7 +102,7 @@ self.OFFLINE_FILES = {
   "games/pachinko-bazaar/main.js": "d2e6494aec150766",
   "games/pachinko-bazaar/state.js": "20122c7b9df6be70",
   "games/pachinko-bazaar/style.css": "5ab8d5d6263d2ccb",
-  "games/river-run/index.html": "4b10bfc1b7053e09",
+  "games/river-run/index.html": "380268bc33987d0f",
   "games/tysiacha/ai.js": "5b66edd8e504cc6c",
   "games/tysiacha/constants.js": "3bfa7d8d3c011465",
   "games/tysiacha/gameplay.js": "fe8229ef8a984ff5",
@@ -129,11 +129,13 @@ self.OFFLINE_FILES = {
   "shared/icons/icon-180.png": "25e056d86395ba40",
   "shared/icons/icon-192.png": "a593a813bc2286f7",
   "shared/icons/icon-512.png": "92d3d84b1e4db230",
-  "shared/install.js": "c54329822d262e6b",
-  "shared/settings.css": "c33e427783c74499",
-  "shared/settings.js": "fca1ad46ae3a9480",
+  "shared/install.js": "ebd1ffd5659c7572",
+  "shared/music.js": "3f46be741800b6ad",
+  "shared/music/lava-music.mp3": "173bd5302eddbb7f",
+  "shared/settings.css": "4d01d5a9ce5b5a1a",
+  "shared/settings.js": "32c6828af4a5430d",
   "shared/utils.js": "11334871fc28b33e",
   "shared/vendor/three-r128.min.js": "9274bbcec8d96168",
   "shared/vendor/tone-14.8.49.js": "413f8625d42e68a9",
-  "version.json": "fb114a518f5a873a"
+  "version.json": "7d230905b9117159"
 };

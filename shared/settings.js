@@ -70,7 +70,9 @@
       if (!hadVersion || updating) return;
       // Home has nothing to lose, so a page that just opened moves to the new
       // version by itself. Anywhere else the player decides when.
-      if (isHome() && performance.now() < 10000 && !document.querySelector('#settings-overlay.open, dialog[open]')) {
+      if (isHome() && performance.now() < 10000 &&
+          !document.querySelector('#settings-overlay.open, dialog[open]') &&
+          !(window.KamekoMusic && window.KamekoMusic.isPlaying())) {
         location.reload();
         return;
       }
@@ -295,8 +297,11 @@
     // Per-seat / per-wave keys have dynamic suffixes — clear by prefix.
     const prefixesToRemove = [
       'tysiacha_name_', 'durak_name_ai_', 'durak_name_hotseat_',
-      'keypadQuestBestTime_', 'materialsRun_', 'mazeWarden_'
+      'keypadQuestBestTime_', 'materialsRun_', 'mazeWarden_', 'music_'
     ];
+
+    // A playing song would save itself back while the page reloads.
+    if (window.KamekoMusic) window.KamekoMusic.pause();
 
     let clearedCount = 0;
     keysToRemove.forEach(key => {
@@ -724,6 +729,11 @@
 
     const basePath = galleryPath.replace('index.html', '');
 
+    const musicSection = document.createElement('div');
+    musicSection.id = 'settings-music-section';
+    musicSection.className = 'ks-section';
+    body.appendChild(musicSection);
+
     // ─── Arcade Cluster ───────────────────────────────────────────────────
     const arcadeCluster = document.createElement('div');
     arcadeCluster.className = 'settings-arcade-cluster';
@@ -915,6 +925,13 @@
     });
 
     document.body.appendChild(overlay);
+
+    // The Shadow Studio's games keep their own sound, so the player stays out.
+    if (!location.pathname.includes('/studio/')) {
+      const musicScript = document.createElement('script');
+      musicScript.src = basePath + 'shared/music.js';
+      document.body.appendChild(musicScript);
+    }
 
     updateDarkModeButton();
     updateDevModeUI();

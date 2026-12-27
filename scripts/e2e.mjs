@@ -32,7 +32,20 @@ function startServer() {
       const filePath = path.join(ROOT, urlPath);
       if (!filePath.startsWith(ROOT)) { res.writeHead(403); res.end(); return; }
       const data = await fs.readFile(filePath);
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(filePath)] || 'application/octet-stream' });
+      const type = MIME[path.extname(filePath)] || 'application/octet-stream';
+      // Seeking in a song needs byte ranges, which GitHub Pages serves too.
+      const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
+      if (range) {
+        const start = Number(range[1]);
+        const end = range[2] ? Number(range[2]) : data.length - 1;
+        res.writeHead(206, {
+          'Content-Type': type, 'Accept-Ranges': 'bytes',
+          'Content-Range': `bytes ${start}-${end}/${data.length}`
+        });
+        res.end(data.subarray(start, end + 1));
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': type, 'Accept-Ranges': 'bytes' });
       res.end(data);
     } catch {
       res.writeHead(404);
@@ -395,6 +408,66 @@ await test('gallery: Clear All Game Data completes without throwing', async page
   const toastShown = await page.evaluate(() =>
     [...document.querySelectorAll('div')].some(d => /Cleared \d+ item/.test(d.textContent)));
   assert(toastShown, 'clear-data toast never appeared (KamekoTokens.toast regression?)');
+});
+
+// ── Music player in the ☰ drawer ────────────────────────────────────────────
+
+const songState = page => page.evaluate(() => ({
+  playing: window.KamekoMusic.isPlaying(),
+  on: localStorage.getItem('music_on'),
+  position: Number(localStorage.getItem('music_position')),
+  hint: document.querySelector('.ks-song .ks-row-hint').textContent
+}));
+
+await test('music: a song plays from the drawer, carries into a game, and stays off once paused', async page => {
+  await page.goto(base + '/', { waitUntil: 'load' });
+  await page.evaluate(() => Object.keys(localStorage)
+    .filter(k => k.startsWith('music_')).forEach(k => localStorage.removeItem(k)));
+  await page.reload({ waitUntil: 'load' });
+  assert(!(await songState(page)).playing, 'music must not start by itself');
+
+  await page.click('#settings-hamburger-btn');
+  await sleep(400);
+  await page.click('.ks-song-btn');
+  await page.waitForFunction(() => window.KamekoMusic.isPlaying(), { timeout: 5000 });
+  await page.evaluate(() => {
+    const bar = document.querySelector('.ks-song .ks-range');
+    bar.value = 100;
+    bar.dispatchEvent(new Event('input'));
+    bar.dispatchEvent(new Event('change'));
+  });
+  await sleep(500);
+
+  await page.goto(base + '/games/durak/', { waitUntil: 'load' });
+  await page.click('#btn-play'); // the first tap, where the browser wants one
+  await page.waitForFunction(() => window.KamekoMusic.isPlaying(), { timeout: 5000 });
+  await sleep(2500);
+  const inGame = await songState(page);
+  assert(inGame.position >= 100 && inGame.position < 110,
+    'the song should carry on from 1:40, got ' + JSON.stringify(inGame));
+
+  await page.click('#settings-hamburger-btn');
+  await sleep(400);
+  await page.click('.ks-song-btn');
+  const paused = await songState(page);
+  assert(!paused.playing && paused.on === 'false', 'tapping the playing song should pause it: ' + JSON.stringify(paused));
+
+  await page.reload({ waitUntil: 'load' });
+  await page.click('#btn-play');
+  await sleep(300);
+  assert(!(await songState(page)).playing, 'paused music must stay off on the next page');
+});
+
+await test('music: a song that will not load says so and does not break the page', async page => {
+  await page.setRequestInterception(true);
+  page.on('request', r => r.url().endsWith('.mp3') ? r.abort() : r.continue());
+  await page.goto(base + '/', { waitUntil: 'load' });
+  await page.click('#settings-hamburger-btn');
+  await sleep(400);
+  await page.click('.ks-song-btn');
+  await sleep(500);
+  const s = await songState(page);
+  assert(!s.playing && /Couldn.t load/.test(s.hint), 'expected a load error, got ' + JSON.stringify(s));
 });
 
 // ── Black Hole in One ───────────────────────────────────────────────────────
