@@ -1,6 +1,6 @@
 # ADR-0010 — `shared/3d/constants.js` gets one recorded exception: River Run's portal opens the studio fork
 
-- **Status:** Accepted
+- **Status:** Retired 2026-12-27. The executive had the 3D page rebuilt as Arcade Town, so the portal list is gone and River Run's door opens the arcade's own game. The fork stays at `studio/games/river-run/`
 - **Date:** 2026-09-22
 - **Iteration:** 05
 

@@ -5,10 +5,10 @@
 - **`synth.js`** — sound effects made in code: `createSynth('<game>_muted')` gives `play`, `isMuted` and `setMuted`. Durak and Tysiacha use it; use it for any game that gets sound. It wakes the browser's audio on the first tap and drops sounds held up while asleep.
 - **`hand-tap.js`** — taps on a hand of cards that survive a drifting pointer; Durak and Tysiacha use it. Hover may light a card or tile but never move it: things that shift under a headset pointer flicker and get missed.
 - **`install.js`** — the 📲 Install & back up panel, loaded only when opened.
-- **`vendor/`**, **`fonts/`** — three.js, Tone.js and the web fonts, kept here so pages work offline. `three-r185/` is the ES-module build for `drafts/music-town/`, which needs a current release for VR; every other page uses r128.
+- **`vendor/`**, **`fonts/`** — three.js, Tone.js and the web fonts, kept here so pages work offline. `three-r185/` is the ES-module build for the town (`3d/`), which needs a current release for VR; every other page uses r128.
 - **`icons/`** — the home-screen icon. To change it, replace `source.png` (square, 1024×1024), then run `node scripts/make-icons.mjs && node scripts/bump-version.js`. Yevster drew it; don't change the artwork.
 - **`vr/actions.js`** — the arcade's one set of VR controls, for controllers and hands. Trigger or pinch presses, grip or fist holds, thumbstick moves and turns, thumb swipes turn. A VR page follows this set even if it reads the inputs itself.
-- **`3d/`** — the code behind `3d.html`.
+- **`3d/`** — Arcade Town, the page behind `3d.html`, in a browser or in VR. `town.js` is the plan and rules (no drawing, unit-tested), `games.js` the list of doors; a new arcade game needs a named house in the first and a row in the second. Design: `docs/games/music-town/README.md`.
 
 ## `settings.js`
 
@@ -21,7 +21,7 @@ Every page includes this script before `</body>`:
 
 **What it provides:**
 - Hamburger button (`#settings-hamburger-btn`, ☰) injected fixed top-LEFT on every page; opens a slide-in drawer (`#settings-overlay` > `#settings-panel`)
-- Drawer contents, top to bottom: header with 🏠 Home (`#settings-home-link`, always visible, left out on the arcade home itself) → game-specific sections (see the Drawer API below) → quick game switcher (emoji row, current game highlighted) → theme toggle → 📲 Install & back up → collapsed `⚙️ App` `<details>` (Developer Mode, Clear All Game Data, App Version, Check for Updates)
+- Drawer contents, top to bottom: header with 🏠 Home (`#settings-home-link`, always visible, left out on the arcade home itself) and, in a game opened from the 3D town, 🏘️ Town (`#settings-town-link`; shown while `sessionStorage` has `arcadeTown_spot`, which visiting the home page clears) → game-specific sections (see the Drawer API below) → quick game switcher (emoji row, current game highlighted) → theme toggle → 📲 Install & back up → collapsed `⚙️ App` `<details>` (Developer Mode, Clear All Game Data, App Version, Check for Updates)
 - Dispatches `window` events: `settingsOpened` / `settingsClosed` — games listen to these to pause/resume ONLY (never to inject or remove sections; the drawer owns section lifecycle)
 - Dark mode: `localStorage` key `theme` = `'dark'` | `'light'`, applied as `body.dark-mode` class
 
@@ -49,7 +49,7 @@ Conventions: quick actions first (`.settings-btn` buttons — rules, game log, "
 
 ## Music player: `music.js`
 
-`settings.js` loads it on every page outside `studio/`. It fills the drawer's Music section: a song list with play/pause, position and volume, separate from every game's own sound effects and mute.
+`settings.js` loads it on every page outside `studio/`, except the 3D town, which has its own music (`data-own-music` on the script tag). It fills the drawer's Music section: a song list with play/pause, position and volume, separate from every game's own sound effects and mute.
 
 - **Add a song:** put a 160 kbps MP3 in `shared/music/` and add a line to `SONGS` in `music.js`. `npm test` checks that the list and the folder match.
 - Each page is a new document, so the song, position and on/off state are saved and the next page resumes them, on the first tap where the browser blocks autoplay. Music pauses while the page is hidden.

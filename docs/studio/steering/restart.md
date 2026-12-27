@@ -16,8 +16,8 @@ appends to the *Restart log* at the bottom.
 - **Live, and staying live:** the [realm](https://yevrap.github.io/KamekoStudio/studio/),
   [Samovar](https://yevrap.github.io/KamekoStudio/studio/games/samovar/),
   [Overtighten](https://yevrap.github.io/KamekoStudio/studio/games/overtighten/) and the
-  [River Run fork](https://yevrap.github.io/KamekoStudio/studio/games/river-run/), which the
-  3D page's River Run portal still opens.
+  [River Run fork](https://yevrap.github.io/KamekoStudio/studio/games/river-run/). The 3D page no longer
+  opens it: that page became Arcade Town on 2026-12-27, and its door opens the arcade build.
 - **The epic:** E2 (the studio's first original game worth playing) is paused at sprint 2
   of 3, the reserve unclaimed, and its budget clock is stopped. Samovar's latest verdicts
   (the Playtester's): the forgiving brim and the best evening on the first screen are

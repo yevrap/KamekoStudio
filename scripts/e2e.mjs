@@ -115,7 +115,7 @@ function assert(cond, msg) {
 // is judged where people actually play.
 const CHROME_PAGES = {
   '/': null,
-  '/3d.html': null,
+  '/3d.html': '#enter',
   '/games/hidden-object/': '#startGameButton',
   '/games/keypad-quest/': '#btn-play',
   '/games/river-run/': '#start-button',
@@ -699,6 +699,112 @@ await test('river-run: a music restart that fails still starts the run (SHS-066)
   await page.waitForFunction(() => !isGameOver && animationFrameId != null, { timeout: 5000, polling: 20 })
     .catch(() => { throw new Error('a failed music restart kept the run from starting' +
       (pageErrors.length ? ' — ' + pageErrors[0] : '')); });
+});
+
+// ── Arcade Town: the 3D page, where every game has a door ───────────────────
+
+const TOWN = base + '/3d.html';
+const standAt = (page, slug) => page.evaluate(async slug => {
+  const { nearestOpen } = await import('/shared/3d/town.js');
+  Object.assign(arcadeTown.spot, nearestOpen(arcadeTown.doors.find(d => d.game.slug === slug)));
+}, slug);
+
+await test('town: walk to a door, play that game, and come back to the same door', async page => {
+  await page.setViewport({ width: 390, height: 844 });
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.click('#enter');
+  await page.evaluate(() => localStorage.setItem('mazeWarden_bestWave', '12'));
+  assert(await page.evaluate(() => document.getElementById('play').hidden), 'Play shows with no door near');
+  const x = await page.evaluate(() => arcadeTown.spot.x);
+  await page.keyboard.down('d');
+  await page.waitForFunction(x => arcadeTown.spot.x > x + 1, { timeout: 5000 }, x);
+  await page.keyboard.up('d');
+
+  await standAt(page, 'maze-warden');
+  await page.waitForFunction(() => !document.getElementById('play').hidden, { timeout: 5000 });
+  const label = await page.$eval('#play', a => a.textContent);
+  assert(/Play Maze Warden.*wave 12/.test(label), 'the button says ' + label);
+  const spot = await page.evaluate(() => ({ ...arcadeTown.spot }));
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#play')]);
+  assert(new URL(page.url()).pathname === '/games/maze-warden/', 'opened ' + page.url());
+
+  await page.click('#settings-hamburger-btn');
+  await sleep(500);
+  const header = await page.evaluate(() => {
+    const box = id => document.getElementById(id).getBoundingClientRect();
+    return { fits: box('settings-close-btn').right <= box('settings-panel').right, height: box('settings-town-link').height };
+  });
+  assert(header.fits && header.height >= 44, 'the drawer header is crowded: ' + JSON.stringify(header));
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#settings-town-link')]);
+  await page.waitForFunction(() => window.arcadeTown && arcadeTown.state().door === 'maze-warden', { timeout: 5000 });
+  const back = await page.evaluate(() => ({ ...arcadeTown.spot, start: document.getElementById('start').hidden }));
+  assert(back.start && Math.hypot(back.x - spot.x, back.z - spot.z) < 0.5, 'did not come back to the door: ' + JSON.stringify(back));
+
+  // Going home ends the visit: games opened from there have no way "back" to the town.
+  await page.goto(base + '/', { waitUntil: 'load' });
+  await page.goto(base + '/games/durak/', { waitUntil: 'load' });
+  assert(await page.$('#settings-town-link') === null, 'Town is offered to someone who came from the home page');
+});
+
+await test('town: tapping a sign opens its game, dragging over it does not', async page => {
+  await page.setViewport({ width: 1024, height: 768 });
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.click('#enter');
+  await standAt(page, 'durak');
+  await sleep(1500);
+  const at = await page.evaluate(() => {
+    const p = arcadeTown.doors.find(d => d.game.slug === 'durak').sign.position.clone().project(arcadeTown.camera);
+    return [(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight];
+  });
+  await page.mouse.move(...at);
+  await page.mouse.down();
+  await page.mouse.move(at[0] + 40, at[1]);
+  await page.mouse.move(...at);
+  await page.mouse.up();
+  await sleep(300);
+  assert(new URL(page.url()).pathname === '/3d.html', 'a drag opened the game');
+  await standAt(page, 'durak');
+  await sleep(1500);
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 5000 }), page.mouse.click(...at)]);
+  assert(new URL(page.url()).pathname === '/games/durak/', 'opened ' + page.url());
+});
+
+await test('town: in VR, point at a far sign to hop to its door, then press Play', async page => {
+  await page.evaluateOnNewDocument(await fs.readFile(path.join(ROOT, 'node_modules/iwer/build/iwer.min.js'), 'utf8') + `
+    ;window.quest = new IWER.XRDevice(IWER.metaQuest3);
+    window.quest.installRuntime({ forceInstall: true });`);
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#start .vr-button', { visible: true });
+  await page.evaluate(() => {
+    quest.position.set(0, 1.6, 0);
+    // Points the right controller at a place in the world.
+    window.aimAt = async target => {
+      const THREE = await import('/shared/vendor/three-r185/three.module.min.js');
+      const { rig } = arcadeTown;
+      const from = new THREE.Vector3(quest.position.x + 0.1, 1.3, quest.position.z - 0.1);
+      const to = rig.worldToLocal(new THREE.Vector3().copy(target));
+      const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(from, to, new THREE.Vector3(0, 1, 0)));
+      quest.controllers.right.position.set(from.x, from.y, from.z);
+      quest.controllers.right.quaternion.set(q.x, q.y, q.z, q.w);
+    };
+  });
+  await page.click('#start .vr-button');
+  await page.waitForFunction(() => arcadeTown.state().inVR, { timeout: 5000 });
+  await sleep(500);
+  const pull = async () => {
+    await sleep(300);
+    await page.evaluate(() => quest.controllers.right.updateButtonValue('trigger', 1));
+    await sleep(200);
+    await page.evaluate(() => quest.controllers.right.updateButtonValue('trigger', 0));
+    await sleep(700);
+  };
+  await page.evaluate(() => aimAt(arcadeTown.doors.find(d => d.game.slug === 'hidden-object').sign.position));
+  await pull();
+  assert(await page.evaluate(() => arcadeTown.state().door) === 'hidden-object', 'did not hop to the door');
+  await sleep(1000);
+  await page.evaluate(() => aimAt(arcadeTown.vr.panel.center('play')));
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 8000 }), pull().catch(() => {})]);
+  assert(new URL(page.url()).pathname === '/games/hidden-object/', 'opened ' + page.url());
 });
 
 // ── Shared drawer: Clear All Game Data must not crash (post-token removal) ──

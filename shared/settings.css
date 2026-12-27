@@ -100,7 +100,8 @@
   margin-right: auto;
 }
 
-#settings-home-link {
+#settings-home-link,
+#settings-town-link {
   display: flex;
   align-items: center;
   min-height: 44px;
@@ -115,7 +116,8 @@
   white-space: nowrap;
 }
 
-#settings-home-link:hover {
+#settings-home-link:hover,
+#settings-town-link:hover {
   background: rgba(255,255,255,0.15);
 }
 

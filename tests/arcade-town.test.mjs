@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import * as town from '../drafts/music-town/town.js';
+import { GAMES } from '../shared/3d/games.js';
+import * as town from '../shared/3d/town.js';
 
-const { START, PLACES, SONG, GROUND, HOUSES, canStand, walk, placeAt, loudness, stereoShare, edgeFade, hopArc } = town;
+const { START, PLACES, SONG, GROUND, HOUSES, canStand, walk, placeAt, loudness, stereoShare, edgeFade, hopArc, doorOf, doorNear, nearestOpen } = town;
 
 test('you can walk from the start to every place', () => {
   const cell = 0.5;
@@ -69,4 +70,22 @@ test('a hop lands on the ground, and only where you may stand', () => {
   assert.equal(level.ok, true);
   const intoHouse = hopArc({ x: START.x, y: 1.2, z: START.z }, { x: 0, y: 0.5, z: -0.87 });
   assert.equal(intoHouse.ok, false);
+});
+
+test('every arcade game has a door in the town, and every door opens a page', () => {
+  const home = fs.readFileSync('index.html', 'utf8');
+  const arcade = new Set([...home.matchAll(/href="games\/([\w-]+)\/" class="play-btn"/g)].map(m => m[1]));
+  assert.ok(arcade.size >= 10);
+  assert.deepEqual(GAMES.map(g => g.slug).filter(s => s !== 'lab').sort(), [...arcade].sort());
+  for (const { url } of GAMES) assert.ok(fs.existsSync(url + 'index.html'), url);
+  assert.equal(new Set(GAMES.map(g => g.at)).size, GAMES.length, 'two games share a door');
+});
+
+test('you can stand at every door, and get that game there', () => {
+  const doors = GAMES.map(g => ({ ...doorOf(g.at), slug: g.slug }));
+  for (const door of doors) {
+    const spot = nearestOpen(door);
+    assert.equal(doorNear(doors, spot.x, spot.z)?.slug, door.slug, `${door.slug} from ${spot.x}, ${spot.z}`);
+  }
+  assert.equal(doorNear(doors, START.x, START.z), null, 'you should not arrive at a door');
 });

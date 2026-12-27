@@ -1,6 +1,7 @@
 // What floats in VR: a row of buttons below your view, and a help board.
 // Point at a button and pull the trigger or pinch, or touch it with a finger.
-import * as THREE from '../../shared/vendor/three-r185/three.module.min.js';
+// By a game's door, a wide Play button appears above the row.
+import * as THREE from '../vendor/three-r185/three.module.min.js';
 
 const PIXELS = 1000;          // per meter
 const FOLLOW_ANGLE = 0.9;     // radians you can look away before the buttons come along
@@ -32,12 +33,12 @@ const HELP = {
     controller: [
         ['Move', 'Push a thumbstick forward and aim at the ground. Let go to hop there.'],
         ['Turn', 'Push a thumbstick left or right. Pull it back to step back.'],
-        ['Buttons', 'Point at one and pull the trigger.']
+        ['Games', 'Stand by a door and a Play button appears. Point at it and pull the trigger.']
     ],
     hand: [
         ['Move', 'Point at the ground and pinch. Let go to hop there.'],
         ['Turn', 'Touch a Turn button below, or slide your thumb sideways along your curled index finger.'],
-        ['Buttons', 'Touch one, or point at it and pinch.']
+        ['Games', 'Stand by a door and a Play button appears. Touch it, or point at it and pinch.']
     ]
 };
 
@@ -59,9 +60,11 @@ export function createPanel(rig, actions) {
 
     const row = board(width, HEIGHT + GAP * 2);
     const help = board(1.1, 0.82);
-    row.renderOrder = help.renderOrder = 10;
-    row.visible = help.visible = false;
-    rig.add(row, help);
+    const play = board(0.52, 0.12);
+    row.renderOrder = help.renderOrder = play.renderOrder = 10;
+    row.visible = help.visible = play.visible = false;
+    rig.add(row, help, play);
+    let playText = '';
 
     let hovered = '';          // ids, joined
     let kind = 'controller';
@@ -81,6 +84,23 @@ export function createPanel(rig, actions) {
             g.fillStyle = hovered.split(' ').includes(b.id) ? '#1d1f22' : '#ffffff';
             g.fillText(b.text(), (b.x + b.w / 2) * PIXELS, (GAP + HEIGHT / 2) * PIXELS);
         }
+        texture.needsUpdate = true;
+    }
+
+    function drawPlay() {
+        const { g, texture } = play.userData;
+        const { width: w, height: h } = g.canvas;
+        const lit = hovered.split(' ').includes('play');
+        g.clearRect(0, 0, w, h);
+        rounded(g, 0, 0, w, h, 28, lit ? '#ffffff' : '#1d1f22');
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillStyle = lit ? '#1d1f22' : '#ffffff';
+        g.font = `600 44px ${FONT}`;
+        g.font = `600 ${Math.min(44, 44 * (w - 40) / g.measureText(playText).width)}px ${FONT}`;
+        g.fillText(playText, w / 2, 46);
+        g.font = `400 26px ${FONT}`;
+        g.fillText('Leaves VR and opens on the screen', w / 2, 90);
         texture.needsUpdate = true;
     }
 
@@ -129,6 +149,19 @@ export function createPanel(rig, actions) {
         return { x, y, distance: t };
     }
 
+    // How far along a board, from its left edge, a fingertip went through it this frame; or 0.
+    function pushedThrough(mesh, tip, finger) {
+        const before = finger.get(mesh);
+        finger.delete(mesh);
+        if (!mesh.visible) return 0;
+        mesh.updateWorldMatrix(true, false);
+        const p = mesh.worldToLocal(from.copy(tip));
+        const { w, h } = mesh.userData;
+        if (Math.abs(p.y) > h / 2 || Math.abs(p.x) > w / 2 || Math.abs(p.z) > 0.08) return 0;
+        finger.set(mesh, p.z);
+        return before > 0 && p.z <= 0 ? p.x + w / 2 : 0;
+    }
+
     return {
         open() {
             settled = false;
@@ -136,7 +169,15 @@ export function createPanel(rig, actions) {
             drawRow();
             drawHelp();
         },
-        close() { row.visible = help.visible = false; },
+        close() { row.visible = help.visible = play.visible = false; },
+
+        // The Play button, or null to put it away.
+        offer(text) {
+            play.visible = Boolean(text);
+            if (!text || text === playText) return;
+            playText = text;
+            drawPlay();
+        },
         hideHelp() { help.visible = false; },
 
         // head: position and yaw inside the rig.
@@ -162,11 +203,14 @@ export function createPanel(rig, actions) {
                 mesh.rotation.set(tilt, a, 0, 'YXZ');
             };
             place(row, 0, 0.55, -0.42, -0.6);     // within arm's reach, to touch
+            place(play, 0, 0.6, -0.27, -0.45);
             place(help, -0.62, 1.6, -0.02, 0);
         },
 
         // What the ray points at: { id, distance }, or null. The help board only blocks it.
         point(origin, direction) {
+            const onPlay = meets(play, origin, direction);
+            if (onPlay) return { id: 'play', distance: onPlay.distance };
             const at = meets(row, origin, direction);
             if (at) {
                 const b = buttons.find(b => at.x >= b.x - GAP / 2 && at.x <= b.x + b.w + GAP / 2);
@@ -179,14 +223,9 @@ export function createPanel(rig, actions) {
         // A fingertip pushed through a button presses it. Returns the button pushed this frame.
         poke(tip, finger) {
             if (!row.visible) return null;
-            row.updateWorldMatrix(true, false);
-            const p = row.worldToLocal(from.copy(tip));
-            const x = p.x + width / 2;
-            const inside = Math.abs(p.y) < HEIGHT / 2 + GAP && x > 0 && x < width;
-            const wasInFront = finger.depth > 0;
-            finger.depth = inside && Math.abs(p.z) < 0.08 ? p.z : null;
-            if (!wasInFront || finger.depth === null || finger.depth > 0) return null;
-            const b = buttons.find(b => x >= b.x && x <= b.x + b.w);
+            if (pushedThrough(play, tip, finger)) return 'play';
+            const x = pushedThrough(row, tip, finger);
+            const b = x && buttons.find(b => x >= b.x && x <= b.x + b.w);
             return b ? b.id : null;
         },
 
@@ -194,6 +233,7 @@ export function createPanel(rig, actions) {
             if (ids.join(' ') === hovered) return;
             hovered = ids.join(' ');
             drawRow();
+            if (play.visible) drawPlay();
         },
 
         press(id) {
@@ -204,6 +244,7 @@ export function createPanel(rig, actions) {
 
         // For tests: a button's middle, in the world.
         center(id) {
+            if (id === 'play') return play.localToWorld(new THREE.Vector3());
             const b = buttons.find(b => b.id === id);
             return row.localToWorld(new THREE.Vector3(b.x + b.w / 2 - width / 2, 0, 0));
         }

@@ -107,6 +107,10 @@ comment lines inside the block may change without failing the guard. A comment c
 execute, and `hygiene` scans this file because it is an exception path, so smuggled text is
 caught there. This is a bounded, accepted residual, not a closed hole.
 
+**Since 2026-12-27** the two `shared/3d/` exceptions have nothing to apply to: the executive had the
+3D page rebuilt as Arcade Town (`docs/games/music-town/README.md`), and both files are gone. The
+restart should drop their rules from `rules.mjs`, and `portal-capacity` with them.
+
 ### Pending, not yet approved
 
 | Path | What it would be for | Status |
