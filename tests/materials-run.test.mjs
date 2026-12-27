@@ -55,6 +55,12 @@ test('water pulls weaker than sand, and sand weaker than grass', () => {
   assert.ok(grass > sand && sand > water, `${grass} ${sand} ${water}`);
 });
 
+test('with no pin down, ice glides furthest and sand stops the player first', () => {
+  const speedAfter = material => { board(material); state.playerPos.x = 20; state.playerVel.x = 100; play(1); return state.playerVel.x; };
+  const [ice, grass, water, sand] = [MATERIALS.ICE, MATERIALS.GRASS, MATERIALS.WATER, MATERIALS.SAND].map(speedAfter);
+  assert.ok(100 > ice && ice > grass && grass > water && water > sand, `${ice} ${grass} ${water} ${sand}`);
+});
+
 test('a bullet on the target scores one and moves the target', () => {
   state.targetTile = { x: 3, y: 3 };
   state.bullets.push({ id: 0, x: center(3), y: center(3), vx: 1, vy: 0 });

@@ -31,8 +31,7 @@ Materials Run is a DOM/CSS grid-based game where the player controls a spinning 
 - **The run has its own clock.** The ☰ menu and Top Scores stop it. Before, Survival's three minutes went on counting while the game was paused.
 - **A crash shows for 0.7 seconds before the end screen.** The score is saved first, so leaving early loses nothing.
 - **Help** is on the start screen.
-
-**Open:** with no pins down, ice stops the player fastest, and water and sand speed them up (`PHYSICS_MODIFIERS`, the `friction` values). It looks backwards; Yev has been asked.
+- **Ice is slippery, water and sand slow you down.** With no pins down, ice used to stop the player fastest while water and sand sped them up. Yev chose to swap them (2026-12-27). To undo it, revert the commit that added `glide` to `PHYSICS_MODIFIERS`.
 
 ## Auto Play Visualizer
 The game features a "Pathfinder Bot" auto-play mode (added July 2026). When enabled, a bot evaluates the grid and automatically drops movement pins to navigate towards the target tile (Score Attack) or maximize distance from enemies (Survival) while staying out of the danger zone.
