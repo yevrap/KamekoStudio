@@ -2584,6 +2584,37 @@ const spiralCount = page => page.evaluate(async () => {
 
 const bhMode = page => page.evaluate(async () => (await import('/games/black-hole-in-one/state.js')).S.mode);
 
+// Yev (2026-12-27): "clicking tab to land doesn't work, i need to tap on the planet".
+await test('black-hole-in-one: a finger on the "Tap to land" label lands, and on "Tap to orbit" takes off again', async page => {
+  await page.setViewport({ width: 390, height: 664, hasTouch: true, isMobile: true });
+  await page.goto(`${base}/games/black-hole-in-one/`, { waitUntil: 'load' });
+  await page.tap('#modeExplore');
+  await page.evaluate(async () => {
+    const { S, world } = await import('/games/black-hole-in-one/state.js');
+    const explore = await import('/games/black-hole-in-one/explore.js');
+    const { toWorld } = await import('/games/black-hole-in-one/ui.js');
+    S.inventory.orbitMagnet = { owned: true, enabled: true };
+    S.inventory.thruster = { owned: false, enabled: false };
+    window.phase = () => S.phase;
+    explore.beginAscend(world.teeRock);
+    // Where the label is on the screen, from the game's own screen-to-world sum.
+    window.label = () => {
+      const l = world.tapLabel; if (!l) return null;
+      const [x0, y0] = toWorld({ clientX: 0, clientY: 0 }), [x1, y1] = toWorld({ clientX: 100, clientY: 100 });
+      return { x: (l.x - x0) / (x1 - x0) * 100, y: (l.y - y0) / (y1 - y0) * 100, high: l.h / (y1 - y0) * 100 };
+    };
+  });
+  for (const [from, to] of [['orbit', 'rest'], ['rest', 'orbit']]) {
+    await page.waitForFunction(p => phase() === p && label(), { timeout: 5000 }, from);
+    if (from === 'rest') await page.tap('#ts-close');   // landed in Town, so its shop is open
+    await sleep(700);   // the camera settles
+    const at = await page.evaluate(() => label());
+    assert(at.high >= 44, 'the label should be a finger high: ' + at.high);
+    await page.touchscreen.tap(at.x, at.y);
+    await page.waitForFunction(p => phase() === p, { timeout: 4000 }, to);
+  }
+});
+
 await test('black-hole-in-one: entering Explore from the start menu with spirals alive throws nothing (TD-009)', () =>
   inFreshProfile(async page => {
     await page.goto(BH, { waitUntil: 'load' });

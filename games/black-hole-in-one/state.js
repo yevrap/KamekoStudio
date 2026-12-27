@@ -76,6 +76,7 @@ export const world = {
     lastRest: null,   // rest descriptor to return lost shots to
     sink: null,       // { r0, a0, t } while spiralling in
     warp: null,       // { b, r0, a0, t } while an Explore black-hole warp spirals to Town (OW-3)
+    tapLabel: null,   // { b, x, y, w, h } of the "Tap to land" label on screen, in world units
     orbit: null,      // { b, radius, ang, omega } while orbiting a planet (BH-4)
     launchBody: null, // planet the comet just flicked off, for the liftoff grace (STAB-1)
     trail: [],

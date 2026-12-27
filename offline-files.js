@@ -24,15 +24,15 @@ self.OFFLINE_FILES = {
   "games/black-hole-in-one/art.js": "a8fb7ac9d9cda905",
   "games/black-hole-in-one/constants.js": "f9b0a87191b0a216",
   "games/black-hole-in-one/editor.js": "bddb870279c4520b",
-  "games/black-hole-in-one/explore.js": "630f98376fab29db",
+  "games/black-hole-in-one/explore.js": "4855aaa994c0e7a9",
   "games/black-hole-in-one/gameplay.js": "a09ae5b9b2f325dd",
   "games/black-hole-in-one/index.html": "209591b62d635ab4",
   "games/black-hole-in-one/main.js": "65ab90b2ceb35dea",
   "games/black-hole-in-one/physics.js": "942245757e27e1c2",
   "games/black-hole-in-one/sfx.js": "44ee2021e88124e5",
-  "games/black-hole-in-one/state.js": "9b8ab640a20f56e4",
+  "games/black-hole-in-one/state.js": "b432e94475d3aaef",
   "games/black-hole-in-one/style.css": "6b271c70d8de9131",
-  "games/black-hole-in-one/ui.js": "51584ea37c2091fa",
+  "games/black-hole-in-one/ui.js": "15a8ae8885e4150b",
   "games/blob-zapper/constants.js": "335d974a38b4d7ad",
   "games/blob-zapper/gameplay.js": "86f6d54ad751eb2e",
   "games/blob-zapper/index.html": "8ed41947ebee9739",
@@ -194,5 +194,5 @@ self.OFFLINE_FILES = {
   "shared/vendor/three-r185/three.module.min.js": "86bcee248b64f44b",
   "shared/vendor/tone-14.8.49.js": "413f8625d42e68a9",
   "shared/vr/actions.js": "25839b589ff6ccb2",
-  "version.json": "10139d6e8a82ffd7"
+  "version.json": "fb2593ea698c2bd4"
 };
