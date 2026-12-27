@@ -10,7 +10,7 @@ tags: [planning, arcade]
 
 Yev, 2026-12-27: "i want them all to be updated. the arcade on github as a test bed and then once it's good i can pull a single game out and test and publish it but all the work i want in the arcade."
 
-Every arcade game gets a round. The pace is slow on purpose: Yev has little time, so each round is one or two small ships, live on the site and worth a few minutes of play. Yev makes the art and music; Claude does the code. Choosing a game to publish comes later; [Publishing readiness](readiness.md) shows how close each one is.
+Every arcade game gets a round. The pace is slow on purpose: Yev has little time, so each round is one or two small ships, live on the site and worth a few minutes of play. Yev makes the art and music; Claude does the code. Sounds and shapes that code makes are stand-ins until Yev replaces them. Choosing a game to publish comes later; [Publishing readiness](readiness.md) shows how much of each game is Yev's own and what is left to make.
 
 ## Order
 
