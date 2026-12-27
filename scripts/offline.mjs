@@ -184,6 +184,18 @@ await test('opening home after a deploy moves to the new version by itself', asy
   assert(await runningVersion(page) === version, 'version.json should match the new version');
 });
 
+await test('right after a deploy, the home-screen name and icon are already the new ones, and still there offline', async ({ site, open, saved }) => {
+  const page = await open();
+  await saved(page);
+  const icon = 'shared/icons/icon-180.png';
+  await site.deploy({ 'manifest.webmanifest': '{"name":"New"}', [icon]: 'new icon' }, { 'shared/utils.js': '// keeps the old version running' });
+  const ask = () => page.evaluate(icon => Promise.all(['manifest.webmanifest', icon].map(f => fetch(f).then(r => r.text()))), icon);
+  const got = await ask();
+  assert(got[0] === '{"name":"New"}' && got[1] === 'new icon', 'the saved copy handed out the old name or icon');
+  site.down = true;
+  assert(/Vibe Arcade/.test((await ask())[0]), 'offline should fall back to the saved copy');
+});
+
 await test('in a game, an update waits for the menu, and Update runs it', async ({ site, open, saved }) => {
   await saved(await open());
   const page = await open('games/durak/');

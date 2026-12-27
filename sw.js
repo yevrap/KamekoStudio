@@ -18,6 +18,9 @@ const CACHE = 'kameko-offline';
 const ROOT = new URL('./', self.location).href;
 const PARALLEL = 12;
 const WHEN_PLAYED = /\.mp3$/;
+// A phone keeps the name and icon it sees when the arcade is added to the home
+// screen, so these come from the live site when it answers.
+const LIVE_FIRST = /^(manifest\.webmanifest|shared\/icons\/.*)$/;
 
 const cacheKey = hash => ROOT + '__offline/' + hash;
 
@@ -110,6 +113,14 @@ async function serve(path, event) {
   return range ? partial(hit, range) : hit;
 }
 
+async function serveLive(path, event) {
+  try {
+    const res = await fetch(ROOT + path, { cache: 'no-cache', signal: AbortSignal.timeout(4000) });
+    if (res.ok) return res;
+  } catch { /* offline or too slow: the saved copy will do */ }
+  return serve(path, event);
+}
+
 function offlinePage() {
   return new Response(
     '<!DOCTYPE html><html lang="en"><meta charset="UTF-8">' +
@@ -136,7 +147,7 @@ self.addEventListener('fetch', event => {
   if (path === '' || path.endsWith('/')) path += 'index.html';
 
   if (Object.hasOwn(FILES, path) && !updateCheck) {
-    event.respondWith(serve(path, event));
+    event.respondWith(LIVE_FIRST.test(path) ? serveLive(path, event) : serve(path, event));
   } else if (request.mode === 'navigate') {
     // games/durak without its slash: relative files only resolve with it.
     event.respondWith(Object.hasOwn(FILES, path + '/index.html')
