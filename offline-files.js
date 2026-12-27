@@ -130,12 +130,12 @@ self.OFFLINE_FILES = {
   "shared/icons/icon-192.png": "a593a813bc2286f7",
   "shared/icons/icon-512.png": "92d3d84b1e4db230",
   "shared/install.js": "ebd1ffd5659c7572",
-  "shared/music.js": "3f46be741800b6ad",
+  "shared/music.js": "e579f1868ed7c998",
   "shared/music/lava-music.mp3": "173bd5302eddbb7f",
   "shared/settings.css": "4d01d5a9ce5b5a1a",
   "shared/settings.js": "32c6828af4a5430d",
   "shared/utils.js": "11334871fc28b33e",
   "shared/vendor/three-r128.min.js": "9274bbcec8d96168",
   "shared/vendor/tone-14.8.49.js": "413f8625d42e68a9",
-  "version.json": "7d230905b9117159"
+  "version.json": "59d26077aeddfc30"
 };

@@ -458,6 +458,45 @@ await test('music: a song plays from the drawer, carries into a game, and stays 
   assert(!(await songState(page)).playing, 'paused music must stay off on the next page');
 });
 
+await test('music: the volume slider works where the browser ignores audio.volume, as an iPhone does', async page => {
+  await page.evaluateOnNewDocument(() => {
+    Object.defineProperty(HTMLMediaElement.prototype, 'volume', { get: () => 1, set() {} });
+    const connect = AudioNode.prototype.connect;
+    AudioNode.prototype.connect = function (to, ...rest) {
+      if (to instanceof AudioDestinationNode) {
+        window.meter = this.context.createAnalyser();
+        connect.call(this, window.meter);
+      }
+      return connect.call(this, to, ...rest);
+    };
+  });
+  await page.goto(base + '/', { waitUntil: 'load' });
+  await page.click('#settings-hamburger-btn');
+  await sleep(400);
+  await page.click('.ks-song-btn');
+  await page.waitForFunction(() => window.KamekoMusic.isPlaying(), { timeout: 5000 });
+  const loudness = volume => page.evaluate(async v => {
+    const slider = document.querySelector('.ks-volume .ks-range');
+    slider.value = v;
+    slider.dispatchEvent(new Event('input'));
+    const samples = new Float32Array(window.meter.fftSize);
+    let peak = 0;
+    await new Promise(done => setTimeout(done, 300));
+    for (let i = 0; i < 20; i++) {
+      window.meter.getFloatTimeDomainData(samples);
+      peak = Math.max(peak, ...samples.map(Math.abs));
+      await new Promise(done => setTimeout(done, 40));
+    }
+    return peak;
+  }, volume);
+  const loud = await loudness(1);
+  const quiet = await loudness(0.1);
+  const silent = await loudness(0);
+  assert(loud > 0.02 && quiet > 0 && quiet < loud / 3 && silent < 0.0001,
+    'the slider should change what comes out: ' + JSON.stringify({ loud, quiet, silent }));
+  await page.evaluate(() => localStorage.removeItem('music_volume'));
+});
+
 await test('music: a song that will not load says so and does not break the page', async page => {
   await page.setRequestInterception(true);
   page.on('request', r => r.url().endsWith('.mp3') ? r.abort() : r.continue());
