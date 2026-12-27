@@ -1,0 +1,247 @@
+// VR mode: you stand in the town at life size, and hop to where you point.
+// The controls are the arcade's shared set: see shared/vr/actions.js.
+import * as THREE from '../../shared/vendor/three-r185/three.module.min.js';
+import { createActions } from '../../shared/vr/actions.js';
+import { hopArc, walk } from './town.js';
+import { createPanel } from './panel.js';
+
+const TURN = Math.PI / 4;
+const STEP = 0.8;
+const BLINK_OUT = 0.1;
+const BLINK_IN = 0.18;
+const HOPS_LEARNED = 3;       // the help board goes away once you have hopped this often
+
+export function createVR({ renderer, scene, camera, rig, music }) {
+    const xr = renderer.xr;
+    xr.enabled = true;
+    xr.setReferenceSpaceType('local-floor');
+
+    const readActions = createActions();
+    const head = { local: new THREE.Vector3(), yaw: 0, position: new THREE.Vector3(), forward: new THREE.Vector3(), up: new THREE.Vector3() };
+    const turnOnly = new THREE.Euler(0, 0, 0, 'YXZ');
+    const q = new THREE.Quaternion();
+    const v = new THREE.Vector3();
+    let arriving = null;      // where to stand on the first frame
+    let blink = null;         // { time, act }
+    let hops = 0;
+
+    const panel = createPanel(rig, {
+        turnLeft: () => blinkThen(() => turn(TURN)),
+        turnRight: () => blinkThen(() => turn(-TURN)),
+        musicOn: () => music.isOn(),
+        music: () => music.setOn(!music.isOn()),
+        leave: () => xr.getSession().end()
+    });
+
+    // A black shell round your eyes for the blink.
+    const lid = new THREE.Mesh(
+        new THREE.SphereGeometry(0.3, 16, 12),
+        new THREE.MeshBasicMaterial({ color: 0, side: THREE.BackSide, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false }));
+    lid.renderOrder = 999;
+    lid.visible = false;
+    camera.add(lid);
+
+    const line = points => {
+        const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(points * 3), 3));
+        const mesh = new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: 0xffffff, fog: false }));
+        mesh.frustumCulled = false;
+        mesh.visible = false;
+        mesh.renderOrder = 11;
+        scene.add(mesh);
+        return mesh;
+    };
+    const arc = line(24);
+    const marker = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.4, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }));
+    marker.visible = false;
+    scene.add(marker);
+
+    const hands = [0, 1].map(i => {
+        const pointer = xr.getController(i);
+        const grip = xr.getControllerGrip(i);
+        grip.add(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.12), new THREE.MeshLambertMaterial({ color: 0xf4f4f5 })));
+        rig.add(pointer, grip);
+        const hand = { pointer, input: null, aim: null, landing: null, on: null, finger: { depth: null }, beam: line(2), origin: new THREE.Vector3(), direction: new THREE.Vector3() };
+        pointer.addEventListener('connected', e => { hand.input = e.data; });
+        pointer.addEventListener('disconnected', () => { hand.input = null; hand.aim = null; });
+        pointer.addEventListener('selectstart', () => {
+            point(hand);
+            if (hand.on) panel.press(hand.on.id);
+            else startAim(hand, 'select');
+        });
+        pointer.addEventListener('selectend', () => release(hand, 'select'));
+        return hand;
+    });
+
+    function startAim(hand, by) {
+        if (hand.aim) return;
+        hands.forEach(h => { h.aim = null; });
+        hand.landing = null;
+        hand.aim = by;
+    }
+
+    function release(hand, by) {
+        if (hand.aim !== by) return;
+        hand.aim = null;
+        const landing = hand.landing;
+        if (!landing || !landing.ok) return;
+        blinkThen(() => standAt(landing.x, landing.z));
+        if (++hops === HOPS_LEARNED) panel.hideHelp();
+    }
+
+    function blinkThen(act) {
+        if (!blink) blink = { time: 0, act };
+    }
+
+    function readHead(frame) {
+        const pose = frame.getViewerPose(xr.getReferenceSpace());
+        if (!pose) return false;
+        const { position, orientation } = pose.transform;
+        head.local.copy(position);
+        q.copy(orientation);
+        head.yaw = turnOnly.setFromQuaternion(q, 'YXZ').y;
+        q.premultiply(rig.quaternion);
+        head.forward.set(0, 0, -1).applyQuaternion(q);
+        head.up.set(0, 1, 0).applyQuaternion(q);
+        placeHead();
+        return true;
+    }
+
+    const placeHead = () => head.position.copy(head.local).applyQuaternion(rig.quaternion).add(rig.position);
+
+    // Moves the room so that your head, not the middle of your play area, is on the spot.
+    function standAt(x, z) {
+        v.copy(head.local).applyQuaternion(rig.quaternion);
+        rig.position.set(x - v.x, 0, z - v.z);
+        rig.updateMatrixWorld(true);
+        placeHead();
+    }
+
+    function turn(angle) {
+        const { x, z } = head.position;
+        rig.rotation.y += angle;
+        standAt(x, z);
+    }
+
+    function step(ahead) {
+        const a = head.yaw + rig.rotation.y;
+        blinkThen(() => {
+            let p = { x: head.position.x, z: head.position.z };
+            for (let i = 0; i < 8; i++) p = walk(p, -Math.sin(a) * ahead / 8, -Math.cos(a) * ahead / 8);
+            standAt(p.x, p.z);
+        });
+    }
+
+    function act(hand, action) {
+        if (hand.aim === 'stick') {
+            if (action.cancel) hand.aim = null;
+            else if (!action.stickForward) release(hand, 'stick');
+        } else if (action.stickForward && !hand.stickUsed) {
+            startAim(hand, 'stick');
+        }
+        hand.stickUsed = action.stickForward;
+        if (action.tap) {
+            if (hand.aim === 'tap') release(hand, 'tap');
+            else startAim(hand, 'tap');
+        }
+        if (action.turn) blinkThen(() => turn(-action.turn * TURN));
+        if (action.stepBack) step(-STEP);
+        if (action.stepForward) step(STEP);
+    }
+
+    function point(hand) {
+        hand.pointer.updateWorldMatrix(true, false);
+        hand.origin.setFromMatrixPosition(hand.pointer.matrixWorld);
+        hand.direction.set(0, 0, -1).transformDirection(hand.pointer.matrixWorld);
+        hand.on = hand.input && !hand.aim ? panel.point(hand.origin, hand.direction) : null;
+    }
+
+    function touch(hand, frame) {
+        const joint = hand.input && hand.input.hand && hand.input.hand.get('index-finger-tip');
+        const pose = joint && frame.getJointPose(joint, xr.getReferenceSpace());
+        if (!pose) return;
+        v.copy(pose.transform.position);
+        const pushed = panel.poke(rig.localToWorld(v), hand.finger);
+        if (pushed) panel.press(pushed);
+    }
+
+    function drawPointing() {
+        for (const hand of hands) {
+            point(hand);
+            hand.beam.visible = Boolean(hand.on);
+            if (!hand.on) continue;
+            const p = hand.beam.geometry.attributes.position;
+            p.setXYZ(0, hand.origin.x, hand.origin.y, hand.origin.z);
+            v.copy(hand.direction).multiplyScalar(hand.on.distance).add(hand.origin);
+            p.setXYZ(1, v.x, v.y, v.z);
+            p.needsUpdate = true;
+        }
+        panel.hover(hands.filter(h => h.on && h.on.id).map(h => h.on.id));
+
+        const hand = hands.find(h => h.aim);
+        arc.visible = Boolean(hand);
+        marker.visible = false;
+        if (!hand) return;
+        const landing = hand.landing = hopArc(hand.origin, hand.direction);
+        landing.points.forEach((p, i) => arc.geometry.attributes.position.setXYZ(i, p.x, p.y, p.z));
+        arc.geometry.attributes.position.needsUpdate = true;
+        arc.material.color.set(landing.ok ? 0xffffff : 0x3a3c40);
+        marker.visible = landing.ok;
+        marker.position.set(landing.x, 0.05, landing.z);
+    }
+
+    function runBlink(dt) {
+        if (!blink) return;
+        blink.time += dt;
+        if (blink.act && blink.time >= BLINK_OUT) {
+            blink.act();
+            blink.act = null;
+        }
+        const shut = blink.act ? blink.time / BLINK_OUT : 1 - (blink.time - BLINK_OUT) / BLINK_IN;
+        lid.material.opacity = Math.min(1, Math.max(0, shut));
+        lid.visible = shut > 0;
+        if (!blink.act && shut <= 0) blink = null;
+    }
+
+    return {
+        head,
+        panel,
+
+        // Call from a tap. heading is the way you face on arrival, in radians.
+        async enter(x, z, heading, onEnd, onHidden) {
+            const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'hand-tracking'] });
+            arriving = { x, z, heading };
+            hops = 0;
+            session.addEventListener('end', () => {
+                blink = null;
+                hands.forEach(h => { h.aim = null; h.beam.visible = false; });
+                lid.visible = arc.visible = marker.visible = false;
+                panel.close();
+                rig.position.set(0, 0, 0);
+                rig.rotation.set(0, 0, 0);
+                onEnd();
+            });
+            session.addEventListener('visibilitychange', () => onHidden(session.visibilityState === 'hidden'));
+            await xr.setSession(session);
+        },
+
+        update(dt, frame) {
+            if (!frame || !readHead(frame)) return false;
+            if (arriving) {
+                rig.rotation.y = arriving.heading - head.yaw;
+                standAt(arriving.x, arriving.z);
+                arriving = null;
+                panel.open();
+            }
+            const actions = readActions(frame.session.inputSources);
+            panel.update(dt, head.local, head.yaw, actions.some(a => a.isHand));
+            for (const action of actions) {
+                const hand = hands.find(h => h.input === action.source);
+                if (hand) act(hand, action);
+            }
+            hands.forEach(hand => touch(hand, frame));
+            drawPointing();
+            runBlink(dt);
+            return true;
+        }
+    };
+}

@@ -30,7 +30,7 @@ See `docs/mission.md` for the full studio philosophy.
 - **Vanilla JS only** — no React, Vue, or other frameworks unless complexity demands it
 - **No backend, no database** — all data lives in the browser (localStorage, IndexedDB)
 - **No build step** — source files are served directly; no bundlers or transpilers
-- **Three.js** (r128) is acceptable for 3D games. Libraries and fonts live in `shared/vendor/` and `shared/fonts/`, never on another site, so pages work offline
+- **Three.js** (r128; r185 for Music Town) is acceptable for 3D games. Libraries and fonts live in `shared/vendor/` and `shared/fonts/`, never on another site, so pages work offline
 - **No Tailwind** — `index.html` was redesigned with plain CSS custom properties; Tailwind is no longer used anywhere
 - **GitHub Pages hosting** — everything must work as static files
 
