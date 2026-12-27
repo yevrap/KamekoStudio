@@ -19,9 +19,11 @@
   const audio = new Audio();
   audio.preload = 'none';
 
-  // iOS leaves volume to the hardware buttons and ignores writes to it.
-  audio.volume = 0.5;
-  const canSetVolume = audio.volume === 0.5;
+  // An iPhone ignores audio.volume (it takes the value, then quietly puts the old
+  // one back), so the song goes through Web Audio and the slider moves a gain.
+  let context = null;
+  let gain = null;
+  let level = 0.8;
 
   let current;             // index into SONGS
   let wanted;              // the player's choice: music on or off
@@ -38,7 +40,7 @@
     pendingSeek = index < 0 ? 0 : Number(localStorage.getItem('music_position')) || 0;
     loaded = -1;
     const volume = parseFloat(localStorage.getItem('music_volume'));
-    if (canSetVolume) audio.volume = volume >= 0 && volume <= 1 ? volume : 0.8;
+    setLevel(volume >= 0 && volume <= 1 ? volume : 0.8);
   }
 
   function saveState() {
@@ -61,13 +63,49 @@
     }
   }
 
-  function start() {
+  function setLevel(value) {
+    level = value;
+    if (gain) gain.gain.value = value;
+  }
+
+  function connect() {
+    if (context) return;
+    context = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' });
+    gain = context.createGain();
+    gain.gain.value = level;
+    context.createMediaElementSource(audio).connect(gain).connect(context.destination);
+    context.addEventListener('statechange', () => {
+      if (context.state !== 'running') return;
+      if (!audio.paused) stopWaitingForGesture();
+      else if (wanted && !document.hidden) start();
+    });
+  }
+
+  // Plain Web Audio is muted by the iPhone's silent switch; a music player isn't.
+  function holdAudioSession(on) {
+    if (navigator.audioSession) navigator.audioSession.type = on ? 'playback' : 'auto';
+  }
+
+  function start(fromTap) {
+    connect();
+    if (context.state !== 'running') {
+      context.resume().catch(() => {});
+      // Without a tap the song would run on in silence: wait for one.
+      if (!fromTap) {
+        waitForGesture();
+        return;
+      }
+    }
+    holdAudioSession(true);
     if (loaded !== current) {
       loaded = current;
       failed = -1;
       audio.src = MUSIC_DIR + SONGS[current].file;
     }
-    audio.play().then(stopWaitingForGesture, err => {
+    audio.play().then(() => {
+      if (context.state === 'running') stopWaitingForGesture();
+      else waitForGesture();
+    }, err => {
       // Browsers block sound until the first tap on a page: start on that tap.
       if (err.name === 'NotAllowedError' && wanted) waitForGesture();
     });
@@ -84,7 +122,7 @@
       loaded = -1;
     }
     wanted = true;
-    start();
+    start(true);
     saveState();
     update();
   }
@@ -93,6 +131,7 @@
     wanted = false;
     stopWaitingForGesture();
     audio.pause();
+    holdAudioSession(false);
     saveState();
     update();
   }
@@ -100,7 +139,7 @@
   function onGesture(e) {
     // Taps in the drawer belong to its own controls.
     if (e.target.closest && e.target.closest('#settings-overlay')) return;
-    if (wanted) start();
+    if (wanted) start(true);
   }
   function waitForGesture() {
     GESTURES.forEach(type => window.addEventListener(type, onGesture, true));
@@ -163,17 +202,15 @@
     rows = SONGS.map(buildSongRow);
     rows.forEach(r => group.appendChild(r.row));
 
-    if (canSetVolume) {
-      const row = el('label', 'ks-row ks-volume');
-      const volume = slider('Music volume', 1, 0.05);
-      volume.value = audio.volume;
-      volume.addEventListener('input', () => {
-        audio.volume = Number(volume.value);
-        localStorage.setItem('music_volume', volume.value);
-      });
-      row.append(el('span', 'ks-row-label', 'Volume'), volume);
-      group.appendChild(row);
-    }
+    const row = el('label', 'ks-row ks-volume');
+    const volume = slider('Music volume', 1, 0.05);
+    volume.value = level;
+    volume.addEventListener('input', () => {
+      setLevel(Number(volume.value));
+      localStorage.setItem('music_volume', volume.value);
+    });
+    row.append(el('span', 'ks-row-label', 'Volume'), volume);
+    group.appendChild(row);
     container.append(el('h3', 'ks-section-title', 'Music'), group);
     update();
   }
