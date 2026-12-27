@@ -37,8 +37,9 @@ Work through the phases in order — each builds on the previous.
 
 ## Phase 5 — Register everywhere
 
-- [ ] Game card on root `index.html` (games grid, `--card-accent` color, `href="games/<slug>/"` — trailing slash, never `/index.html`) + entry in the `GAMES_META` array (id, name, emoji, href).
-- [ ] Score entry in `SCORES_META` on root `index.html` if the game persists a best.
+- [ ] Cover at `shared/covers/<slug>.svg` (400 × 300, see `docs/planning/art-direction.md`), marked ◐ in `docs/planning/readiness.md` while it's AI-made.
+- [ ] Game card on root `index.html` (games grid, `href="games/<slug>/"` — trailing slash, never `/index.html`) + entry in its `GAMES` array (id, slug, name) and in the drawer's `GAMES` in `shared/settings.js`.
+- [ ] Score entry in `BESTS` on root `index.html` if the game persists a best.
 - [ ] A door in the 3D town: a named house in `shared/3d/town.js` and a row in `shared/3d/games.js`.
 - [ ] Rows in `games/CLAUDE.md`: Games table, ES Module Refactor Status table, localStorage Keys table.
 - [ ] Row in root `CLAUDE.md`: Games table.

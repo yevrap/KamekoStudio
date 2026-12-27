@@ -13,34 +13,53 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <link href="shared/fonts/inter.css" rel="stylesheet">
     <style>
+        /* The shared look (colors, panels, sky): docs/planning/art-direction.md */
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
         :root {
-            --bg:           #0a0a14;
-            --surface:      #12122a;
-            --surface-hover:#1a1a3a;
-            --border:       #2a2a50;
-            --text:         #e0e0ff;
-            --text-muted:   #7777aa;
+            --sky:         linear-gradient(#0e0b2b, #21164f 55%, #4a3390);
+            --clouds:      url(shared/art/clouds-night.svg);
+            --panel:       rgba(30, 20, 72, 0.88);
+            --panel-hover: rgba(48, 34, 104, 0.95);
+            --edge:        rgba(190, 170, 255, 0.3);
+            --text:        #f1edff;
+            --text-muted:  #b9aee0;
+            --sky-text:    #f1edff;
+            --pick:        #ff9a4d;
+            --on-pick:     #2a1238;
+            --go:          #6ff5d0;
+            --shadow:      0 6px 20px rgba(5, 2, 25, 0.35);
         }
 
         body {
             font-family: 'Inter', sans-serif;
-            background: var(--bg);
+            background: #21164f;
             color: var(--text);
             min-height: 100vh;
             min-height: 100dvh;
-            padding-bottom: 5rem;
+            padding-bottom: 4rem;
         }
 
         /* Light mode — when settings.js removes dark-mode class */
         body:not(.dark-mode) {
-            --bg:           #f0f4f8;
-            --surface:      #ffffff;
-            --surface-hover:#f1f5f9;
-            --border:       #e2e8f0;
-            --text:         #1a202c;
-            --text-muted:   #64748b;
+            --sky:         linear-gradient(#58b1f0, #a5d9fa 55%, #e4f5ff);
+            --clouds:      url(shared/art/clouds-day.svg);
+            --panel:       rgba(255, 255, 255, 0.9);
+            --panel-hover: #ffffff;
+            --edge:        rgba(255, 255, 255, 0.95);
+            --text:        #24304f;
+            --text-muted:  #56617f;
+            --sky-text:    #14264a;
+            --go:          #0b7a68;
+            --shadow:      0 6px 20px rgba(38, 84, 140, 0.18);
+            background: #a5d9fa;
+        }
+
+        .sky {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background: var(--clouds) center bottom / auto min(58vh, 520px) repeat-x, var(--sky);
         }
 
         /* ── Header ──────────────────────────────────── */
@@ -49,8 +68,9 @@
             position: sticky;
             top: 0;
             z-index: 100;
-            background: var(--bg);
-            border-bottom: 1px solid var(--border);
+            background: var(--panel-hover);
+            border-bottom: 1px solid var(--edge);
+            box-shadow: var(--shadow);
         }
         .header-inner {
             max-width: 1100px;
@@ -65,541 +85,430 @@
         }
         .arcade-title {
             font-size: 1.35rem;
-            font-weight: 700;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
+            font-weight: 750;
+            letter-spacing: -0.01em;
             white-space: nowrap;
         }
-        .header-right {
-            display: flex;
-            align-items: center;
-            gap: 0.85rem;
-        }
+        .header-right { display: flex; align-items: center; gap: 0.6rem; }
         .mode-link {
             display: flex;
             align-items: center;
             min-height: 44px;
-            background: #2a1a6622;
-            border: 1px solid #6644ff55;
-            color: #a88aff;
-            border-radius: 8px;
-            padding: 0 0.8rem;
-            font-size: 0.8rem;
-            font-weight: 500;
+            border: 1px solid color-mix(in srgb, var(--text-muted) 45%, transparent);
+            color: var(--text);
+            border-radius: 12px;
+            padding: 0 0.95rem;
+            font-size: 0.88rem;
+            font-weight: 600;
             text-decoration: none;
-            transition: background 0.2s;
             white-space: nowrap;
         }
-        .mode-link:hover { background: #6644ff33; }
-        body:not(.dark-mode) .mode-link { color: #6644ff; border-color: #6644ff88; }
 
         @media (max-width: 520px) {
             .header-inner { padding-right: 0.9rem; }
-            .arcade-title { font-size: 1rem; letter-spacing: 0.03em; }
-            .header-right { gap: 0.5rem; }
-            .mode-link { padding: 0 0.65rem; }
-            .mode-word { display: none; }
+            .arcade-title { font-size: 1.12rem; }
+            .header-right { gap: 0.4rem; }
+            .mode-link { padding: 0 0.75rem; }
         }
         @media (max-width: 360px) {
             .header-inner { padding-right: 0.5rem; }
-            .arcade-title { font-size: 0.8rem; letter-spacing: 0; }
-            .header-right { gap: 0.3rem; }
-            .mode-link { padding: 0 0.5rem; }
+            .arcade-title { font-size: 0.95rem; }
+            .mode-link { padding: 0 0.55rem; }
         }
 
         /* ── Main container ───────────────────────────── */
-        .main {
-            max-width: 1100px;
-            margin: 0 auto;
-            padding: 2rem 1.5rem;
-        }
-
-        /* ── Section titles ───────────────────────────── */
+        .main { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
+        section { margin-bottom: 1.9rem; }
         .section-label {
-            font-size: 0.65rem;
+            font-size: 1.05rem;
             font-weight: 700;
-            letter-spacing: 0.18em;
-            text-transform: uppercase;
-            color: var(--text-muted);
-            margin-bottom: 0.9rem;
+            color: var(--sky-text);
+            margin-bottom: 0.75rem;
         }
-        section { margin-bottom: 2.5rem; }
+        @media (max-width: 520px) { .main { padding: 1rem; } }
 
-        /* ── Play in VR (sized to point at in a headset) ── */
-        .vr-row {
-            display: flex;
-            align-items: center;
-            gap: 1.2rem;
-            min-height: 96px;
-            padding: 1rem 1.4rem;
-            background: var(--surface);
-            border: 2px solid #6644ff;
-            border-radius: 14px;
+        /* ── Every tile: a glass panel with a picture ─── */
+        /* Lights up under a pointer but never moves: a headset ray shakes. */
+        .tile {
+            position: relative;
+            scroll-margin: 90px 10px 16px;
+            display: block;
+            overflow: hidden;
+            background: var(--panel);
+            border: 1px solid var(--edge);
+            border-radius: 16px;
+            box-shadow: var(--shadow);
             color: var(--text);
             text-decoration: none;
-            line-height: 1.5;
+            transition: background 0.15s, box-shadow 0.15s;
+            -webkit-tap-highlight-color: transparent;
         }
-        .vr-row[hidden] { display: none; }
-        .vr-row:hover { background: var(--surface-hover); }
-        .vr-row + .vr-row { margin-top: 0.85rem; }
-        .vr-row strong { font-size: 1.2rem; }
-        .vr-icon { font-size: 2.4rem; }
+        .tile img { display: block; width: 100%; height: 100%; object-fit: cover; transition: filter 0.15s; }
+        @media (hover: hover) {
+            .tile:hover { background: var(--panel-hover); box-shadow: 0 0 0 3px var(--pick), var(--shadow); }
+        }
+        .tile:focus-visible,
+        .tile:has(:focus-visible) { outline: none; background: var(--panel-hover); box-shadow: 0 0 0 4px var(--pick), var(--shadow); }
+        .tile:active { background: var(--panel-hover); box-shadow: 0 0 0 4px var(--pick); }
+        .tile:active img { filter: brightness(1.12); }
+        .mode-link:focus-visible, .install-row:focus-visible { outline: 3px solid var(--pick); outline-offset: 2px; }
 
-        /* ── Recently Played ──────────────────────────── */
+        /* ── Big tiles: carry on, and the town ────────── */
+        .big-row { display: grid; gap: 0.85rem; }
+        .big-tile { height: clamp(200px, 52vw, 300px); }
+        .big-text {
+            position: absolute;
+            left: 10px; right: 10px; bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 0.9rem;
+            padding: 0.7rem 0.8rem 0.7rem 1rem;
+            background: var(--panel-hover);
+            border: 1px solid var(--edge);
+            border-radius: 12px;
+        }
+        .big-text > span:first-child { flex: 1; min-width: 0; }
+        .big-text small { display: block; font-size: 0.78rem; font-weight: 650; color: var(--go); }
+        .big-text strong { display: block; font-size: 1.2rem; line-height: 1.25; }
+        .big-text em { display: block; font-style: normal; font-size: 0.84rem; line-height: 1.35; color: var(--text-muted); }
+        .go {
+            flex-shrink: 0;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: var(--pick);
+            position: relative;
+        }
+        .go::before {
+            content: '';
+            position: absolute;
+            inset: 15px 13px 15px 18px;
+            background: var(--on-pick);
+            clip-path: polygon(0 0, 100% 50%, 0 100%);
+        }
+        .tile[hidden] { display: none; }
+        /* On a phone only the first one is big; the rest are rows, so the games stay close. */
+        @media (max-width: 699px) {
+            .big-tile ~ .big-tile { display: flex; height: auto; min-height: 92px; }
+            .big-tile ~ .big-tile[hidden] { display: none; }
+            .big-tile ~ .big-tile img { width: 116px; height: auto; flex-shrink: 0; }
+            .big-tile ~ .big-tile .big-text { position: static; flex: 1; min-width: 0; background: none; border: none; }
+            .big-tile ~ .big-tile strong { font-size: 1.02rem; }
+            .big-tile ~ .big-tile .go { display: none; }
+        }
+        @media (min-width: 700px) {
+            .big-row { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+            .big-tile img { object-position: center 70%; }
+        }
+
+        /* ── Played lately ────────────────────────────── */
         .recent-row {
             display: flex;
-            gap: 0.85rem;
+            gap: 0.75rem;
             overflow-x: auto;
-            padding-bottom: 0.4rem;
+            overscroll-behavior-x: contain;
+            /* Room for the ring around a chosen tile, which the row would cut off */
+            margin: -6px;
+            padding: 6px;
             scrollbar-width: none;
         }
         .recent-row::-webkit-scrollbar { display: none; }
-
-        .recent-card {
-            flex: 0 0 110px;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 0.9rem 0.6rem 0.75rem;
-            text-align: center;
-            text-decoration: none;
-            color: var(--text);
-            transition: background 0.2s;
-        }
-        .recent-card:hover {
-            background: var(--surface-hover);
-        }
-        .r-emoji { font-size: 1.7rem; display: block; margin-bottom: 0.3rem; }
-        .r-name  { font-size: 0.7rem; font-weight: 600; display: block; margin-bottom: 0.2rem; line-height: 1.3; }
-        .r-time  { font-size: 0.62rem; color: var(--text-muted); }
-
-        /* ── Scores ───────────────────────────────────── */
-        .scores-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 0.65rem;
-        }
-        @media (min-width: 640px) {
-            .scores-grid { grid-template-columns: repeat(4, 1fr); }
-        }
-        .score-item {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 0.75rem 0.85rem;
-        }
-        .s-label {
-            font-size: 0.62rem;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            margin-bottom: 0.3rem;
-        }
-        .s-value {
-            font-size: 1.1rem;
-            font-weight: 700;
-        }
-
-        /* ── Install row ──────────────────────────────── */
-        .install-row {
-            display: flex;
-            align-items: center;
-            gap: 0.85rem;
-            margin-bottom: 2rem;
-            padding: 0.85rem 1rem;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            color: var(--text-muted);
-            font-size: 0.8rem;
-            line-height: 1.5;
-            text-decoration: none;
-        }
-        .install-row strong { color: var(--text); font-size: 0.88rem; }
-        .install-icon { font-size: 1.6rem; }
-        @media (display-mode: standalone) { .install-row { display: none; } }
+        .recent-card { flex: 0 0 124px; }
+        .recent-card img { height: 84px; }
+        .r-name, .r-time { display: block; padding: 0 0.6rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .r-name { font-size: 0.82rem; font-weight: 650; padding-top: 0.45rem; }
+        .r-time { font-size: 0.76rem; color: var(--text-muted); padding-bottom: 0.5rem; }
 
         /* ── Games grid ───────────────────────────────── */
-        .games-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 0.85rem;
-        }
-        @media (min-width: 768px) {
-            .games-grid { grid-template-columns: repeat(3, 1fr); }
-        }
-
-        .game-card {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-left: 4px solid var(--card-accent, #6644ff);
-            border-radius: 14px;
-            overflow: hidden;
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            transition: background 0.2s;
-        }
-        .game-card:hover {
-            background: var(--surface-hover);
-        }
-        .game-card-body {
-            padding: 0.9rem 1rem;
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-        }
-        .game-emoji {
-            font-size: 1.6rem;
-            margin-bottom: 0.45rem;
-        }
-        .game-title {
-            font-size: 0.82rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            margin-bottom: 0.3rem;
-        }
-        .game-desc {
-            font-size: 0.7rem;
-            color: var(--text-muted);
-            flex: 1;
-            line-height: 1.5;
-            margin-bottom: 0.55rem;
-        }
-        .game-meta {
-            font-size: 0.62rem;
-            color: var(--text-muted);
-            margin-bottom: 0.6rem;
-            min-height: 0.9rem;
-        }
-        .play-btn {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 100%;
-            padding: 0.55rem;
-            border-radius: 8px;
-            font-size: 0.8rem;
-            font-weight: 600;
-            text-decoration: none;
-            color: #fff;
-            min-height: 44px;
-            transition: opacity 0.2s;
-        }
-        .play-btn:hover { opacity: 0.85; }
+        .games-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.85rem; }
+        @media (min-width: 700px) { .games-grid { grid-template-columns: repeat(3, 1fr); gap: 1.1rem; } }
+        @media (min-width: 1000px) { .games-grid { grid-template-columns: repeat(4, 1fr); } }
+        .game-card { display: flex; flex-direction: column; }
+        .game-card img { aspect-ratio: 4 / 3; height: auto; }
+        .game-card-body { flex: 1; display: flex; flex-direction: column; gap: 0.2rem; padding: 0.65rem 0.8rem 0.8rem; }
+        .play-btn { font-size: 1rem; font-weight: 700; line-height: 1.25; color: inherit; text-decoration: none; outline: none; }
         /* The whole tile opens the game: a big target for a thumb or a headset pointer. */
-        .game-card .play-btn::after { content: ''; position: absolute; inset: 0; }
+        .play-btn::after { content: ''; position: absolute; inset: 0; }
+        .game-desc { font-size: 0.82rem; line-height: 1.4; color: var(--text-muted); }
+        .game-meta { margin-top: auto; padding-top: 0.3rem; font-size: 0.8rem; font-weight: 650; color: var(--go); }
+        .game-meta:empty { display: none; }
+
+        /* ── Install row ──────────────────────────────── */
+        .install-row { display: flex; align-items: center; gap: 0.95rem; padding: 0.8rem 1rem; font-size: 0.86rem; line-height: 1.45; color: var(--text-muted); }
+        .install-row strong { color: var(--text); font-size: 0.98rem; }
+        .install-row img { width: 52px; height: 52px; border-radius: 12px; }
+        @media (display-mode: standalone) { .install-row { display: none; } }
     </style>
 </head>
 
 <body>
+    <div class="sky" aria-hidden="true"></div>
     <header class="site-header">
         <div class="header-inner">
-            <div class="arcade-title">🕹️ Vibe Arcade</div>
+            <h1 class="arcade-title">Vibe Arcade</h1>
             <div class="header-right">
-                <a href="drafts/" class="mode-link">Lab 🧪</a>
-                <a href="3d.html" class="mode-link" aria-label="3D Mode">3D<span class="mode-word">&nbsp;Mode</span>&nbsp;✦</a>
+                <a href="drafts/" class="mode-link">Lab</a>
+                <a href="3d.html" class="mode-link">3D Town</a>
             </div>
         </div>
     </header>
 
     <main class="main">
 
-        <!-- Becomes "Play in VR" in a browser that can open VR, such as the one in a Quest headset -->
-        <section id="vrSection">
-            <div class="section-label" id="vrLabel">New to try</div>
-            <a href="3d.html" class="vr-row">
-                <span class="vr-icon">🏘️</span>
-                <span><strong>Arcade Town</strong><br>Walk around a small 3D town and open any game from its door</span>
+        <!-- The last game played (Durak on a first visit) goes first here, added by the script below -->
+        <section id="bigRow" class="big-row">
+            <a href="3d.html" class="tile big-tile">
+                <img src="shared/covers/town.svg" alt="">
+                <span class="big-text">
+                    <span><small id="townLabel">New to try</small><strong>Arcade Town</strong><em>Walk around and open games from their doors</em></span>
+                    <span class="go"></span>
+                </span>
             </a>
-            <a href="games/river-run/" class="vr-row" id="vrRiverRun" hidden>
-                <span class="vr-icon">🌊</span>
-                <span><strong>River Run</strong><br>Steer the boat and shoot with your hands or controllers</span>
+            <!-- Shown in a browser that can open VR, such as the one in a Quest headset -->
+            <a href="games/river-run/" class="tile big-tile" id="vrRiverRun" hidden>
+                <img src="shared/covers/river-run.svg" alt="">
+                <span class="big-text">
+                    <span><small>Play in VR</small><strong>River Run</strong><em>Steer and shoot with your hands or controllers</em></span>
+                    <span class="go"></span>
+                </span>
             </a>
         </section>
 
-        <!-- Recently Played (hidden until JS finds data) -->
-        <section id="recentSection" style="display:none">
-            <div class="section-label">Recently Played</div>
+        <!-- Hidden until there is more than one game to show -->
+        <section id="recentSection" hidden>
+            <h2 class="section-label">Played lately</h2>
             <div id="recentRow" class="recent-row"></div>
         </section>
 
-        <!-- Your Scores (hidden until JS finds data) -->
-        <section id="scoresSection" style="display:none">
-            <div class="section-label">Your Best Scores</div>
-            <div id="scoresGrid" class="scores-grid"></div>
-        </section>
-
-        <!-- Hidden once the arcade runs from the home screen -->
-        <a href="#install" class="install-row">
-            <span class="install-icon">📲</span>
-            <span><strong>Put the arcade on your home screen</strong><br>Full screen, and it works without a connection</span>
-        </a>
-
-        <!-- All Games -->
         <section>
-            <div class="section-label">All Games</div>
+            <h2 class="section-label">All games</h2>
             <div class="games-grid">
 
-                <div class="game-card" style="--card-accent:#9c27b0">
+                <div class="tile game-card">
+                    <img src="shared/covers/hidden-object.svg" alt="">
                     <div class="game-card-body">
-                        <div class="game-emoji">🔍</div>
-                        <div class="game-title">Hidden Object</div>
-                        <div class="game-desc">Find the hidden emoji before time runs out</div>
+                        <a href="games/hidden-object/" class="play-btn">Hidden Object</a>
+                        <div class="game-desc">Find it in the pile before time runs out</div>
                         <div class="game-meta" id="meta-hiddenObject"></div>
-                        <a href="games/hidden-object/" class="play-btn" style="background:#9c27b0">▶ Play</a>
                     </div>
                 </div>
 
-                <div class="game-card" style="--card-accent:#00c853">
+                <div class="tile game-card">
+                    <img src="shared/covers/keypad-quest.svg" alt="">
                     <div class="game-card-body">
-                        <div class="game-emoji">⌨️</div>
-                        <div class="game-title">Keypad Quest</div>
-                        <div class="game-desc">Answer questions to build your tower defense — T9 or keyboard</div>
+                        <a href="games/keypad-quest/" class="play-btn">Keypad Quest</a>
+                        <div class="game-desc">Answer questions to defend your tower</div>
                         <div class="game-meta" id="meta-keypadQuest"></div>
-                        <a href="games/keypad-quest/" class="play-btn" style="background:#009940">▶ Play</a>
                     </div>
                 </div>
 
-                <div class="game-card" style="--card-accent:#2979ff">
+                <div class="tile game-card">
+                    <img src="shared/covers/river-run.svg" alt="">
                     <div class="game-card-body">
-                        <div class="game-emoji">🌊</div>
-                        <div class="game-title">River Run</div>
-                        <div class="game-desc">3D obstacle-dodging river runner</div>
+                        <a href="games/river-run/" class="play-btn">River Run</a>
+                        <div class="game-desc">Steer the rapids and shoot what floats by</div>
                         <div class="game-meta" id="meta-riverRun"></div>
-                        <a href="games/river-run/" class="play-btn" style="background:#2979ff">▶ Play</a>
                     </div>
                 </div>
 
-                <div class="game-card" style="--card-accent:#f44336">
+                <div class="tile game-card">
+                    <img src="shared/covers/materials-run.svg" alt="">
                     <div class="game-card-body">
-                        <div class="game-emoji">🏃</div>
-                        <div class="game-title">Materials Run</div>
-                        <div class="game-desc">Navigate material types — ice, sand, water, grass</div>
+                        <a href="games/materials-run/" class="play-btn">Materials Run</a>
+                        <div class="game-desc">Slide on ice, wade through sand and water</div>
                         <div class="game-meta" id="meta-materialsRun"></div>
-                        <a href="games/materials-run/" class="play-btn" style="background:#f44336">▶ Play</a>
                     </div>
                 </div>
 
-                <div class="game-card" style="--card-accent:#e53935">
+                <div class="tile game-card">
+                    <img src="shared/covers/durak.svg" alt="">
                     <div class="game-card-body">
-                        <div class="game-emoji">🃏</div>
-                        <div class="game-title">Durak</div>
-                        <div class="game-desc">Classic Russian card game — attack and defend, pass and play</div>
+                        <a href="games/durak/" class="play-btn">Durak</a>
+                        <div class="game-desc">The Russian card classic: attack and defend</div>
                         <div class="game-meta" id="meta-durak"></div>
-                        <a href="games/durak/" class="play-btn" style="background:#e53935">▶ Play</a>
                     </div>
                 </div>
 
-                <div class="game-card" style="--card-accent:#ffd54f">
+                <div class="tile game-card">
+                    <img src="shared/covers/tysiacha.svg" alt="">
                     <div class="game-card-body">
-                        <div class="game-emoji">🎴</div>
-                        <div class="game-title">Tysiacha</div>
-                        <div class="game-desc">Classic trick-taking card game — bid, declare marriages, race to 1000</div>
+                        <a href="games/tysiacha/" class="play-btn">Tysiacha</a>
+                        <div class="game-desc">Bid, marry kings and queens, race to 1000</div>
                         <div class="game-meta" id="meta-tysiacha"></div>
-                        <a href="games/tysiacha/" class="play-btn" style="background:#ffd54f; color:#000;">▶ Play</a>
                     </div>
                 </div>
 
-                <div class="game-card" style="--card-accent:#6d5bd0">
+                <div class="tile game-card">
+                    <img src="shared/covers/astro-salon.svg" alt="">
                     <div class="game-card-body">
-                        <div class="game-emoji">🔮</div>
-                        <div class="game-title">Astro Salon</div>
-                        <div class="game-desc">Guess the zodiac signs visiting your salon in disguise — EN/RU</div>
+                        <a href="games/astro-salon/" class="play-btn">Astro Salon</a>
+                        <div class="game-desc">Guess which sign just walked in</div>
                         <div class="game-meta" id="meta-astroSalon"></div>
-                        <a href="games/astro-salon/" class="play-btn" style="background:#6d5bd0">▶ Play</a>
                     </div>
                 </div>
 
-                <div class="game-card" style="--card-accent:#e040fb">
+                <div class="tile game-card">
+                    <img src="shared/covers/pachinko-bazaar.svg" alt="">
                     <div class="game-card-body">
-                        <div class="game-emoji">🧿</div>
-                        <div class="game-title">Pachinko Bazaar</div>
-                        <div class="game-desc">Drop orbs, hit multipliers, and spend your coins at the bazaar</div>
+                        <a href="games/pachinko-bazaar/" class="play-btn">Pachinko Bazaar</a>
+                        <div class="game-desc">Drop orbs, then spend what they earn</div>
                         <div class="game-meta" id="meta-pachinkoBazaar"></div>
-                        <a href="games/pachinko-bazaar/" class="play-btn" style="background:#e040fb">▶ Play</a>
                     </div>
                 </div>
 
-                <div class="game-card" style="--card-accent:#ff9a5c">
+                <div class="tile game-card">
+                    <img src="shared/covers/black-hole-in-one.svg" alt="">
                     <div class="game-card-body">
-                        <div class="game-emoji">⚫</div>
-                        <div class="game-title">Black Hole in One</div>
-                        <div class="game-desc">Flick golf across pocket planetary systems — the cup is a black hole</div>
+                        <a href="games/black-hole-in-one/" class="play-btn">Black Hole in One</a>
+                        <div class="game-desc">Flick golf around planets</div>
                         <div class="game-meta" id="meta-blackHoleInOne"></div>
-                        <a href="games/black-hole-in-one/" class="play-btn" style="background:#ff9a5c; color:#000;">▶ Play</a>
                     </div>
                 </div>
 
-                <div class="game-card" style="--card-accent:#2fe6ff">
+                <div class="tile game-card">
+                    <img src="shared/covers/maze-warden.svg" alt="">
                     <div class="game-card-body">
-                        <div class="game-emoji">🗼</div>
-                        <div class="game-title">Maze Warden</div>
-                        <div class="game-desc">Maze-building tower defense — your towers ARE the walls</div>
+                        <a href="games/maze-warden/" class="play-btn">Maze Warden</a>
+                        <div class="game-desc">Tower defense where the towers are the walls</div>
                         <div class="game-meta" id="meta-mazeWarden"></div>
-                        <a href="games/maze-warden/" class="play-btn" style="background:#2fe6ff; color:#000;">▶ Play</a>
                     </div>
                 </div>
 
             </div>
         </section>
 
+        <!-- Hidden once the arcade runs from the home screen -->
+        <a href="#install" class="tile install-row">
+            <img src="shared/icons/icon-192.png" alt="">
+            <span><strong>Put the arcade on your home screen</strong><br>Full screen, and it works without a connection</span>
+        </a>
+
     </main>
 
     <script>
-        const GAMES_META = [
-            { id: 'hiddenObject', name: 'Hidden Object', emoji: '🔍', href: 'games/hidden-object/' },
-            { id: 'materialsRun', name: 'Materials Run', emoji: '🏃', href: 'games/materials-run/' },
-            { id: 'keypadQuest',  name: 'Keypad Quest',  emoji: '⌨️', href: 'games/keypad-quest/' },
-            { id: 'riverRun',     name: 'River Run',     emoji: '🌊', href: 'games/river-run/' },
-            { id: 'durak',        name: 'Durak',         emoji: '🃏', href: 'games/durak/' },
-            { id: 'tysiacha',     name: 'Tysiacha (1000)', emoji: '🎴', href: 'games/tysiacha/' },
-            { id: 'astroSalon',   name: 'Astro Salon',   emoji: '🔮', href: 'games/astro-salon/' },
-            { id: 'pachinkoBazaar', name: 'Pachinko Bazaar', emoji: '🧿', href: 'games/pachinko-bazaar/' },
-            { id: 'blackHoleInOne', name: 'Black Hole in One', emoji: '⚫', href: 'games/black-hole-in-one/' },
-            { id: 'mazeWarden',   name: 'Maze Warden',   emoji: '🗼', href: 'games/maze-warden/' },
+        const GAMES = [
+            { id: 'hiddenObject', slug: 'hidden-object', name: 'Hidden Object' },
+            { id: 'keypadQuest', slug: 'keypad-quest', name: 'Keypad Quest' },
+            { id: 'riverRun', slug: 'river-run', name: 'River Run' },
+            { id: 'materialsRun', slug: 'materials-run', name: 'Materials Run' },
+            { id: 'durak', slug: 'durak', name: 'Durak' },
+            { id: 'tysiacha', slug: 'tysiacha', name: 'Tysiacha' },
+            { id: 'astroSalon', slug: 'astro-salon', name: 'Astro Salon' },
+            { id: 'pachinkoBazaar', slug: 'pachinko-bazaar', name: 'Pachinko Bazaar' },
+            { id: 'blackHoleInOne', slug: 'black-hole-in-one', name: 'Black Hole in One' },
+            { id: 'mazeWarden', slug: 'maze-warden', name: 'Maze Warden' },
         ];
 
-        const SCORES_META = [
-            { label: 'Materials Run (Score)',    key: 'gridGameTopScoreScore',    suffix: '' },
-            { label: 'Materials Run (Survival)', key: 'gridGameTopScoreSurvival', suffix: '' },
-            { label: 'River Run',                key: 'riverRunHighScore',        suffix: ' pts' },
-            { label: 'Keypad Quest',              key: 'keypadQuestHighWave',      suffix: ' waves' },
-            { label: 'Tysiacha',                 key: 'tysiachaHighScore',        suffix: ' pts' },
-            { label: 'Astro Salon',              key: 'astroSalon_bestStars',     suffix: ' ⭐' },
-            { label: 'Astro Salon (Chart)',      key: 'astroSalon_bestStarsChart', suffix: ' ⭐' },
-            { label: 'Pachinko Bazaar',          key: 'bestScore_pachinkoBazaar', suffix: ' pts' },
-            { label: 'Maze Warden',              key: 'mazeWarden_bestWave',      suffix: ' waves' },
-        ];
+        function saved(key) { return parseInt(localStorage.getItem(key) || '0', 10) || 0; }
+
+        // 0 is level par and negatives are better, so "never played" is a missing key.
+        function golfBest() {
+            const best = localStorage.getItem('blackHoleInOne_bestRound');
+            if (best === null) return '';
+            const d = parseInt(best, 10);
+            return 'Best round ' + (d === 0 ? 'E' : d > 0 ? '+' + d : '−' + Math.abs(d));
+        }
+
+        function best(key, before, after) {
+            const n = saved(key);
+            return n > 0 ? before + n + after : '';
+        }
+
+        // What each tile shows under its description
+        const BESTS = {
+            keypadQuest:    () => [best('keypadQuestHighWave', 'Best wave ', '')],
+            riverRun:       () => [best('riverRunHighScore', 'Best ', '')],
+            materialsRun:   () => [best('gridGameTopScoreScore', 'Best ', ''), best('gridGameTopScoreSurvival', 'Survival ', '')],
+            tysiacha:       () => [best('tysiachaHighScore', 'Best ', '')],
+            astroSalon:     () => [best('astroSalon_bestStars', 'Best ', ' ★'), best('astroSalon_bestStarsChart', 'Chart ', ' ★')],
+            pachinkoBazaar: () => [best('bestScore_pachinkoBazaar', 'Best ', '')],
+            blackHoleInOne: () => [golfBest()],
+            mazeWarden:     () => [best('mazeWarden_bestWave', 'Best wave ', '')],
+        };
 
         function timeAgo(ts) {
             const diff = Date.now() - ts;
             const mins = Math.floor(diff / 60000);
             if (mins < 2)   return 'Just now';
-            if (mins < 60)  return mins + 'm ago';
+            if (mins < 60)  return mins + ' min ago';
             const hrs = Math.floor(mins / 60);
-            if (hrs < 24)   return hrs + 'h ago';
+            if (hrs < 24)   return hrs + ' h ago';
             const days = Math.floor(hrs / 24);
             if (days === 1) return 'Yesterday';
-            return days + 'd ago';
+            return days + ' days ago';
         }
 
         function buildDashboard() {
-            // Recently Played
-            const played = GAMES_META
-                .map(g => ({ ...g, ts: parseInt(localStorage.getItem('lastPlayed_' + g.id) || '0', 10) }))
+            for (const g of GAMES) {
+                const parts = BESTS[g.id] ? BESTS[g.id]().filter(Boolean) : [];
+                document.getElementById('meta-' + g.id).textContent = parts.join(' · ');
+            }
+
+            const played = GAMES
+                .map(g => ({ ...g, ts: saved('lastPlayed_' + g.id) }))
                 .filter(g => g.ts > 0)
                 .sort((a, b) => b.ts - a.ts);
+            const [last, ...earlier] = played;
 
-            if (played.length > 0) {
-                document.getElementById('recentRow').innerHTML = played.map(g =>
-                    '<a href="' + g.href + '" class="recent-card">' +
-                    '<span class="r-emoji">' + g.emoji + '</span>' +
-                    '<span class="r-name">' + g.name + '</span>' +
-                    '<span class="r-time">' + timeAgo(g.ts) + '</span>' +
-                    '</a>'
-                ).join('');
-                document.getElementById('recentSection').style.display = 'block';
-            }
+            document.getElementById('lastPlayed')?.remove();
+            const lead = last || GAMES.find(g => g.id === 'durak');
+            document.getElementById('bigRow').insertAdjacentHTML('afterbegin',
+                '<a href="games/' + lead.slug + '/" class="tile big-tile" id="lastPlayed">' +
+                '<img src="shared/covers/' + lead.slug + '.svg" alt="">' +
+                '<span class="big-text"><span><small>' + (last ? 'Keep playing' : 'Start here') + '</small>' +
+                '<strong>' + lead.name + '</strong>' +
+                '<em>' + (last ? timeAgo(last.ts) : 'A quick card game against the computer') + '</em></span>' +
+                '<span class="go"></span></span></a>');
 
-            // Per-card meta (last played + score snippets)
-            GAMES_META.forEach(function(g) {
-                var el = document.getElementById('meta-' + g.id);
-                if (!el) return;
-                var ts = parseInt(localStorage.getItem('lastPlayed_' + g.id) || '0', 10);
-                if (ts > 0) el.textContent = 'Last played ' + timeAgo(ts);
-            });
-
-            var riverScore = parseInt(localStorage.getItem('riverRunHighScore') || '0', 10);
-            if (riverScore > 0) {
-                var el = document.getElementById('meta-riverRun');
-                if (el) el.textContent = (el.textContent ? el.textContent + ' · ' : '') + 'Best: ' + riverScore + ' pts';
-            }
-
-            var towerWave = parseInt(localStorage.getItem('keypadQuestHighWave') || '0', 10);
-            if (towerWave > 0) {
-                var el = document.getElementById('meta-keypadQuest');
-                if (el) el.textContent = (el.textContent ? el.textContent + ' · ' : '') + 'Best: Wave ' + towerWave;
-            }
-
-            var mrScore = parseInt(localStorage.getItem('gridGameTopScoreScore') || '0', 10);
-            var mrSurv  = parseInt(localStorage.getItem('gridGameTopScoreSurvival') || '0', 10);
-            if (mrScore > 0 || mrSurv > 0) {
-                var el = document.getElementById('meta-materialsRun');
-                var parts = [];
-                if (mrScore > 0) parts.push('Score: ' + mrScore);
-                if (mrSurv  > 0) parts.push('Survival: ' + mrSurv);
-                if (el && parts.length) el.textContent = (el.textContent ? el.textContent + ' · ' : '') + parts.join(' · ');
-            }
-
-            var ddFloor = parseInt(localStorage.getItem('durakDungeon_bestFloor') || '0', 10);
-            if (ddFloor > 0) {
-                var el = document.getElementById('meta-durakDungeon');
-                if (el) el.textContent = (el.textContent ? el.textContent + ' · ' : '') + 'Best: Floor ' + ddFloor;
-            }
-
-            var tyScore = parseInt(localStorage.getItem('tysiachaHighScore') || '0', 10);
-            if (tyScore > 0) {
-                var el = document.getElementById('meta-tysiacha');
-                if (el) el.textContent = (el.textContent ? el.textContent + ' · ' : '') + 'Best: ' + tyScore + ' pts';
-            }
-
-            var astroStars = parseInt(localStorage.getItem('astroSalon_bestStars') || '0', 10);
-            if (astroStars > 0) {
-                var el = document.getElementById('meta-astroSalon');
-                if (el) el.textContent = (el.textContent ? el.textContent + ' · ' : '') + 'Best: ' + astroStars + ' ⭐';
-            }
-
-            var pbScore = parseInt(localStorage.getItem('bestScore_pachinkoBazaar') || '0', 10);
-            if (pbScore > 0) {
-                var el = document.getElementById('meta-pachinkoBazaar');
-                if (el) el.textContent = (el.textContent ? el.textContent + ' · ' : '') + 'Best: ' + pbScore + ' pts';
-            }
-
-            var mwWave = parseInt(localStorage.getItem('mazeWarden_bestWave') || '0', 10);
-            if (mwWave > 0) {
-                var el = document.getElementById('meta-mazeWarden');
-                if (el) el.textContent = (el.textContent ? el.textContent + ' · ' : '') + 'Best: Wave ' + mwWave;
-            }
-
-            // Black Hole in One best round is a vs-par diff: 0 (E) and negatives are
-            // valid — and better — so it can't go through the >0 filter below.
-            function fmtGolf(d) { return d === 0 ? 'E' : (d > 0 ? '+' + d : '−' + Math.abs(d)); }
-            var bhBest = localStorage.getItem('blackHoleInOne_bestRound');
-            if (bhBest !== null) {
-                var el = document.getElementById('meta-blackHoleInOne');
-                if (el) el.textContent = (el.textContent ? el.textContent + ' · ' : '') + 'Best round: ' + fmtGolf(parseInt(bhBest, 10));
-            }
-
-            // Your Best Scores section
-            var scoreItems = SCORES_META
-                .map(function(s) { return { label: s.label, suffix: s.suffix, val: parseInt(localStorage.getItem(s.key) || '0', 10) }; })
-                .filter(function(s) { return s.val > 0; });
-            if (bhBest !== null) {
-                scoreItems.push({ label: 'Black Hole in One (Round)', suffix: ' vs par', val: fmtGolf(parseInt(bhBest, 10)) });
-            }
-
-            if (scoreItems.length > 0) {
-                document.getElementById('scoresGrid').innerHTML = scoreItems.map(function(s) {
-                    return '<div class="score-item"><div class="s-label">' + s.label + '</div><div class="s-value">' + s.val + s.suffix + '</div></div>';
-                }).join('');
-                document.getElementById('scoresSection').style.display = 'block';
-            }
+            document.getElementById('recentRow').innerHTML = earlier.map(g =>
+                '<a href="games/' + g.slug + '/" class="tile recent-card">' +
+                '<img src="shared/covers/' + g.slug + '.svg" alt="">' +
+                '<span class="r-name">' + g.name + '</span>' +
+                '<span class="r-time">' + timeAgo(g.ts) + '</span></a>'
+            ).join('');
+            document.getElementById('recentSection').hidden = earlier.length === 0;
         }
 
+        // Arrow keys step from tile to tile, to the nearest one that way; Enter opens it.
+        const STEP = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+        document.addEventListener('keydown', e => {
+            const step = STEP[e.key];
+            if (!step || e.altKey || e.ctrlKey || e.metaKey) return;
+            const here = document.activeElement?.closest('.tile');
+            if (!here && document.activeElement !== document.body) return;
+            const tiles = [...document.querySelectorAll('.tile')].filter(t => t.offsetParent);
+            let next = tiles[0];
+            if (here) {
+                const middle = t => { const r = t.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+                const [x, y] = middle(here);
+                let nearest = Infinity;
+                next = null;
+                for (const t of tiles) {
+                    const [tx, ty] = middle(t);
+                    const ahead = (tx - x) * step[0] + (ty - y) * step[1];
+                    const aside = Math.abs((tx - x) * step[1]) + Math.abs((ty - y) * step[0]);
+                    if (ahead < 8 || (step[0] && aside > 40)) continue;
+                    if (ahead + aside * 2 < nearest) { nearest = ahead + aside * 2; next = t; }
+                }
+            }
+            if (!next) return;
+            e.preventDefault();
+            (next.matches('a') ? next : next.querySelector('a')).focus({ preventScroll: true });
+            next.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        });
+
         if (navigator.xr) {
-            navigator.xr.isSessionSupported('immersive-vr').then(function(yes) {
+            navigator.xr.isSessionSupported('immersive-vr').then(yes => {
                 if (!yes) return;
-                document.getElementById('vrLabel').textContent = 'Play in VR';
+                document.getElementById('townLabel').textContent = 'Play in VR';
                 document.getElementById('vrRiverRun').hidden = false;
-            }, function() { /* no VR here */ });
+            }, () => { /* no VR here */ });
         }
 
         document.addEventListener('DOMContentLoaded', buildDashboard);
         // On iOS PWA, navigating back restores from bfcache — DOMContentLoaded won't fire again.
         // pageshow with persisted=true covers that case.
-        window.addEventListener('pageshow', function(e) { if (e.persisted) buildDashboard(); });
+        window.addEventListener('pageshow', e => { if (e.persisted) buildDashboard(); });
     </script>
     <script src="shared/settings.js" data-gallery-depth="0"></script>
 </body>
