@@ -38,6 +38,8 @@ Everything match-scoped lives on a **New Match screen**, not in the drawer (same
 
 The ☰ drawer keeps only instant, persisted settings — language, AI difficulty, sound, 1-tap play — plus quick actions (rules, new match) and a Coach hints switch (a switch since 2026-10-01, p1-54 — same control as Durak's) and the shared arcade chrome (game switcher, tokens, theme).
 
+**Simpler first screen** *(2026-12-27, p1-79)*: a first visit used to open on the full rules text. It now opens on New Match like every other visit, with the rules one tap away; names and classic rules are folded, so Play is always in view. The cards are the arcade's shared deck (`shared/deck.js`), an AI-made stand-in, and are bigger in your hand where the screen allows.
+
 ## Watch Mode (unified 2026-07-12 — Settings & Automation Cleanup Sprint 3)
 
 A single **▶ Watch** entry point lets you watch the AI play against itself. The original "Simulated Tournament" / "Auto Play Visualizer" naming and its separate binary Fast Forward toggle are gone — every game's automation now shares one drawer section, visible only while watching:

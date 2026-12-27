@@ -3,6 +3,7 @@
 - **`settings.js` / `settings.css`** — the ☰ drawer, theme and update check, on every page. A change here reaches every game: run `npm run smoke` and `npm run e2e`.
 - **`utils.js`** — pure utility functions, unit-tested in `tests/keypad-quest.test.js`.
 - **`synth.js`** — sound effects made in code: `createSynth('<game>_muted')` gives `play`, `isMuted` and `setMuted`. Durak, Tysiacha, Keypad Quest and Materials Run use it; use it for any game that gets sound. It wakes the browser's audio on the first tap and drops sounds held up while asleep.
+- **`deck.js`** — the playing cards as SVG text: `faceSvg(suit, rank, label)`, `backSvg('rose' | 'teal')`. Durak, Tysiacha and the town share it; no page code. An AI-made stand-in for Yevster's deck.
 - **`hand-tap.js`** — taps on a hand of cards that survive a drifting pointer; Durak and Tysiacha use it. Hover may light a card or tile but never move it: things that shift under a headset pointer flicker and get missed.
 - **`install.js`** — the 📲 Install & back up panel, loaded only when opened.
 - **`vendor/`**, **`fonts/`** — three.js, Tone.js and the web fonts, kept here so pages work offline. `three-r185/` is the ES-module build for the town (`3d/`), which needs a current release for VR; every other page uses r128.

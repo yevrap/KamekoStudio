@@ -75,6 +75,13 @@ Yev asked for Durak to feel more responsive and be easier to understand. An agen
 - **Sound effects, on by default, with a switch in the drawer** (`durak_muted`). Attacks, defenses, transfers, pickups and the end of a match each have their own sound, made in code by `shared/synth.js`, so there are no files to download.
 - **A nudge when it's your turn**, only against the computer with three or more players. With two, every other move is yours and it would nag.
 
+## Decisions & Why (December 27, 2026 — p1-79)
+
+- **A drawn deck, the same one in Tysiacha and the town** (`shared/deck.js`). Yev asked for better AI-made art for now; the deck, table and start screen are stand-ins until Yev draws them.
+- **Cards are cream in both themes.** The old dark-mode cards were dark too, which made black suits white. A paper card reads the same everywhere.
+- **A picture card marks only its top corner.** That's the corner a fanned hand shows, and it leaves the figure room.
+- **Orange is the thing to press or the card you chose, mint is where a card can go**, as in the [art direction](../../planning/art-direction.md).
+
 ## Known Simplifications
 - AI personalities are limited by difficulty (Easy, Normal, Hard) and do not have unique per-seat behaviors.
 - Same-bout eliminations tie in seat order on the placement list rather than being marked as explicit ties.
