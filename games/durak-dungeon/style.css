@@ -78,9 +78,9 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 44px;
+  height: 48px;
   padding: 0 12px;
-  padding-left: 58px;
+  padding-left: 62px;
   background: var(--header-bg);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -104,15 +104,7 @@ html, body {
 #trump-display.suit-red { color: var(--card-red); }
 #trump-display.suit-black { color: var(--card-black); }
 
-/* --- Settings gear override --- */
-#settings-hamburger-btn {
-  position: fixed !important;
-  top: 6px !important;
-  left: 8px !important;
-  width: 42px !important;
-  height: 42px !important;
-  border-radius: 10px !important;
-}
+:root { --menu-top: 2px; } /* ☰ sits in the middle of the 48px bar */
 
 /* --- Relic bar --- */
 #relic-bar {

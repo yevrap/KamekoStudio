@@ -21,8 +21,8 @@
     }
 
     #header {
-      height: 55px; display: flex; align-items: center;
-      justify-content: space-between; padding: 0 12px 0 58px;
+      height: 60px; display: flex; align-items: center;
+      justify-content: space-between; padding: 0 12px 0 62px;
       background: #241858;
       border-bottom: 1px solid rgba(111,245,208,0.15); flex-shrink: 0; gap: 8px;
     }
@@ -47,20 +47,6 @@
     #help-panel b { color: #fff; }
     #help-panel li { display: flex; align-items: center; gap: 8px; list-style: none; }
     #help-panel .mbtn { display: block; margin: 14px auto 0; }
-
-    /* Pin the shared settings hamburger inside the header row, left-aligned */
-    #settings-hamburger-btn {
-      position: fixed !important;
-      top: 6px !important;
-      left: 8px !important;
-      width: 42px !important;
-      height: 42px !important;
-      border-radius: 10px !important;
-      background: rgba(255,255,255,0.07) !important;
-      border: 1px solid rgba(255,255,255,0.18) !important;
-      box-shadow: none !important;
-      font-size: 1.1em !important;
-    }
 
     #game-canvas { display: block; width: 100%; flex: 0 0 40%; min-height: 0; }
 

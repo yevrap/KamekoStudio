@@ -74,7 +74,7 @@ Single-file older games (`game.js`) are acceptable until they grow unwieldy. `ga
 - **`touch-action: none`** on interactive elements to prevent scroll hijacking
 - **`position: fixed`** for full-screen overlays (start, game over, win screens)
 - **Light/dark theme** via `body.dark-mode` class + CSS custom properties, persisted in localStorage
-- **No back-navigation** — games have internal menu screens; users use the browser back button or ☰ → 🏠 Home
+- **No back-navigation** — games have internal menu screens; users use the browser back button or ☰ → Home
 - **All scores** stored in localStorage; no server communication
 
 
@@ -121,9 +121,9 @@ The only full list. A new key gets a row here and an entry in `clearAllGameData`
 | `durak_lang` | durak | `'en'`\|`'ru'` | UI language, default `'en'` |
 | `durak_name_ai_[seat]` | durak | string | User-customized name for VS Computer mode seats |
 | `durak_name_hotseat_[seat]` | durak | string | User-customized name for Hot-seat mode seats |
-| `durak_coach` | durak | `'true'`\|`'false'` | Coach hints on/off (☰ → Play Aids switch) |
+| `durak_coach` | durak | `'true'`\|`'false'` | Coach hints on/off (☰ → Play aids) |
 | `durak_muted` | durak | `'true'`\|`'false'` | Sound effects off/on (default on) |
-| `durak_showPlayable` | durak | `'true'`\|`'false'` | Dim cards you can't play on your turn (☰ → Play Aids switch); unset = on |
+| `durak_showPlayable` | durak | `'true'`\|`'false'` | Dim cards you can't play on your turn (☰ → Play aids); unset = on |
 | `durak_sort` | durak | `'none'`\|`'suit'`\|`'strength'` | Hand display sort (drawer toggle); display-order only |
 | `durak_perevodnoy` | durak | `'true'`\|`'false'` | Perevodnoy variant rule (toggle on the start screen) |
 | `durak_first_transfer` | durak | `'true'`\|`'false'` | Allow first-turn transfer (only meaningful with perevodnoy on) |

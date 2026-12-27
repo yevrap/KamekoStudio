@@ -46,6 +46,8 @@ body {
 }
 
 /* ── Header ── */
+:root { --menu-top: 15px; } /* ☰ sits in the middle of the 74px bar */
+
 #header {
     display: flex;
     justify-content: space-between;

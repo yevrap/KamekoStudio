@@ -1,6 +1,6 @@
 import { state } from './state.js';
 import { newMatch, summaryNext, humanBid, confirmExchange, playCard, onCardTap, announce, step } from './gameplay.js';
-import { render, renderLog, localizeStatic, localizeDrawer, banner } from './ui.js';
+import { render, renderLog, localizeStatic, banner } from './ui.js';
 import { t, getLang, setLang, playerName, customName, setCustomName, suitHTML } from './i18n.js';
 import { isMuted, setMuted } from './sfx.js';
 import { wireHandTap } from '../../shared/hand-tap.js';
@@ -105,23 +105,13 @@ function injectTysiachaSettings() {
     if (!window.KamekoSettings) return;
 
     window.KamekoSettings.registerSection('tys-quick-actions', {
-        title: () => t('set.quickActions'),
         render: function(container) {
-            container.innerHTML = `
-                <button class="settings-btn" id="drawer-btn-rules">❓ ${t('howto.title')}</button>
-                <button class="settings-btn" id="drawer-btn-new-match">${t('set.newMatch')}</button>
-            `;
-            $('drawer-btn-rules').onclick = () => {
-                window.KamekoSettings.closeDrawer();
-                showHowto();
-            };
-            $('drawer-btn-new-match').onclick = () => {
-                window.KamekoSettings.closeDrawer();
-                showSetup();
-            };
-            // A switch, like Durak's, so its state shows at a glance (drawer-UX Q5).
-            container.appendChild(window.KamekoSettings.ui.group([
-                window.KamekoSettings.ui.toggle({
+            const ui = window.KamekoSettings.ui;
+            const then = next => () => { window.KamekoSettings.closeDrawer(); next(); };
+            container.appendChild(ui.group([
+                ui.action({ id: 'drawer-btn-rules', icon: 'rules', label: t('howto.title'), onClick: then(showHowto) }),
+                ui.action({ id: 'drawer-btn-new-match', icon: 'restart', label: t('set.newMatch'), onClick: then(showSetup) }),
+                ui.toggle({
                     id: 'drawer-coach',
                     label: t('set.coach'), hint: t('set.coachHint'),
                     checked: state.coach,
@@ -134,65 +124,39 @@ function injectTysiachaSettings() {
     window.KamekoSettings.registerSection('tys-game-settings', {
         title: () => t('set.title'),
         render: function(container) {
-            container.innerHTML = `
-            <div class="setting-row">
-                <label id="lbl-lang">Language / Язык</label>
-                <select id="set-lang">
-                    <option value="en">English</option>
-                    <option value="ru">Русский</option>
-                </select>
-            </div>
-            <div class="setting-row">
-                <label id="lbl-diff">AI Difficulty</label>
-                <select id="set-diff">
-                    <option id="opt-diff-easy" value="easy">Easy</option>
-                    <option id="opt-diff-normal" value="normal">Normal</option>
-                    <option id="opt-diff-hard" value="hard">Hard</option>
-                </select>
-            </div>
-            <div class="setting-row">
-                <label id="lbl-sound">Sound effects</label>
-                <label class="kameko-switch">
-                    <input type="checkbox" id="set-sound">
-                    <span class="kameko-slider"></span>
-                </label>
-            </div>
-            <div class="setting-row">
-                <label id="lbl-tap-to-play">1-Tap Play</label>
-                <label class="kameko-switch">
-                    <input type="checkbox" id="set-tap-to-play">
-                    <span class="kameko-slider"></span>
-                </label>
-            </div>
-            `;
-
-            // Populate from live state
-            $('set-lang').value = getLang();
-            $('set-diff').value = state.difficulty;
-            $('set-sound').checked = !isMuted();
-            $('set-tap-to-play').checked = state.settings.tapToPlay;
-
-            // Localize the freshly injected drawer HTML (page chrome is separate).
-            localizeDrawer();
-
-            // Bind events — everything applies immediately and persists.
-            $('set-lang').onchange = () => {
-                setLang($('set-lang').value);
-                localizeStatic();
-                localizeDrawer();
-                render();
-            };
-            $('set-diff').onchange = () => {
-                state.difficulty = $('set-diff').value;
-                localStorage.setItem('tysiacha_difficulty', state.difficulty);
-            };
-            $('set-sound').onchange = (e) => {
-                setMuted(!e.target.checked);
-            };
-            $('set-tap-to-play').onchange = (e) => {
-                state.settings.tapToPlay = e.target.checked;
-                saveMatchSettings();
-            };
+            const ui = window.KamekoSettings.ui;
+            container.appendChild(ui.group([
+                ui.segmented({
+                    label: t('set.diff'),
+                    options: [
+                        { value: 'easy', label: t('set.diffEasy') },
+                        { value: 'normal', label: t('set.diffNormal') },
+                        { value: 'hard', label: t('set.diffHard') }
+                    ],
+                    value: state.difficulty,
+                    onChange: value => {
+                        state.difficulty = value;
+                        localStorage.setItem('tysiacha_difficulty', value);
+                    }
+                }),
+                ui.toggle({ id: 'set-sound', label: t('set.sound'), checked: !isMuted(), onChange: on => setMuted(!on) }),
+                ui.toggle({
+                    id: 'set-tap-to-play', label: t('set.tapToPlay'), checked: state.settings.tapToPlay,
+                    onChange: on => { state.settings.tapToPlay = on; saveMatchSettings(); }
+                }),
+                // Bilingual label so it can be found from either language.
+                ui.segmented({
+                    label: 'Language / Язык',
+                    options: [{ value: 'en', label: 'English' }, { value: 'ru', label: 'Русский' }],
+                    value: getLang(),
+                    onChange: lang => {
+                        setLang(lang);
+                        localizeStatic();
+                        render();
+                        injectTysiachaSettings();
+                    }
+                })
+            ]));
         }
     });
 

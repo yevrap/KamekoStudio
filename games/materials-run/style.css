@@ -48,13 +48,13 @@
 
         body { font-family: var(--font-family); height: 100vh; height: 100dvh; margin: 0; background-color: var(--bg-color); color: var(--text-color); box-sizing: border-box; overflow: hidden; position: relative; transition: background-color 0.3s ease, color 0.3s ease; user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 /* The shared menu button owns the top-left 59px, so the score starts at 70px and the buttons sit top-right. */
-        #score-display { position: fixed; top: 18px; left: 70px; font-size: 1em; color: var(--score-color); z-index: 100; transition: color 0.3s ease; }
-        #timer-display { position: fixed; top: 43px; left: 70px; font-size: 0.8em; color: var(--timer-color); z-index: 100; transition: color 0.3s ease; display: none; }
-        #ingame-buttons { position: fixed; top: 15px; right: 15px; z-index: 100; display: flex; gap: 5px; }
+        #score-display { position: fixed; top: 11px; left: 64px; font-size: 1em; color: var(--score-color); z-index: 100; transition: color 0.3s ease; }
+        #timer-display { position: fixed; top: 34px; left: 64px; font-size: 0.8em; color: var(--timer-color); z-index: 100; transition: color 0.3s ease; display: none; }
+        #ingame-buttons { position: fixed; top: 8px; right: 8px; z-index: 100; display: flex; gap: 5px; }
         #ingame-buttons button { font-family: var(--font-family); font-size: 0.6em; min-height: 44px; padding: 5px 8px; background-color: var(--button-bg); color: var(--button-text); border: 1px solid var(--border-color); border-radius: 4px; cursor: pointer; transition: background-color 0.3s ease; opacity: 0.8; }
         #ingame-buttons button:hover { background-color: var(--button-hover-bg); opacity: 1.0; }
         /* fitBoard() in gameplay.js scales the board to this box. */
-        #game-container { position: absolute; inset: 68px 6px 8px; }
+        #game-container { position: absolute; inset: 62px 6px 8px; }
         #game-grid { --cols: 20; --rows: 20; --scale: 1; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(var(--scale)); display: grid; grid-template-columns: repeat(var(--cols), var(--cell-size)); grid-template-rows: repeat(var(--rows), var(--cell-size)); border: 2px solid var(--border-color); background-color: var(--grid-bg-color); box-sizing: content-box; touch-action: none; cursor: pointer; transition: border-color 0.3s ease, background-color 0.3s ease; overflow: hidden; }
         #game-grid::after { content: ''; position: absolute; inset: 0; z-index: 20; background: #ff3b30; opacity: 0; pointer-events: none; }
         #game-grid.crashed::after { animation: crash-flash 0.4s ease-out; } @keyframes crash-flash { from { opacity: 0.65; } }

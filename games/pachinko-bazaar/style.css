@@ -55,12 +55,11 @@ header {
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: 56px;
+    min-height: 60px;
     padding: env(safe-area-inset-top) calc(8px + env(safe-area-inset-right)) 0 62px; /* clears the menu button */
     background: var(--bar);
     flex: 0 0 auto;
 }
-#settings-hamburger-btn { top: calc(6px + env(safe-area-inset-top)) !important; left: 8px !important; }
 .title { flex: 1; min-width: 0; font-size: 1.05rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hbtn {
     width: 44px;
@@ -242,7 +241,6 @@ canvas { display: block; }
 
 /* A phone on its side: everything in one bar, so the board keeps the height. */
 @media (max-height: 520px) and (orientation: landscape) {
-    header { min-height: 50px; }
     .title, .cover { display: none; }
     header { position: fixed; inset: 0 0 auto auto; padding-left: 0; background: none; z-index: 5; }
     #hud { padding: 8px 116px 8px 62px; }

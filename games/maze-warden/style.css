@@ -56,7 +56,7 @@ body {
   display: flex;
   align-items: center;
   gap: 0.3rem;
-  padding: calc(env(safe-area-inset-top, 0px) + 0.45rem) 0.4rem 0.45rem calc(env(safe-area-inset-left, 0px) + 44px);
+  padding: calc(env(safe-area-inset-top, 0px) + 0.45rem) 0.4rem 0.45rem calc(env(safe-area-inset-left, 0px) + 50px);
   background: var(--chrome-bg);
   border-bottom: 1px solid var(--border-soft);
   font-size: 0.78rem;
@@ -101,16 +101,7 @@ body {
 .iconbtn:active { background: var(--sheet-btn-bg-active); }
 #speedBtn { width: auto; min-width: 34px; padding: 0 5px; font-size: 0.7rem; font-weight: 700; }
 
-/* Reserve room for the shared settings hamburger inside the header row, then
-   pin it there (iOS PWA-safe-area pattern — see games/durak/, root CLAUDE.md). */
-#settings-hamburger-btn {
-  position: fixed !important;
-  top: calc(env(safe-area-inset-top, 0px) + 5px) !important;
-  left: calc(env(safe-area-inset-left, 0px) + 6px) !important;
-  width: 34px !important;
-  height: 34px !important;
-  border-radius: 9px !important;
-}
+:root { --menu-top: 2px; --menu-left: 2px; } /* ☰ sits in the middle of the 48px bar */
 
 /* ---- Board ---- */
 #boardWrap {
