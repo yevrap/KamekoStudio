@@ -640,7 +640,7 @@
       ['link', 'rel', 'icon', 'href', basePath + 'shared/icons/icon-192.png'],
       ['link', 'rel', 'apple-touch-icon', 'href', basePath + 'shared/icons/icon-180.png'],
       ['link', 'rel', 'manifest', 'href', basePath + 'manifest.webmanifest'],
-      ['meta', 'name', 'apple-mobile-web-app-title', 'content', 'Kameko'],
+      ['meta', 'name', 'apple-mobile-web-app-title', 'content', 'Vibe Arcade'],
       ['meta', 'name', 'mobile-web-app-capable', 'content', 'yes'],
       ['meta', 'name', 'apple-mobile-web-app-capable', 'content', 'yes']
     ].forEach(function (t) {
