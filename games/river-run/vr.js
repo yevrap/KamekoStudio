@@ -137,10 +137,12 @@ function menuContent() {
   if (paused) {
     lines.push({ text: 'Paused', size: 60, y: 90 }, { text: `Score ${game.score}`, size: 36, y: 180 });
   } else if (crashed) {
-    lines.push({ text: 'Game over', size: 60, y: 90 },
-      { text: `Score ${game.score}   ${game.newBest ? 'New best!' : `Best ${game.best}`}`, size: 34, y: 180, color: game.newBest ? '#fde047' : undefined });
+    const { title, lines: said, good } = game.outcome;
+    lines.push({ text: title, size: title.length > 14 ? 44 : 60, y: 80 },
+      { text: said[0], size: 32, y: 152 },
+      { text: said.slice(1).join('  '), size: said.length > 2 ? 24 : 30, y: 206, color: good ? '#fde047' : undefined });
   } else {
-    lines.push({ text: 'River Runner', size: 60, y: 90 }, { text: `Best ${game.best}`, size: 34, y: 180 });
+    lines.push({ text: 'River Runner', size: 60, y: 90 }, { text: game.mode === 'trip' ? `River ${game.river}: get to the sea` : `Endless: best ${game.best}`, size: 32, y: 180 });
   }
   const help = usingHands()
     ? ['The boat goes where you point. Pinch to shoot.', 'The hand that presses Start steers. Both can shoot.']
@@ -156,20 +158,24 @@ function menuContent() {
         : { id: 'start', label: crashed ? 'Play again' : 'Start', x: 62, y: 390, w: 900, h: 120, size: 42, color: '#ea580c' },
       paused
         ? { id: 'start', label: 'Restart', x: 62, y: 535, w: 435, h: 105 }
-        : { id: 'watch', label: 'Watch', x: 62, y: 535, w: 435, h: 105, color: '#059669' },
-      { id: 'sound', label: game.muted ? 'Sound off' : 'Sound on', x: 527, y: 535, w: 435, h: 105 },
+        : { id: 'watch', label: 'Watch', x: 62, y: 535, w: 280, h: 105, size: 26, color: '#059669' },
+      ...(paused ? [] : [{ id: 'mode', label: game.mode === 'trip' ? 'Endless' : `River ${game.river}`, x: 372, y: 535, w: 280, h: 105, size: 26, color: '#475569' }]),
+      paused
+        ? { id: 'sound', label: game.muted ? 'Sound off' : 'Sound on', x: 527, y: 535, w: 435, h: 105 }
+        : { id: 'sound', label: game.muted ? 'Sound off' : 'Sound on', x: 682, y: 535, w: 280, h: 105, size: 26 },
       { id: 'leave', label: 'Leave VR', x: 62, y: 665, w: 900, h: 95, color: '#475569' }
     ]
   };
 }
 
 function press(id, h) {
-  if (h.source.hand && ['start', 'resume'].includes(id)) boatSide = h.source.handedness;
+  if (h.source.hand && ['start', 'resume', 'mode'].includes(id)) boatSide = h.source.handedness;
   if (id === 'pause') return setPaused(true);
   if (id === 'resume') return setPaused(false);
   if (id === 'sound') return game.toggleMute();
   if (id === 'leave') return session && session.end();
-  if (id === 'start' || id === 'watch') {
+  if (id === 'mode') game.mode = game.mode === 'trip' ? 'endless' : 'trip';
+  if (id === 'start' || id === 'watch' || id === 'mode') {
     if (game.isGameOver === false) game.endRun();   // Restart from the pause menu
     paused = false;
     started = true;
@@ -202,7 +208,7 @@ function build() {
   menu = new Panel(1024, 790, 0.66);
   menu.mesh.position.set(0, -0.16, -0.58);
   menu.mesh.rotation.x = -0.25;
-  hud = new Panel(512, 90, 1.5);
+  hud = new Panel(1024, 230, 2);
   hud.mesh.position.set(0, 0.3, -3.2);
   pauseButton = new Panel(256, 128, 0.13);
   // Beside the river and above it, so a hand steering the boat never points here.
@@ -403,7 +409,7 @@ function aimedObstacle(h) {
 function shoot(h) {
   game.takeOver();
   const target = aimedObstacle(h) || game.nearestObstacleAhead();
-  const direction = target && leadDirection(game.muzzle, target.mesh.position, game.shotSpeed, game.speed);
+  const direction = target && leadDirection(game.muzzle, game.meetingPoint(target), game.shotSpeed, game.speed);
   game.shoot(direction ? new THREE.Vector3(direction.x, direction.y, direction.z) : null);
   buzz(h, 0.35, 35);
 }
@@ -413,7 +419,7 @@ function takeBoat(h) {
   game.takeOver();
   // One hand steers at a time: the newest grab wins.
   for (const other of hands.values()) other.steer = null;
-  h.steer = { handStart: h.x, boatStart: game.boat.position.x };
+  h.steer = { handStart: h.x, boatStart: game.steeredX };
 }
 
 /** The boat goes where the steering hand points, so a pinch is free to shoot. */
@@ -428,7 +434,7 @@ function followHand(time, step) {
   const dir = v2.copy(h.rayDir).transformDirection(rig.matrixWorld);
   const target = pointedX(from, dir, game.boat.position.y, game.boat.position.z + POINT_REACH);
   // Easing takes the shake out of a hand held in the air.
-  if (target !== null) game.moveBoat(game.boat.position.x + (target - game.boat.position.x) * (1 - Math.pow(0.75, step)));
+  if (target !== null) game.moveBoat(game.steeredX + (target - game.steeredX) * (1 - Math.pow(0.75, step)));
 }
 
 function buzz(h, strength, ms) {
@@ -502,17 +508,17 @@ function onFrame(time, frame) {
       game.moveBoat(dragToX(holder.steer.boatStart, holder.steer.handStart, holder.x, DRAG_GAIN));
     }
     if (!holder && !stick) followHand(time, step);
-    const before = game.score;
+    const before = game.score, carried = game.carrying;
     game.update(step);
     if (game.isGameOver) {
       menuShownAt = performance.now();
       letGoOfEverything();
       for (const h of hands.values()) buzz(h, 1, 250);
-    } else if (game.score - before >= 5) {
+    } else if (game.score - before >= 5 || game.carrying !== carried) {
       for (const h of hands.values()) buzz(h, 0.6, 50);
     }
   } else if (started && game.isGameOver) {
-    game.sink(step);                             // the wreck; the view itself never shakes
+    game.afterRun(step);                         // the wreck, or sailing out to sea; the view never shakes
   }
   game.boat.material.emissive.setHex([...hands.values()].some(h => h.steer || (playing() && steersByHand(h) && h.hasRay)) ? 0x552200 : 0x000000);
 
@@ -520,7 +526,24 @@ function onFrame(time, frame) {
   game.renderer.render(game.scene, game.camera);
 }
 
+/** The score, then the fork ahead or the stretch the boat is in and what it carries. */
+function hudLines() {
+  const lines = [{ text: `Score ${game.score}`, size: 44, y: 47 }];
+  const { fork, trip } = game;
+  if (fork) {
+    lines.push({ text: `◄ ${fork.left[0]}`, x: 256, y: 120, size: 32 }, { text: fork.left[1], x: 256, y: 180, size: 46, plain: true, color: '#6ff5d0' },
+      { text: `${fork.right[0]} ►`, x: 768, y: 120, size: 32 }, { text: fork.right[1], x: 768, y: 180, size: 46, plain: true, color: '#6ff5d0' });
+  } else if (trip) {
+    const stretch = window.riverTrip.STRETCHES[window.riverTrip.stretchOf(trip)];
+    lines.push({ text: `${stretch.name}: ${stretch.hint}`, y: 120, size: 42, plain: true },
+      { text: game.carrying, y: 180, size: 42, plain: true, color: '#6ff5d0' });
+  }
+  return lines;
+}
+
 function draw() {
+  const { bed, grass } = game.banks;
+  scenery.children.forEach((flat, i) => flat.material.color.set(i ? grass : bed));
   menu.mesh.visible = !playing();
   hud.mesh.visible = pauseButton.mesh.visible = playing();
 
@@ -550,7 +573,7 @@ function draw() {
 
   if (menu.mesh.visible) menu.show(menuContent(), hover, pressed);
   else {
-    hud.show({ lines: [{ text: `Score ${game.score}`, size: 44, y: 47 }] });
+    hud.show({ lines: hudLines() });
     pauseButton.show({ buttons: [{ id: 'pause', label: 'Pause', x: 6, y: 6, w: 244, h: 116, size: 34, color: '#475569' }] }, hover, pressed);
   }
 }

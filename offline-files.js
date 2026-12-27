@@ -107,9 +107,10 @@ self.OFFLINE_FILES = {
   "games/pachinko-bazaar/main.js": "d2e6494aec150766",
   "games/pachinko-bazaar/state.js": "20122c7b9df6be70",
   "games/pachinko-bazaar/style.css": "5ab8d5d6263d2ccb",
-  "games/river-run/index.html": "7c2dc04e076d4580",
+  "games/river-run/index.html": "757a99ce78b65054",
+  "games/river-run/trip.js": "fee09bc598690aba",
   "games/river-run/vr-input.js": "9bd6bd7ee1574e76",
-  "games/river-run/vr.js": "18311a7348b67149",
+  "games/river-run/vr.js": "29d033886ef6ddf5",
   "games/tysiacha/ai.js": "5b66edd8e504cc6c",
   "games/tysiacha/constants.js": "3bfa7d8d3c011465",
   "games/tysiacha/gameplay.js": "fe8229ef8a984ff5",
@@ -121,7 +122,7 @@ self.OFFLINE_FILES = {
   "games/tysiacha/state.js": "c66ec92b62772db2",
   "games/tysiacha/style.css": "ed5b320d3c7ad43d",
   "games/tysiacha/ui.js": "25065ba256821bb6",
-  "index.html": "e3ec3b164b16f6b9",
+  "index.html": "0496c815c13c5da7",
   "manifest.webmanifest": "74aa77e084df67f0",
   "shared/3d/durak-game.js": "801b3f193a8d414f",
   "shared/3d/durak-table.js": "38faf23780484e31",
@@ -158,7 +159,7 @@ self.OFFLINE_FILES = {
   "shared/music.js": "9a58d063088c90c7",
   "shared/music/lava-music.mp3": "173bd5302eddbb7f",
   "shared/settings.css": "610bea7615e9852f",
-  "shared/settings.js": "3d64a6022ea6d8f7",
+  "shared/settings.js": "5fc7dfd7a637a7cf",
   "shared/synth.js": "dc4b0a3e5fd15666",
   "shared/utils.js": "11334871fc28b33e",
   "shared/vendor/three-r128.min.js": "9274bbcec8d96168",
@@ -166,5 +167,5 @@ self.OFFLINE_FILES = {
   "shared/vendor/three-r185/three.module.min.js": "86bcee248b64f44b",
   "shared/vendor/tone-14.8.49.js": "413f8625d42e68a9",
   "shared/vr/actions.js": "8ec5db56b6e7fa1f",
-  "version.json": "4f3ac645bc22f9f3"
+  "version.json": "5a15d64485bb8ce1"
 };
