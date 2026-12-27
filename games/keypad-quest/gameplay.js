@@ -176,6 +176,7 @@ export function endWave() {
   const elapsed = performance.now() - state.waveStartTime;
   state.score += state.waveScore;
   saveHW(state.wave);
+  if (!state.autoPlay) globalThis.KamekoSeason?.report('keypadQuest', { wave: 1 });
   const newBest = !state.chillMode && saveBT(state.wave, elapsed);
   if (!state.chillMode && state.wave % 5 === 0) saveCP();
   const msg = newBest ? 'Wave ' + state.wave + ' — new best!' : 'Wave ' + state.wave + ' clear!';

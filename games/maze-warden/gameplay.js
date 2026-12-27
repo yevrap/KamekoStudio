@@ -522,6 +522,7 @@ export function updateSpawning(dt) {
     state.gold += bonus;
     showToast('🌊 Wave ' + state.wave + ' cleared +' + bonus + 'g');
     audio.waveClear();
+    globalThis.KamekoSeason?.report('mazeWarden', { wave: 1, cleared: state.wave });
     state.wave += 1;
     state.phase = 'build';
     updateHud();
