@@ -447,6 +447,61 @@ await test('river-run: moving and shooting work at the same time with a mouse, t
   await finger.end();
 });
 
+// Puts a rock on the boat's bow, so the next step crashes.
+const rrCrash = page => page.evaluate(() => {
+  const rock = new THREE.Mesh(new THREE.SphereGeometry(0.6), new THREE.MeshStandardMaterial());
+  rock.position.set(boat.position.x, WATER_LEVEL, 1);
+  scene.add(rock);
+  obstacles.push({ mesh: rock, boundingBox: new THREE.Box3().setFromObject(rock) });
+});
+
+await test('river-run: a crash shows the wreck, then the score and whether it is a best (p1-68)', async page => {
+  await page.goto(RR, { waitUntil: 'load' });
+  await sleep(500);
+  const crashAt = async (points, watch) => {
+    await page.evaluate((points, watch) => startRun(watch).then(() => { score = points; }), points, watch);
+    await sleep(100);
+    await rrCrash(page);
+    await page.waitForFunction(() => isGameOver);
+    const hidden = await page.evaluate(() => messageBox.style.display === 'none');
+    await page.waitForFunction(() => messageBox.style.display === 'block', { timeout: 5000 });
+    return { hidden, text: await page.$eval('#message-text', el => el.textContent), saved: await page.evaluate(() => localStorage.getItem('riverRunHighScore')) };
+  };
+  let end = await crashAt(12, false);
+  assert(end.hidden, 'the final score covered the crash');
+  assert(/12/.test(end.text) && /New best/.test(end.text) && end.saved === '12', 'first run: ' + JSON.stringify(end));
+  end = await crashAt(7, false);
+  assert(/Best: 12/.test(end.text) && end.saved === '12', 'a lower run: ' + JSON.stringify(end));
+  end = await crashAt(20, true);
+  assert(/Best: 12/.test(end.text) && end.saved === '12', 'Watch Mode set a record: ' + JSON.stringify(end));
+});
+
+await test('river-run: the river runs at the same speed at 30, 60 and 120 frames a second (p1-68)', async page => {
+  await page.goto(RR, { waitUntil: 'load' });
+  await sleep(500);
+  const travelled = await page.evaluate(async () => {
+    const out = [];
+    for (const fps of [30, 60, 120]) {
+      await startRun(false);
+      cancelAnimationFrame(animationFrameId);
+      const realRequest = window.requestAnimationFrame;
+      window.requestAnimationFrame = () => 0;
+      spawnObstacle = () => { obstacleSpawnTimer = 0; };
+      const rock = new THREE.Mesh(new THREE.SphereGeometry(0.6), new THREE.MeshStandardMaterial());
+      rock.position.set(6, WATER_LEVEL, 40);
+      scene.add(rock);
+      obstacles.push({ mesh: rock, boundingBox: new THREE.Box3() });
+      lastFrameAt = 0;
+      for (let i = 1; i <= fps * 2; i++) gameLoop(i * 1000 / fps);
+      out.push(40 - rock.position.z);
+      window.requestAnimationFrame = realRequest;
+      gameOver();
+    }
+    return out;
+  });
+  assert(travelled.every(d => Math.abs(d - 12) < 0.2), 'two seconds of river at 30, 60, 120 fps: ' + travelled.map(d => d.toFixed(2)));
+});
+
 // A pretend Quest 3 (Meta's WebXR emulator) for the VR tests.
 async function openInHeadset(page) {
   await page.evaluateOnNewDocument(await fs.readFile(path.join(ROOT, 'node_modules/iwer/build/iwer.min.js'), 'utf8') + `

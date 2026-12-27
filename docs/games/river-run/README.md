@@ -13,7 +13,7 @@ tags: [game, action, vr]
 
 Steer a boat up a river, dodge rocks and logs, and shoot the ones in the way. The river speeds up every 25 points. Watch Mode plays it for you.
 
-There are two builds. This page is about the arcade one, which takes bug fixes and VR work. Everything else goes to the [Shadow Studio fork](../../studio/steering/backlog.md), which the 3D page's portal opens. Ideas: [idea inbox](ideas.md).
+There are two builds. This page is about the arcade one, where all new work goes since 2026-12-27 ([arcade upgrade](../../planning/arcade-upgrade.md)). The [Shadow Studio fork](../../studio/steering/backlog.md) has power-ups and no VR. Ideas: [idea inbox](ideas.md).
 
 ## In VR
 
@@ -46,6 +46,12 @@ One controller or one hand does everything, left or right. With two, the second 
 - **Leaving VR ends the run** and saves the score, so nobody lands back on the page mid-river.
 
 **Not done:** reach, text size and how closely the boat follows a hand were set in Meta's emulator and want a real play.
+
+## Crashes, scores and speed
+
+- **A crash takes half a second.** The boat tips over with a red flash, a shake and a sound, then the score appears. It also keeps a last frantic tap from landing on Restart. In VR the boat sinks but the view never shakes, and a device set to reduced motion gets no shake or flash.
+- **Watch Mode doesn't set the best score**, even if you take over partway.
+- **The river moves by real time.** The page used to count frames, so a 120 Hz screen ran it twice as fast. A slow screen takes several small steps per frame, so a shot can't jump over a rock.
 
 ## Which way is left
 

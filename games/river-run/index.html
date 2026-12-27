@@ -117,6 +117,7 @@
             background-color: var(--score-bg);
             padding: 5px 15px;
             border-radius: 5px;
+            white-space: nowrap;
             z-index: 5;
             text-shadow: 1px 1px 2px black;
             pointer-events: none;
@@ -130,7 +131,10 @@
             transform: translate(-50%, -50%);
             background-color: var(--message-box-bg);
             color: var(--message-box-text);
-            padding: 30px;
+            padding: 30px 20px;
+            box-sizing: border-box;
+            width: max-content;
+            max-width: 90%;
             border-radius: 15px;
             text-align: center;
             font-size: 1.2em;
@@ -145,7 +149,22 @@
          }
         #message-box p {
             margin-bottom: 20px;
+            line-height: 1.6;
         }
+        #message-text .new-best { color: #fde047; }
+
+        /* A crash flashes the river red once. */
+        #crash-flash {
+            position: absolute;
+            inset: 0;
+            z-index: 4;
+            background: #ef4444;
+            opacity: 0;
+            pointer-events: none;
+        }
+        #crash-flash.on { animation: crash-flash 0.45s ease-out; }
+        @keyframes crash-flash { from { opacity: 0.55; } to { opacity: 0; } }
+        @media (prefers-reduced-motion: reduce) { #crash-flash.on { animation: none; } }
 
         /* General button style */
          button {
@@ -258,6 +277,7 @@
     </div>
 
     <div id="game-container">
+        <div id="crash-flash"></div>
         <div id="score">Score: 0</div>
         <div id="message-box">
             <p id="message-text">River Runner 3D!</p>
@@ -280,6 +300,7 @@
         const scoreElement = document.getElementById('score');
         const messageBox = document.getElementById('message-box');
         const messageText = document.getElementById('message-text');
+        const crashFlash = document.getElementById('crash-flash');
         const startButton = document.getElementById('start-button');
         const muteToggle = document.getElementById('mute-toggle');
         const btnLeftEl  = document.getElementById('btn-left');
@@ -338,6 +359,7 @@
         let obstacleSpawnInterval = 100;
         const MIN_SPAWN_INTERVAL = 40;
         let animationFrameId;
+        let lastFrameAt = null;   // when the last frame was drawn; null = the clock was stopped
         let isGameOver = true;
         let keys = {};
         let containerWidth, containerHeight;
@@ -353,6 +375,16 @@
         // --- Controls bar button state ---
         let btnLeft = false;
         let btnRight = false;
+
+        // --- Best score and the crash ---
+        let best = 0;
+        let newBest = false;
+        let runWatched = false;       // Watch Mode played some of this run, so it sets no record
+        let sfxThud, sfxNoise;
+        let sfxAt = 0;
+        const CRASH_MS = 550;         // from the hit to the final score
+        const CRASH_SHAKE = 0.35;
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
         // --- Per-game options ---
         let autoShootCooldown = 0;
@@ -428,6 +460,7 @@
                 boatBox = new THREE.Box3();
             }
             boat.position.set(0, WATER_LEVEL, 0);
+            boat.rotation.set(0, 0, 0);
             scene.add(boat);
             boatBox.setFromObject(boat);
         }
@@ -589,6 +622,26 @@
          }
 
 
+        function updateExplosions(step) {
+            if (explosionParticles) {
+                const positions = explosionParticles.geometry.attributes.position.array;
+                let needsUpdate = false;
+                for (let i = 0; i < MAX_EXPLOSION_PARTICLES; i++) {
+                    if (explosionParticleInfo[i].lifetime > 0) {
+                        explosionParticleInfo[i].lifetime -= step;
+                        positions[i * 3] += explosionParticleInfo[i].velocity.x * step;
+                        positions[i * 3 + 1] += explosionParticleInfo[i].velocity.y * step;
+                        positions[i * 3 + 2] += explosionParticleInfo[i].velocity.z * step;
+                        if (explosionParticleInfo[i].lifetime <= 0) {
+                            positions[i * 3 + 1] = -100; // Hide
+                        }
+                        needsUpdate = true;
+                    }
+                }
+                if (needsUpdate) explosionParticles.geometry.attributes.position.needsUpdate = true;
+            }
+        }
+
         // --- Music Setup (Tone.js) ---
         function setupMusic() {
             if (musicSynth) return;
@@ -596,8 +649,30 @@
             musicSynth = new Tone.FMSynth({ /* ... synth settings ... */ }).toDestination();
             musicSynth.volume.value = -18;
 
+            sfxThud = new Tone.MembraneSynth({ envelope: { attack: 0.001, decay: 0.3, sustain: 0, release: 0.05 } }).toDestination();
+            sfxNoise = new Tone.NoiseSynth({ envelope: { attack: 0.001, decay: 0.2, sustain: 0, release: 0.05 } }).toDestination();
+
             // Sequence created/updated in initGame and updateGame
         }
+
+        // A synth refuses two notes at the same moment, so hits in one frame are spread out.
+        function playSfx(play) {
+            if (isMuted || !audioStarted || !sfxThud) return;
+            sfxAt = Math.max(Tone.now(), sfxAt + 0.03);
+            try { play(sfxAt); } catch (err) { console.error('River Run sound failed', err); }
+        }
+        const playHit = () => playSfx(t => {
+            sfxNoise.volume.value = -16;
+            sfxNoise.triggerAttackRelease(0.06, t);
+            sfxThud.volume.value = -10;
+            sfxThud.triggerAttackRelease('G2', 0.08, t);
+        });
+        const playCrash = () => playSfx(t => {
+            sfxNoise.volume.value = -6;
+            sfxNoise.triggerAttackRelease(0.3, t);
+            sfxThud.volume.value = -2;
+            sfxThud.triggerAttackRelease('C1', 0.4, t);
+        });
 
         // --- Game Logic ---
         async function initGame() {
@@ -610,6 +685,7 @@
                  explosionParticles.geometry.attributes.position.needsUpdate = true;
              }
              isGameOver = false; score = 0; gameSpeed = 0.1;
+             newBest = false; runWatched = false; lastFrameAt = null; crashFlash.classList.remove('on');
              obstacleSpawnInterval = 100; obstacleSpawnTimer = 0; keys = {}; isDragging = false;
              dragStartX = 0; boatStartX = 0; hasMoved = false; mouseX = null; steerAxis = 0;
              autoShootCooldown = 0; btnLeft = false; btnRight = false;
@@ -645,10 +721,10 @@
             return THREE.MathUtils.clamp(x, -edge, edge);
         }
 
-        // step: how many 1/60 s frames this call covers. A page counts every frame
-        // as one; a headset runs faster than 60 a second and passes the real time.
+        // step: how many 1/60 s frames this call covers.
         function updateGame(step = 1) {
             if (isGameOver) return;
+            if (autoPlay) runWatched = true;
 
             // Update Boat Position
             if (!isDragging) {
@@ -718,6 +794,7 @@
                     if (obsData.mesh.parent === scene && projData.boundingBox.intersectsBox(obsData.boundingBox)) {
                         hit = true;
                         triggerExplosion(obsData.mesh.position.clone());
+                        playHit();
                         scene.remove(obsData.mesh); obstacles.splice(j, 1);
                         score += PROJECTILE_BONUS_POINTS; scoreElement.textContent = `Score: ${score}`;
                         // --- Check for Progression Threshold ---
@@ -737,24 +814,7 @@
                 }
             }
 
-             // Update Explosion Particles
-             if (explosionParticles) {
-                 const positions = explosionParticles.geometry.attributes.position.array;
-                 let needsUpdate = false;
-                 for (let i = 0; i < MAX_EXPLOSION_PARTICLES; i++) {
-                     if (explosionParticleInfo[i].lifetime > 0) {
-                         explosionParticleInfo[i].lifetime -= step;
-                         positions[i * 3] += explosionParticleInfo[i].velocity.x * step;
-                         positions[i * 3 + 1] += explosionParticleInfo[i].velocity.y * step;
-                         positions[i * 3 + 2] += explosionParticleInfo[i].velocity.z * step;
-                         if (explosionParticleInfo[i].lifetime <= 0) {
-                             positions[i * 3 + 1] = -100; // Hide
-                         }
-                         needsUpdate = true;
-                     }
-                 }
-                 if (needsUpdate) explosionParticles.geometry.attributes.position.needsUpdate = true;
-             }
+            updateExplosions(step);
 
             // Update Obstacles & Score (passing check)
             obstacleSpawnTimer += step;
@@ -766,7 +826,7 @@
                 }
                 obsData.mesh.position.z -= gameSpeed * step; // Move obstacle by current gameSpeed
                 obsData.boundingBox.setFromObject(obsData.mesh);
-                if (boatBox.intersectsBox(obsData.boundingBox)) { gameOver(); return; }
+                if (boatBox.intersectsBox(obsData.boundingBox)) { crash(); return; }
                 if (obsData.mesh.position.z < boat.position.z - BOAT_LENGTH * 1.5) {
                     scene.remove(obsData.mesh); obstacles.splice(i, 1);
                     score++; scoreElement.textContent = `Score: ${score}`;
@@ -792,12 +852,12 @@
             }
 
             // Update Camera
-            updateCamera();
+            updateCamera(step);
         }
 
-        function updateCamera() {
+        function updateCamera(step = 1) {
              if(boat && !inVR) {
-                 camera.position.x += (boat.position.x - camera.position.x) * 0.1;
+                 camera.position.x += (boat.position.x - camera.position.x) * (1 - Math.pow(0.9, step));
                  camera.position.y = boat.position.y + CAMERA_OFFSET.y;
                  camera.position.z = boat.position.z + CAMERA_OFFSET.z;
                  camera.lookAt(boat.position.x, boat.position.y, boat.position.z + 5);
@@ -808,16 +868,75 @@
             isGameOver = true; isDragging = false; keys = {};
             if (animationFrameId) cancelAnimationFrame(animationFrameId); animationFrameId = null;
             activeProjectiles.forEach(proj => { proj.mesh.visible = false; projectilePool.push(proj.mesh); }); activeProjectiles = [];
-             if (Tone && Tone.Transport.state === "started") { Tone.Transport.stop(); }
-            const _prevRR = parseInt(localStorage.getItem('riverRunHighScore') || '0', 10); if (score > _prevRR) localStorage.setItem('riverRunHighScore', score);
-
-            messageText.innerHTML = `Game Over!<br>Final Score: ${score}`; startButton.textContent = 'Restart Game'; messageBox.style.display = 'block';
+            if (Tone && Tone.Transport.state === "started") { Tone.Transport.stop(); }
+            newBest = !runWatched && score > best;
+            if (newBest) { best = score; localStorage.setItem('riverRunHighScore', best); }
+            showFinalScore();
         }
 
-        function gameLoop() {
+        function showFinalScore() {
+            const record = newBest ? '<span class="new-best">New best!</span>' : `Best: ${best}`;
+            messageText.innerHTML = `Game Over!<br>Score: ${score}<br>${record}`;
+            startButton.textContent = 'Restart Game'; messageBox.style.display = 'block';
+        }
+
+        // The boat hit something: the run is over at once, and the page shows the
+        // wreck for a moment before the final score. vr.js draws its own.
+        function crash() {
+            triggerExplosion(boat.position.clone());
+            triggerExplosion(boat.position.clone());
+            playCrash();
+            gameOver();
+            if (inVR) return;
+            messageBox.style.display = 'none';
+            crashFlash.classList.remove('on');
+            void crashFlash.offsetWidth;   // restarts the animation
+            crashFlash.classList.add('on');
+            const start = performance.now();
+            lastFrameAt = null;
+            const frame = now => {
+                const left = 1 - (now - start) / CRASH_MS;
+                sink(frameStep(now));
+                updateCamera(0);
+                if (left <= 0) {
+                    animationFrameId = null;
+                    renderer.render(scene, camera);
+                    showFinalScore();
+                    return;
+                }
+                if (!reducedMotion.matches) {
+                    camera.position.x += (Math.random() - 0.5) * CRASH_SHAKE * left;
+                    camera.position.y += (Math.random() - 0.5) * CRASH_SHAKE * left;
+                }
+                renderer.render(scene, camera);
+                animationFrameId = requestAnimationFrame(frame);
+            };
+            animationFrameId = requestAnimationFrame(frame);
+        }
+
+        // The wreck tips over and goes under.
+        function sink(step) {
+            updateExplosions(step);
+            boat.rotation.z = Math.min(boat.rotation.z + 0.03 * step, 0.9);
+            boat.position.y = Math.max(boat.position.y - 0.012 * step, WATER_LEVEL - 0.6);
+        }
+
+        // How many 1/60 s steps have passed since the last frame, so the river runs at
+        // the same speed on every screen. Capped, so a stalled tab doesn't leap ahead.
+        function frameStep(now) {
+            const step = lastFrameAt === null || now === undefined ? 1 : Math.min(Math.max(now - lastFrameAt, 0) * 60 / 1000, 3);
+            lastFrameAt = now === undefined ? null : now;
+            return step;
+        }
+
+        function gameLoop(now) {
             if (inVR) return;
             if (isGameOver) { if (animationFrameId) cancelAnimationFrame(animationFrameId); animationFrameId = null; return; }
-            readGamepad(); updateGame(); renderer.render(scene, camera); animationFrameId = requestAnimationFrame(gameLoop);
+            readGamepad();
+            // A slow screen takes several small steps, or a shot could jump over a rock.
+            for (let left = frameStep(now); left > 0.001 && !isGameOver; left -= 1) updateGame(Math.min(left, 1));
+            if (isGameOver) return;   // crash() draws from here
+            renderer.render(scene, camera); animationFrameId = requestAnimationFrame(gameLoop);
         }
 
         function takeOver() {
@@ -986,6 +1105,7 @@
             isDarkMode = savedTheme !== 'light';
             const savedMute = localStorage.getItem('muted');
             if (savedMute !== null) { isMuted = savedMute === 'true'; } else { isMuted = true; }
+            best = parseInt(localStorage.getItem('riverRunHighScore') || '0', 10) || 0;
             autoPlay       = localStorage.getItem('riverRun_autoPlay')       === 'true';
             invertControls = localStorage.getItem('riverRun_invertDrag') === 'true';
 
@@ -1060,8 +1180,10 @@
         // --- Settings pause/resume + theme sync ---
         window.addEventListener('settingsOpened', () => {
             if (animationFrameId) cancelAnimationFrame(animationFrameId);
+            if (isGameOver && messageBox.style.display === 'none') showFinalScore();   // opened mid-crash
         });
         window.addEventListener('settingsClosed', () => {
+            lastFrameAt = null;
             isDarkMode = localStorage.getItem('theme') !== 'light';
             autoPlay = localStorage.getItem('riverRun_autoPlay') === 'true';
             applyTheme();
@@ -1078,6 +1200,8 @@
             get pointClouds() { return [waterParticles, explosionParticles]; },
             get isGameOver() { return isGameOver; },
             get score() { return score; },
+            get best() { return best; },
+            get newBest() { return newBest; },
             get speed() { return gameSpeed; },
             get watching() { return autoPlay; },
             get muted() { return isMuted; },
@@ -1086,6 +1210,7 @@
             start: startRun,
             endRun: gameOver,
             update: updateGame,
+            sink,
             toggleMute,
             nearestObstacleAhead: findNearestObstacleAhead,
             shoot: (aim) => shootProjectile(null, aim),

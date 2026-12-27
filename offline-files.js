@@ -71,7 +71,7 @@ self.OFFLINE_FILES = {
   "games/durak/ui.js": "07a04522f59bf7bd",
   "games/hidden-object/constants.js": "f1add056b08a0143",
   "games/hidden-object/gameplay.js": "8c94f777e35a221f",
-  "games/hidden-object/index.html": "a825b19f10144751",
+  "games/hidden-object/index.html": "aecc50f6148108d0",
   "games/hidden-object/main.js": "1fc5a1c73ef7a6e6",
   "games/hidden-object/state.js": "fbb1c9296771890b",
   "games/hidden-object/style.css": "32646d94af4eafaf",
@@ -87,7 +87,7 @@ self.OFFLINE_FILES = {
   "games/keypad-quest/style.css": "1aa7070e2ad1065b",
   "games/materials-run/constants.js": "4b6e317e7360da90",
   "games/materials-run/gameplay.js": "9bb00f5080221297",
-  "games/materials-run/index.html": "0732638e1acb0666",
+  "games/materials-run/index.html": "b73692a39cb0973c",
   "games/materials-run/main.js": "0738e5a3596cf145",
   "games/materials-run/state.js": "45efd54e755e3b9b",
   "games/materials-run/style.css": "d743f61a168df883",
@@ -103,9 +103,9 @@ self.OFFLINE_FILES = {
   "games/pachinko-bazaar/main.js": "d2e6494aec150766",
   "games/pachinko-bazaar/state.js": "20122c7b9df6be70",
   "games/pachinko-bazaar/style.css": "5ab8d5d6263d2ccb",
-  "games/river-run/index.html": "6e3381eabec6ce1f",
+  "games/river-run/index.html": "e13222f7eb2c4cb3",
   "games/river-run/vr-input.js": "9bd6bd7ee1574e76",
-  "games/river-run/vr.js": "2f3cf6ce653edcd1",
+  "games/river-run/vr.js": "53ca6082a015bff1",
   "games/tysiacha/ai.js": "5b66edd8e504cc6c",
   "games/tysiacha/constants.js": "3bfa7d8d3c011465",
   "games/tysiacha/gameplay.js": "fe8229ef8a984ff5",
@@ -147,5 +147,5 @@ self.OFFLINE_FILES = {
   "shared/vendor/three-r185/three.module.min.js": "86bcee248b64f44b",
   "shared/vendor/tone-14.8.49.js": "413f8625d42e68a9",
   "shared/vr/actions.js": "8ec5db56b6e7fa1f",
-  "version.json": "83efe30213dbf259"
+  "version.json": "4f4522f7c085d4c1"
 };
