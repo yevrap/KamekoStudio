@@ -12,7 +12,7 @@ const BLINK_OUT = 0.1;
 const BLINK_IN = 0.18;
 const HOPS_LEARNED = 3;       // the help board goes away once you have hopped this often
 
-export function createVR({ renderer, scene, camera, rig, music, targets, onPlay, onSign }) {
+export function createVR({ renderer, scene, camera, rig, music, targets, outside, onPlay, onSign }) {
     const xr = renderer.xr;
     xr.enabled = true;
     xr.setReferenceSpaceType('local-floor');
@@ -69,7 +69,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, onPlay,
         pointer.addEventListener('selectstart', () => {
             point(hand);
             if (table) return table.press(hand);
-            if (hand.on && hand.on.sign) onSign(hand.on.sign);
+            if (hand.on && hand.on.sign) onSign(hand.on.sign, hand.on.point);
             else if (hand.on) panel.press(hand.on.id);
             else startAim(hand, 'select');
         });
@@ -177,10 +177,11 @@ export function createVR({ renderer, scene, camera, rig, music, targets, onPlay,
     const ray = new THREE.Raycaster();
     ray.far = SIGN_REACH;
     function pointAtSign(hand) {
-        if (!inHall(head.position.x, head.position.z)) return null;    // not through the arcade's walls
+        // Not through the arcade's walls.
+        const seen = inHall(head.position.x, head.position.z) ? targets : outside;
         ray.set(hand.origin, hand.direction);
-        const hit = ray.intersectObjects(targets, false)[0];
-        return hit ? { id: null, sign: hit.object, distance: hit.distance } : null;
+        const hit = ray.intersectObjects(seen, false)[0];
+        return hit ? { id: null, sign: hit.object, point: hit.point, distance: hit.distance } : null;
     }
 
     function touch(hand, frame) {

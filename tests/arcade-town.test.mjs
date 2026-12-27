@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { GAMES } from '../shared/3d/games.js';
 import * as town from '../shared/3d/town.js';
 
-const { START, PLACES, GROUND, HOUSES, HALL, canStand, walk, findPath, placeAt, inHall, hopArc, doorOf, doorNear, nearestOpen } = town;
+const { START, PLACES, GROUND, HOUSES, HALL, canStand, walk, findPath, placeAt, inHall, hopArc, doorOf, doorNear, nearestOpen, landing, onMap, fromMap } = town;
 
 test('you can walk from the start to every place', () => {
   const cell = 0.5;
@@ -100,4 +100,15 @@ test('you can stand at every door, and get that game there', () => {
     assert.equal(doorNear(doors, spot.x, spot.z)?.slug, door.slug, `${door.slug} from ${spot.x}, ${spot.z}`);
   }
   assert.equal(doorNear(doors, START.x, START.z), null, 'you should not arrive at a door');
+});
+
+test('picking any named place on the map takes you there, and a wood far off does not', () => {
+  for (const place of PLACES) {
+    const there = landing(place);
+    assert.ok(there && canStand(there.x, there.z), place.name);
+    assert.equal(placeAt(there.x, there.z).name, place.name);
+    const { x, y } = onMap(place), back = fromMap({ x, y });
+    assert.ok(x > 0 && x < 1 && y > 0 && y < 1 && Math.hypot(back.x - place.x, back.z - place.z) < 1e-9);
+  }
+  assert.equal(landing({ x: -20, z: -38 }), null);
 });
