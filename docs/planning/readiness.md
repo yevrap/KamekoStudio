@@ -17,7 +17,7 @@ So the score counts what Yev has made, not what works. Shapes and sounds made in
 | River Run | **0 of 5** | Cover ◐ · boat · rock, log, floe and snapper · water, banks and sky · 2 sounds | – |
 | Materials Run | **0 of 5** | Cover ◐ · 4 grounds · player · enemy and target · 9 sounds | – |
 | Keypad Quest | **0 of 5** | Cover ◐ · 4 towers ◐ · enemy ◐ · track and backdrop ◐ · 6 sounds | – |
-| Maze Warden | **0 of 5** | Cover ◐ · 3 towers · enemies · board and core · 15 sounds | – |
+| Maze Warden | **0 of 5** | Cover ◐ · 3 towers ◐ · enemies ◐ · board and core ◐ · 15 sounds | – |
 | Pachinko Bazaar | **0 of 5** | Cover ◐ · board ◐ · orb ◐ · 9 bazaar items ◐ · 5 sounds | – |
 | Durak | **0 of 6** | Cover ◐ · card back ◐ (p1-70) · jacks to kings ◐ · the other cards ◐ · table ◐ · 9 sounds | – |
 | Tysiacha | **0 of 6** | Cover ◐ · card back ◐ (p1-70) · jacks to kings ◐ · the other cards ◐ · table ◐ · 3 sounds | – |
@@ -25,7 +25,7 @@ So the score counts what Yev has made, not what works. Shapes and sounds made in
 | Astro Salon | **0 of 6** | Cover ◐ · 12 guests · sky wheel · the salon · the readings, in Yev's words · first sounds | A way to play sounds (p2-61) |
 | Hidden Object | **0 of 4** | Cover ◐ · 34 objects (p2-60) · backdrop · first sounds | Sounds, best round shown (p1-76), tests (p1-36) |
 
-**◐ means a better AI-made version is in for now.** It follows the [art direction](art-direction.md), it's still a piece for Yev to make, and it doesn't count. So far, all from 2026-12-27: the ten covers, on the home page and in the ☰ menu, the deck and tables of Durak and Tysiacha, Keypad Quest's towers, enemy and island, and Pachinko Bazaar's stall, orb and goods.
+**◐ means a better AI-made version is in for now.** It follows the [art direction](art-direction.md), it's still a piece for Yev to make, and it doesn't count. So far, all from 2026-12-27: the ten covers, on the home page and in the ☰ menu, the deck and tables of Durak and Tysiacha, Keypad Quest's towers, enemy and island, Pachinko Bazaar's stall, orb and goods, and Maze Warden's towers, creatures, gate and core.
 
 **Already Yev's, shared by the whole arcade:** the app icon (`shared/icons/`) and Lava Music (`shared/music/`). Lava Music stays in the ☰ music player. Durak and Tysiacha can share the three card pieces. The arcade town has its own [art list](../games/music-town/README.md) and isn't counted here. Neither are its cover (`shared/covers/town.svg`) and the home page's clouds (`shared/art/`), which are AI-made too. The thirteen season pictures on the medals (`THEMES` in `shared/season.js`) are AI-made as well.
 

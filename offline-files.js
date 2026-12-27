@@ -95,13 +95,14 @@ self.OFFLINE_FILES = {
   "games/materials-run/sfx.js": "921d54f4faba9875",
   "games/materials-run/state.js": "e815fc5d7686a581",
   "games/materials-run/style.css": "c9617de611c12f69",
-  "games/maze-warden/constants.js": "6dfa9f66dac9b363",
-  "games/maze-warden/gameplay.js": "f63642fec04d8301",
-  "games/maze-warden/index.html": "445da9ee4d471a84",
-  "games/maze-warden/main.js": "e052c1adf57150b0",
+  "games/maze-warden/art.js": "86904347f98b5bdc",
+  "games/maze-warden/constants.js": "2969c4c62bae2abc",
+  "games/maze-warden/gameplay.js": "392a106565189c1c",
+  "games/maze-warden/index.html": "deaa535155f55276",
+  "games/maze-warden/main.js": "66a23df09074aa5d",
   "games/maze-warden/sfx.js": "07f74485f55dcc94",
-  "games/maze-warden/state.js": "66d77248802b85df",
-  "games/maze-warden/style.css": "12d2a2c16b1e2e63",
+  "games/maze-warden/state.js": "af4b0e03fffdd334",
+  "games/maze-warden/style.css": "f3c9d9dfa9ec2258",
   "games/pachinko-bazaar/art.js": "f0553a8f8f598551",
   "games/pachinko-bazaar/constants.js": "bae983fbc5255a32",
   "games/pachinko-bazaar/gameplay.js": "e12f6998d310cdde",
@@ -182,5 +183,5 @@ self.OFFLINE_FILES = {
   "shared/vendor/three-r185/three.module.min.js": "86bcee248b64f44b",
   "shared/vendor/tone-14.8.49.js": "413f8625d42e68a9",
   "shared/vr/actions.js": "8ec5db56b6e7fa1f",
-  "version.json": "097391be9f1de0c6"
+  "version.json": "0a786b0f7c9a5ad5"
 };

@@ -3,90 +3,88 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#05050d">
+<meta name="theme-color" content="#180f38">
 <title>Maze Warden — Kameko Studio</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="app">
   <div id="topbar">
-    <div class="stat" id="goldStat">💰 <b id="goldVal">0</b></div>
-    <div id="hpWrap">
-      <span>❤️</span>
-      <div id="hpBarOuter"><div id="hpBarInner"></div></div>
-      <b id="hpVal">0</b>
-    </div>
-    <div class="stat" id="waveStat">🌊 <b id="waveVal">1</b></div>
-    <button class="iconbtn" id="speedBtn" title="Game speed">1x</button>
-    <button class="iconbtn" id="mirrorBtn" title="Upgrades — permanent boosts">⬡</button>
-    <button class="iconbtn" id="pauseBtn" title="Pause">⏸</button>
-    <button class="iconbtn" id="helpBtn" title="How to play">❓</button>
+    <span class="stat"><span data-pic="coin"></span><b id="goldVal">0</b></span>
+    <span class="stat" id="hpStat"><span data-pic="heart"></span><b id="hpVal">0</b></span>
+    <span class="stat"><span data-pic="flag"></span><b id="waveVal">1</b></span>
+    <span class="gap"></span>
+    <button class="iconbtn" id="speedBtn">1×</button>
+    <button class="iconbtn" id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
   </div>
 
   <div id="boardWrap">
     <canvas id="board"></canvas>
-    <div id="toast"></div>
+    <div id="toast" role="status"></div>
+    <div id="hint" hidden>Tap a square to build a tower.<br>The dots show where they'll walk.</div>
   </div>
 
-  <div id="bottombar">
-    <button id="startWaveBtn">▶ Start Wave 1</button>
-    <div id="waveProgress">
-      <div id="waveProgressOuter"><div id="waveProgressInner"></div></div>
-      <div id="waveStatusText"></div>
+  <div id="tray">
+    <div id="cardsRow">
+      <div id="cards"></div>
+      <button id="startWaveBtn" class="btn"></button>
+      <div id="waveProgress" hidden>
+        <b id="waveStatusText"></b>
+        <div id="waveProgressOuter"><div id="waveProgressInner"></div></div>
+      </div>
+    </div>
+    <div id="towerPanel" hidden>
+      <div id="towerInfo"></div>
+      <button id="closeTowerBtn" class="iconbtn" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button id="upgradeBtn" class="btn main"></button>
+      <button id="sellBtn" class="btn"></button>
     </div>
   </div>
 </div>
 
-<div id="sheetBackdrop"></div>
-<div id="sheet">
-  <div id="sheetTitle">Build</div>
-  <div class="sheetRow" id="sheetRow"></div>
-  <button class="sheetCancel" id="sheetCancel">Cancel</button>
-</div>
-
 <div class="overlay" id="howtoOverlay">
-  <div class="card">
-    <h2>🗼 Maze Warden</h2>
-    <p><b>Your towers ARE the walls.</b> Build to steer enemies — a path to the core must always stay open.</p>
-    <ul>
-      <li>Tap an empty cell to build, a built tower to upgrade/sell.</li>
-      <li>Clear waves for gold. They escalate forever.</li>
-      <li>💣 A Bomber's fuse is burning — kill it fast, or it detonates and damages every tower nearby.</li>
-      <li>💀 Death banks ⚡ Essence — spend it in ⬡ Upgrades for permanent boosts.</li>
+  <div class="panel">
+    <img class="cover" src="../../shared/covers/maze-warden.svg" alt="">
+    <h1>Maze Warden</h1>
+    <ul class="steps">
+      <li><span data-pic="spire"></span><span><b>Pick a tower, tap a square.</b> Hold to see how far it reaches.</span></li>
+      <li><span data-pic="grunt"></span><span><b>Towers are walls.</b> Enemies walk around them, so make the way long.</span></li>
+      <li><span data-pic="core"></span><span><b>Keep them off the heart.</b> Tap a tower to upgrade or sell it.</span></li>
+      <li><span data-pic="bomber"></span><span><b>Bombers come from wave 6.</b> Stop them before the ring fills.</span></li>
     </ul>
-    <div id="towerLegend"></div>
-    <button class="primaryBtn" id="howtoCloseBtn">Let's go</button>
+    <button class="btn main big" id="howtoCloseBtn">Play</button>
   </div>
 </div>
 
 <div class="overlay" id="pauseOverlay">
-  <div class="card">
-    <h2>⏸ Paused</h2>
-    <p>The board is frozen. Resume when you're ready.</p>
-    <button class="primaryBtn" id="resumeBtn">▶ Resume</button>
+  <div class="panel">
+    <h1>Paused</h1>
+    <button class="btn main big" id="resumeBtn">Keep playing</button>
+    <button class="btn big" id="mirrorBtn">Upgrades</button>
+    <button class="btn big" id="helpBtn">How to play</button>
   </div>
 </div>
 
 <div class="overlay" id="gameoverOverlay">
-  <div class="card">
-    <h2>💀 Core Breached</h2>
-    <p>Wave reached</p>
-    <div class="bigStat" id="goWave">1</div>
+  <div class="panel">
+    <h1>They reached the heart</h1>
+    <p>You held out until</p>
+    <div class="bigStat">Wave <span id="goWave">1</span></div>
     <p id="goBest"></p>
     <p id="goStats"></p>
-    <p id="goEssence"></p>
-    <button class="primaryBtn" id="restartBtn">↻ Play Again</button>
-    <button class="primaryBtn" id="goMirrorBtn" style="background:linear-gradient(90deg,#7d5bff,#c04bff); margin-top:0.6rem;">⬡ Open Upgrades</button>
+    <p id="goEssence" class="essence"></p>
+    <button class="btn main big" id="restartBtn">Play again</button>
+    <button class="btn big" id="goMirrorBtn">Spend essence on upgrades</button>
   </div>
 </div>
 
 <div class="overlay" id="mirrorOverlay">
-  <div class="card" style="max-width:420px;">
-    <h2>⬡ Upgrades</h2>
-    <p>Spend banked <b>Essence</b> on permanent upgrades — every future run starts stronger.</p>
-    <p class="bigStat" id="mirrorEssence" style="font-size:1.3rem;">0 ⚡</p>
+  <div class="panel">
+    <h1>Upgrades</h1>
+    <p>These stay with you in every run.</p>
+    <p class="essence"><span data-pic="essence"></span><b id="mirrorEssence">0</b></p>
     <div id="mirrorNodes"></div>
-    <button class="primaryBtn" id="mirrorCloseBtn">Close</button>
+    <button class="btn big" id="mirrorCloseBtn">Done</button>
   </div>
 </div>
 
