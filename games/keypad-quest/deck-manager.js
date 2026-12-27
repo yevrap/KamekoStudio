@@ -185,8 +185,8 @@ export function showImportTextarea() {
   const ta = document.createElement('textarea');
   ta.rows = 7;
   ta.placeholder = '# Deck Name\nquestion: answer\nquestion: answer';
-  ta.style.cssText = 'width:100%;padding:10px 12px;font-size:0.82em;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.2);border-radius:8px;color:#fff;font-family:"Courier New",monospace;outline:none;resize:vertical;touch-action:auto;-webkit-user-select:auto;user-select:auto;';
-  ta.addEventListener('focus', () => { ta.style.borderColor = 'rgba(0,255,238,0.5)'; });
+  ta.style.cssText = 'width:100%;padding:10px 12px;font-size:0.82em;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.2);border-radius:8px;color:#fff;font-family:inherit;outline:none;resize:vertical;touch-action:auto;-webkit-user-select:auto;user-select:auto;';
+  ta.addEventListener('focus', () => { ta.style.borderColor = 'rgba(111,245,208,0.5)'; });
   ta.addEventListener('blur',  () => { ta.style.borderColor = 'rgba(255,255,255,0.2)'; });
   const btns = document.createElement('div');
   btns.className = 'deck-form-btns';
@@ -242,7 +242,7 @@ export function renderDeckManagerList(openId) {
   const list = document.getElementById('deck-manager-list');
   list.innerHTML = '';
   if (state.userDecks.length === 0) {
-    list.innerHTML = '<div style="color:rgba(255,255,255,0.35);font-size:0.85em;text-align:center;padding:20px 0;">No custom decks yet. Tap "+ New Deck" to create one.</div>';
+    list.innerHTML = '<div style="color:rgba(241,237,255,0.72);font-size:0.85em;text-align:center;padding:20px 0;">No custom decks yet. Tap "+ New Deck" to create one.</div>';
     return;
   }
   state.userDecks.forEach((d, di) => {
@@ -280,7 +280,7 @@ export function renderDeckManagerList(openId) {
     copyBtn.addEventListener('click', e => {
       e.stopPropagation();
       navigator.clipboard.writeText(deckToPlainText(d)).then(() => { // global from shared/utils.js
-        copyBtn.textContent = '✓ Copied!'; copyBtn.style.color = '#44ffaa';
+        copyBtn.textContent = '✓ Copied!'; copyBtn.style.color = '#6ff5d0';
         setTimeout(() => { copyBtn.textContent = '📋'; copyBtn.style.color = ''; }, 1500);
       }).catch(() => {
         copyBtn.textContent = '✗ Error';
@@ -297,7 +297,7 @@ export function renderDeckManagerList(openId) {
         navigator.share({ title: 'Keypad Quest — ' + d.name, url }).catch(() => {});
       } else {
         navigator.clipboard.writeText(url).then(() => {
-          shareBtn.textContent = '✓ Copied!'; shareBtn.style.color = '#00ffee';
+          shareBtn.textContent = '✓ Copied!'; shareBtn.style.color = '#6ff5d0';
           setTimeout(() => { shareBtn.textContent = '🔗'; shareBtn.style.color = ''; }, 1500);
         });
       }
@@ -326,7 +326,7 @@ function renderPairList(d, container, addBtn) {
   Array.from(container.children).forEach(c => container.removeChild(c));
   if (d.pairs.length === 0) {
     const empty = document.createElement('div');
-    empty.style.cssText = 'color:rgba(255,255,255,0.3);font-size:0.78em;text-align:center;padding:10px 0;';
+    empty.style.cssText = 'color:rgba(241,237,255,0.72);font-size:0.78em;text-align:center;padding:10px 0;';
     empty.textContent = 'No pairs yet.';
     container.appendChild(empty);
     return;

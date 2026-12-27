@@ -5,6 +5,7 @@ import { TR, TTYPES } from './constants.js';
 import { loadDecks, buildActiveDeck, updateMenuPlayBtn, showDeckSelector, hideDeckSelector, showDeckManager, hideDeckManager, showNewDeckForm, showImportTextarea, doImport, showImportPrompt, hideImportPrompt, renderDeckSelector } from './deck-manager.js';
 import { resizeCanvas, startLoop } from './rendering.js';
 import { startWave, showMenu, clearCP, loadCP, makeTower, getBT } from './gameplay.js';
+import { towerPicture } from './art.js';
 import { isMuted, setMuted } from './sfx.js';
 import { buildT9Pad, buildTowerStrip, setInputMode, updateInputDisplay, updateStreakDisplay, showNextPrompt, handleT9, submitAnswer, buildKeyboardAnswer, showHint, abortKeypadQuestAutoPlay } from './input.js';
 
@@ -174,7 +175,7 @@ document.getElementById('btn-hint').addEventListener('click', showHint);
 document.getElementById('btn-skip').addEventListener('click', () => {
   if (state.gameState !== 'playing' || !state.currentPair) return;
   if (!state.chillMode) { state.streak = 0; updateStreakDisplay(); }
-  state.floats.push({ x: state.pathCX, y: state.pathCY - 8, text: 'skipped', color: 'rgba(255,255,255,0.45)', a: 1, vy: -0.75 });
+  state.floats.push({ x: state.pathCX, y: state.pathCY - 8, text: 'skipped', color: '#d9d0f7', a: 1, vy: -0.75 });
   showNextPrompt();
 });
 
@@ -212,9 +213,8 @@ function closeHelp() {
 }
 
 for (const type of TTYPES) {
-  const li = document.createElement('li'), dot = document.createElement('i');
-  dot.style.background = type.color;
-  li.append(dot, type.name + (type.streak ? ': ' + type.streak + ' in a row' : ': from the start'));
+  const li = document.createElement('li');
+  li.append(towerPicture(type), type.name + (type.streak ? ': ' + type.streak + ' in a row' : ': from the start'));
   document.getElementById('help-towers').appendChild(li);
 }
 document.getElementById('btn-help').addEventListener('click', openHelp);

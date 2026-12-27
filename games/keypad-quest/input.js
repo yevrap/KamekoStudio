@@ -3,6 +3,7 @@
 import { state } from './state.js';
 import { T9_MAP, T9_KEYS, TTYPES } from './constants.js';
 import { floatText } from './fx.js';
+import { towerPicture } from './art.js';
 import { placeTower, upgradeRandom } from './gameplay.js';
 import { correct as correctSound, wrong as wrongSound } from './sfx.js';
 
@@ -27,12 +28,10 @@ function flashInputError() {
   wrongSound();
   const el = document.getElementById('input-display');
   const meta = document.getElementById('predict-meta');
-  el.style.color = '#ff4466';
-  el.style.textShadow = '0 0 14px #ff4466';
-  if (meta) { meta.textContent = 'wrong key'; meta.style.color = '#ff4466'; }
+  el.style.color = '#ff7d90';
+  if (meta) { meta.textContent = 'wrong key'; meta.style.color = '#ff7d90'; }
   setTimeout(() => {
     el.style.color = '';
-    el.style.textShadow = '';
     if (meta) { meta.textContent = ''; meta.style.color = ''; }
   }, 350);
 }
@@ -237,7 +236,7 @@ export function submitAnswer(raw) {
     state.streak++; state.correctW++; state.answerCount++;
     correctSound(state.streak);
     placeTower(typeForStreak(state.streak)); // typeForStreak: global from shared/utils.js
-    floatText(state.W/2, state.pathCY - state.pathRY - 20, '✓ '+state.currentPair.v, '#44ffaa');
+    floatText(state.W/2, state.pathCY - state.pathRY - 20, '✓ '+state.currentPair.v, '#6ff5d0');
     if (state.answerCount % 10 === 0) upgradeRandom();
     updateStreakDisplay();
     state.t9buf = ''; state.t9pend = ''; state.t9pendKey = ''; state.t9pendIdx = 0; state.t9pos = 0;
@@ -246,7 +245,7 @@ export function submitAnswer(raw) {
     state.streak = 0; state.wrongW++;
     wrongSound();
     updateStreakDisplay();
-    flashEl('rgba(255,50,50,0.14)');
+    flashEl('rgba(255,85,112,0.22)');
     state.t9pend = ''; state.t9pendKey = ''; state.t9pendIdx = 0;
     updateInputDisplay();
     if (navigator.vibrate) navigator.vibrate([50,30,50]);
@@ -270,14 +269,13 @@ export function buildTowerStrip() {
   TTYPES.forEach((tt, i) => {
     const chip = document.createElement('div');
     chip.className = 'tc'; chip.id = 'tc-' + i;
-    const dot = document.createElement('div');
-    dot.className = 'tc-dot'; dot.style.background = tt.color;
+    const picture = towerPicture(tt);
     const name = document.createElement('div');
     name.className = 'tc-name'; name.textContent = tt.name;
     const req = document.createElement('div');
     req.className = 'tc-req'; req.id = 'tc-req-' + i;
     req.textContent = tt.streak > 0 ? '×'+tt.streak+' streak' : 'default';
-    chip.appendChild(dot); chip.appendChild(name); chip.appendChild(req);
+    chip.appendChild(picture); chip.appendChild(name); chip.appendChild(req);
     strip.appendChild(chip);
   });
   updateTowerStrip();
