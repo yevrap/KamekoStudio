@@ -42,10 +42,12 @@ header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.5rem 0.9rem;
+    min-height: 56px;
+    padding: 0 0.9rem 0 62px; /* clears the menu button */
     border-bottom: 1px solid var(--border);
     flex: 0 0 auto;
 }
+#settings-hamburger-btn { top: 6px !important; left: 8px !important; }
 .title { font-size: 0.9rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
 .header-actions { display: flex; gap: 0.5rem; }
 .hbtn {
@@ -58,7 +60,9 @@ header {
     font-weight: 500;
     text-decoration: none;
     cursor: pointer;
-    min-height: 32px;
+    display: flex;
+    align-items: center;
+    min-height: 44px;
 }
 .hbtn:active { background: #6644ff33; }
 
