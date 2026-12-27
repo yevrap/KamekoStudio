@@ -280,7 +280,7 @@
       'alchemistHighScore', 'tysiachaHighScore', 'astroSalon_bestStars', 'astroSalon_bestStarsChart', 'bestScore_pachinkoBazaar',
       'blackHoleInOne_bestRound',
       // Last played timestamps
-      'lastPlayed_hiddenObject', 'lastPlayed_materialsRun',
+      'lastPlayed_hiddenObject', 'hiddenObject_best', 'hiddenObject_muted', 'lastPlayed_materialsRun',
       'lastPlayed_keypadQuest', 'lastPlayed_riverRun',
       'lastPlayed_blobZapper', 'lastPlayed_durak',
       'lastPlayed_durakDungeon', 'lastPlayed_durakTactics',

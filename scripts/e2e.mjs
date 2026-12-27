@@ -1735,6 +1735,45 @@ await test('music: a song that will not load says so and does not break the page
 
 const BH = base + '/games/black-hole-in-one/';
 
+await test('hidden-object: tap the right one, miss, run out of time, and keep the best round (p1-76, p1-79)', async page => {
+  await page.setViewport({ width: 402, height: 760, hasTouch: true, isMobile: true });
+  await page.goto(base + '/games/hidden-object/', { waitUntil: 'load' });
+  // Everything as the game knows it, with where the target and a clear wrong object are on the screen.
+  const game = () => page.evaluate(async () => {
+    const { state } = await import('/games/hidden-object/state.js');
+    const r = document.getElementById('gameCanvas').getBoundingClientRect();
+    const at = o => o && { x: r.left + o.x * state.width, y: r.top + o.y * state.height };
+    const target = at(state.targetItem);
+    const other = state.gameObjects.map(at).sort((a, b) => Math.hypot(b.x - target.x, b.y - target.y) - Math.hypot(a.x - target.x, a.y - target.y))[0];
+    return { phase: state.phase, round: state.currentRoundNumber, left: state.timeLeft, best: localStorage.getItem('hiddenObject_best'), target, other, smallest: Math.min(...state.gameObjects.map(o => o.size)) * 390 };
+  });
+  const phase = want => page.waitForFunction(async want => (await import('/games/hidden-object/state.js')).state.phase === want, { timeout: 5000 }, want);
+  await page.tap('#startGameButton');
+  await phase('playing');
+  let g = await game();
+  assert(g.round === 1 && g.smallest >= 44, 'the first round: ' + JSON.stringify(g));
+  await page.touchscreen.tap(g.other.x, g.other.y);
+  assert((await game()).phase === 'playing', 'a wrong tap ended the round');
+  g = await game();
+  await page.touchscreen.tap(g.target.x, g.target.y);
+  assert((await game()).phase === 'reveal', 'a tap on the object did not find it');
+  await phase('card');
+  await page.tap('#nextRoundButton');
+  await phase('playing');
+  // The clock stands still while the menu is open.
+  await page.tap('#settings-hamburger-btn');
+  await sleep(300);
+  const before = (await game()).left;
+  await sleep(400);
+  assert((await game()).left === before, 'the clock ran behind the menu');
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('settingsClosed')));
+  await page.evaluate(async () => { (await import('/games/hidden-object/state.js')).state.timeLeft = 50; });
+  await phase('card');
+  assert(await page.$eval('#overCard', el => el.classList.contains('show') && /round 2/.test(el.textContent) && /New best/.test(el.textContent)), 'the last card: ' + await page.$eval('#overCard', el => el.textContent));
+  await page.reload({ waitUntil: 'load' });
+  assert(/round 2/.test(await page.$eval('#bestLine', el => el.textContent)), 'the best round was forgotten');
+});
+
 await test('astro-salon: a whole evening by tapping, leaving keeps the table, and the sound switch is saved (p1-79, p2-61)', async page => {
   await page.setViewport({ width: 402, height: 760, hasTouch: true, isMobile: true });
   await page.goto(base + '/games/astro-salon/', { waitUntil: 'load' });

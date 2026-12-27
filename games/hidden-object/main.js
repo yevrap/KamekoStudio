@@ -1,77 +1,63 @@
 import { state, dom } from './state.js';
-import {
-    showScreen, startNewGameSession, startNextRound, handleRoundTick,
-    quitGameAndGoToMenu, animateScene, drawScene, handleCanvasInteraction,
-} from './gameplay.js';
+import { BEST_KEY } from './constants.js';
+import { goToMenu, startNewGameSession, startNextRound, quit, handleTap, measure, paint, drawScene, run } from './gameplay.js';
+import { ICONS, picturesReady } from './art.js';
+import { isMuted, setMuted } from './sfx.js';
 
-// --- DOM Elements ---
-dom.mainScreenElement = document.getElementById('mainScreen');
-dom.gameScreenContainerElement = document.getElementById('gameScreenContainer');
-dom.startGameButton = document.getElementById('startGameButton');
-
-dom.canvas = document.getElementById('gameCanvas');
+for (const [key, id] of Object.entries({
+    app: 'app', canvas: 'gameCanvas', target: 'target', targetPicture: 'targetPicture', targetName: 'targetName',
+    round: 'round', time: 'time', timeFill: 'timeFill', timeText: 'timeText',
+    startCard: 'startCard', bestLine: 'bestLine',
+    foundCard: 'foundCard', foundPicture: 'foundPicture', foundTitle: 'foundTitle', foundTime: 'foundTime', foundNext: 'foundNext',
+    overCard: 'overCard', overPicture: 'overPicture', overRound: 'overRound', overBest: 'overBest'
+})) dom[key] = document.getElementById(id);
 dom.ctx = dom.canvas.getContext('2d');
-dom.targetMessageElement = document.getElementById('targetMessage');
-dom.roundTimerDisplayElement = document.getElementById('roundTimerDisplay');
-dom.currentRoundDisplayElement = document.getElementById('currentRoundDisplay');
-dom.quitToMenuButton = document.getElementById('quitToMenuButton');
-dom.successModalElement = document.getElementById('successModal');
-dom.successMessageTextElement = document.getElementById('successMessageText');
-dom.timeTakenTextElement = document.getElementById('timeTakenText');
-dom.foundObjectNameElement = document.getElementById('foundObjectName');
-dom.nextRoundButton = document.getElementById('nextRoundButton');
-dom.gameOverModalElement = document.getElementById('gameOverModal');
-dom.sessionEndedScoreTextElement = document.getElementById('sessionEndedScoreText');
-dom.backToMainScreenButtonFromGameOver = document.getElementById('backToMainScreenButtonFromGameOver');
 
-// --- Event Listeners ---
-dom.startGameButton.addEventListener('click', () => {
+state.best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0;
 
+const start = async () => {
     localStorage.setItem('lastPlayed_hiddenObject', Date.now());
+    await picturesReady;
     startNewGameSession();
-});
-dom.quitToMenuButton.addEventListener('click', quitGameAndGoToMenu);
-dom.canvas.addEventListener('click', handleCanvasInteraction);
-dom.canvas.addEventListener('touchstart', handleCanvasInteraction, { passive: false });
-dom.nextRoundButton.addEventListener('click', startNextRound);
-dom.backToMainScreenButtonFromGameOver.addEventListener('click', () => showScreen('main'));
+};
+const on = (id, act) => document.getElementById(id).addEventListener('click', act);
+on('startGameButton', start);
+on('againButton', start);
+on('nextRoundButton', startNextRound);
+on('menuButton', goToMenu);
+on('quitButton', quit);
+dom.canvas.addEventListener('pointerdown', handleTap);
+// A touch on the canvas must not turn into a click on the card that comes up.
+dom.canvas.addEventListener('touchend', event => event.preventDefault());
 
-let resizeTimeout;
-window.addEventListener('resize', () => {
-    clearTimeout(resizeTimeout);
-    resizeTimeout = setTimeout(() => {
-        if (state.currentScreen === 'game' && (!state.isRoundOver || (state.isRoundOver && state.targetItem && state.targetItem.found))) { drawScene(); }
-    }, 100);
-});
-
-// --- Initial Game Load ---
-showScreen('main');
-if (document.fonts && typeof document.fonts.ready === 'object') {
-    document.fonts.ready.catch(err => console.warn("Font loading issue.", err));
+const soundButton = document.getElementById('soundButton');
+function showSound() {
+    soundButton.innerHTML = isMuted() ? ICONS.soundOff : ICONS.soundOn;
+    soundButton.setAttribute('aria-label', isMuted() ? 'Turn sound on' : 'Turn sound off');
 }
+soundButton.addEventListener('click', () => { setMuted(!isMuted()); showSound(); });
+document.getElementById('quitButton').innerHTML = ICONS.leave;
+showSound();
 
-// Keep iOS PWA status-bar / Android theme-color in sync with the in-game
-// light/dark toggle (settings.js mutates body.dark-mode without firing an event).
-(function syncThemeColor() {
-  var meta = document.querySelector('meta[name="theme-color"]:not([media])');
-  if (!meta) {
-    meta = document.createElement('meta');
-    meta.setAttribute('name', 'theme-color');
-    document.head.appendChild(meta);
-  }
-  function apply() {
-    meta.setAttribute('content', document.body.classList.contains('dark-mode') ? '#0f172a' : '#e0f2fe');
-  }
-  apply();
-  new MutationObserver(apply).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-})();
+window.addEventListener('resize', () => { measure(); drawScene(); });
+new MutationObserver(() => { if (state.width) { paint(); drawScene(); } })
+    .observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
-// --- Settings pause/resume ---
-window.addEventListener('settingsOpened', () => {
-    if (state.animationFrameId) { cancelAnimationFrame(state.animationFrameId); state.animationFrameId = null; }
-    if (state.roundIntervalId) { clearInterval(state.roundIntervalId); state.roundIntervalId = null; }
-});
+// --- The ☰ menu stops the clock ---
+window.addEventListener('settingsOpened', () => { state.paused = true; });
 window.addEventListener('settingsClosed', () => {
-    state.animationFrameId = requestAnimationFrame(animateScene);
-    if (!state.isRoundOver) { state.roundIntervalId = setInterval(handleRoundTick, 1000); }
+    state.paused = false;
+    if (state.phase === 'playing' || state.phase === 'reveal') run();
 });
+
+window.KamekoSettings?.registerSection('ho-sound', {
+    title: 'Sound',
+    render: container => container.appendChild(window.KamekoSettings.ui.toggle({
+        id: 'ho-sound-toggle',
+        label: 'Sound effects',
+        checked: !isMuted(),
+        onChange: on => { setMuted(!on); showSound(); }
+    }))
+});
+
+goToMenu();

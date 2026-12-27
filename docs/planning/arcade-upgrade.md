@@ -22,10 +22,10 @@ Every arcade game gets a round. The pace is slow on purpose: Yev has little time
 | 4 | Materials Run | p1-42 ✅, p1-72 ✅, p1-47 ✅ | Four ground tiles: grass, water, ice, sand |
 | 5 | Maze Warden | p1-74 ✅, p1-76 (its half) ✅ | |
 | 6 | River Run | p1-73 ✅, p2-62 ✅ (with p2-54, p2-56), p2-58 | A boat |
-| 7 | Hidden Object | p1-06, p1-76, p2-60 | A dozen small objects |
+| 7 | Hidden Object | p1-06, p1-76 ✅, p2-60 | A dozen small objects |
 | 8 | Pachinko Bazaar | p2-59 | |
-| 9 | Astro Salon | p2-61, then p2-35 | |
-| 10 | Black Hole in One | p1-77, then p3-16 | |
+| 9 | Astro Salon | p2-61 ✅, then p2-35 | |
+| 10 | Black Hole in One | p1-77 ✅, then p3-16 | |
 
 **The new look (p1-78, p1-79):** Yev asked on 2026-12-27 for better AI-made art for now, so each round also redraws its game to the [art direction](art-direction.md). Those pieces are ◐, still Yev's to replace.
 
