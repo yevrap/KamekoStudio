@@ -143,7 +143,9 @@
             cursor: pointer;
             touch-action: none;
         }
-        #controls-bar #btn-fire { flex: 1.4; border-color: var(--line); background: #ff5570; color: #2a0b1c; font-size: 18px; }
+        #controls-bar #btn-fire { order: 1; flex: 1.6; /* under one thumb while the other drags */
+            border-color: var(--line); background: #ff5570; color: #2a0b1c; font-size: 18px; }
+        #controls-bar.fire-left #btn-fire { order: -1; }
         #controls-bar button:active { transform: scale(0.96); }
 
         #mute-toggle {
@@ -216,7 +218,7 @@
         .buttons #start-button { grid-column: 1 / -1; min-height: 56px; border-color: var(--line); background: var(--pick); color: var(--on-pick); font-size: 19px; font-weight: 800; }
         .buttons #start-vr-button { grid-column: 1 / -1; }
         .buttons #start-vr-button.quiet { order: 1; justify-self: center; min-height: 44px; border-color: transparent; background: none; color: var(--muted); font-size: 15px; }
-        .buttons #start-sound { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; justify-content: center; }
+        .buttons #start-sound { display: flex; gap: 8px; align-items: center; justify-content: center; }
         /* Nothing to steer while a card is up. */
         body:has(#message-box[style*="display: block"]) :is(#controls-bar, #score, #trip, #banner, #mute-toggle) { visibility: hidden; }
 
@@ -263,6 +265,7 @@
                     <button id="start-mode">Endless</button>
                     <button id="start-watch-button">▶ Watch</button>
                     <button id="start-sound"></button>
+                    <button id="start-controls">Controls</button>
                 </div>
             </div>
         </div>
@@ -300,6 +303,7 @@
         const btnLeftEl  = document.getElementById('btn-left');
         const btnRightEl = document.getElementById('btn-right');
         const btnFireEl  = document.getElementById('btn-fire');
+        const controlsBar = document.getElementById('controls-bar');
 
         // --- Three.js Variables ---
         let scene, camera, renderer;
@@ -400,6 +404,8 @@
 
         // --- Per-game options ---
         let autoShootCooldown = 0;
+        let autoFire = false;         // the boat shoots by itself, by the player's choice
+        let fireSide = 'right';
         let invertControls = false;
 
         // --- VR (vr.js) ---
@@ -1230,9 +1236,8 @@
                 }
             }
 
-            // Auto-Shoot: in Watch Mode, and while a finger steers, because one thumb
-            // can't tap and drag at once.
-            if (autoPlay || (isDragging && hasMoved)) {
+            // Auto-fire: in Watch Mode, or when the player turned it on, for playing with one thumb.
+            if (autoPlay || autoFire) {
                 if (autoShootCooldown > 0) { autoShootCooldown -= step; } else {
                     const target = findNearestObstacleAhead();
                     if (target) { shootProjectile(target); autoShootCooldown = 20; }
@@ -1549,6 +1554,8 @@
             best = parseInt(localStorage.getItem('riverRunHighScore') || '0', 10) || 0;
             autoPlay       = localStorage.getItem('riverRun_autoPlay')       === 'true';
             invertControls = localStorage.getItem('riverRun_invertDrag') === 'true';
+            autoFire = localStorage.getItem('riverRun_autoFire') === 'true';
+            placeFire(localStorage.getItem('riverRun_fireSide'));
 
             ({ river, routes } = riverTrip.readSaved(localStorage.getItem('riverRun_river'), localStorage.getItem('riverRun_routes')));
 
@@ -1556,18 +1563,26 @@
             for (const [button, icon, label] of [[btnLeftEl, 'left', 'Left'], [btnFireEl, 'fire', 'Fire'], [btnRightEl, 'right', 'Right']]) {
                 button.innerHTML = icon === 'right' ? label + riverArt.ICONS[icon] : riverArt.ICONS[icon] + label;
             }
-            howTo.replaceChildren(...[
-                'Get to the sea. Pick a side at each fork.',
-                'Dodge what floats, or shoot it for 5 points.',
-                window.matchMedia('(pointer: coarse)').matches
-                    ? 'Drag to steer. The boat shoots by itself, and a tap shoots too.'
-                    : 'Steer with the mouse or ← →. Click or press Space to shoot.'
-            ].map(text => Object.assign(document.createElement('span'), { textContent: text })));
+            explain();
             labelStart();
             messageBox.style.display = 'block';
             updateCamera();
             renderer.render(scene, camera);
         };
+
+        const save = (key, value) => localStorage.setItem(key, value);
+        const placeFire = side => { fireSide = side === 'left' ? 'left' : 'right'; controlsBar.classList.toggle('fire-left', fireSide === 'left'); };
+        function setAutoFire(on) { autoFire = on; save('riverRun_autoFire', on); explain(); }
+        /** The start card's three lines, for the controls this player has. */
+        function explain() {
+            const touch = window.matchMedia('(pointer: coarse)').matches;
+            howTo.replaceChildren(...[
+                'Get to the sea. Pick a side at each fork.',
+                'Dodge what floats, or shoot it for 5 points.',
+                (touch ? 'Drag to steer. ' : 'Steer with the mouse or ← →. ') + (autoFire ? 'The boat shoots by itself.'
+                    : touch ? 'Tap Fire, or the river, to shoot.' : 'Click or press Space to shoot.')
+            ].map(text => Object.assign(document.createElement('span'), { textContent: text })));
+        }
 
         // --- Settings panel registration ---
         // Deferred to DOMContentLoaded: shared/settings.js loads AFTER this inline
@@ -1586,19 +1601,40 @@
             });
 
             window.KamekoSettings.registerSection('riverrun-settings-section', {
-                title: 'Settings',
+                title: 'Controls',
                 render: function(container) {
                     const ui = window.KamekoSettings.ui;
-                    container.appendChild(ui.group([ui.toggle({
-                        label: 'Reverse steering',
-                        hint: 'Drag left to go right',
-                        checked: invertControls,
-                        onChange: on => {
-                            invertControls = on;
-                            localStorage.setItem('riverRun_invertDrag', on);
-                        }
-                    })]));
+                    container.appendChild(ui.group([
+                        ui.toggle({
+                            label: 'Auto-fire',
+                            hint: 'The boat shoots by itself, so one thumb is enough',
+                            checked: autoFire,
+                            onChange: setAutoFire
+                        }),
+                        ui.segmented({
+                            label: 'Fire button',
+                            options: [{ value: 'left', label: 'Left' }, { value: 'right', label: 'Right' }],
+                            value: fireSide,
+                            onChange: side => { placeFire(side); save('riverRun_fireSide', side); }
+                        }),
+                        ui.toggle({
+                            label: 'Reverse steering',
+                            hint: 'Drag left to go right',
+                            checked: invertControls,
+                            onChange: on => { invertControls = on; save('riverRun_invertDrag', on); }
+                        }),
+                        ui.toggle({
+                            label: 'Aim cross in VR',
+                            hint: 'Marks what your next shot will hit',
+                            checked: localStorage.getItem('riverRun_aimCross') !== 'false',
+                            onChange: on => save('riverRun_aimCross', on)
+                        })
+                    ]));
                 }
+            });
+            document.getElementById('start-controls').addEventListener('click', () => {
+                window.KamekoSettings.openDrawer();
+                document.getElementById('game-settings-riverrun-settings-section')?.scrollIntoView({ block: 'nearest' });
             });
         }
         });
@@ -1642,6 +1678,8 @@
             get speed() { return gameSpeed; },
             get watching() { return autoPlay; },
             get muted() { return isMuted; },
+            get autoFire() { return autoFire; },
+            setAutoFire,
             get muzzle() { return { x: boat.position.x, y: boat.position.y, z: boat.position.z + BOAT_LENGTH / 2 }; },
             shotSpeed: PROJECTILE_SPEED,
             start: startRun,

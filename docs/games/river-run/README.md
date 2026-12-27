@@ -54,20 +54,21 @@ Yev, 2026-12-27: "i feel like i need a better game loop. not just playing an end
 | Shoot | Trigger, or A / X | Pinch, with either hand |
 | Press a button | Point, pull the trigger | Touch it, or point and pinch |
 
-One controller or one hand does everything, left or right. With two, the second can aim and shoot while the first steers. The yellow ring shows what you'd hit; with nothing in line, the shot goes for the obstacle ahead of the boat.
+One controller or one hand does everything, left or right. With two, the second can aim and shoot while the first steers. A red cross marks what you'd hit, with dots from the boat to it, and the first one is explained in words. With nothing in line, the shot goes for the obstacle ahead of the boat. It was a yellow ring until 2026-12-27, when Yev said: "i don't understand the objects being circled or selectable".
 
 ## On the page
 
 | Action | Mouse, or a headset pointer | Keyboard | Touch | Gamepad |
 |---|---|---|---|---|
 | Move the boat | It follows the pointer | ← → or A D | Drag, or Left and Right | Left stick or d-pad |
-| Shoot | Press | Space | Second finger, quick tap or Fire. While one finger drags, the boat shoots at what's ahead by itself | A or right trigger |
+| Shoot | Press | Space | Fire, a second finger, or a quick tap | A or right trigger |
 
 **Why it is this way**
 
 - **Moving and shooting never share an action.** Yevster, 2026-12-27: "needing to move the block as well as shoot, there are two actions", and "both two hand and one hand experiences should be good". The first VR version steered with a held pinch and shot with a quick one, so one hand could not do both. Now pointing moves and a pinch only shoots.
 - **The hand that presses Start steers.** It needs no setting for left or right. If that hand is out of sight for a moment, the other one takes the boat.
-- **One thumb can't drag and tap**, so a dragging finger shoots on its own.
+- **Dragging only steers** (2026-12-27). It used to shoot by itself, because one thumb can't drag and tap; Yev noticed ("i also see that it auto fires when i drag"). One-thumb play is now a choice, Auto-fire. Fire sits at the right end of the bar, so one thumb drags while the other shoots.
+- **Good defaults, and the choices in one place** (Yev, 2026-12-27: "i was expecting to have options and settings but a nice default as well"). Controls opens from the start card or ☰: Auto-fire, Fire button left or right, Reverse steering, Aim cross in VR. The VR menu has Auto-fire too.
 - **The actions are Meta's** where Meta has one: the trigger is a pinch, and direct touch is a fingertip ([adapting from controllers](https://developers.meta.com/vr/design/hands-adapting-from-controllers/)). Music Town uses the same set.
 - **The palm pinch and the Meta button are the headset's.** A left palm pinch leaves VR ([WebXR hands](https://developers.meta.com/horizon/documentation/web/webxr-hands/)). Opening the headset's menu pauses the run.
 - **You don't ride the boat.** Being slid sideways by something you don't feel is what makes people queasy. A river you look down on avoids it, and keeps the boat in view.
