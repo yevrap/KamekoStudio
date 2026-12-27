@@ -1,0 +1,615 @@
+// vr.js — River Run in a headset.
+//
+// The river is a model about 3 m wide in front of the player, who stays still:
+// only the boat and the water move, so nothing pulls the view around. The game
+// itself (obstacles, shots, score) is the one in index.html, reached through
+// window.riverRunGame; this file adds the view, the hands and the menus.
+//
+//   Controllers: trigger shoots, thumbstick steers, hold grip to drag the boat.
+//   Hands:       pinch shoots, keep pinching and move the hand to drag the boat,
+//                swipe the thumb left or right along the index finger to nudge it,
+//                touch a button or point at it and pinch.
+//
+// These match the town (drafts/music-town). A face button does nothing, so that
+// controllers and hands play alike. The palm pinch and the Meta button belong to the headset and are left alone.
+// Input is read from the WebXR session directly rather than through three.js
+// r128's controller objects, so swapping controllers for hands mid-game works.
+
+import { stickAxis, dragToX, pickTarget, leadDirection, buttonAt, fingerPress } from './vr-input.js';
+
+const THREE = window.THREE;
+const game = window.riverRunGame;
+
+const UNITS_PER_METRE = 4.5;                     // the 15-unit river becomes 3.3 m
+const HEAD = { x: 0, y: 4, z: -8.1 };            // 1 m above the water, 1.8 m behind the boat
+const DRAG_GAIN = 26;                            // river units per metre of hand travel
+const NUDGE = 1.5;                               // river units per thumb swipe
+const AIM_ANGLE = 7;                             // degrees either side of the pointer
+const MENU_GUARD_MS = 700;                       // a shot at the moment of a crash isn't "Restart"
+const TOUCH_RANGE = 0.12;                        // metres: closer than this, the finger takes over from the ray
+const FONT = '"Press Start 2P", monospace';
+
+let session = null;
+let rig, origin, scenery, menu, hud, pauseButton;
+let hands = new Map();                           // XRInputSource → what that hand is doing
+let paused = false;
+let started = false;                             // a run has been played since entering VR
+let menuShownAt = 0;
+let lastTime = 0;
+let needsRecentre = true;
+let pointsScaled = false;
+let savedPointSizes = null;
+let savedNear = 0.1;
+
+const v1 = new THREE.Vector3();
+const v2 = new THREE.Vector3();
+const m1 = new THREE.Matrix4();
+const q1 = new THREE.Quaternion();
+const raycaster = new THREE.Raycaster();
+
+const playing = () => !game.isGameOver && !paused;
+const usingHands = () => [...hands.values()].some(h => h.source.hand);
+
+// ── Panels: a canvas with buttons, floating in front of the player ───────────
+
+class Panel {
+  constructor(widthPx, heightPx, widthMetres) {
+    this.canvas = document.createElement('canvas');
+    this.canvas.width = widthPx;
+    this.canvas.height = heightPx;
+    this.w = widthMetres;
+    this.h = widthMetres * heightPx / widthPx;
+    this.texture = new THREE.CanvasTexture(this.canvas);
+    this.texture.minFilter = THREE.LinearFilter;
+    this.mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(this.w, this.h),
+      new THREE.MeshBasicMaterial({ map: this.texture, transparent: true, fog: false })
+    );
+    this.buttons = [];
+    this.drawn = '';
+  }
+
+  /** Redraws only when what it shows has changed. */
+  show(content, hover, pressed) {
+    const key = JSON.stringify([content, hover, pressed]);
+    if (key === this.drawn) return;
+    this.drawn = key;
+    this.buttons = content.buttons || [];
+    const ctx = this.canvas.getContext('2d');
+    const { width, height } = this.canvas;
+    ctx.clearRect(0, 0, width, height);
+    if (content.background) {
+      ctx.fillStyle = content.background;
+      roundRect(ctx, 0, 0, width, height, 40);
+      ctx.fill();
+    }
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const line of content.lines || []) {
+      ctx.font = `${line.size}px ${line.plain ? 'system-ui, sans-serif' : FONT}`;
+      ctx.fillStyle = line.color || '#ffffff';
+      ctx.fillText(line.text, line.x ?? width / 2, line.y);
+    }
+    for (const b of this.buttons) {
+      ctx.fillStyle = b.color || '#2563eb';
+      roundRect(ctx, b.x, b.y, b.w, b.h, 24);
+      ctx.fill();
+      if (pressed === b.id) { ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fill(); }
+      if (hover === b.id) { ctx.lineWidth = 10; ctx.strokeStyle = '#ffffff'; ctx.stroke(); }
+      ctx.font = `${b.size || 32}px ${FONT}`;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(b.label, b.x + b.w / 2, b.y + b.h / 2 + 3);
+    }
+    this.texture.needsUpdate = true;
+  }
+
+  /** Metres on the panel, from its centre, to the button drawn there. */
+  buttonAtLocal(x, y) {
+    return buttonAt(this.buttons,
+      (x / this.w + 0.5) * this.canvas.width,
+      (0.5 - y / this.h) * this.canvas.height);
+  }
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function menuContent() {
+  const crashed = started && game.isGameOver;
+  const lines = [];
+  if (paused) {
+    lines.push({ text: 'Paused', size: 60, y: 90 }, { text: `Score ${game.score}`, size: 36, y: 180 });
+  } else if (crashed) {
+    lines.push({ text: 'Game over', size: 60, y: 90 },
+      { text: `Score ${game.score}   Best ${bestScore()}`, size: 34, y: 180 });
+  } else {
+    lines.push({ text: 'River Runner', size: 60, y: 90 }, { text: `Best ${bestScore()}`, size: 34, y: 180 });
+  }
+  const help = usingHands()
+    ? ['Pinch to shoot what you point at.', 'Keep pinching and move your hand to steer.']
+    : ['Trigger shoots what you point at. Thumbstick steers.', 'Or hold the grip and move your hand.'];
+  help.forEach((text, i) => lines.push({ text, size: 38, plain: true, color: '#dbeafe', y: 270 + i * 54 }));
+
+  return {
+    background: 'rgba(12, 34, 60, 0.94)',
+    lines,
+    buttons: [
+      paused
+        ? { id: 'resume', label: 'Resume', x: 62, y: 390, w: 900, h: 120, size: 42, color: '#ea580c' }
+        : { id: 'start', label: crashed ? 'Play again' : 'Start', x: 62, y: 390, w: 900, h: 120, size: 42, color: '#ea580c' },
+      paused
+        ? { id: 'start', label: 'Restart', x: 62, y: 535, w: 435, h: 105 }
+        : { id: 'watch', label: 'Watch', x: 62, y: 535, w: 435, h: 105, color: '#059669' },
+      { id: 'sound', label: game.muted ? 'Sound off' : 'Sound on', x: 527, y: 535, w: 435, h: 105 },
+      { id: 'leave', label: 'Leave VR', x: 62, y: 665, w: 900, h: 95, color: '#475569' }
+    ]
+  };
+}
+
+function bestScore() {
+  return Math.max(game.score, parseInt(localStorage.getItem('riverRunHighScore') || '0', 10) || 0);
+}
+
+function press(id) {
+  if (id === 'pause') return setPaused(true);
+  if (id === 'resume') return setPaused(false);
+  if (id === 'sound') return game.toggleMute();
+  if (id === 'leave') return session && session.end();
+  if (id === 'start' || id === 'watch') {
+    if (game.isGameOver === false) game.endRun();   // Restart from the pause menu
+    paused = false;
+    started = true;
+    game.start(id === 'watch');
+  }
+}
+
+function setPaused(on) {
+  if (on === paused || (on && game.isGameOver)) return;
+  paused = on;
+  if (on) menuShownAt = performance.now();
+  letGoOfEverything();
+}
+
+function letGoOfEverything() {
+  for (const h of hands.values()) { h.steer = null; h.pressed = null; }
+}
+
+// ── The scene around the river ───────────────────────────────────────────────
+
+function build() {
+  rig = new THREE.Group();                       // the player's place in the river, in metres
+  rig.position.set(HEAD.x, HEAD.y, HEAD.z);
+  rig.rotation.y = Math.PI;                      // WebXR looks along -z; the river runs along +z
+  rig.scale.setScalar(UNITS_PER_METRE);
+  origin = new THREE.Group();                    // undoes wherever the head was at the last recentre
+  origin.matrixAutoUpdate = false;
+  rig.add(origin);
+
+  menu = new Panel(1024, 790, 0.66);
+  menu.mesh.position.set(0, -0.16, -0.58);
+  menu.mesh.rotation.x = -0.25;
+  hud = new Panel(512, 90, 1.5);
+  hud.mesh.position.set(0, 0.3, -3.2);
+  pauseButton = new Panel(256, 128, 0.13);
+  pauseButton.mesh.position.set(-0.3, -0.4, -0.5);
+  pauseButton.mesh.rotation.set(-0.7, 0.35, 0);
+  rig.add(menu.mesh, hud.mesh, pauseButton.mesh);
+
+  // A river bed and two still banks: the points alone read as empty space in a
+  // headset, and something that never moves keeps the view steady.
+  scenery = new THREE.Group();
+  const flat = (width, x, y, color) => {
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, 90), new THREE.MeshBasicMaterial({ color }));
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(x, y, 25);
+    return mesh;
+  };
+  scenery.add(flat(18, 0, -0.75, 0x0b2f4a), flat(40, 29, -0.45, 0x1f4d3a), flat(40, -29, -0.45, 0x1f4d3a));
+}
+
+/** Puts the river straight ahead of wherever the player is looking now. */
+function recentre(pose) {
+  const { position: p, orientation: o } = pose.transform;
+  v1.set(0, 0, -1).applyQuaternion(q1.set(o.x, o.y, o.z, o.w));
+  q1.setFromAxisAngle(v2.set(0, 1, 0), Math.atan2(-v1.x, -v1.z));
+  origin.matrix.compose(v1.set(p.x, p.y, p.z), q1, v2.set(1, 1, 1)).invert();
+  origin.updateMatrixWorld(true);
+  needsRecentre = false;
+}
+
+/**
+ * three.js r128 sizes points from the page's canvas and in river units, so in a
+ * headset they come out many times too big. This converts them once per session.
+ */
+function scalePoints(view) {
+  const viewport = session.renderState.baseLayer.getViewport(view);
+  const pageHeight = game.renderer.getSize(new THREE.Vector2()).y;
+  if (!viewport || !viewport.height || !pageHeight) return;
+  const k = view.projectionMatrix[5] * viewport.height / pageHeight / UNITS_PER_METRE;
+  savedPointSizes = game.pointClouds.map(points => [points.material, points.material.size]);
+  for (const [material, size] of savedPointSizes) material.size = size * k;
+  pointsScaled = true;
+}
+
+// ── Hands and controllers ────────────────────────────────────────────────────
+
+function addHand(source) {
+  const h = {
+    source,
+    group: new THREE.Group(),
+    rayOrigin: new THREE.Vector3(), rayDir: new THREE.Vector3(), hasRay: false,
+    x: 0, hasGrip: false,                        // metres to the player's right
+    steer: null, pressed: null, hover: null,
+    tip: null, armed: new Map(), touching: false,
+    swiped: 0
+  };
+  h.line = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -1)]),
+    new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, fog: false })
+  );
+  h.line.matrixAutoUpdate = false;
+  h.line.frustumCulled = false;
+  h.cursor = new THREE.Mesh(new THREE.SphereGeometry(0.007, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }));
+  h.aim = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.07, 6, 24), new THREE.MeshBasicMaterial({ color: 0xffff00, fog: false, depthTest: false, transparent: true }));
+  h.aim.visible = false;
+  game.scene.add(h.aim);
+
+  const skin = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.7 });
+  if (source.hand) {
+    h.joints = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), skin, source.hand.size);
+    h.joints.frustumCulled = false;
+    h.bones = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 8), skin, source.hand.size);
+    h.bones.frustumCulled = false;
+    h.group.add(h.joints, h.bones);
+  } else {
+    h.body = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.019, 0.11, 12), skin);
+    h.body.rotation.x = Math.PI / 2;
+    h.grip = new THREE.Group();
+    h.grip.matrixAutoUpdate = false;
+    h.grip.add(h.body);
+    h.group.add(h.grip);
+  }
+  h.group.add(h.line);
+  origin.add(h.group);
+  rig.add(h.cursor);
+  hands.set(source, h);
+  return h;
+}
+
+function removeHand(source) {
+  const h = hands.get(source);
+  if (!h) return;
+  origin.remove(h.group);
+  rig.remove(h.cursor);
+  game.scene.remove(h.aim);
+  for (const root of [h.group, h.cursor, h.aim]) {
+    root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+  }
+  hands.delete(source);
+}
+
+/** Reads where one hand is. Everything is kept relative to the rig, in metres. */
+function readHand(h, frame, space) {
+  const ray = frame.getPose(h.source.targetRaySpace, space);
+  h.hasRay = !!ray;
+  if (ray) {
+    m1.fromArray(ray.transform.matrix);
+    h.line.matrix.copy(m1);
+    m1.premultiply(origin.matrix);
+    h.rayOrigin.setFromMatrixPosition(m1);
+    h.rayDir.set(0, 0, -1).transformDirection(m1);
+  }
+
+  const grip = h.source.gripSpace ? frame.getPose(h.source.gripSpace, space) : ray;
+  h.hasGrip = !!grip;
+  if (grip) {
+    const p = grip.transform.position;
+    h.x = v1.set(p.x, p.y, p.z).applyMatrix4(origin.matrix).x;
+    if (h.grip) h.grip.matrix.fromArray(grip.transform.matrix);
+  }
+
+  h.tip = null;
+  if (h.joints) {
+    let i = 0;
+    let wrist = null;
+    let previous = null;                         // the joint before this one on the same finger
+    for (const [name, joint] of h.source.hand) {
+      const pose = frame.getJointPose(joint, space);
+      const at = pose && new THREE.Vector3().copy(pose.transform.position);
+      const r = pose ? pose.radius || 0.008 : 0;
+      h.joints.setMatrixAt(i, m1.compose(at || v1.set(0, 0, 0), q1.identity(), v2.set(r, r, r)));
+      if (name === 'wrist') wrist = at;
+      const from = name.endsWith('metacarpal') ? wrist : previous;
+      h.bones.setMatrixAt(i, boneMatrix(from, at, r * 0.85));
+      if (name === 'index-finger-tip' && at) h.tip = at.clone().applyMatrix4(origin.matrix);
+      previous = at;
+      i++;
+    }
+    h.joints.visible = h.bones.visible = !!wrist;
+    h.joints.instanceMatrix.needsUpdate = h.bones.instanceMatrix.needsUpdate = true;
+  }
+  if (h.grip) h.grip.visible = h.hasGrip;
+}
+
+/** A cylinder of radius `r` from one joint to the next, or nothing if either is lost. */
+function boneMatrix(from, to, r) {
+  if (!from || !to || from.equals(to)) return m1.makeScale(0, 0, 0);
+  const along = v1.copy(to).sub(from);
+  const length = along.length();
+  q1.setFromUnitVectors(v2.set(0, 1, 0), along.divideScalar(length));
+  return m1.compose(along.copy(from).add(to).multiplyScalar(0.5), q1, v2.set(r, length, r));
+}
+
+const activePanels = () => (playing() ? [pauseButton] : [menu]);
+
+/** What a hand is pointing at on the panels: { panel, button, point } or null. */
+function pointAtPanels(h) {
+  if (!h.hasRay) return null;
+  raycaster.ray.origin.copy(h.rayOrigin).applyMatrix4(rig.matrixWorld);
+  raycaster.ray.direction.copy(h.rayDir).transformDirection(rig.matrixWorld);
+  for (const panel of activePanels()) {
+    const hit = raycaster.intersectObject(panel.mesh)[0];
+    if (!hit) continue;
+    const local = panel.mesh.worldToLocal(hit.point.clone());
+    return { panel, button: panel.buttonAtLocal(local.x, local.y), point: rig.worldToLocal(hit.point.clone()) };
+  }
+  return null;
+}
+
+/** Direct touch: a fingertip pushed through a button presses it. */
+function touchPanels(h) {
+  h.touching = false;
+  if (!h.tip) return null;
+  let touched = null;
+  for (const panel of activePanels()) {
+    const local = panel.mesh.worldToLocal(rig.localToWorld(v1.copy(h.tip)));
+    const over = Math.abs(local.x) < panel.w / 2 && Math.abs(local.y) < panel.h / 2;
+    if (!over || local.z > TOUCH_RANGE || local.z < -0.08) { h.armed.set(panel, local.z >= 0.02); continue; }
+    h.touching = true;
+    const step = fingerPress(!!h.armed.get(panel), local.z);
+    h.armed.set(panel, step.armed);
+    h.hover = panel.buttonAtLocal(local.x, local.y);
+    if (step.pressed && h.hover) touched = h.hover;
+  }
+  return touched;
+}
+
+/** The obstacle a hand is pointing at, in river coordinates. */
+function aimedObstacle(h) {
+  if (!h.hasRay) return null;
+  const from = rig.localToWorld(v1.copy(h.rayOrigin));
+  const dir = v2.copy(h.rayDir).transformDirection(rig.matrixWorld);
+  const ahead = game.obstacles.filter(o => o.mesh.position.z > game.boat.position.z + 1);
+  const i = pickTarget(from, dir, ahead.map(o => o.mesh.position), AIM_ANGLE);
+  return i < 0 ? null : ahead[i];
+}
+
+function shoot(h) {
+  game.takeOver();
+  const target = aimedObstacle(h) || game.nearestObstacleAhead();
+  const direction = target && leadDirection(game.muzzle, target.mesh.position, game.shotSpeed, game.speed);
+  game.shoot(direction ? new THREE.Vector3(direction.x, direction.y, direction.z) : null);
+  buzz(h, 0.35, 35);
+}
+
+function takeBoat(h, by) {
+  if (!h.hasGrip) return;
+  game.takeOver();
+  // One hand steers at a time: the newest grab wins.
+  for (const other of hands.values()) other.steer = null;
+  h.steer = { by, handStart: h.x, boatStart: game.boat.position.x };
+}
+
+function buzz(h, strength, ms) {
+  const actuator = h.source.gamepad?.hapticActuators?.[0];
+  try { actuator?.pulse?.(strength, ms)?.catch?.(() => {}); } catch { /* no motor in a hand */ }
+}
+
+function onInput(event) {
+  const h = hands.get(event.inputSource) || addHand(event.inputSource);
+  const space = game.renderer.xr.getReferenceSpace();
+  if (!needsRecentre && space) readHand(h, event.frame, space);
+
+  if (event.type === 'selectstart') {
+    if (h.touching) return;                      // the fingertip is doing the pressing
+    const at = pointAtPanels(h);
+    if (at) {
+      if (performance.now() - menuShownAt > MENU_GUARD_MS) h.pressed = at.button;
+    } else if (playing()) {
+      // With a hand already on the boat, the other one is free to just shoot.
+      const boatHeld = [...hands.values()].some(other => other !== h && other.steer);
+      shoot(h);
+      if (h.source.hand && !boatHeld) takeBoat(h, 'select');
+    }
+  } else if (event.type === 'selectend') {
+    // Fingers shift as a pinch opens, so letting go anywhere on the panel counts.
+    const button = h.pressed;
+    h.pressed = null;
+    if (h.steer?.by === 'select') h.steer = null;
+    if (button && pointAtPanels(h)) { buzz(h, 0.5, 40); press(button.id); }
+  } else if (event.type === 'squeezestart') {
+    if (playing()) { takeBoat(h, 'squeeze'); buzz(h, 0.2, 25); }
+  } else if (event.type === 'squeezeend') {
+    if (h.steer?.by === 'squeeze') h.steer = null;
+  }
+}
+
+// ── Every frame ──────────────────────────────────────────────────────────────
+
+function onFrame(time, frame) {
+  if (!frame || !session) return;
+  const space = game.renderer.xr.getReferenceSpace();
+  const pose = space && frame.getViewerPose(space);
+  if (!pose) return;
+  if (needsRecentre) recentre(pose);
+  if (!pointsScaled) scalePoints(pose.views[0]);
+
+  for (const source of [...hands.keys()]) if (![...session.inputSources].includes(source)) removeHand(source);
+  for (const source of session.inputSources) {
+    if (source.targetRayMode === 'tracked-pointer' && !hands.has(source)) addHand(source);
+  }
+
+  let stick = 0;
+  for (const h of hands.values()) {
+    readHand(h, frame, space);
+    h.hover = null;
+    const touched = touchPanels(h);
+    if (touched) { press(touched.id); continue; }
+    const pad = h.source.gamepad;
+    if (h.source.hand) {
+      // Thumb swipes arrive as buttons 5 (left) and 6 (right), with no event.
+      const swipe = (pad?.buttons?.[6]?.pressed ? 1 : 0) - (pad?.buttons?.[5]?.pressed ? 1 : 0);
+      if (swipe && swipe !== h.swiped && playing()) {
+        game.takeOver();
+        game.moveBoat(game.boat.position.x - swipe * NUDGE);
+      }
+      h.swiped = swipe;
+      continue;
+    }
+    const push = stickAxis(pad?.axes?.[2]);
+    if (Math.abs(push) > Math.abs(stick)) stick = push;
+  }
+
+  // Game steps are 1/60 s; headsets run at 72 to 120 frames a second.
+  const step = lastTime ? Math.min((time - lastTime) / (1000 / 60), 3) : 1;
+  lastTime = time;
+  if (playing()) {
+    if (stick) game.takeOver();
+    game.steer(stick);
+    const holder = [...hands.values()].find(h => h.steer);
+    if (holder && holder.hasGrip) {
+      game.moveBoat(dragToX(holder.steer.boatStart, holder.steer.handStart, holder.x, DRAG_GAIN));
+    }
+    const before = game.score;
+    game.update(step);
+    if (game.isGameOver) {
+      menuShownAt = performance.now();
+      letGoOfEverything();
+      for (const h of hands.values()) buzz(h, 1, 250);
+    } else if (game.score - before >= 5) {
+      for (const h of hands.values()) buzz(h, 0.6, 50);
+    }
+  }
+  game.boat.material.emissive.setHex([...hands.values()].some(h => h.steer) ? 0x552200 : 0x000000);
+
+  draw();
+  game.renderer.render(game.scene, game.camera);
+}
+
+function draw() {
+  menu.mesh.visible = !playing();
+  hud.mesh.visible = pauseButton.mesh.visible = playing();
+
+  let hover = null;
+  let pressed = null;
+  for (const h of hands.values()) {
+    const at = h.touching ? null : pointAtPanels(h);
+    if (at) h.hover = at.button;
+    if (h.hover) hover = h.hover.id;
+    if (h.pressed) pressed = h.pressed.id;
+
+    h.cursor.visible = !!at;
+    if (at) h.cursor.position.copy(at.point);
+    h.line.visible = h.hasRay && !h.touching;
+    // The line stops at a panel; over the river it stays short and out of the way.
+    const length = at ? at.point.distanceTo(h.rayOrigin) : 0.35;
+    h.line.matrix.scale(v1.set(1, 1, length));
+
+    const target = playing() && !at ? aimedObstacle(h) : null;
+    h.aim.visible = !!target;
+    if (target) {
+      h.aim.position.copy(target.mesh.position);
+      h.aim.lookAt(rig.position);
+    }
+  }
+
+  if (menu.mesh.visible) menu.show(menuContent(), hover, pressed);
+  else {
+    hud.show({ lines: [{ text: `Score ${game.score}`, size: 44, y: 47 }] });
+    pauseButton.show({ buttons: [{ id: 'pause', label: 'Pause', x: 6, y: 6, w: 244, h: 116, size: 34, color: '#475569' }] }, hover, pressed);
+  }
+}
+
+// ── In and out of VR ─────────────────────────────────────────────────────────
+
+async function enterVR() {
+  if (session) return;
+  game.startAudio();                             // needs this tap; music is still muted if it was
+  const next = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['hand-tracking'] });
+  session = next;
+  if (!rig) build();
+  hands = new Map();
+  paused = false;
+  started = false;
+  needsRecentre = true;
+  pointsScaled = false;
+  lastTime = 0;
+  menuShownAt = 0;
+
+  for (const type of ['selectstart', 'selectend', 'squeezestart', 'squeezeend']) next.addEventListener(type, onInput);
+  next.addEventListener('visibilitychange', () => {
+    if (next.visibilityState !== 'visible') setPaused(true);   // the headset's own menu is open
+  });
+
+  try {
+    game.enterVR();
+    game.scene.add(rig, scenery);
+    game.scene.fog = new THREE.Fog(game.scene.background, 7.5, 11.5);
+    savedNear = game.camera.near;
+    game.camera.near = 0.05;
+    origin.add(game.camera);
+    const { xr } = game.renderer;
+    xr.enabled = true;
+    xr.setReferenceSpaceType('local');
+    await xr.setSession(next);
+    // After setSession, so three.js has let go of the headset before we redraw the page.
+    next.addEventListener('end', leftVR);
+    xr.getReferenceSpace().addEventListener('reset', () => { needsRecentre = true; });
+    game.renderer.setAnimationLoop(onFrame);
+  } catch (err) {
+    await next.end().catch(() => {});
+    leftVR();
+    throw err;
+  }
+}
+
+function leftVR() {
+  if (!session) return;
+  session = null;
+  for (const source of [...hands.keys()]) removeHand(source);
+  game.renderer.setAnimationLoop(null);
+  game.renderer.xr.enabled = false;
+  game.scene.remove(rig, scenery);
+  game.scene.fog = null;
+  if (savedPointSizes) for (const [material, size] of savedPointSizes) material.size = size;
+  savedPointSizes = null;
+  game.boat.material.emissive.setHex(0);
+  origin.remove(game.camera);
+  game.camera.near = savedNear;
+  game.camera.scale.set(1, 1, 1);
+  paused = false;
+  game.leaveVR();
+}
+
+const button = document.getElementById('start-vr-button');
+async function offerVR() {
+  const ok = await navigator.xr?.isSessionSupported('immersive-vr').catch(() => false);
+  button.style.display = ok ? '' : 'none';
+}
+if (navigator.xr) {
+  offerVR();
+  navigator.xr.addEventListener?.('devicechange', offerVR);
+}
+button.addEventListener('click', () => {
+  enterVR().catch(err => {
+    console.error('River Run could not start VR', err);
+    game.say("VR didn't start. Try again.");
+  });
+});

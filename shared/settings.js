@@ -267,7 +267,7 @@
       'lastPlayed_blackHoleInOne', 'lastPlayed_mazeWarden',
       // River Run
       'riverRun_autoShoot', 'riverRun_autoAvoid',
-      'riverRun_invertControls', 'muted',
+      'riverRun_invertControls', 'riverRun_invertDrag', 'muted',
       'riverRun_autoPlay', 'riverRun_autoPlaySpeed', 'riverRun_autoRestart',
       // Blob Zapper
       'blobZapper_autoPlay', 'blobZapper_autoRestart',

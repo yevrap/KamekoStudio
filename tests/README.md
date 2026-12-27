@@ -22,6 +22,7 @@ Requires Node.js 18+. The browser tests also need `npm install` once, and Chrome
 | `astro-salon.test.mjs` | `games/astro-salon/`: sign data, scoring, charts, text |
 | `black-hole-in-one.test.mjs`, `explore.test.mjs` | `games/black-hole-in-one/`: physics, holes, rounds, Explore mode |
 | `maze-warden.test.mjs` | `games/maze-warden/`: pathfinding, wave scaling, costs |
+| `river-run-vr.test.mjs` | `games/river-run/vr-input.js`: steering, aiming and touch for VR. The headset flows run in `npm run e2e`, in Meta's WebXR emulator (`iwer`) |
 | `pachinko-bazaar.test.mjs` | `games/pachinko-bazaar/`: quotas, pegs, scoring |
 | `guard-localStorage.test.mjs` | `clearAllGameData` in `shared/settings.js` covers the keys games save |
 | `offline.test.mjs` | `offline-files.js` is up to date, pages load nothing from other sites, backup and restore in `shared/install.js` |

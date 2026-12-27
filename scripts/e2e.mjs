@@ -345,6 +345,176 @@ async function rrRestarts(page, pageErrors, runs) {
   }
 }
 
+await test('river-run: left goes left on screen, by key, button and drag', async page => {
+  await page.goto(RR, { waitUntil: 'load' });
+  await sleep(600);
+  await page.click('#start-button');
+  await sleep(300);
+  // Where the boat is drawn, from a camera standing still: -1 left edge, 1 right.
+  const moved = act => page.evaluate(async act => {
+    boat.position.x = 0;
+    updateCamera();
+    const view = camera.clone();
+    view.position.x = 0;
+    view.lookAt(0, boat.position.y, 5);
+    view.updateMatrixWorld();
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    if (act === 'key') { keys.arrowleft = true; await wait(250); keys.arrowleft = false; }
+    if (act === 'button') {
+      btnRightEl.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+      await wait(250);
+      btnRightEl.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+    }
+    if (act === 'drag') {
+      const at = (type, x) => renderer.domElement.dispatchEvent(
+        new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: 200 }));
+      at('pointerdown', 200); at('pointermove', 260); at('pointerup', 260);
+    }
+    return boat.position.clone().project(view).x;
+  }, act);
+  assert(await moved('key') < -0.01, 'the left key did not move the boat left');
+  assert(await moved('button') > 0.01, 'RIGHT did not move the boat right');
+  assert(await moved('drag') > 0.01, 'dragging right did not move the boat right');
+});
+
+// A pretend Quest 3 (Meta's WebXR emulator) for the VR tests.
+async function openInHeadset(page) {
+  await page.evaluateOnNewDocument(await fs.readFile(path.join(ROOT, 'node_modules/iwer/build/iwer.min.js'), 'utf8') + `
+    ;window.quest = new IWER.XRDevice(IWER.metaQuest3);
+    quest.installRuntime({ forceInstall: true });`);
+  await page.goto(RR, { waitUntil: 'load' });
+  await page.waitForFunction(() => document.getElementById('start-vr-button').style.display === '');
+  await page.evaluate(() => {
+    quest.position.set(0, 1.6, 0);
+    // Puts a hand or controller at `from`, pointing at `to` (metres, player's view).
+    window.point = (input, from, to) => {
+      const m = new THREE.Matrix4().lookAt(new THREE.Vector3(...from), new THREE.Vector3(...to), new THREE.Vector3(0, 1, 0));
+      const q = new THREE.Quaternion().setFromRotationMatrix(m);
+      input.position.set(...from);
+      input.quaternion.set(q.x, q.y, q.z, q.w);
+    };
+  });
+  await page.click('#start-vr-button');
+  await page.waitForFunction(() => inVR && renderer.xr.isPresenting);
+  await sleep(400);
+}
+const START = [0, 1.39, -0.58];   // where Start hangs in front of the player
+const boatX = page => page.evaluate(() => boat.position.x);
+
+await test('river-run: VR with controllers — point and pull to start, steer, shoot, leave', async page => {
+  await openInHeadset(page);
+  const button = (id, value) => page.evaluate((id, value) => quest.controllers.right.updateButtonValue(id, value), id, value).then(() => sleep(200));
+  await page.evaluate(to => point(quest.controllers.right, [0.2, 1.3, -0.2], to), START);
+  await sleep(200);
+  await button('trigger', 1);
+  await button('trigger', 0);
+  assert(await page.evaluate(() => !isGameOver), 'pulling the trigger on Start did not start a run');
+
+  await page.evaluate(() => quest.controllers.right.updateAxes('thumbstick', 1, 0));
+  await sleep(300);
+  await page.evaluate(() => quest.controllers.right.updateAxes('thumbstick', 0, 0));
+  await sleep(100);
+  const x = await boatX(page);
+  assert(x < -0.3, 'thumbstick right did not steer right (river -x), got ' + x);
+
+  await button('squeeze', 1);
+  await page.evaluate(() => { quest.controllers.right.position.x -= 0.1; });
+  await sleep(200);
+  await button('squeeze', 0);
+  const dragged = await boatX(page);
+  assert(Math.abs(dragged - x - 2.6) < 0.2, `a 10 cm grip drag moved the boat ${dragged - x}, not 2.6`);
+
+  // Point well to the side of the boat: the shot must go where the hand points.
+  await page.evaluate(() => {
+    spawnObstacle();
+    const o = obstacles[obstacles.length - 1].mesh.position;
+    o.x = -6; o.z = 22;
+    point(quest.controllers.right, [0.2, 1.3, -0.2], [6 / 4.5, 1.6 - 4.5 / 4.5, -(22 + 8.1) / 4.5]);
+  });
+  await button('trigger', 1);
+  await button('trigger', 0);
+  await page.waitForFunction(() => score >= 5, { timeout: 5000 });
+
+  await page.evaluate(() => renderer.xr.getSession().end());
+  await page.waitForFunction(() => !inVR);
+  const after = await page.evaluate(() => ({
+    over: isGameOver, best: Number(localStorage.getItem('riverRunHighScore')),
+    scale: camera.scale.x, points: waterParticles.material.size, fog: scene.fog
+  }));
+  assert(after.over && after.best >= 5, 'leaving VR did not end the run and save the score');
+  assert(after.scale === 1 && after.points === 0.15 && !after.fog, 'the flat game was not put back: ' + JSON.stringify(after));
+});
+
+await test('river-run: VR with hands — touch to start, pinch-drag, thumb swipe, pause', async page => {
+  await openInHeadset(page);
+  await page.evaluate(() => { quest.primaryInputMode = 'hand'; });
+  await sleep(300);
+  // Push the right index fingertip through Start, from 10 cm in front of it.
+  await page.evaluate(async to => {
+    const hand = quest.hands.right;
+    point(hand, [0, 1.4, -0.1], [0, 1.4, -1]);
+    const tip = hand.anchorOffset('index-tip');
+    for (let z = 0.1; z >= -0.02; z -= 0.01) {
+      hand.position.set(to[0] - tip[0], to[1] - tip[1], to[2] + z - tip[2]);
+      await new Promise(r => setTimeout(r, 40));
+    }
+  }, START);
+  await sleep(200);
+  assert(await page.evaluate(() => !isGameOver), 'touching Start did not start a run');
+
+  await page.evaluate(() => {
+    point(quest.hands.right, [0.2, 1.35, -0.35], [0.3, 1, -3]);
+    point(quest.hands.left, [-0.2, 1.35, -0.2], [-0.3, 1.2, -0.5]);   // at Pause
+  });
+  await sleep(200);
+  await page.evaluate(() => quest.hands.right.updatePinchValue(1));
+  await sleep(300);
+  assert(await page.evaluate(() => activeProjectiles.length) > 0, 'a pinch did not shoot');
+  const x = await boatX(page);
+  await page.evaluate(() => { quest.hands.right.position.x += 0.08; });
+  await sleep(200);
+  const dragged = await boatX(page);
+  assert(Math.abs(x - dragged - 2.08) < 0.2, `an 8 cm pinch drag moved the boat ${x - dragged}, not 2.08`);
+  await page.evaluate(() => quest.hands.right.updatePinchValue(0));
+  await sleep(200);
+
+  await page.evaluate(() => quest.hands.right.updateGestureButton('swipe-left', 1));
+  await sleep(200);
+  await page.evaluate(() => quest.hands.right.updateGestureButton('swipe-left', 0));
+  const nudged = await boatX(page);
+  assert(Math.abs(nudged - dragged - 1.5) < 0.1, `one thumb swipe moved the boat ${nudged - dragged}, not 1.5`);
+
+  await page.evaluate(() => quest.hands.left.updatePinchValue(1));
+  await sleep(200);
+  await page.evaluate(() => quest.hands.left.updatePinchValue(0));
+  await sleep(200);
+  const timer = () => page.evaluate(() => obstacleSpawnTimer + obstacles.reduce((sum, o) => sum + o.mesh.position.z, 0));
+  const before = await timer();
+  await sleep(300);
+  assert(await timer() === before, 'pinching Pause did not pause the river');
+
+  // Resume hangs where Start does. A crash brings the menu back, and Play again starts over.
+  const pinchStart = async () => {
+    await page.evaluate(to => point(quest.hands.right, [0.2, 1.3, -0.1], to), START);
+    await sleep(200);
+    await page.evaluate(() => quest.hands.right.updatePinchValue(1));
+    await sleep(200);
+    await page.evaluate(() => quest.hands.right.updatePinchValue(0));
+    await sleep(200);
+  };
+  await sleep(700);
+  await pinchStart();
+  assert(await timer() !== before, 'Resume did not set the river moving');
+  await page.evaluate(() => {
+    const rock = (spawnObstacle(), obstacles[obstacles.length - 1].mesh);
+    rock.position.set(boat.position.x, boat.position.y, 2);
+  });
+  await page.waitForFunction(() => isGameOver, { timeout: 5000 });
+  await sleep(900);
+  await pinchStart();
+  assert(await page.evaluate(() => !isGameOver && score === 0), 'Play again did not start a new run');
+});
+
 await test('river-run: twenty restarts in a row each start the game loop and the music (SHS-066, p0-17)', async (page, pageErrors) => {
   await page.goto(RR, { waitUntil: 'load' });
   await sleep(1000);
