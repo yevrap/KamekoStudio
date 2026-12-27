@@ -124,7 +124,7 @@ self.OFFLINE_FILES = {
   "games/tysiacha/state.js": "c66ec92b62772db2",
   "games/tysiacha/style.css": "3c92788c924ae44c",
   "games/tysiacha/ui.js": "3d63c30b0cf247e1",
-  "index.html": "64c954e61560ea1a",
+  "index.html": "9a6b8a058c71354e",
   "manifest.webmanifest": "74aa77e084df67f0",
   "shared/3d/constants.js": "248acd40e3c635ca",
   "shared/3d/controls.js": "17400ab8c17b86fb",
@@ -144,12 +144,12 @@ self.OFFLINE_FILES = {
   "shared/music.js": "e579f1868ed7c998",
   "shared/music/lava-music.mp3": "173bd5302eddbb7f",
   "shared/settings.css": "4d01d5a9ce5b5a1a",
-  "shared/settings.js": "69dc2bd926c9689a",
+  "shared/settings.js": "fae835834c5fee5e",
   "shared/utils.js": "11334871fc28b33e",
   "shared/vendor/three-r128.min.js": "9274bbcec8d96168",
   "shared/vendor/three-r185/three.core.min.js": "0e9dd2793e01d0d9",
   "shared/vendor/three-r185/three.module.min.js": "86bcee248b64f44b",
   "shared/vendor/tone-14.8.49.js": "413f8625d42e68a9",
   "shared/vr/actions.js": "8ec5db56b6e7fa1f",
-  "version.json": "f80f68b287565b55"
+  "version.json": "e8858df7d554af1c"
 };

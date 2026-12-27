@@ -184,6 +184,16 @@ await test('opening home after a deploy moves to the new version by itself', asy
   assert(await runningVersion(page) === version, 'version.json should match the new version');
 });
 
+await test('home left open moves to the new version when you come back to it', async ({ site, open, saved }) => {
+  await saved(await open());
+  const page = await open();
+  await sleep(10500); // past the first seconds, when any new version is taken
+  const version = await site.deploy({ 'index.html': await newHome() });
+  await page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
+  await until('the new home page', () => page.evaluate(() => document.body.dataset.new === 'yes'));
+  assert(await runningVersion(page) === version, 'version.json should match the new version');
+});
+
 await test('right after a deploy, the home-screen name and icon are already the new ones, and still there offline', async ({ site, open, saved }) => {
   const page = await open();
   await saved(page);

@@ -139,6 +139,7 @@
             text-decoration: none;
             line-height: 1.5;
         }
+        .vr-row[hidden] { display: none; }
         .vr-row:hover { background: var(--surface-hover); }
         .vr-row + .vr-row { margin-top: 0.85rem; }
         .vr-row strong { font-size: 1.2rem; }
@@ -304,14 +305,14 @@
 
     <main class="main">
 
-        <!-- Only shown in a browser that can open VR, such as the one in a Quest headset -->
-        <section id="vrSection" hidden>
-            <div class="section-label">Play in VR</div>
+        <!-- Becomes "Play in VR" in a browser that can open VR, such as the one in a Quest headset -->
+        <section id="vrSection">
+            <div class="section-label" id="vrLabel">New to try</div>
             <a href="drafts/music-town/" class="vr-row">
-                <span class="vr-icon">🥽</span>
-                <span><strong>Gray Town</strong><br>Stand in a small town where Lava Music plays from a porch</span>
+                <span class="vr-icon">🏘️</span>
+                <span><strong>Gray Town</strong><br>Walk around a small 3D town where Lava Music plays from a porch</span>
             </a>
-            <a href="games/river-run/" class="vr-row">
+            <a href="games/river-run/" class="vr-row" id="vrRiverRun" hidden>
                 <span class="vr-icon">🌊</span>
                 <span><strong>River Run</strong><br>Steer the boat and shoot with your hands or controllers</span>
             </a>
@@ -588,7 +589,9 @@
 
         if (navigator.xr) {
             navigator.xr.isSessionSupported('immersive-vr').then(function(yes) {
-                document.getElementById('vrSection').hidden = !yes;
+                if (!yes) return;
+                document.getElementById('vrLabel').textContent = 'Play in VR';
+                document.getElementById('vrRiverRun').hidden = false;
             }, function() { /* no VR here */ });
         }
 

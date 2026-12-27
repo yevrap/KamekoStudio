@@ -29,7 +29,7 @@ If the headset can't hold 72 after tuning, the fallback is an installed app, mos
 ## How it plays
 
 - **Browser:** drag anywhere to walk, or use the arrow keys or WASD. The camera follows from above at a fixed angle, and houses in the way turn see-through.
-- **Into VR:** the arcade's home page shows a "Play in VR" section in a browser that can open VR. It leads to a page with one large Enter VR button.
+- **Finding it:** first on the arcade's home page, on every device. In a browser that can open VR, that section is called "Play in VR" and leads to a page with one large Enter VR button.
 - **VR with controllers:** push a thumbstick forward to aim and let go to hop, with a short blink. Left or right turns 45°, and back steps back. The trigger aims a hop too.
 - **VR with bare hands:** pinch to aim, let go to hop. A thumb swipe along the index finger turns.
 - **VR help:** a board explains this on arrival, worded for controllers or hands, and goes away after three hops. A row of buttons below your view has Turn, Help, Music and Leave VR; point at one, or touch it.
