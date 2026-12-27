@@ -25,6 +25,8 @@ Requires Node.js 18+. The browser tests also need `npm install` once, and Chrome
 | `maze-warden.test.mjs` | `games/maze-warden/`: pathfinding, wave scaling, costs |
 | `hover-still.test.mjs` | No `:hover` style in the arcade moves or resizes anything |
 | `river-run-vr.test.mjs` | `games/river-run/vr-input.js`: steering, aiming and touch for VR. The headset flows run in `npm run e2e`, in Meta's WebXR emulator (`iwer`) |
+| `arcade-town.test.mjs` | `shared/3d/`: the town's plan, doors and walking |
+| `durak-table.test.mjs` | `shared/3d/durak-game.js`: the VR table's Durak, played to the end many times. Sitting down and moving cards run in `npm run e2e` |
 | `pachinko-bazaar.test.mjs` | `games/pachinko-bazaar/`: quotas, pegs, scoring |
 | `guard-localStorage.test.mjs` | `clearAllGameData` in `shared/settings.js` covers the keys games save |
 | `offline.test.mjs` | `offline-files.js` is up to date, pages load nothing from other sites, backup and restore in `shared/install.js` |

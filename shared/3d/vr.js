@@ -25,6 +25,7 @@ export function createVR({ renderer, scene, camera, rig, music, signs, onPlay, o
     let arriving = null;      // where to stand on the first frame
     let blink = null;         // { time, act }
     let hops = 0;
+    let table = null;         // the card table you sit at
 
     const panel = createPanel(rig, {
         turnLeft: () => blinkThen(() => turn(TURN)),
@@ -62,16 +63,17 @@ export function createVR({ renderer, scene, camera, rig, music, signs, onPlay, o
         const grip = xr.getControllerGrip(i);
         grip.add(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.12), new THREE.MeshLambertMaterial({ color: 0xf4f4f5 })));
         rig.add(pointer, grip);
-        const hand = { pointer, input: null, aim: null, landing: null, on: null, finger: new Map(), beam: line(2), origin: new THREE.Vector3(), direction: new THREE.Vector3() };
+        const hand = { pointer, input: null, aim: null, landing: null, on: null, finger: new Map(), beam: line(2), origin: new THREE.Vector3(), tip: new THREE.Vector3(), direction: new THREE.Vector3() };
         pointer.addEventListener('connected', e => { hand.input = e.data; });
-        pointer.addEventListener('disconnected', () => { hand.input = null; hand.aim = null; });
+        pointer.addEventListener('disconnected', () => { hand.input = null; hand.aim = null; if (table) table.drop(hand); });
         pointer.addEventListener('selectstart', () => {
             point(hand);
+            if (table) return table.press(hand);
             if (hand.on && hand.on.sign) onSign(hand.on.sign);
             else if (hand.on) panel.press(hand.on.id);
             else startAim(hand, 'select');
         });
-        pointer.addEventListener('selectend', () => release(hand, 'select'));
+        pointer.addEventListener('selectend', () => table ? table.release(hand) : release(hand, 'select'));
         return hand;
     });
 
@@ -92,7 +94,8 @@ export function createVR({ renderer, scene, camera, rig, music, signs, onPlay, o
     }
 
     function blinkThen(act) {
-        if (!blink) blink = { time: 0, act };
+        // While your eyes open again, the next move may already start.
+        if (!blink || !blink.act) blink = { time: 0, act };
     }
 
     function readHead(frame) {
@@ -135,6 +138,14 @@ export function createVR({ renderer, scene, camera, rig, music, signs, onPlay, o
     }
 
     function act(hand, action) {
+        const grabbed = action.grab && !hand.grabbing, letGo = !action.grab && hand.grabbing;
+        hand.grabbing = action.grab;
+        if (table) {
+            // At a table a grip or a fist takes a card, like the trigger or a pinch.
+            if (grabbed) table.press(hand);
+            if (letGo) table.release(hand);
+            return;
+        }
         if (hand.aim === 'stick') {
             if (action.cancel) hand.aim = null;
             else if (!action.stickForward) release(hand, 'stick');
@@ -155,6 +166,11 @@ export function createVR({ renderer, scene, camera, rig, music, signs, onPlay, o
         hand.pointer.updateWorldMatrix(true, false);
         hand.origin.setFromMatrixPosition(hand.pointer.matrixWorld);
         hand.direction.set(0, 0, -1).transformDirection(hand.pointer.matrixWorld);
+        if (!hand.fingertip) hand.tip.copy(hand.direction).multiplyScalar(0.05).add(hand.origin);
+        if (table) {
+            hand.on = hand.input ? table.point(hand) : null;
+            return;
+        }
         hand.on = hand.input && !hand.aim ? panel.point(hand.origin, hand.direction) || pointAtSign(hand) : null;
     }
 
@@ -169,9 +185,11 @@ export function createVR({ renderer, scene, camera, rig, music, signs, onPlay, o
     function touch(hand, frame) {
         const joint = hand.input && hand.input.hand && hand.input.hand.get('index-finger-tip');
         const pose = joint && frame.getJointPose(joint, xr.getReferenceSpace());
+        hand.fingertip = Boolean(pose);
         if (!pose) return;
-        v.copy(pose.transform.position);
-        const pushed = panel.poke(rig.localToWorld(v), hand.finger);
+        rig.localToWorld(hand.tip.copy(pose.transform.position));
+        if (table) return table.poke(hand.tip, hand.finger);
+        const pushed = panel.poke(hand.tip, hand.finger);
         if (pushed) panel.press(pushed);
     }
 
@@ -216,6 +234,27 @@ export function createVR({ renderer, scene, camera, rig, music, signs, onPlay, o
     return {
         head,
         panel,
+
+        // Sit down at a card table (durak-table.js), facing north, and stand up from it.
+        sit(at) {
+            blinkThen(() => {
+                table = at;
+                hands.forEach(h => { h.aim = null; });
+                rig.rotation.y = -head.yaw;
+                standAt(at.head.x, at.head.z);
+                panel.stow(true);
+                at.sit();
+            });
+        },
+        stand({ x, z }) {
+            blinkThen(() => {
+                table.leave();
+                table = null;
+                panel.stow(false);
+                standAt(x, z);
+            });
+        },
+        isSeated: () => Boolean(table),
         hopTo: ({ x, z }) => blinkThen(() => standAt(x, z)),
         leave: () => xr.getSession().end(),
 
@@ -228,6 +267,8 @@ export function createVR({ renderer, scene, camera, rig, music, signs, onPlay, o
                 blink = null;
                 hands.forEach(h => { h.aim = null; h.beam.visible = false; });
                 lid.visible = arc.visible = marker.visible = false;
+                if (table) table.leave();
+                table = null;
                 panel.close();
                 rig.position.set(0, 0, 0);
                 rig.rotation.set(0, 0, 0);
@@ -253,6 +294,7 @@ export function createVR({ renderer, scene, camera, rig, music, signs, onPlay, o
             }
             hands.forEach(hand => touch(hand, frame));
             drawPointing();
+            if (table) table.update(dt, hands);
             runBlink(dt);
             return true;
         }

@@ -6,7 +6,7 @@ import * as THREE from '../vendor/three-r185/three.module.min.js';
 const PIXELS = 1000;          // per meter
 const FOLLOW_ANGLE = 0.9;     // radians you can look away before the buttons come along
 
-function board(w, h) {
+export function board(w, h) {
     const canvas = document.createElement('canvas');
     canvas.width = w * PIXELS;
     canvas.height = h * PIXELS;
@@ -20,14 +20,28 @@ function board(w, h) {
     return mesh;
 }
 
-function rounded(g, x, y, w, h, r, color) {
+export function rounded(g, x, y, w, h, r, color) {
     g.fillStyle = color;
     g.beginPath();
     g.roundRect(x, y, w, h, r);
     g.fill();
 }
 
-const FONT = 'Inter, system-ui, sans-serif';
+export const FONT = 'Inter, system-ui, sans-serif';
+
+// How far along a board, from its left edge, a fingertip went through it this frame; or 0.
+const tipOnBoard = new THREE.Vector3();
+export function pushedThrough(mesh, tip, finger) {
+    const before = finger.get(mesh);
+    finger.delete(mesh);
+    if (!mesh.visible) return 0;
+    mesh.updateWorldMatrix(true, false);
+    const p = mesh.worldToLocal(tipOnBoard.copy(tip));
+    const { w, h } = mesh.userData;
+    if (Math.abs(p.y) > h / 2 || Math.abs(p.x) > w / 2 || Math.abs(p.z) > 0.08) return 0;
+    finger.set(mesh, p.z);
+    return before > 0 && p.z <= 0 ? p.x + w / 2 : 0;
+}
 
 const HELP = {
     controller: [
@@ -64,7 +78,7 @@ export function createPanel(rig, actions) {
     row.renderOrder = help.renderOrder = play.renderOrder = 10;
     row.visible = help.visible = play.visible = false;
     rig.add(row, help, play);
-    let playText = '';
+    let playText = '', playHint = '', offered = false, stowed = false;
 
     let hovered = '';          // ids, joined
     let kind = 'controller';
@@ -100,7 +114,7 @@ export function createPanel(rig, actions) {
         g.font = `600 ${Math.min(44, 44 * (w - 40) / g.measureText(playText).width)}px ${FONT}`;
         g.fillText(playText, w / 2, 46);
         g.font = `400 26px ${FONT}`;
-        g.fillText('Leaves VR and opens on the screen', w / 2, 90);
+        g.fillText(playHint, w / 2, 90);
         texture.needsUpdate = true;
     }
 
@@ -149,22 +163,9 @@ export function createPanel(rig, actions) {
         return { x, y, distance: t };
     }
 
-    // How far along a board, from its left edge, a fingertip went through it this frame; or 0.
-    function pushedThrough(mesh, tip, finger) {
-        const before = finger.get(mesh);
-        finger.delete(mesh);
-        if (!mesh.visible) return 0;
-        mesh.updateWorldMatrix(true, false);
-        const p = mesh.worldToLocal(from.copy(tip));
-        const { w, h } = mesh.userData;
-        if (Math.abs(p.y) > h / 2 || Math.abs(p.x) > w / 2 || Math.abs(p.z) > 0.08) return 0;
-        finger.set(mesh, p.z);
-        return before > 0 && p.z <= 0 ? p.x + w / 2 : 0;
-    }
-
     return {
         open() {
-            settled = false;
+            settled = stowed = false;
             row.visible = help.visible = true;
             drawRow();
             drawHelp();
@@ -172,11 +173,20 @@ export function createPanel(rig, actions) {
         close() { row.visible = help.visible = play.visible = false; },
 
         // The Play button, or null to put it away.
-        offer(text) {
-            play.visible = Boolean(text);
-            if (!text || text === playText) return;
+        offer(text, hint) {
+            offered = Boolean(text);
+            play.visible = offered && !stowed;
+            if (!text || text + hint === playText + playHint) return;
             playText = text;
+            playHint = hint;
             drawPlay();
+        },
+        // Put away while you sit at a table, which has its own buttons.
+        stow(away) {
+            stowed = away;
+            row.visible = !away;
+            help.visible = false;
+            play.visible = offered && !away;
         },
         hideHelp() { help.visible = false; },
 

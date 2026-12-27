@@ -121,13 +121,15 @@ self.OFFLINE_FILES = {
   "games/tysiacha/ui.js": "25065ba256821bb6",
   "index.html": "1b581a40827fad83",
   "manifest.webmanifest": "74aa77e084df67f0",
+  "shared/3d/durak-game.js": "801b3f193a8d414f",
+  "shared/3d/durak-table.js": "38faf23780484e31",
   "shared/3d/games.js": "cf6dd9318c45327e",
-  "shared/3d/main.js": "45af4b88036c20a9",
+  "shared/3d/main.js": "c5245dc9c31cccda",
   "shared/3d/music.js": "8937afb1f8d2c028",
-  "shared/3d/panel.js": "2f6d7276aa8fdfe9",
+  "shared/3d/panel.js": "8b0f4769c23a3c28",
   "shared/3d/style.css": "0ed2e7ba77707323",
   "shared/3d/town.js": "640d1207005923a3",
-  "shared/3d/vr.js": "ce4914b36994889e",
+  "shared/3d/vr.js": "e95ee7cd58543cfd",
   "shared/3d/world.js": "36f31b982ace30ea",
   "shared/fonts/inter-latin.woff2": "b7d69bafd0704aab",
   "shared/fonts/inter.css": "13ecba133c3a2d0a",
@@ -150,5 +152,5 @@ self.OFFLINE_FILES = {
   "shared/vendor/three-r185/three.module.min.js": "86bcee248b64f44b",
   "shared/vendor/tone-14.8.49.js": "413f8625d42e68a9",
   "shared/vr/actions.js": "8ec5db56b6e7fa1f",
-  "version.json": "aaff9f61f1fe6c17"
+  "version.json": "861e2b31c9a8401b"
 };
