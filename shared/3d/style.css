@@ -78,23 +78,15 @@ button, nav a {
 button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
 #hud > * { position: fixed; z-index: 1; }
-#change {
-    top: calc(env(safe-area-inset-top) + 8px);
-    right: calc(env(safe-area-inset-right) + 8px);
-    padding: 0 18px;
-    border: 1px solid var(--edge);
-    background: var(--glass);
-    color: var(--ink);
-}
 #hud .vr-button {
     top: calc(env(safe-area-inset-top) + 8px);
-    right: calc(env(safe-area-inset-right) + 144px);
+    right: calc(env(safe-area-inset-right) + 126px);
     padding: 0 18px;
     background: var(--main);
     color: var(--on-main);
 }
 #mini {
-    top: calc(env(safe-area-inset-top) + 64px);
+    top: calc(env(safe-area-inset-top) + 8px);
     right: calc(env(safe-area-inset-right) + 8px);
     width: 108px;
     height: 108px;
@@ -110,7 +102,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
 #mini.off { width: auto; height: 48px; padding: 0 18px; border: 1px solid var(--edge); border-radius: 14px; background: var(--glass); }
 #mini.off canvas { display: none; }
 #mini.off span { display: inline; }
-@media (min-width: 700px) and (min-height: 600px) { #mini:not(.off) { width: 160px; height: 160px; } }
+@media (min-width: 700px) and (min-height: 600px) { #mini:not(.off) { width: 160px; height: 160px; } #hud .vr-button { right: 180px; } }
 #place, #hint {
     left: 50%;
     transform: translateX(-50%);
@@ -131,6 +123,14 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
     transition: opacity .2s;
 }
 #place.show { opacity: 1; }
+#north {
+    left: calc(env(safe-area-inset-left) + 8px);
+    top: calc(env(safe-area-inset-top) + 60px);
+    padding: 0 14px;
+    border: 1px solid var(--edge);
+    background: var(--glass);
+    color: var(--ink);
+}
 #hint { bottom: calc(env(safe-area-inset-bottom) + 28px); }
 #play:not([hidden]) ~ #hint { display: none; }
 
@@ -200,7 +200,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
 }
 @media (prefers-reduced-motion: reduce) { #customize { animation: none; } }
 #customize header, #customize footer { display: flex; gap: 8px; padding: 10px 14px; align-items: center; }
-#customize .tabs { display: flex; gap: 4px; flex: 1; }
+#customize h2 { flex: 1; font-size: 20px; }
 #customize .groups { display: flex; gap: 5px; padding: 0 12px 10px; overflow-x: auto; scrollbar-width: none; flex: none; }
 #customize button {
     min-height: 44px;
@@ -210,8 +210,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
     color: var(--ink);
     white-space: nowrap;
 }
-#customize .tabs button { background: none; border: 0; font-size: 19px; padding: 0 10px; }
-#customize .tabs button[aria-pressed=true]:not(:only-child) { text-decoration: underline 3px var(--main); text-underline-offset: 7px; }
 #customize .done, #customize .groups button[aria-pressed=true] { background: var(--main); color: var(--on-main); }
 #customize footer { border-top: 1px solid var(--line); }
 #customize footer button { flex: 1; }
@@ -276,6 +274,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
 @media (max-height: 520px) {
     #map-card { --high: calc(100dvh - 40px); grid-template: auto auto 1fr / auto 150px; column-gap: 16px; }
     #map-sheet { grid-area: 1 / 1 / 4 / 2; }
+    #map-sheet button { padding: 0 7px; font-size: 13px; }
     #map-card label { align-self: end; }
 }
 

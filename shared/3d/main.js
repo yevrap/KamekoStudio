@@ -2,7 +2,7 @@
 // cabinet or a table. In a browser or in VR.
 // Design: docs/games/music-town/README.md
 import * as THREE from '../vendor/three-r185/three.module.min.js';
-import { START, HALL, TABLES, CABINETS, walk, findPath, placeAt, inHall, doorOf, doorNear, nearestOpen, landing } from './town.js';
+import { START, HALL, TABLES, CABINETS, walk, findPath, placeAt, inHall, doorOf, doorNear, nearestOpen, landing, SHOPS } from './town.js';
 import { GAMES } from './games.js';
 import { buildWorld, fadeHouses } from './world.js';
 import { makeCabinet, makeGameSign, makePointer } from './hall.js';
@@ -10,6 +10,7 @@ import { makePerson, dress, stride } from './people.js';
 import { LOOK_GROUPS, DEFAULT_LOOK, loadLook, saveLook, shuffled } from './look.js';
 import { TOWN_GROUPS, THEMES, loadStyle, saveStyle, themeOf, mixed } from './style.js';
 import { createCustomize } from './customize.js';
+import { ROOM } from './shops.js';
 import { createMaps, makeBoard } from './map.js';
 import { createVR } from './vr.js';
 import { createDurakTable } from './durak-table.js';
@@ -135,20 +136,29 @@ function run() {
         new THREE.CircleGeometry(0.34, 24).rotateX(-Math.PI / 2),
         new THREE.MeshBasicMaterial({ color: 0x180f38, transparent: true, opacity: 0.3 }));
     scene.add(me, shade);
-    // Indoors you take the hall's light. While you change your look at night you are lit up, to see the colors.
+    // Indoors you take the light of the lamps.
     const light = inside => {
         const { color } = me.userData.paint;
-        color.copy(inside ? hallLight : WHITE);
-        if (changing && changing.view && !inside && world.dark) color.setScalar(2.2);
+        color.copy(inside || (changing && changing.view) ? hallLight : WHITE);
     };
     const pointer = makePointer();
     scene.add(pointer);
 
     // Each game: where it stands, its sign, and what you can tap or point at to choose it.
-    const doors = GAMES.map(game => {
+    const shops = SHOPS.map(shop => ({ ...shop, at: shop.slug, shop: true, best: () => '' }));
+    const mapBoard = { slug: 'map', at: 'map', name: 'Map', verb: 'Open the map', color: '#4a8df0', map: true, best: () => '' };
+    const doors = [...GAMES, ...shops, mapBoard].map(game => {
         const place = doorOf(game.at);
         const sign = makeGameSign(game, place.sign);
         scene.add(sign);
+        if (game.map) return { ...place, game, sign, targets: [sign, ...board.targets] };
+        if (game.shop) {
+            const front = new THREE.Mesh(new THREE.BoxGeometry(1, 3.4, 3));
+            front.position.set(game.x, 1.7, game.z);
+            front.visible = false;         // only there to be pointed at
+            scene.add(front);
+            return { ...place, game, sign, targets: [sign, front] };
+        }
         const cabinet = CABINETS.find(c => c.name === game.at);
         if (cabinet) {
             const made = makeCabinet(game, cabinet);
@@ -162,7 +172,8 @@ function run() {
         scene.add(top);
         return { ...place, game, sign, targets: [sign, top] };
     });
-    const targets = doors.flatMap(d => d.targets);
+    const targets = doors.filter(d => inHall(d.x, d.z)).flatMap(d => d.targets);
+    const outside = doors.filter(d => !inHall(d.x, d.z)).flatMap(d => d.targets);
     const doorAt = object => doors.find(d => d.targets.includes(object));
 
     // Coming back from a game, you stand where you left the town.
@@ -189,7 +200,7 @@ function run() {
         setVR: value => window.KamekoMusic && window.KamekoMusic.setVR(value)
     };
     let durakTable = null;    // made when you first sit down at it
-    const vr = createVR({ renderer, scene, camera, rig, music, targets, outside: board.targets, onPlay: () => door && openGame(door.game),
+    const vr = createVR({ renderer, scene, camera, rig, music, targets, outside, onPlay: () => door && openGame(door.game),
         onSign(sign, point) {
             if (board.targets.includes(sign)) {
                 // On the board, the place you point at is where you go.
@@ -239,6 +250,8 @@ function run() {
 
     // The drawer offers the way back to the town while this is there: see settings.js.
     function openGame(game) {
+        if (game.shop && !inVR) return visit(game);
+        if (game.map) return inVR ? vr.hopTo(nearestOpen(doorOf('map').stand)) : openMap();
         sessionStorage.setItem(SAVED_SPOT, JSON.stringify({ x: spot.x, z: spot.z, heading }));
         if (inVR && game.slug === 'durak') {
             sitDown();
@@ -298,12 +311,13 @@ function run() {
         lightUp(door, false);
         door = now;
         lightUp(door, true);
-        vr.panel.offer(door && `▶ ${door.game.verb} ${door.game.name}`,
-            door && door.game.slug === 'durak' ? 'Sit down at the table' : 'Leaves VR and opens on the screen');
+        const words = door && (door.game.shop || door.game.map ? door.game.verb : `▶ ${door.game.verb} ${door.game.name}`);
+        vr.panel.offer(door && door.game.map ? 'Stand at the map' : words,
+            door && { durak: 'Sit down at the table', map: 'Then point at a place to go there' }[door.game.slug] || 'Leaves VR and opens on the screen');
         $('play').hidden = !door;
         if (!door) return;
-        $('play').href = door.game.url;
-        $('play-name').textContent = `▶ ${door.game.verb} ${door.game.name}`;
+        $('play').href = door.game.url || '#';
+        $('play-name').textContent = words;
         $('play-best').textContent = door.game.best();
     }
 
@@ -327,21 +341,18 @@ function run() {
     const hall = houses.find(h => h.hides);
     const point = new THREE.Vector3();
 
-    const boardAt = () => indoors < 0.5 && ray.intersectObjects(board.targets, false).length > 0;
-
     function gameAt(x, y) {
         ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), camera);
-        const hit = indoors > 0.5 && ray.intersectObjects(targets, false)[0];
-        return hit ? doorAt(hit.object) : null;
+        const hit = ray.intersectObjects(indoors > 0.5 ? targets : outside, false)[0];
+        return hit && doorAt(hit.object) || null;
     }
 
     function tap(x, y) {
         const chosen = gameAt(x, y);
-        if (chosen && chosen === door) return openGame(door.game);
+        if (chosen && (chosen === door || chosen.game.map)) return openGame(chosen.game);     // the map opens from afar too
         if (chosen) return walkTo(chosen.stand, chosen);
-        if (boardAt()) return openMap();
         // The arcade, tapped from outside: go in.
-        if (indoors < 0.5 && ray.ray.intersectBox(hall.bounds, point)) return walkTo({ x: HALL.x, z: HALL.z + 3.6 });
+        if (indoors < 0.5 && hall.opacity > 0.5 && ray.ray.intersectBox(hall.bounds, point)) return walkTo({ x: HALL.x, z: HALL.z + 3.6 });
         if (!ray.ray.intersectPlane(ground, point)) return;
         const open = nearestOpen(point);
         if (Math.hypot(open.x - point.x, open.z - point.z) < TAP_NEAR) walkTo(open);
@@ -352,15 +363,55 @@ function run() {
         route = points && { points, door: at };
     }
 
+    // ─── Looking round: a second finger, the right mouse button, a trackpad's scroll, Q and R,
+    //     or a controller's right stick. Never needed: the view starts right for walking. ──
+
+    const gaze = { turn: 0, tilt: 0, id: null, x: 0, y: 0 };
+    // In the arcade only so far round, or its walls would be in the way.
+    const facing = () => gaze.turn + (Math.min(0.9, Math.max(-0.9, gaze.turn)) - gaze.turn) * indoors;
+    function turnView(turn, tilt) {
+        if (!entered || inVR || changing || reading) return;
+        gaze.turn = Math.atan2(Math.sin(gaze.turn + turn), Math.cos(gaze.turn + turn));
+        if (indoors > 0.5) gaze.turn = Math.min(0.9, Math.max(-0.9, gaze.turn));
+        gaze.tilt = Math.min(1, Math.max(-0.7, gaze.tilt + tilt));
+        $('north').hidden = Math.abs(gaze.turn) + Math.abs(gaze.tilt) < 0.15;
+    }
+    $('north').addEventListener('click', () => {
+        gaze.turn = gaze.tilt = 0;
+        $('north').hidden = true;
+    });
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
+    canvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        const line = e.deltaMode ? 20 : 1;
+        turnView(e.deltaX * line * 0.003, e.deltaY * line * 0.0015);
+    }, { passive: false });
+    canvas.addEventListener('pointerdown', e => {
+        const second = e.pointerType !== 'mouse' && stick.id !== null && stick.id !== e.pointerId;
+        if (gaze.id !== null || !(second || e.button === 2)) return;
+        canvas.setPointerCapture(e.pointerId);
+        Object.assign(gaze, { id: e.pointerId, x: e.clientX, y: e.clientY });
+        stick.tap = false;
+    });
+    canvas.addEventListener('pointermove', e => {
+        if (e.pointerId !== gaze.id) return;
+        turnView((gaze.x - e.clientX) * 0.008, (e.clientY - gaze.y) * 0.005);
+        Object.assign(gaze, { x: e.clientX, y: e.clientY });
+    });
+    for (const end of ['pointerup', 'pointercancel']) {
+        canvas.addEventListener(end, e => { if (e.pointerId === gaze.id) gaze.id = null; });
+    }
+
     // ─── Walking: drag anywhere, or arrow keys / WASD ──────────────────────
 
     const stick = { id: null, x0: 0, y0: 0, x: 0, y: 0, tap: false };
     let menuOpen = false;
     const keys = new Set();
     const KEYS = { arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1], arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0] };
+    const TURNS = { q: 1, r: -1 };
 
     canvas.addEventListener('pointerdown', e => {
-        if (!entered || inVR || stick.id !== null) return;
+        if (!entered || inVR || stick.id !== null || e.button) return;
         if (changing) route = null;
         canvas.setPointerCapture(e.pointerId);
         Object.assign(stick, { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0, tap: true });
@@ -369,7 +420,7 @@ function run() {
     });
     canvas.addEventListener('pointermove', e => {
         if (e.pointerId !== stick.id) {
-            if (e.pointerType === 'mouse' && entered && !inVR && !changing) canvas.style.cursor = gameAt(e.clientX, e.clientY) || boardAt() ? 'pointer' : '';
+            if (e.pointerType === 'mouse' && gaze.id === null && entered && !inVR && !changing) canvas.style.cursor = gameAt(e.clientX, e.clientY) ? 'pointer' : '';
             return;
         }
         const dx = e.clientX - stick.x0, dy = e.clientY - stick.y0;
@@ -397,6 +448,8 @@ function run() {
         if (tapped && !changing) tap(e.clientX, e.clientY);
     });
     canvas.addEventListener('pointercancel', dropStick);
+    // A phone follows a tap with a click, which would press whatever the tap has just opened.
+    canvas.addEventListener('touchend', e => e.preventDefault(), { passive: false });
 
     addEventListener('keydown', e => {
         const key = e.key.toLowerCase();
@@ -410,7 +463,7 @@ function run() {
             return;
         }
         if (key === 'm' && !menuOpen && !e.metaKey && !e.ctrlKey && !e.altKey) return openMap();
-        if (!entered || menuOpen || !KEYS[key] || e.metaKey || e.ctrlKey || e.altKey) return;
+        if (!entered || menuOpen || !(KEYS[key] || TURNS[key]) || e.metaKey || e.ctrlKey || e.altKey) return;
         e.preventDefault();
         keys.add(key);
     });
@@ -432,6 +485,7 @@ function run() {
         const held = button => pad.buttons[button].pressed ? 1 : 0;
         if (held(0) && !padHeld && door && !menuOpen) openGame(door.game);
         padHeld = Boolean(held(0));
+        turnView(Math.abs(pad.axes[2]) > 0.2 ? -pad.axes[2] * 0.035 : 0, Math.abs(pad.axes[3]) > 0.2 ? pad.axes[3] * 0.02 : 0);
         const x = pad.axes[0] + held(15) - held(14), y = pad.axes[1] + held(13) - held(12);
         return Math.hypot(x, y) < 0.2 ? { x: 0, y: 0 } : { x, y };
     }
@@ -442,7 +496,7 @@ function run() {
     let room = 0;             // how far the picture has moved aside for the panel, 0 to 1
     const sheet = $('customize');
     const customize = createCustomize(sheet, [{
-        id: 'you', title: 'You', groups: LOOK_GROUPS,
+        id: 'you', title: 'Wardrobe', groups: LOOK_GROUPS,
         get: () => look,
         set(next, key) {
             wear(next);
@@ -452,7 +506,7 @@ function run() {
         shuffle() { this.set(shuffled(LOOK_GROUPS), 'all'); },
         reset() { this.set({ ...DEFAULT_LOOK }, 'all'); }
     }, {
-        id: 'town', title: 'Town', groups: TOWN_GROUPS,
+        id: 'town', title: 'Workshop', groups: TOWN_GROUPS,
         get: () => ({ ...style, theme: themeOf(style) }),
         set({ theme, ...next }, key) {
             decorate(key === 'theme' ? { ...THEMES[theme] } : next);
@@ -469,30 +523,40 @@ function run() {
         onClose: () => history.back()
     });
 
-    $('change').addEventListener('click', () => {
-        if (changing || playing) return;
+    // Into one of the two shops: the Wardrobe has a room, the Workshop shows you the town.
+    function visit(shop) {
+        if (changing || playing || reading) return;
         keys.clear();
         dropStick();
         route = null;
         changing = { view: 'whole', turn: 0 };
         document.body.classList.add('changing');
-        customize.open();
+        customize.open(shop.tab);
+        world.room.visible = shop.tab === 'you';
+        cut();
         history.pushState({ customize: true }, '');       // the phone's back gesture closes it
-    });
+    }
+
+    // Going through a door: the picture changes at once and fades in.
+    function cut() {
+        moveCamera(0);
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) canvas.animate([{ opacity: 0 }, { opacity: 1 }], 300);
+    }
 
     function stopChanging() {
         if (!changing) return;
         changing = null;
         customize.close();
         document.body.classList.remove('changing');
-        $('change').focus({ preventScroll: true });
+        world.room.visible = false;
+        cut();
     }
 
     function pose(dt) {
         turnTo(Math.PI + changing.turn, dt);
         stepping = 0;
         stride(me, 0, 0);
-        me.position.y = 0;
+        me.position.y = ROOM.y;
     }
 
     // Shows you in the part of the screen the panel leaves free.
@@ -516,9 +580,15 @@ function run() {
         const pad = readPad();
         let x = stick.x + pad.x, y = stick.y + pad.y;
         for (const key of keys) {
-            x += KEYS[key][0];
-            y += KEYS[key][1];
+            if (TURNS[key]) turnView(TURNS[key] * dt * 2, 0);
+            else {
+                x += KEYS[key][0];
+                y += KEYS[key][1];
+            }
         }
+        // Up is always away from the camera.
+        const turn = facing(), sin = Math.sin(turn), cos = Math.cos(turn);
+        [x, y] = [x * cos + y * sin, y * cos - x * sin];
         const push = Math.hypot(x, y);
         const before = { ...spot };
         if (push >= 0.15) {
@@ -579,6 +649,16 @@ function run() {
     const lookAt = new THREE.Vector3(), other = new THREE.Vector3();
     let last = 0;
 
+    // Turned by hand: the camera goes round you, and up or down a little.
+    const UP = new THREE.Vector3(0, 1, 0);
+    function lookRound() {
+        const turn = facing();
+        eye.applyAxisAngle(UP, turn);
+        aim.applyAxisAngle(UP, turn);
+        eye.y *= 1 + gaze.tilt * 0.6;
+        aim.y -= gaze.tilt * 1.5;
+    }
+
     // The camera hangs behind you, closer in the arcade, and follows softly.
     function moveCamera(dt) {
         const blend = (key, out) => out.fromArray(VIEWS.town[key]).lerp(other.fromArray(VIEWS.arcade[key]), indoors);
@@ -594,9 +674,17 @@ function run() {
             eye.fromArray(view.from);
             aim.fromArray(view.at);
         }
-        if (!changing || !changing.sight) {
+        if (changing && changing.view) {
+            eye.add(ROOM);
+            aim.add(ROOM);
+        } else if (!changing) {
+            if (entered) lookRound();
             eye.x += spot.x; eye.z += spot.z;
             aim.x += spot.x; aim.z += spot.z;
+            // Indoors the camera stays between the walls.
+            const wide = HALL.w / 2 - 0.6, far = HALL.z - HALL.d / 2 + 0.6;
+            eye.x += (Math.min(wide, Math.max(-wide, eye.x)) - eye.x) * indoors;
+            eye.z += (Math.max(far, eye.z) - eye.z) * indoors;
         }
         arriving = Math.max(0, arriving - (entered ? dt : 0));
         const ease = dt ? 1 - Math.exp(-dt * (arriving ? 2.4 : 7)) : 1;
@@ -625,9 +713,11 @@ function run() {
         } else {
             if (changing) changing.view && pose(dt);
             else if (entered && !reading) step(dt);
-            me.position.x = shade.position.x = spot.x;
-            me.position.z = shade.position.z = spot.z;
-            shade.position.y = 0.055;
+            const inRoom = changing && changing.view;
+            me.position.x = shade.position.x = inRoom ? ROOM.x : spot.x;
+            me.position.z = shade.position.z = inRoom ? ROOM.z : spot.z;
+            if (!inRoom && !stepping) me.position.y = 0;
+            shade.position.y = inRoom ? ROOM.y + 0.05 : 0.055;
             me.rotation.y = heading;
             const inside = inHall(spot.x, spot.z + 0.4) ? 1 : 0;
             light(inside);
@@ -640,6 +730,7 @@ function run() {
             }
             moveCamera(dt);
             const sight = changing && changing.sight;
+            air.points.material.visible = !inRoom;
             if (sight) chest.fromArray(sight.at);
             else chest.set(spot.x, 1, spot.z);
             fadeHouses(houses, camera.position, chest, dt);
@@ -698,11 +789,6 @@ function run() {
 
     function leaveVR() {
         inVR = false;
-        if (leaving) {
-            const game = leaving;
-            leaving = null;
-            openGame(game);
-        }
         me.visible = shade.visible = true;
         // A real step can end up inside a wall; go back to the nearest open ground.
         Object.assign(spot, nearestOpen(spot));
@@ -714,6 +800,12 @@ function run() {
         $('hud').hidden = true;
         entered = false;
         moveCamera(0);
+        if (leaving) {
+            const game = leaving;
+            leaving = null;
+            if (game.shop) enterTown();
+            openGame(game);
+        }
         if (rate.total > 5) {
             $('vr-result').textContent = `Your VR visit ran at ${(rate.all / rate.total).toFixed(1)} frames a second, ` +
                 `with ${(100 * rate.late / rate.all).toFixed(1)}% of them late. The goal is a steady 72.`;
@@ -722,8 +814,8 @@ function run() {
     }
 
     const touch = matchMedia('(pointer: coarse)').matches;
-    $('hint').textContent = touch ? 'Drag to walk, or tap where you want to go.'
-        : 'Walk with the arrow keys or WASD, or click where you want to go.';
+    $('hint').textContent = touch ? 'Drag to walk, or tap where you want to go. A second finger turns the view.'
+        : 'Walk with the arrow keys or WASD, or click where you want to go. Q and R turn the view.';
     // In a headset you choose between VR and the flat page. Anywhere else you are in the
     // town at once.
     vrSupported().then(yes => {

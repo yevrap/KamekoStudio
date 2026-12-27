@@ -5,9 +5,12 @@ export const PLAYER_RADIUS = 0.3;
 
 export const START = { x: 0, z: 6 };
 
+// label: where its name goes on the map, when not in the middle.
 export const PLACES = [
+    { name: 'Wardrobe', x: -9.4, z: -1, reach: 1.6, sign: null, label: { x: -14.5, z: -2 } },
+    { name: 'Workshop', x: 9.4, z: 5, reach: 1.6, sign: null, label: { x: 15, z: 2 } },
     { name: 'The arcade', x: 0, z: -15, reach: 7, sign: null },
-    { name: 'The square', x: 0, z: 0, reach: 8, sign: { x: 5.2, z: 8.6 } },
+    { name: 'The square', x: 0, z: 0, reach: 8, sign: { x: 5.2, z: 8.6 }, label: { x: 0, z: 7 } },
     { name: 'The porch', x: -16, z: 20, reach: 6, sign: { x: -11.2, z: 18.2 } },
     { name: 'The garden', x: 14, z: -28.5, reach: 8, sign: { x: 11.4, z: -21.6 } }
 ];
@@ -24,6 +27,8 @@ export const GROUND = [
     { x0: -9.5, z0: 18.6, x1: 2, z1: 22.6 },  // lane
     { x0: -2, z0: 7.5, x1: 2, z1: 22.6 },     // up to the square
     { x0: -9, z0: -8, x1: 9, z1: 8 },         // square
+    { x0: -10.4, z0: -2.4, x1: -8.5, z1: 0.4 },// to the Wardrobe's door
+    { x0: 8.5, z0: 3.6, x1: 10.4, z1: 6.4 },  // to the Workshop's door
     { x0: -2.2, z0: -9.8, x1: 2.2, z1: -7.5 },// through the arcade's door
     { x0: -8.7, z0: -20.7, x1: 8.7, z1: -9.3 },// the arcade
     { x0: 8.5, z0: -5, x1: 16, z1: -1 },      // out of the square
@@ -38,7 +43,7 @@ export const TABLES = [
     { name: 'right table', x: 5.6, z: -12, r: 1.7 }
 ];
 export const TREES = [
-    { x: -7.6, z: 6.4, r: 0.5 }, { x: 7.4, z: 5.2, r: 0.5 },
+    { x: -8, z: -6.7, r: 0.5 }, { x: 8, z: -6.7, r: 0.5 },
     { x: 8.5, z: -32, r: 0.5 }, { x: 19.5, z: -25, r: 0.5 }, { x: 20, z: -32.5, r: 0.5 }, { x: 8.2, z: -25, r: 0.5 }
 ];
 
@@ -60,6 +65,12 @@ export function landing(p) {
 
 const ROUND_THINGS = [BOARD, FOUNTAIN, POND, ...TABLES, ...TREES];
 
+// The houses you can go into, and what each one changes: a tab of the Customize panel.
+export const SHOPS = [
+    { slug: 'wardrobe', name: 'Wardrobe', tab: 'you', verb: 'Change your look', color: '#ff5570', x: -10.5, z: -1, out: 1 },
+    { slug: 'workshop', name: 'Workshop', tab: 'town', verb: 'Change the town', color: '#2a9d9a', x: 10.5, z: 5, out: -1 }
+];
+
 // The cabinets stand in two rows that face the door, so you see every screen as you come in.
 export const CABINET = { w: 1.3, d: 1.1 };
 const row = (name, z, xs) => xs.map((x, i) => ({ name: `${name} ${i + 1}`, x, z }));
@@ -68,7 +79,8 @@ export const CABINETS = [
     ...row('back', -20, [-6.4, -3.2, 0, 3.2, 6.4])
 ];
 
-// Center, width (x), depth (z), wall height, roof height, and the side its door is on.
+// Center, width (x), depth (z), wall height, roof height, and the side its front is on. Only a
+// shop has a door; the others are there to look at.
 export const HOUSES = [
     { x: -16, z: 11, w: 10, d: 7, h: 3.2, roof: 2.2, door: 's' },   // behind the porch
     { x: -6, z: 13.5, w: 6, d: 7, h: 3.4, roof: 2, door: 's' },
@@ -77,9 +89,9 @@ export const HOUSES = [
     { x: 0, z: 27.5, w: 5, d: 6, h: 3.6, roof: 1.6, door: 'n' },
     { x: 6.2, z: 23.5, w: 5, d: 6, h: 3, roof: 1.8, door: 'w' },
     { x: 7, z: 14.5, w: 7, d: 7, h: 4.6, roof: 2, door: 'w' },
-    { x: -13.5, z: -1, w: 6, d: 8, h: 5, roof: 2.4, door: 'e' },
+    { x: -13.5, z: -1, w: 6, d: 8, h: 5, roof: 2.4, door: 'e', shop: 'wardrobe' },
     { x: -14, z: -14, w: 7, d: 9, h: 4.4, roof: 2.2, door: 'e' },
-    { x: 13.5, z: 5, w: 6, d: 8, h: 4, roof: 2, door: 'w' },
+    { x: 13.5, z: 5, w: 6, d: 8, h: 4.6, roof: 2, door: 'w', shop: 'workshop' },
     { x: 20, z: -6, w: 6, d: 8, h: 3.4, roof: 2, door: 'w' },
     { x: 20, z: -16, w: 6, d: 7, h: 4.2, roof: 2, door: 'w' },
     { x: 14, z: -39.5, w: 14, d: 6, h: 4.6, roof: 2.4, door: 's' }, // round the garden
@@ -125,7 +137,7 @@ export function placeAt(x, z) {
 const CELL = 0.5;
 
 function clear(a, b) {
-    const steps = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.04);
+    const steps = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.02);
     for (let i = 1; i <= steps; i++) {
         if (!canStand(a.x + (b.x - a.x) * i / steps, a.z + (b.z - a.z) * i / steps)) return false;
     }
@@ -186,6 +198,15 @@ function straighten(points) {
 // The place a game opens from: { x, z, reach, stand, sign }. You play from in front of a
 // cabinet, or from round a table; its sign hangs over it.
 export function doorOf(at) {
+    if (at === 'map') {
+        const stand = { x: BOARD.x + Math.sin(BOARD.turn) * 1.7, z: BOARD.z + Math.cos(BOARD.turn) * 1.7 };
+        return { ...stand, reach: 1.5, stand, sign: { x: BOARD.x, y: 3.7, z: BOARD.z } };
+    }
+    const shop = SHOPS.find(s => s.slug === at);
+    if (shop) {
+        const stand = { x: shop.x + shop.out * 1.1, z: shop.z };
+        return { ...stand, reach: 1.6, stand, sign: { x: shop.x + shop.out * 0.95, y: 3.15, z: shop.z } };
+    }
     const table = TABLES.find(t => t.name === at);
     if (table) {
         return { x: table.x, z: table.z, reach: table.r + 1, stand: { x: table.x, z: table.z + table.r + 0.4 },

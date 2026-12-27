@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { GAMES } from '../shared/3d/games.js';
 import * as town from '../shared/3d/town.js';
 
-const { START, PLACES, GROUND, HOUSES, HALL, canStand, walk, findPath, placeAt, inHall, hopArc, doorOf, doorNear, nearestOpen, landing, onMap, fromMap } = town;
+const { START, PLACES, GROUND, HOUSES, HALL, canStand, walk, findPath, placeAt, inHall, hopArc, doorOf, doorNear, nearestOpen, landing, onMap, fromMap, SHOPS } = town;
 
 test('you can walk from the start to every place', () => {
   const cell = 0.5;
@@ -53,7 +53,7 @@ test('straight ahead from the start is the arcade, and you walk in', () => {
 });
 
 test('a tap finds a way round walls and cabinets to every game, from everywhere', () => {
-  const stands = GAMES.map(g => nearestOpen(doorOf(g.at).stand));
+  const stands = [...GAMES.map(g => g.at), ...SHOPS.map(s => s.slug), 'map'].map(at => nearestOpen(doorOf(at).stand));
   const corners = PLACES.map(p => nearestOpen(p));
   for (const from of [START, ...corners, ...stands]) {
     for (const to of stands) {
@@ -94,7 +94,7 @@ test('every arcade game has a door in the town, and every door opens a page', ()
 });
 
 test('you can stand at every door, and get that game there', () => {
-  const doors = GAMES.map(g => ({ ...doorOf(g.at), slug: g.slug }));
+  const doors = [...GAMES, ...['wardrobe', 'workshop', 'map'].map(slug => ({ slug, at: slug }))].map(g => ({ ...doorOf(g.at), slug: g.slug }));
   for (const door of doors) {
     const spot = nearestOpen(door.stand);
     assert.equal(doorNear(doors, spot.x, spot.z)?.slug, door.slug, `${door.slug} from ${spot.x}, ${spot.z}`);
