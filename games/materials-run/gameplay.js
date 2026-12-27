@@ -1,14 +1,33 @@
 import {
-    GRID_SIZE, ZONE_SIZE, MATERIALS, MATERIAL_TYPES,
+    ZONE_SIZE, MATERIALS, MATERIAL_TYPES,
     BASE_ACCELERATION, BASE_FRICTION, MAX_SPEED, PHYSICS_MODIFIERS,
     ACCELERATION_THRESHOLD, ROTATION_FACTOR, PIN_LIFESPAN,
     SHOOTING_RANGE, SHOOTING_INTERVAL, BULLET_SPEED, MIN_SPEED_TO_SHOOT,
     DANGER_ZONE_SIZE, DANGER_ZONE_APPEAR_INTERVAL, DANGER_ZONE_DURATION, DANGER_ZONE_GRACE_PERIOD,
     ENEMY_COUNT, ENEMY_SPEED, ENEMY_MOVE_INTERVAL, SURVIVAL_DURATION,
     TOP_SCORE_SCORE_KEY, TOP_SCORE_SURVIVAL_KEY,
-    isInBounds, formatTime,
+    CROSSING_GAP, CRASH_PAUSE, pickBoardShape, formatTime,
 } from './constants.js';
 import { state, dom } from './state.js';
+import { targetHit, crash, dangerAppears, dangerInside, survived, crossInto } from './sfx.js';
+
+function isInBounds(x, y) {
+    return x >= 0 && x < state.cols && y >= 0 && y < state.rows;
+}
+
+/** Scales the board to the space it has. A run keeps its shape when the screen turns. */
+export function fitBoard({ reshape = false } = {}) {
+    const box = dom.gameContainer;
+    if (!box) return;
+    const border = 4; // the grid's own, both sides, in board units
+    if (reshape) Object.assign(state, pickBoardShape(box.clientWidth, box.clientHeight));
+    state.gridPixelWidth = state.cols * state.cellSize;
+    state.gridPixelHeight = state.rows * state.cellSize;
+    state.scale = Math.min(box.clientWidth / (state.gridPixelWidth + border), box.clientHeight / (state.gridPixelHeight + border));
+    dom.gridElement.style.setProperty('--cols', state.cols);
+    dom.gridElement.style.setProperty('--rows', state.rows);
+    dom.gridElement.style.setProperty('--scale', state.scale);
+}
 
 function getMaterialAtPixel(px, py) {
     const gridX = Math.floor(px / state.cellSize);
@@ -29,30 +48,28 @@ function selectNewTarget() {
     const playerGridX = Math.floor((state.playerPos.x + state.playerSize / 2) / state.cellSize);
     const playerGridY = Math.floor((state.playerPos.y + state.playerSize / 2) / state.cellSize);
     do {
-        newX = Math.floor(Math.random() * GRID_SIZE);
-        newY = Math.floor(Math.random() * GRID_SIZE);
+        newX = Math.floor(Math.random() * state.cols);
+        newY = Math.floor(Math.random() * state.rows);
     } while (!isInBounds(newX, newY) || (newX === playerGridX && newY === playerGridY) || (newX === state.targetTile.x && newY === state.targetTile.y));
     state.targetTile = { x: newX, y: newY };
     state.currentTargetElement = dom.gridElement?.querySelector(`.cell[data-x="${state.targetTile.x}"][data-y="${state.targetTile.y}"]`);
     if (state.currentTargetElement) {
         state.currentTargetElement.classList.add('blinking-target');
-    } else {
-        console.error("Could not find DOM element for new target tile:", state.targetTile.x, state.targetTile.y);
     }
 }
 
 function activateDangerZone() {
     if (state.gameState !== 'playing') return;
     const zoneSize = DANGER_ZONE_SIZE;
-    const startX = Math.floor(Math.random() * (GRID_SIZE - zoneSize + 1));
-    const startY = Math.floor(Math.random() * (GRID_SIZE - zoneSize + 1));
+    const startX = Math.floor(Math.random() * (state.cols - zoneSize + 1));
+    const startY = Math.floor(Math.random() * (state.rows - zoneSize + 1));
     state.dangerZone = { x: startX, y: startY, size: zoneSize };
     state.dangerZoneCells = [];
     state.isDangerZoneActive = true;
     state.timePlayerInDangerZone = 0;
-    state.dangerZoneEndTime = performance.now() + DANGER_ZONE_DURATION;
+    state.dangerZoneEndTime = state.clock + DANGER_ZONE_DURATION;
     state.nextDangerZoneAppearTime = 0;
-    console.log("Danger Zone Activated at:", startX, startY);
+    dangerAppears();
     for (let y = startY; y < startY + zoneSize; y++) {
         for (let x = startX; x < startX + zoneSize; x++) {
             state.dangerZoneCells.push({ x, y });
@@ -64,10 +81,9 @@ function activateDangerZone() {
 
 function deactivateDangerZone() {
     if (!state.isDangerZoneActive) return;
-    console.log("Deactivating Danger Zone");
     state.isDangerZoneActive = false;
     state.dangerZoneEndTime = 0;
-    state.nextDangerZoneAppearTime = performance.now() + DANGER_ZONE_APPEAR_INTERVAL;
+    state.nextDangerZoneAppearTime = state.clock + DANGER_ZONE_APPEAR_INTERVAL;
     state.dangerZoneCells.forEach(coord => {
         const cellElement = dom.gridElement?.querySelector(`.cell[data-x="${coord.x}"][data-y="${coord.y}"]`);
         if (cellElement) cellElement.classList.remove('danger-zone-blinking');
@@ -78,30 +94,26 @@ function deactivateDangerZone() {
 function createEnemies() {
     dom.gridElement?.querySelectorAll('.enemy').forEach(el => el.remove());
     state.enemies = [];
-    const enemySizeRatio = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--enemy-size-ratio') || '0.6');
-    state.enemySize = state.cellSize * enemySizeRatio;
     for (let i = 0; i < ENEMY_COUNT; i++) {
         let startX, startY, startGridX, startGridY;
         const playerGridX = Math.floor((state.playerPos.x + state.playerSize / 2) / state.cellSize);
         const playerGridY = Math.floor((state.playerPos.y + state.playerSize / 2) / state.cellSize);
         do {
-            startGridX = Math.floor(Math.random() * GRID_SIZE);
-            startGridY = Math.floor(Math.random() * GRID_SIZE);
+            startGridX = Math.floor(Math.random() * state.cols);
+            startGridY = Math.floor(Math.random() * state.rows);
         } while (!isInBounds(startGridX, startGridY) || (Math.abs(startGridX - playerGridX) < 3 && Math.abs(startGridY - playerGridY) < 3));
         startX = startGridX * state.cellSize + (state.cellSize / 2) - (state.enemySize / 2);
         startY = startGridY * state.cellSize + (state.cellSize / 2) - (state.enemySize / 2);
         state.enemies.push({
             id: state.nextEnemyId++, x: startX, y: startY,
             targetPixelX: startX, targetPixelY: startY, element: null,
-            nextMoveTime: performance.now() + Math.random() * ENEMY_MOVE_INTERVAL,
+            nextMoveTime: state.clock + Math.random() * ENEMY_MOVE_INTERVAL,
         });
     }
-    console.log("Created enemies:", state.enemies.length);
 }
 
 /** Resets the game state for a new game */
 function resetGame() {
-    console.log("Resetting game state...");
     if (!dom.gridElement || !dom.playerElement) {
         console.error("Cannot reset grid, essential elements not found!");
         return;
@@ -111,13 +123,15 @@ function resetGame() {
     dom.gridElement.querySelectorAll('.bullet').forEach(b => b.remove());
     dom.gridElement.querySelectorAll('.enemy').forEach(e => e.remove());
     dom.gridElement.querySelectorAll('.pin').forEach(p => p.remove()); // Clear old pins
+    dom.gridElement.querySelectorAll('.spark').forEach(p => p.remove());
 
     // Reset game variables
-    state.cellSize = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--cell-size'));
-    const playerDiameterRatio = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--player-diameter-ratio'));
-    state.playerSize = state.cellSize * playerDiameterRatio;
-    state.gridPixelWidth = GRID_SIZE * state.cellSize;
-    state.gridPixelHeight = GRID_SIZE * state.cellSize;
+    fitBoard({ reshape: true });
+    state.clock = 0;
+    state.material = null;
+    state.lastCrossingTime = 0;
+    state.lastManualTakeoverTime = -Infinity;
+    state.lastAutoPinTime = 0;
     state.gridData = [];
     state.bullets = [];
     state.enemies = [];
@@ -134,25 +148,25 @@ function resetGame() {
     state.nextBulletId = 0;
     state.nextEnemyId = 0;
     deactivateDangerZone();
-    state.nextDangerZoneAppearTime = performance.now() + DANGER_ZONE_APPEAR_INTERVAL;
+    state.nextDangerZoneAppearTime = state.clock + DANGER_ZONE_APPEAR_INTERVAL;
     state.timePlayerInDangerZone = 0;
-    state.gameStartTime = performance.now();
+    state.gameStartTime = state.clock;
     if (dom.timerDisplay) dom.timerDisplay.style.display = 'none';
 
     // Regenerate grid materials
     const zoneMaterials = [];
-    for (let zy = 0; zy < Math.ceil(GRID_SIZE / ZONE_SIZE); zy++) {
+    for (let zy = 0; zy < Math.ceil(state.rows / ZONE_SIZE); zy++) {
         let zoneRow = [];
-        for (let zx = 0; zx < Math.ceil(GRID_SIZE / ZONE_SIZE); zx++) {
+        for (let zx = 0; zx < Math.ceil(state.cols / ZONE_SIZE); zx++) {
             zoneRow.push(MATERIAL_TYPES[Math.floor(Math.random() * MATERIAL_TYPES.length)]);
         }
         zoneMaterials.push(zoneRow);
     }
 
     // Create grid cells and assign materials
-    for (let y = GRID_SIZE - 1; y >= 0; y--) {
+    for (let y = state.rows - 1; y >= 0; y--) {
         const row = [];
-        for (let x = GRID_SIZE - 1; x >= 0; x--) {
+        for (let x = state.cols - 1; x >= 0; x--) {
             const zoneX = Math.floor(x / ZONE_SIZE);
             const zoneY = Math.floor(y / ZONE_SIZE);
             const material = zoneMaterials[zoneY]?.[zoneX] || MATERIALS.GRASS;
@@ -169,8 +183,8 @@ function resetGame() {
     // Find a starting position for the player (prefer grass)
     let startGridX = -1, startGridY = -1;
     outerLoop:
-    for (let y = 0; y < GRID_SIZE; y++) {
-        for (let x = 0; x < GRID_SIZE; x++) {
+    for (let y = 0; y < state.rows; y++) {
+        for (let x = 0; x < state.cols; x++) {
             if (state.gridData[y][x] === MATERIALS.GRASS) {
                 startGridX = x;
                 startGridY = y;
@@ -189,7 +203,6 @@ function resetGame() {
     selectNewTarget();
     createEnemies();
     renderPlayer(); // Initial render
-    console.log("resetGame finished.");
 }
 
 function renderPlayer() {
@@ -248,7 +261,8 @@ function getPointerPosOnGrid(event) {
     if (!dom.gridElement) return null;
     const rect = dom.gridElement.getBoundingClientRect();
     if (!rect) return null;
-    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    const border = dom.gridElement.clientLeft;
+    return { x: (event.clientX - rect.left) / state.scale - border, y: (event.clientY - rect.top) / state.scale - border };
 }
 
 /** Handles placing a movement pin on the grid */
@@ -260,14 +274,14 @@ export function handlePointerDown(event) {
     const pos = getPointerPosOnGrid(event);
     if (pos && pos.x >= 0 && pos.x <= state.gridPixelWidth && pos.y >= 0 && pos.y <= state.gridPixelHeight) {
         event.preventDefault(); // Prevent default actions like text selection
-        state.lastManualTakeoverTime = performance.now();
+        state.lastManualTakeoverTime = state.clock;
 
         // Create pin data
         const newPin = {
             id: state.nextPinId++,
             x: pos.x,
             y: pos.y,
-            creationTime: performance.now(),
+            creationTime: state.clock,
             element: null,
         };
 
@@ -307,8 +321,8 @@ function applyRecordCelebration(isNewRecord, scoreEl, badgeEl, otherScoreEl, oth
     badgeEl?.classList.toggle('show', isNewRecord);
 }
 
-/** Displays end screen (Game Over or Win) */
-function showEndScreen(isWin) {
+/** Displays end screen (Game Over or Win). `delay` leaves the crash in view for a moment; the score is saved right away. */
+function showEndScreen(isWin, delay = 0) {
     const finalScore = state.score;
     const priorTop = getTopScore(state.currentGameMode);
     updateTopScore(state.currentGameMode, finalScore); // Update score for the mode played
@@ -336,7 +350,10 @@ function showEndScreen(isWin) {
         } else {
             applyRecordCelebration(isNewRecord, dom.topScoreScoreElement, dom.topScoreScoreBadge, dom.topScoreSurvivalElement, dom.topScoreSurvivalBadge);
         }
-        if (dom.gameOverOverlay) dom.gameOverOverlay.style.display = 'flex';
+        const run = state.runId;
+        setTimeout(() => {
+            if (state.runId === run && state.gameState === 'gameover' && dom.gameOverOverlay) dom.gameOverOverlay.style.display = 'flex';
+        }, delay);
     }
 
     if (localStorage.getItem('materialsRun_autoRestart') === 'true') {
@@ -351,12 +368,13 @@ function showEndScreen(isWin) {
 
 /** Cleans up game state and shows the start screen */
 export function goToStartScreen() {
-    console.log("Returning to start screen...");
     if (dom.gameOverOverlay) dom.gameOverOverlay.style.display = 'none';
     if (dom.winOverlay) dom.winOverlay.style.display = 'none';
     if (dom.startScreenOverlay) dom.startScreenOverlay.style.display = 'flex';
     if (dom.topScoresOverlay) dom.topScoresOverlay.style.display = 'none';
     state.gameState = 'menu';
+    state.paused = false;
+    state.runId++;
     // Clean up game elements
     dom.gridElement?.querySelectorAll('.cell').forEach(cell => cell.remove());
     dom.gridElement?.querySelectorAll('.bullet').forEach(b => b.remove());
@@ -369,13 +387,40 @@ export function goToStartScreen() {
     if (state.animationFrameId) {
         cancelAnimationFrame(state.animationFrameId);
         state.animationFrameId = null; // Reset the ID
-        console.log("Stopped game loop on return to menu.");
     }
+}
+
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Throws a few short-lived sparks out from a point on the board. */
+function burst(x, y, color, count) {
+    if (!dom.gridElement || calm()) return;
+    for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+        const reach = state.cellSize * (0.9 + Math.random() * 0.9);
+        const spark = document.createElement('div');
+        spark.className = 'spark';
+        spark.style.left = `${x}px`;
+        spark.style.top = `${y}px`;
+        spark.style.backgroundColor = color;
+        dom.gridElement.appendChild(spark);
+        spark.animate([
+            { transform: 'translate(-50%, -50%)', opacity: 1 },
+            { transform: `translate(calc(-50% + ${Math.cos(angle) * reach}px), calc(-50% + ${Math.sin(angle) * reach}px)) scale(0.3)`, opacity: 0 },
+        ], { duration: 380, easing: 'ease-out' }).onfinish = () => spark.remove();
+    }
+}
+
+function showCrash() {
+    if (!dom.gridElement) return;
+    burst(state.playerPos.x + state.playerSize / 2, state.playerPos.y + state.playerSize / 2, 'var(--player-color)', 14);
+    dom.gridElement.classList.add('crashed');
+    setTimeout(() => dom.gridElement.classList.remove('crashed'), 400);
+    if (navigator.vibrate) navigator.vibrate(60);
 }
 
 function triggerGameOver() {
     if (state.gameState === 'gameover' || state.gameState === 'won') return;
-    console.log("GAME OVER!");
     state.gameState = 'gameover';
     state.targetPos = null;
     state.activePins = [];
@@ -388,12 +433,13 @@ function triggerGameOver() {
     }
     state.bullets.forEach(b => b.element?.remove());
     state.bullets = [];
-    showEndScreen(false);
+    crash();
+    showCrash();
+    showEndScreen(false, CRASH_PAUSE);
 }
 
 function triggerWin() {
     if (state.gameState === 'gameover' || state.gameState === 'won') return;
-    console.log("YOU WIN!");
     state.gameState = 'won';
     state.targetPos = null;
     state.activePins = [];
@@ -406,6 +452,7 @@ function triggerWin() {
     }
     state.bullets.forEach(b => b.element?.remove());
     state.bullets = [];
+    survived();
     showEndScreen(true);
 }
 
@@ -448,15 +495,7 @@ function updateEnemies(deltaTime, now) {
 }
 
 export function handleResize() {
-    console.log("Window resized.");
-    if (state.gameState === 'playing') {
-        resetGame();
-    } else {
-        state.cellSize = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--cell-size'));
-        state.gridPixelWidth = GRID_SIZE * state.cellSize;
-        state.gridPixelHeight = GRID_SIZE * state.cellSize;
-    }
-    state.lastTimestamp = performance.now();
+    fitBoard({ reshape: state.gameState === 'menu' });
 }
 
 export function showTopScores() {
@@ -466,10 +505,12 @@ export function showTopScores() {
     if (dom.infoTopScoreScoreElement) dom.infoTopScoreScoreElement.textContent = topScoreScore;
     if (dom.infoTopScoreSurvivalElement) dom.infoTopScoreSurvivalElement.textContent = topScoreSurvival;
     dom.topScoresOverlay.style.display = 'flex';
+    state.paused = true;
 }
 
 export function hideTopScores() {
     if (dom.topScoresOverlay) dom.topScoresOverlay.style.display = 'none';
+    state.paused = false;
 }
 
 function autoPlayBot(now) {
@@ -481,8 +522,8 @@ function autoPlayBot(now) {
     let bestX = state.playerPos.x + state.playerSize / 2;
     let bestY = state.playerPos.y + state.playerSize / 2;
 
-    for (let y = 0; y < GRID_SIZE; y += 2) {
-        for (let x = 0; x < GRID_SIZE; x += 2) {
+    for (let y = 0; y < state.rows; y += 2) {
+        for (let x = 0; x < state.cols; x += 2) {
             const px = x * state.cellSize + state.cellSize / 2;
             const py = y * state.cellSize + state.cellSize / 2;
 
@@ -544,10 +585,11 @@ function autoPlayBot(now) {
 }
 
 /** Main game update loop */
-function update(deltaTime) {
-    if (state.gameState !== 'playing') return;
+export function update(deltaTime) {
+    if (state.gameState !== 'playing' || state.paused) return;
     if (!deltaTime || deltaTime > 0.1) { deltaTime = 0.016; } // Prevent large jumps
-    const now = performance.now();
+    state.clock += deltaTime * 1000;
+    const now = state.clock;
 
     autoPlayBot(now);
 
@@ -573,14 +615,18 @@ function update(deltaTime) {
     }
 
     // --- Player Physics ---
-    const validPlayerSize = (typeof state.playerSize === 'number' && !isNaN(state.playerSize) && state.playerSize > 0)
-        ? state.playerSize
-        : parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--player-diameter-ratio') || '0.7') * state.cellSize;
-    const playerRadius = validPlayerSize / 2;
+    const playerRadius = state.playerSize / 2;
     const playerCenterX = state.playerPos.x + playerRadius;
     const playerCenterY = state.playerPos.y + playerRadius;
 
     const currentMaterial = getMaterialAtPixel(playerCenterX, playerCenterY) || MATERIALS.GRASS;
+    if (currentMaterial !== state.material) {
+        if (state.material && now - state.lastCrossingTime > CROSSING_GAP) {
+            crossInto(currentMaterial);
+            state.lastCrossingTime = now;
+        }
+        state.material = currentMaterial;
+    }
     const mods = PHYSICS_MODIFIERS[currentMaterial] || PHYSICS_MODIFIERS[MATERIALS.GRASS];
     const currentAcceleration = BASE_ACCELERATION * mods.acceleration;
     const adjustedBaseFriction = Math.pow(BASE_FRICTION / mods.friction, deltaTime); // Apply friction based on material
@@ -639,8 +685,8 @@ function update(deltaTime) {
 
     // Boundary collision
     const minX = 0, minY = 0;
-    const maxX = state.gridPixelWidth - validPlayerSize;
-    const maxY = state.gridPixelHeight - validPlayerSize;
+    const maxX = state.gridPixelWidth - state.playerSize;
+    const maxY = state.gridPixelHeight - state.playerSize;
     if (state.playerPos.x < minX) { state.playerPos.x = minX; state.playerVel.x = 0; }
     if (state.playerPos.x > maxX) { state.playerPos.x = maxX; state.playerVel.x = 0; }
     if (state.playerPos.y < minY) { state.playerPos.y = minY; state.playerVel.y = 0; }
@@ -674,8 +720,9 @@ function update(deltaTime) {
         let hit = false;
         // Check collision with target tile
         if (state.targetTile.x !== null && bullet.x >= targetLeft && bullet.x <= targetRight && bullet.y >= targetTop && bullet.y <= targetBottom) {
-            console.log("Bullet hit target!");
             hit = true;
+            targetHit();
+            burst((targetLeft + targetRight) / 2, (targetTop + targetBottom) / 2, 'var(--target-blink-outline)', 8);
             state.score++;
             updateScoreDisplay();
             selectNewTarget(); // Select a new target immediately
@@ -699,6 +746,7 @@ function update(deltaTime) {
             isInside = true;
         }
         if (isInside) {
+            if (state.timePlayerInDangerZone === 0) dangerInside();
             state.timePlayerInDangerZone += deltaTime * 1000; // Accumulate time in ms
             if (state.timePlayerInDangerZone >= DANGER_ZONE_GRACE_PERIOD) {
                 triggerGameOver(); return; // Exit update early
@@ -714,10 +762,7 @@ function update(deltaTime) {
     updateEnemies(deltaTime, now);
 
     // --- Player-Enemy Collision Check ---
-    const validEnemySize = (typeof state.enemySize === 'number' && !isNaN(state.enemySize) && state.enemySize > 0)
-        ? state.enemySize
-        : parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--enemy-size-ratio') || '0.6') * state.cellSize;
-    const enemyRadius = validEnemySize / 2; // Approximation for collision
+    const enemyRadius = state.enemySize / 2; // Approximation for collision
     state.enemies.forEach(enemy => {
         if (state.gameState !== 'playing') return; // Don't check if already game over
         const enemyCenterX = enemy.x + enemyRadius;
@@ -727,7 +772,6 @@ function update(deltaTime) {
         const distance = Math.sqrt(dx * dx + dy * dy);
         const collisionDistance = playerRadius + enemyRadius;
         if (distance < collisionDistance) {
-            console.log("Collision with enemy!");
             triggerGameOver();
             return; // Exit check early
         }
@@ -768,20 +812,18 @@ export function gameLoop(timestamp) {
 
 /** Starts the selected game mode */
 export function startGame(mode) {
-    console.log(`Starting game mode: ${mode}`);
     state.currentGameMode = mode;
+    state.runId++;
     if (dom.startScreenOverlay) dom.startScreenOverlay.style.display = 'none';
     state.gameState = 'playing';
     resetGame(); // Full reset before starting
-    state.lastTimestamp = performance.now(); // Reset timestamp for deltaTime calculation
-    state.gameStartTime = performance.now(); // Reset game start time
+    state.lastTimestamp = 0; // Reset timestamp for deltaTime calculation
+    state.gameStartTime = state.clock; // Reset game start time
     if (dom.timerDisplay) dom.timerDisplay.style.display = (mode === 'survival' ? 'block' : 'none');
 
     // Stop any previous loop and start a new one
     if (state.animationFrameId) {
         cancelAnimationFrame(state.animationFrameId);
-        console.log("Cancelled previous animation frame.");
     }
-    console.log("Starting game loop...");
     state.animationFrameId = requestAnimationFrame(gameLoop);
 }

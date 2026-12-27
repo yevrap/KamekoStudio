@@ -228,6 +228,108 @@ async function kqWaitForProgress(page, timeoutMs) {
   throw new Error('no autoplay progress within ' + timeoutMs + 'ms: ' + JSON.stringify(last));
 }
 
+// ── Materials Run ────────────────────────────────────────────────────────────
+
+const MR = base + '/games/materials-run/';
+const mrState = page => page.evaluate(async () => {
+  const { state } = await import('/games/materials-run/state.js');
+  const { gameState, score, clock, cols, rows, playerPos, bullets, activePins } = state;
+  return { gameState, score, clock, cols, rows, x: playerPos.x, y: playerPos.y, bullets: bullets.length,
+    pin: activePins.length ? { x: activePins[0].x, y: activePins[0].y } : null };
+});
+
+await test('materials-run: the board fills a phone, a tap lands where the finger is, and turning the phone keeps the run (p1-47)', async page => {
+  await page.setViewport({ width: 390, height: 844 });
+  await page.goto(MR, { waitUntil: 'load' });
+  await page.click('#start-score-button');
+  await sleep(200);
+  const board = await page.evaluate(() => { const r = document.getElementById('game-grid').getBoundingClientRect(); return { w: r.width, h: r.height, x: r.x, y: r.y }; });
+  assert(board.w > 370 && board.h > 600, 'the board is ' + Math.round(board.w) + ' by ' + Math.round(board.h));
+  const cell = await page.evaluate(() => {
+    const r = document.querySelector('.cell[data-x="7"][data-y="20"]').getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  });
+  await page.mouse.click(cell.x, cell.y);
+  const before = await mrState(page);
+  assert(before.cols === 15 && before.rows === 25, 'wrong shape');
+  assert(Math.abs(before.pin.x - 7.5 * 24) < 1 && Math.abs(before.pin.y - 20.5 * 24) < 1, 'the pin landed off: ' + JSON.stringify(before.pin));
+  await page.setViewport({ width: 844, height: 390 });
+  await sleep(200);
+  const after = await mrState(page);
+  assert(after.gameState === 'playing' && after.clock > before.clock && after.cols === 15, 'the run started over');
+  const bottom = await page.evaluate(() => document.getElementById('game-grid').getBoundingClientRect().bottom);
+  assert(bottom <= 390, 'the board runs off the screen');
+});
+
+await test('materials-run: hits score and spark, a crash shows before the end screen, nothing is left behind (p1-42)', async page => {
+  await page.goto(MR, { waitUntil: 'load' });
+  await page.click('#start-score-button');
+  await page.evaluate(async () => {
+    const { state } = await import('/games/materials-run/state.js');
+    state.enemies.forEach(e => { e.x = e.targetPixelX = -500; e.y = e.targetPixelY = -500; e.nextMoveTime = Infinity; });
+    state.nextDangerZoneAppearTime = 0;
+    window.sparks = 0;
+    new MutationObserver(list => list.forEach(m => m.addedNodes.forEach(n => { if (n.className === 'spark') window.sparks++; })))
+      .observe(document.getElementById('game-grid'), { childList: true });
+    window.shoot = () => state.bullets.push({ id: state.nextBulletId++, x: state.targetTile.x * 24 + 12, y: state.targetTile.y * 24 + 12, vx: 1, vy: 0, element: null });
+  });
+  for (let i = 0; i < 20; i++) { await page.evaluate(() => window.shoot()); await sleep(40); }
+  await sleep(700);
+  const s = await mrState(page);
+  assert(s.score === 20, 'score is ' + s.score);
+  assert(await page.evaluate(() => window.sparks) === 160, 'sparks missing');
+  assert(await page.evaluate(() => document.querySelectorAll('.spark, .bullet').length) === 0, 'sparks or bullets left behind');
+  await page.evaluate(async () => {
+    const { state } = await import('/games/materials-run/state.js');
+    Object.assign(state.enemies[0], { x: state.playerPos.x, y: state.playerPos.y });
+  });
+  await sleep(150);
+  const shown = () => page.evaluate(() => getComputedStyle(document.getElementById('game-over-overlay')).display !== 'none');
+  assert((await mrState(page)).gameState === 'gameover' && !await shown(), 'no moment to see the crash');
+  assert(await page.evaluate(() => localStorage.getItem('gridGameTopScoreScore')) === '20', 'the score was not saved at once');
+  await sleep(900);
+  assert(await shown(), 'no end screen');
+  assert(await page.evaluate(() => document.querySelectorAll('.spark').length) === 0, 'sparks left behind');
+});
+
+await test('materials-run: the menu and the scores stop the clock, and the sound switch works (p1-72)', async page => {
+  await page.evaluateOnNewDocument(() => {
+    window.sounds = 0;
+    const start = AudioScheduledSourceNode.prototype.start;
+    AudioScheduledSourceNode.prototype.start = function (...args) { window.sounds++; return start.apply(this, args); };
+  });
+  await page.goto(MR, { waitUntil: 'load' });
+  await page.click('#start-survival-button');
+  await sleep(200);
+  const hit = () => page.evaluate(async () => {
+    const { state } = await import('/games/materials-run/state.js');
+    state.enemies.forEach(e => { e.x = e.targetPixelX = -500; e.nextMoveTime = Infinity; });
+    state.bullets.push({ id: state.nextBulletId++, x: state.targetTile.x * 24 + 12, y: state.targetTile.y * 24 + 12, vx: 1, vy: 0, element: null });
+  });
+  await hit();
+  await sleep(200);
+  assert(await page.evaluate(() => window.sounds) >= 2, 'a hit made no sound');
+  await page.click('#top-scores-button');
+  await sleep(50);
+  const a = await mrState(page);
+  await sleep(400);
+  assert((await mrState(page)).clock === a.clock, 'the clock ran behind the scores');
+  await page.click('#close-top-scores-button');
+  await page.evaluate(() => window.KamekoSettings.openDrawer());
+  await sleep(300);
+  const b = await mrState(page);
+  await page.evaluate(() => document.getElementById('mr-sound-toggle').click());
+  await sleep(400);
+  assert((await mrState(page)).clock === b.clock, 'the clock ran behind the menu');
+  assert(await page.evaluate(() => localStorage.getItem('materialsRun_muted')) === 'true', 'the switch was not saved');
+  await page.evaluate(() => { window.KamekoSettings.closeDrawer(); window.sounds = 0; });
+  await hit();
+  await sleep(200);
+  const c = await mrState(page);
+  assert(c.score === 2 && c.clock > b.clock, 'the run did not go on');
+  assert(await page.evaluate(() => window.sounds) === 0, 'muted, but still making sounds');
+});
+
 await test('keypad-quest: menu ▶ Watch starts autoplay (scroll mode)', async page => {
   await page.goto(KQ, { waitUntil: 'load' });
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem('keypadQuest_autoPlaySpeed', 'fast'); });

@@ -6,4 +6,4 @@
 
 - [ ] Add material combo mechanics (e.g. crossing ice then sand creates a skid) — roadmap **p2-06**, still open. Implementation path is now concrete (reuses the crossing-detection hook p1-44 ships); intensity gated on the questionnaire (Q1).
 - [ ] Better pathfinding (e.g., A* or larger lookahead) for Auto Play Bot — the greedy Pathfinder Bot itself shipped **p2-25** (2026-07-11, `72cd18a`); this follow-up is now **p2-39**, still open, correctly lower priority (spectate/Watch Mode quality, not core player feel).
-- [ ] more full screen on phone — now **p1-47**, still open. Agent verifies what's actually cramped on a real phone viewport before fixing (not yet confirmed whether it's a CSS layout gap or a missing Fullscreen API toggle).
+- [x] more full screen on phone — **p1-47**, shipped 2026-12-27.

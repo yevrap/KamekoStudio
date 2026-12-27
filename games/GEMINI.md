@@ -154,6 +154,7 @@ The only full list. A new key gets a row here and an entry in `clearAllGameData`
 | `durak_revealHands` | durak | `'true'`\|`'false'` | Reveal all hands while watching |
 | `durak_autoRestart` | durak | `'true'`\|`'false'` | Auto-start next match |
 | `materialsRun_autoPlay` | materials-run | `'true'`\|`'false'` | Watch Mode on/off |
+| `materialsRun_muted` | materials-run | `'true'`\|`'false'` | Sound effects off (on until the player turns them off) |
 | `materialsRun_autoRestart` | materials-run | `'true'`\|`'false'` | Auto-restart after game over |
 | `blobZapper_autoPlay` | blob-zapper | `'true'`\|`'false'` | Watch Mode on/off |
 | `blobZapper_autoRestart` | blob-zapper | `'true'`\|`'false'` | Auto-restart after game over |

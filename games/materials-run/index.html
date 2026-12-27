@@ -33,7 +33,25 @@
         <div style="display: flex; flex-direction: column; gap: 10px; align-items: stretch; width: 100%; max-width: 250px; margin: 0 auto;">
             <button id="start-score-button">▶ Score Attack</button>
             <button id="start-survival-button">▶ Survival (3 min)</button>
-            <button id="start-spectate-button" class="settings-btn compact" style="margin-top: 10px;">▶ Watch</button>
+            <button id="start-spectate-button">▶ Watch</button>
+            <button id="howto-button">How to play</button>
+        </div>
+    </div>
+
+    <div id="howto-overlay" class="overlay" role="dialog" aria-labelledby="howto-title">
+        <div id="howto-panel">
+            <h2 id="howto-title">How to play</h2>
+            <p><b>Tap to steer.</b> Each tap drops a pin that pulls you for 5 seconds. With several down, you head for the middle of them.</p>
+            <p><b>Score Attack:</b> speed toward the flashing square. You shoot by yourself, straight ahead, once you're close and moving.</p>
+            <p><b>Survival:</b> last 3 minutes.</p>
+            <p><b>Stay off</b> the purple squares. Leave a red flashing zone within half a second.</p>
+            <ul>
+                <li><i class="grass"></i>Grass: full pull</li>
+                <li><i class="ice"></i>Ice: full pull</li>
+                <li><i class="sand"></i>Sand: weak pull</li>
+                <li><i class="water"></i>Water: weakest pull</li>
+            </ul>
+            <button id="close-howto-button">Got it</button>
         </div>
     </div>
 
