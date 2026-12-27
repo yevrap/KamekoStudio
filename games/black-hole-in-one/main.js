@@ -7,6 +7,7 @@ import * as game from './gameplay.js';
 import * as explore from './explore.js';
 import * as editor from './editor.js';
 import * as ui from './ui.js';
+import { picture } from './art.js';
 import { sfx, audio, setMuted } from './sfx.js';
 
 const canvas = document.getElementById('game');
@@ -41,8 +42,7 @@ game.setHooks({
     burst: ui.burst,
     holeStart() {
         ui.clearParticles();
-        ui.camera.x = comet.x;
-        ui.camera.y = comet.y;
+        ui.snapCamera();
     },
     sfx,
     roundEnd(result) {
@@ -203,6 +203,7 @@ function startRun(mode, editorSize) {
     document.getElementById('mapBtn').classList.add('hidden');
     // GEN-1: reroll has nothing to reroll while authoring a map in the editor.
     newMapBtn.classList.toggle('hidden', mode === 'editor');
+    restartBtn.classList.toggle('hidden', mode === 'editor');   // it would throw the map away
     if (mode === 'explore') {
         document.getElementById('exploreBar').classList.remove('hidden');
         document.getElementById('mapBtn').classList.remove('hidden');
@@ -334,31 +335,26 @@ document.getElementById('mm-shareNew').addEventListener('click', () => editor.sh
 document.getElementById('mm-importUrl').addEventListener('click', () => editor.importFromUrl());
 document.getElementById('mm-close').addEventListener('click', () => editor.toggleMapsDrawer());
 document.getElementById('cb-save').addEventListener('click', () => editor.saveCustomMap());
-document.getElementById('cb-menu').addEventListener('click', () => {
-    ui.showHowto();
-    if (drag) drag = null;
-    if (S.phase === 'aiming') S.phase = 'rest';
-});
 document.getElementById('howto').addEventListener('pointerdown', e => {
-    if (e.target.closest('button, input, label')) return;
+    if (e.target.closest('button, input, label, .row')) return;
     audio();
-    // tap outside the controls: resume if a run is live, else start last-used mode.
-    // The auto-start convenience only applies from the Play tab (HUD-1) — a blank-
-    // space tap while browsing Settings/Inventory shouldn't launch a run.
-    if (S.phase === 'menu') {
-        if (!ui.isHowtoPlayTab() || window.pendingSharedMap) return; // force them to click a button
-        startRun(localStorage.getItem(LS.mode) || 'endless');
-    } else {
-        ui.hideHowto();
-    }
+    // The auto-start convenience only applies from the Play tab (HUD-1) — a tap on
+    // blank space while reading Settings or the Guide shouldn't launch a run.
+    if (S.phase === 'menu' && (!ui.isHowtoPlayTab() || window.pendingSharedMap)) return;
+    leaveMenu();
 });
+// Back to the run in progress, or into the last mode played when there isn't one.
+function leaveMenu() {
+    if (S.phase === 'menu') startRun(localStorage.getItem(LS.mode) || 'endless');
+    else ui.hideHowto();
+}
 document.getElementById('howtoTabs').addEventListener('click', e => {
     const btn = e.target.closest('.howto-tab');
     if (!btn || btn.classList.contains('hidden')) return;
     audio();
     ui.showHowtoTab(btn.dataset.tab);
 });
-document.getElementById('howto-close').addEventListener('click', () => ui.hideHowto());
+document.getElementById('howto-close').addEventListener('click', leaveMenu);
 
 document.getElementById('sc-endless').addEventListener('click', () => startRun('endless'));
 
@@ -368,7 +364,7 @@ document.getElementById('sc-endless').addEventListener('click', () => startRun('
 // own, per Yev's "one reroll control, less code paths to get confused" answer.
 function doRestart() {
     startRun(S.mode);
-    ui.toast('↺ Fresh start');
+    ui.toast('Fresh start');
 }
 // GEN-1: 🔄 New Map — reroll the current level with a fresh seed, keeping
 // hole count/fuel/score (unlike Restart, which resets the whole run). Custom
@@ -379,13 +375,13 @@ function doNewMap() {
     ui.hideRoundOverSummary();
     if (S.mode === 'explore') {
         explore.rerollWorld();
-        ui.toast('🔄 New region');
+        ui.toast('New region');
     } else if (S.mode === 'custom') {
         startRun('endless');
-        ui.toast('🔄 New map — Endless');
+        ui.toast('New hole');
     } else {
         game.rerollHole();
-        ui.toast('🔄 New hole');
+        ui.toast('New hole');
     }
 }
 restartBtn.addEventListener('click', doRestart);
@@ -395,13 +391,6 @@ document.getElementById('ro-newmap').addEventListener('click', doNewMap);
 document.getElementById('ro-dismiss').addEventListener('click', () => ui.hideRoundOverSummary());
 document.getElementById('helpBtn').addEventListener('click', () => {
     ui.showHowto();
-    if (drag) drag = null;
-    if (S.phase === 'aiming') S.phase = 'rest';
-});
-document.getElementById('settingsBtn').addEventListener('click', () => {
-    // HUD-2: straight to Settings, no detour through Play.
-    ui.showHowto();
-    ui.showHowtoTab('settings');
     if (drag) drag = null;
     if (S.phase === 'aiming') S.phase = 'rest';
 });
@@ -432,11 +421,20 @@ window.addEventListener('keyup', e => { explore.keyUp(e.code); });
 
 /* ============================== PAUSE ============================== */
 
-document.addEventListener('visibilitychange', () => { S.paused = document.hidden; });
-window.addEventListener('blur', () => { S.paused = true; explore.clearKeys(); });
-window.addEventListener('focus', () => { S.paused = false; });
-window.addEventListener('settingsOpened', () => { S.paused = true; });
-window.addEventListener('settingsClosed', () => { S.paused = false; });
+// Each reason to wait is kept on its own, so one ending can't resume the game while
+// another still holds.
+const waits = {};
+function wait(why, on) {
+    waits[why] = on;
+    S.paused = Object.values(waits).some(Boolean);
+}
+document.addEventListener('visibilitychange', () => wait('hidden', document.hidden));
+window.addEventListener('blur', () => { wait('blur', true); explore.clearKeys(); });
+window.addEventListener('focus', () => wait('blur', false));
+// Some browsers never send `focus` after a system dialog; a touch proves we have it.
+window.addEventListener('pointerdown', () => wait('blur', false), true);
+window.addEventListener('settingsOpened', () => wait('panel', true));
+window.addEventListener('settingsClosed', () => wait('panel', false));
 
 /* ============================== MAIN LOOP ============================== */
 
@@ -446,7 +444,7 @@ function frame(now) {
     requestAnimationFrame(frame);
     const dtRaw = Math.min((now - lastT) / 1000 || 0, 0.05);
     lastT = now;
-    if (S.paused) { acc = 0; return; }
+    if (S.paused || S.menuOpen) { acc = 0; return; }
 
     S.time += dtRaw;
     acc += dtRaw;
@@ -489,7 +487,7 @@ function frame(now) {
         wasStranded = stranded;
         restartBtn.classList.toggle('stranded', stranded);
         if (stranded) {
-            ui.toast('🚫 Stranded — out of fuel. Hit ↺ to restart.');
+            ui.toast('Out of fuel. Tap restart to try again.');
             if (S.mode === 'endless') ui.showRoundOverSummary(S.hole);
         } else if (S.mode === 'endless') {
             ui.hideRoundOverSummary();
@@ -501,17 +499,7 @@ function frame(now) {
         if (world.trail.length > 46) world.trail.shift();
     }
     
-    // Update camera for golf modes (Explore mode updates its own)
-    if (S.mode !== 'explore') {
-        if (S.phase === 'orbit' && world.orbit) {
-            ui.camera.x += (world.orbit.b.x - ui.camera.x) * Math.min(1, dtRaw * 3);
-            ui.camera.y += (world.orbit.b.y - ui.camera.y) * Math.min(1, dtRaw * 3);
-        } else {
-            ui.camera.x += (comet.x - ui.camera.x) * dtRaw * 4;
-            ui.camera.y += (comet.y - ui.camera.y) * dtRaw * 4;
-        }
-    }
-    
+    if (S.mode !== 'explore') ui.updateCamera(dtRaw);   // Explore moves its own
     ui.stepParticles(dtRaw);
     ui.updateZoom(dtRaw);
     ui.stepStick(dtRaw);
@@ -553,6 +541,7 @@ function bootBackground() {
     S.phase = 'menu';
 }
 
+for (const el of document.querySelectorAll('[data-pic]')) el.innerHTML = picture(el.dataset.pic);
 window.addEventListener('resize', ui.resize);
 ui.resize();
 
@@ -572,7 +561,7 @@ if (urlParams.has('map')) {
         bootBackground();
         if (canvas.width === 0) requestAnimationFrame(() => { ui.resize(); bootBackground(); });
     } else {
-        ui.toast('❌ Invalid map link');
+        ui.toast('Invalid map link');
         bootBackground();
         if (canvas.width === 0) requestAnimationFrame(() => { ui.resize(); bootBackground(); });
     }

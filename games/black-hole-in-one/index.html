@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#05060f">
+<meta name="theme-color" content="#0e0b2b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Black Hole in One — Kameko Studio</title>
@@ -18,84 +18,75 @@
 <link rel="modulepreload" href="gameplay.js">
 <link rel="modulepreload" href="explore.js">
 <link rel="modulepreload" href="editor.js">
+<link rel="modulepreload" href="art.js">
 <link rel="modulepreload" href="ui.js">
 <link rel="modulepreload" href="sfx.js">
 </head>
 <body>
 <canvas id="game"></canvas>
 
-<div id="bar" class="hidden">
-    <div class="hud-left">
-        <span id="customMapBadge" class="hidden">🗺️ Custom Map</span>
-        <span><span id="holeNo">HOLE 1</span> <span class="dim" id="parLbl">· PAR 2</span></span>
-        <span class="dim">FLICKS <span id="strokes">0</span></span>
-        <span>TOTAL <span id="total">E</span></span>
-    </div>
-    <div class="hud-right">
-        <span class="stardust-hud">✨ <span id="endlessStardust">0</span></span>
-        <div class="fuel-tank-container">
-            <div class="fuel-tank-label">FUEL</div>
-            <div class="fuel-tank-track"><div id="endlessFuelBar" class="fuel-tank-fill" style="width: 100%;"></div></div>
-        </div>
+<div id="bar" class="hud hidden">
+    <div class="hud-title"><strong id="holeNo">Hole 1</strong></div>
+    <div class="chips">
+        <span class="chip" id="parLbl">Par 2</span>
+        <span class="chip">Flicks <b id="strokes">0</b></span>
+        <span class="chip">Total <b id="total">E</b></span>
+        <span class="chip"><span data-pic="stardust"></span><b id="endlessStardust">0</b></span>
+        <span class="chip fuel" role="img" aria-label="Fuel"><span data-pic="fuel"></span><span class="fuel-track"><span id="endlessFuelBar" class="fuel-fill" style="width:100%"></span></span></span>
     </div>
 </div>
 
-<div id="exploreBar" class="hidden">
-    <div class="hud-left">
-        <span>🌌 Explore <span class="dim" id="exploreRegion">Free flight</span></span>
-        <span class="dim" id="exploreCoords">X: 0 Y: 0</span>
-    </div>
-    <div class="hud-right">
-        <span class="stardust-hud">✨ <span id="exploreStardust">0</span></span>
-        <div class="fuel-tank-container">
-            <div class="fuel-tank-label">FUEL</div>
-            <div class="fuel-tank-track"><div id="exploreFuelBar" class="fuel-tank-fill" style="width: 100%;"></div></div>
-        </div>
+<div id="exploreBar" class="hud hidden">
+    <div class="hud-title"><small id="exploreCoords">0, 0</small></div>
+    <div class="chips">
+        <span class="chip" id="exploreRegion">Free flight</span>
+        <span class="chip"><span data-pic="stardust"></span><b id="exploreStardust">0</b></span>
+        <span class="chip fuel" role="img" aria-label="Fuel"><span data-pic="fuel"></span><span class="fuel-track"><span id="exploreFuelBar" class="fuel-fill" style="width:100%"></span></span></span>
     </div>
 </div>
 
-<div id="compass" class="hidden">
+<div id="compass" class="hidden" aria-hidden="true">
     <div class="compass-pip"></div>
-</div>
-
-<div id="townShop" class="hidden">
-    <div class="ts-header">
-        <span>🏪 Town Shop <span class="stardust-hud">✨ <span id="ts-balance">0</span></span></span>
-        <button id="ts-close" aria-label="Close">✕</button>
-    </div>
-    <div id="ts-items"></div>
-    <button id="ts-launch" class="ts-launch-btn">🛫 Launch — Leave Town</button>
+    <div class="compass-face"></div>
 </div>
 
 <div id="btns">
-    <button id="mapBtn" class="hidden" aria-label="Star Map">🗺️</button>
-    <button id="restartBtn" aria-label="Restart">↺</button>
-    <button id="newMapBtn" aria-label="New Map">🔄</button>
-    <button id="helpBtn" aria-label="Menu">☰ Menu</button>
-    <button id="settingsBtn" aria-label="Settings">⚙️</button>
+    <button id="mapBtn" class="icon-btn hidden" aria-label="Star map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg></button>
+    <button id="restartBtn" class="icon-btn" aria-label="Restart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.4-5.3M5 4v4.5h4.5"/></svg></button>
+    <button id="newMapBtn" class="icon-btn" aria-label="New hole"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3c5 0 7 10 12 10h3M3 17h3c2 0 3.4-1.5 4.6-3.5M13.5 9.5C14.6 8 16 7 18 7h3M18.5 4l3 3-3 3M18.5 14l3 3-3 3"/></svg></button>
+    <button id="helpBtn" class="icon-btn" aria-label="Game menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z"/></svg></button>
 </div>
 
-<div id="starMap" class="hidden">
-    <div class="star-map-header">
-        <span>🗺️ Star Map</span>
-        <button id="sm-close" aria-label="Close">✕</button>
+<div id="townShop" class="sheet hidden">
+    <div class="sheet-head">
+        <h1>Town shop</h1>
+        <span class="chip"><span data-pic="stardust"></span><b id="ts-balance">0</b></span>
+        <button id="ts-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div id="ts-items"></div>
+    <button id="ts-launch" class="btn main big">Fly out of town</button>
+</div>
+
+<div id="starMap" class="overlay hidden">
+    <div class="sheet-head">
+        <h1>Star map</h1>
+        <button id="sm-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <canvas id="starMapCanvas"></canvas>
     <div id="sm-travel" class="hidden">
         <span class="sm-travel-label"></span>
-        <button id="sm-travel-go">Go</button>
+        <button id="sm-travel-go" class="btn main">Go</button>
     </div>
     <div class="star-map-legend">
-        <span><span class="sm-swatch sm-town"></span>Town</span>
+        <span><span data-pic="town"></span>Town</span>
         <span><span class="sm-swatch sm-comet"></span>You</span>
-        <span><span class="sm-swatch sm-blackhole"></span>Black hole</span>
-        <span><span class="sm-swatch sm-station"></span>Station</span>
-        <span><span class="sm-swatch sm-discovered"></span>Charted</span>
-        <span><span class="sm-swatch sm-fog"></span>Uncharted</span>
+        <span><span data-pic="warp"></span>Black hole</span>
+        <span><span class="sm-swatch sm-station"></span>Fuel stop</span>
+        <span><span class="sm-swatch sm-discovered"></span>Visited</span>
     </div>
 </div>
 
-<div id="toast"></div>
+<div id="toast" role="status"></div>
 <div id="chip"><div class="big"></div><div class="sub"></div></div>
 
 <div id="howto">
@@ -103,50 +94,37 @@
         <div id="howtoTabs">
             <button class="howto-tab active" data-tab="play">Play</button>
             <button class="howto-tab" data-tab="settings">Settings</button>
-            <button class="howto-tab" data-tab="glossary">📖 Glossary</button>
+            <button class="howto-tab" data-tab="glossary">Guide</button>
         </div>
-        <button id="howto-close" aria-label="Close">✕</button>
+        <button id="howto-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div id="howto-body">
         <div id="howtoPanelPlay" class="howto-panel">
-            <h1>⚫ Black Hole in One</h1>
-            <p>Pull back anywhere and release to fling your comet. 🪐 Planets bend every shot — swing around them, or <strong>land on one</strong> to split a long hole into two easy putts.</p>
-            <p>Sink it into the black hole in as few flicks as you can. Every hole is brand new.</p>
+            <img class="cover" src="../../shared/covers/black-hole-in-one.svg" alt="">
+            <h1>Black Hole in One</h1>
+            <p>Pull back anywhere and let go to fling your comet into the black hole. Planets bend every shot, and you can land on one and flick again from there.</p>
             <div id="modeBtns">
-                <div class="mode-section">
-                    <span class="mode-head">Play</span>
-                    <div class="mode-row">
-                        <button id="modeEndless" class="mode-go">⛳ Endless Golf</button>
-                    </div>
-                </div>
-                <div class="mode-section">
-                    <span class="mode-head">Your maps</span>
-                    <div class="mode-row">
-                        <button id="modeMyMaps">📂 My Maps</button>
-                    </div>
-                </div>
-                <div class="mode-section">
-                    <span class="mode-head">Make &amp; explore</span>
-                    <div class="mode-row">
-                        <button id="modeEditor">🔨 Map Maker</button>
-                        <button id="modeExplore">🌌 Explore</button>
-                    </div>
-                </div>
+                <button id="modeEndless" class="btn main big">Play golf</button>
+                <button id="modeExplore" class="mode">
+                    <span data-pic="town"></span><span class="row-text">Explore<small>Fly an open sky, collect stardust, upgrade in Town</small></span>
+                </button>
+                <button id="modeEditor" class="mode">
+                    <span data-pic="maker"></span><span class="row-text">Map Maker<small>Build a hole of your own and share it</small></span>
+                </button>
+                <button id="modeMyMaps" class="mode">
+                    <span data-pic="map"></span><span class="row-text">My maps<small>Play the ones you saved</small></span>
+                </button>
             </div>
             <div id="sharedMapBtns" class="hidden">
-                <p class="shared-note">🔗 Someone shared a custom map with you.</p>
-                <div class="mode-row">
-                    <button id="modeSharedPlay" class="mode-go">▶ Play this map</button>
-                    <button id="modeSharedMenu">No thanks</button>
-                </div>
+                <p class="note">Someone shared a map with you.</p>
+                <button id="modeSharedPlay" class="btn main big">Play this map</button>
+                <button id="modeSharedMenu" class="btn big">No thanks</button>
             </div>
             <div id="mapSizeBtns" class="hidden">
-                <p class="shared-note">🔨 New map — pick a canvas size.</p>
-                <div class="mode-row">
-                    <button id="mapSizeSmall" class="mode-go">Small (golf-scale)</button>
-                    <button id="mapSizeLarge" class="mode-go">Large (Explore-scale)</button>
-                    <button id="mapSizeBack">Back</button>
-                </div>
+                <p class="note">How big is your new map?</p>
+                <button id="mapSizeSmall" class="btn main big">Small, like a golf hole</button>
+                <button id="mapSizeLarge" class="btn big">Large, with room to roam</button>
+                <button id="mapSizeBack" class="btn big">Back</button>
             </div>
         </div>
         <div id="howtoPanelSettings" class="howto-panel hidden"></div>
@@ -154,90 +132,89 @@
     </div>
 </div>
 
-<div id="scorecard" class="hidden">
-    <h2>⛳ Round complete</h2>
+<div id="scorecard" class="overlay hidden">
+    <h1>Round complete</h1>
     <div id="sc-total">E</div>
     <div id="sc-best"></div>
     <div id="sc-hops"></div>
     <div id="sc-grid"></div>
     <div id="sc-btns">
-        <button id="sc-again">⛳ New round</button>
-        <button id="sc-endless">♾ Endless</button>
+        <button id="sc-again" class="btn main big">New round</button>
+        <button id="sc-endless" class="btn big">Endless</button>
     </div>
 </div>
 
 <!-- FUEL-9/GOLF-7: non-blocking Golf/Endless fuel-out summary — a small dismissible
-     card, not a full-screen modal. Never covers the canvas; Restart/New Map/Dismiss
-     are the only actions, matching the always-on ↺/🔄 buttons in #btns. -->
+     card, not a full-screen modal. It never covers the canvas. -->
 <div id="roundOverPanel" class="hidden">
-    <div id="ro-title">💥 Out of fuel — <span id="ro-hole">Hole 1</span></div>
+    <div id="ro-title">Out of fuel on <span id="ro-hole">Hole 1</span></div>
     <div id="ro-btns">
-        <button id="ro-restart">↺ Restart</button>
-        <button id="ro-newmap">🔄 New Map</button>
-        <button id="ro-dismiss" aria-label="Dismiss">✕</button>
+        <button id="ro-restart" class="btn main">Start again</button>
+        <button id="ro-newmap" class="btn">New hole</button>
+        <button id="ro-dismiss" class="icon-btn" aria-label="Dismiss"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
 </div>
 
-<div id="myMapsDrawer" class="hidden">
-    <h2>📂 My Maps</h2>
+<div id="myMapsDrawer" class="overlay hidden">
+    <div class="sheet-head">
+        <h1>My maps</h1>
+        <button id="mm-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
     <div id="myMapsList"></div>
     <div id="myMaps-actions">
-        <button id="mm-saveNew">Save Current Map</button>
-        <button id="mm-shareNew">🔗 Share Current Map</button>
-        <button id="mm-importUrl">📥 Import from URL</button>
-        <button id="mm-close">Close</button>
+        <button id="mm-saveNew" class="btn main">Save this map</button>
+        <button id="mm-shareNew" class="btn">Share this map</button>
+        <button id="mm-importUrl" class="btn">Add from a link</button>
     </div>
 </div>
 
-<div id="editorBar" class="hidden">
-    <div id="editorTrash" class="hidden">🗑️ Drag here to delete</div>
-    <button id="ed-test">▶ Test Play</button>
-
+<div id="editorBar" class="sheet hidden">
+    <div id="editorTrash" class="hidden">Drop here to delete</div>
     <div id="ed-selected" class="hidden">
-        <span class="ed-selected-label">🪐 Planet</span>
-        <button id="ed-size-dec" aria-label="Smaller">➖</button>
+        <span class="ed-selected-label">Planet size</span>
+        <button id="ed-size-dec" class="icon-btn" aria-label="Smaller"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
         <span id="ed-size-val">8</span>
-        <button id="ed-size-inc" aria-label="Larger">➕</button>
-        <button id="ed-refuel-toggle">⛽ Refuel</button>
-        <button id="ed-deselect" aria-label="Done">✕</button>
+        <button id="ed-size-inc" class="icon-btn" aria-label="Larger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
+        <button id="ed-refuel-toggle" class="btn">Refuels</button>
+        <button id="ed-deselect" class="icon-btn" aria-label="Done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
-
-    <span class="ed-group-label">Add object</span>
-    <div class="ed-tools">
-        <button id="ed-add-planet">🪐 Planet</button>
-        <button id="ed-add-pulsar">🌟 Pulsar</button>
-        <button id="ed-add-trap">🌀 Trap</button>
-        <button id="ed-add-mine">💥 Mine</button>
-        <button id="ed-add-fuel">🟢 Fuel</button>
-        <button id="ed-add-stardust">✨ Stardust</button>
+    <div class="ed-tools tiles">
+        <button id="ed-add-planet"><span data-pic="planet"></span>Planet</button>
+        <button id="ed-add-pulsar"><span data-pic="pulsar"></span>Pulsar</button>
+        <button id="ed-add-trap"><span data-pic="trap"></span>Trap</button>
+        <button id="ed-add-mine"><span data-pic="mine"></span>Mine</button>
+        <button id="ed-add-fuel"><span data-pic="fuel"></span>Fuel</button>
+        <button id="ed-add-stardust"><span data-pic="stardust"></span>Stardust</button>
     </div>
-    <div class="ed-tools">
-        <button id="ed-overview" class="hidden">🗺️ Overview</button>
-        <button id="ed-maps">📂 Maps</button>
+    <div class="ed-row">
+        <button id="ed-test" class="btn main">Try it</button>
+        <div class="ed-tools">
+            <button id="ed-overview" class="btn hidden">Whole map</button>
+            <button id="ed-maps" class="btn">Save and share</button>
+        </div>
     </div>
-    <span class="dim ed-help">Drag objects to move. Drag off-screen to delete. Tap a planet to resize.</span>
+    <p class="ed-help">Tap to add, then drag to place. Tap a planet to resize it.</p>
 </div>
 
-<div id="editorOverview" class="hidden">
-    <div class="star-map-header">
-        <span>🗺️ Overview</span>
-        <button id="eo-close" aria-label="Close">✕</button>
+<div id="editorOverview" class="overlay hidden">
+    <div class="sheet-head">
+        <h1>Whole map</h1>
+        <button id="eo-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <canvas id="editorOverviewCanvas"></canvas>
-    <div class="ed-tools">
-        <button id="eo-add-planet">🪐 Planet</button>
-        <button id="eo-add-pulsar">🌟 Pulsar</button>
-        <button id="eo-add-trap">🌀 Trap</button>
-        <button id="eo-add-mine">💥 Mine</button>
-        <button id="eo-add-fuel">🟢 Fuel</button>
-        <button id="eo-add-stardust">✨ Stardust</button>
+    <div class="ed-tools tiles">
+        <button id="eo-add-planet"><span data-pic="planet"></span>Planet</button>
+        <button id="eo-add-pulsar"><span data-pic="pulsar"></span>Pulsar</button>
+        <button id="eo-add-trap"><span data-pic="trap"></span>Trap</button>
+        <button id="eo-add-mine"><span data-pic="mine"></span>Mine</button>
+        <button id="eo-add-fuel"><span data-pic="fuel"></span>Fuel</button>
+        <button id="eo-add-stardust"><span data-pic="stardust"></span>Stardust</button>
     </div>
-    <span class="dim ed-help">Drag to reposition anywhere on the map. Close to fine-tune.</span>
+    <p class="ed-help">Tap to add, then drag anywhere. Close to fine-tune.</p>
 </div>
 
 <div id="customBar" class="hidden">
-    <button id="cb-save">💾 Save to My Maps</button>
-    <button id="cb-menu">☰ Menu</button>
+    <button id="cb-save" class="btn">Save to My maps</button>
 </div>
 
 <script src="../../shared/settings.js" data-gallery-depth="2"></script>

@@ -1,938 +1,421 @@
-/* Black Hole in One — styles. The playfield is diegetic deep space and stays
-   dark in both themes; only the HUD chrome adapts via custom properties. */
-
+/* Black Hole in One. Space is night in both themes; the bar, menus and sheets
+   follow light and dark. Colors: docs/planning/art-direction.md */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-    --panel-bg: #12122acc;
-    --panel-border: #2a2a50;
-    --panel-solid: #12122add;
-    --ink: #e0e0ff;
-    --ink-dim: #7777aa;
-    --ink-soft: #9a9ac8;
-    --ink-body: #b8b8e0;
-    --accent: #00e5a0;
-    --gold: #ffd98a;
-    --hot: #ff8a5c;
+    --page: #e4f5ff;
+    --panel: #f6fbff;
+    --card: #ffffff;
+    --inset: #e4f1fb;
+    --border: rgba(36, 48, 79, 0.16);
+    --text: #24304f;
+    --muted: #56648a;
+    --go: #0b7a68;
+    --track: rgba(36, 48, 79, 0.18);
+    --pick: #ff9a4d;
+    --on-pick: #2a1238;
+    --line: #3a1030;
+    --warn: #c22a48;
+    --good: #0b7a68;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
-body:not(.dark-mode) {
-    --panel-bg: #e8e8f6cc;
-    --panel-border: #b5b5d5;
-    --panel-solid: #ececf8ee;
-    --ink: #22224a;
-    --ink-dim: #666690;
-    --ink-soft: #55557e;
-    --ink-body: #3c3c66;
+body.dark-mode {
+    --page: #180f38;
+    --panel: #211650;
+    --card: #2f2268;
+    --inset: #382a78;
+    --border: rgba(190, 170, 255, 0.24);
+    --text: #f1edff;
+    --muted: #bdb2e6;
+    --go: #6ff5d0;
+    --track: rgba(255, 255, 255, 0.16);
+    --warn: #ff8570;
+    --good: #6ff5d0;
 }
 
 html, body { height: 100%; overflow: hidden; }
-html { background: #05060f; }
+html { background: #0e0b2b; }
 body {
-    background: #05060f;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    color: var(--ink);
+    background: #0e0b2b;
+    font: 16px/1.4 system-ui, -apple-system, sans-serif;
+    color: var(--text);
     touch-action: none;
     -webkit-user-select: none;
     user-select: none;
+    -webkit-tap-highlight-color: transparent;
 }
-#game {
-    display: block;
-    width: 100vw;
-    height: 100vh;
-    height: 100dvh;
-    touch-action: none;
-}
+#game { display: block; width: 100vw; height: 100vh; height: 100dvh; touch-action: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--go); outline-offset: 2px; }
+.hidden { display: none !important; }
+h1 { font-size: 1.35rem; font-weight: 800; line-height: 1.2; }
+h2 { font-size: 1rem; font-weight: 750; margin: 6px 4px -4px; text-align: left; }
+small { display: block; font-size: 0.875rem; font-weight: 400; color: var(--muted); }
+.pic { display: block; width: 44px; height: 44px; flex: 0 0 auto; }
 
-/* ---- top score bar ---- */
-#bar, #exploreBar {
-    position: fixed;
-    top: 0; left: 0; right: 0;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.5rem;
-    padding: calc(env(safe-area-inset-top, 0px) + 10px) 60px 8px 60px;
-    pointer-events: none;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: #e0e0ff;
-    text-shadow: 0 1px 6px #000;
-}
-#bar .dim, #exploreBar .dim { color: #7777aa; font-weight: 500; }
-#bar #strokes { color: #e0e0ff; }
-#bar #total.under { color: #00e5a0; }
-#bar #total.over  { color: #ff8a5c; }
-#customMapBadge { color: #caa8ff; }
-#customMapBadge.hidden { display: none; }
-
-/* ---- HUD Flex Wrappers ---- */
-.hud-left { display: flex; align-items: center; gap: 0.8rem; }
-.hud-right { display: flex; align-items: center; gap: 1rem; }
-
-/* ---- Fuel Tank Gauge ---- */
-.fuel-tank-container {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-}
-.fuel-tank-label {
-    font-size: 0.6rem;
-    color: var(--ink-soft);
-}
-.fuel-tank-track {
-    width: 60px;
-    height: 6px;
-    background: #000;
-    border: 1px solid var(--ink-soft);
-    border-radius: 4px;
-    overflow: hidden;
-}
-.fuel-tank-fill {
-    height: 100%;
-    background: var(--accent);
-    transition: width 0.3s ease, background-color 0.3s;
-}
-.fuel-tank-fill.low { background: var(--gold); }
-.fuel-tank-fill.critical { background: var(--hot); }
-
-/* ---- Stardust HUD ---- */
-.stardust-hud {
-    color: var(--gold);
-    font-size: 0.8rem;
-    text-shadow: 0 0 4px rgba(255, 217, 138, 0.4);
-}
-
-/* ---- Town Compass Pip ---- */
-#compass {
-    position: fixed;
-    top: 0; left: 0; right: 0; bottom: 0;
-    pointer-events: none;
-}
-.compass-pip {
-    position: absolute;
-    width: 0; height: 0;
-    border-left: 6px solid transparent;
-    border-right: 6px solid transparent;
-    border-bottom: 12px solid var(--accent);
-    opacity: 0.6;
-    transition: opacity 0.3s, transform 0.1s;
-    /* initial placement will be overridden by JS */
-    top: 50%; left: 50%;
-}
-.compass-pip.hidden { opacity: 0; }
-
-/* ---- Town Shop (EXP-1b) — bottom sheet, same chrome as #editorBar/#customBar ---- */
-#townShop {
-    position: fixed;
-    bottom: 0; left: 0; right: 0;
-    padding: 12px;
-    padding-bottom: max(12px, env(safe-area-inset-bottom));
-    background: linear-gradient(to top, rgba(0,0,0,0.95), rgba(0,0,0,0.85));
-    border-top: 1px solid rgba(255,255,255,0.1);
-    color: #fff;
-    z-index: 50;
-    transition: transform 0.2s;
-}
-#townShop.hidden { transform: translateY(110%); }
-.ts-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    font-size: 0.8rem;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    margin-bottom: 10px;
-}
-/* HUD-3b: same close-button chrome as #sm-close */
-#ts-close {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    border: 1px solid var(--panel-border);
-    background: var(--panel-bg);
-    color: var(--ink-soft);
-    font-size: 0.9rem;
-    cursor: pointer;
-    flex-shrink: 0;
-}
-#ts-close:active { filter: brightness(1.25); }
-/* max-height + scroll (same convention as #myMapsList): unbounded, this list of 3
-   upgrades + up to 3 owned items grows tall enough to cover the fixed #btns cluster
-   (Map/Restart/Menu, top-right) on short viewports — e.g. 800x600 renders it 573px
-   tall, occluding #helpBtn entirely so ☰ Menu can't be tapped while at Town. */
-#ts-items { display: flex; flex-direction: column; gap: 8px; max-width: 420px; margin: 0 auto; max-height: 40vh; overflow-y: auto; }
-/* Eyebrow labels that split ts-items into Upgrades / Owned groups, same
-   uppercase-tracked convention as .mode-head on the howto screen. */
-.ts-section-label {
-    font-size: 0.62rem;
-    font-weight: 800;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: #7a7ab0;
-    padding: 2px 4px 0;
-}
-.ts-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    background: rgba(255,255,255,0.06);
-    border: 1px solid rgba(255,255,255,0.12);
-    border-radius: 12px;
-    padding: 8px 12px;
-}
-.ts-item-icon {
-    flex-shrink: 0;
-    width: 34px;
-    height: 34px;
-    display: flex;
+/* ---- buttons ---- */
+.btn {
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.1rem;
-    background: rgba(255,255,255,0.07);
-    border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 10px;
-}
-.ts-item-main { flex: 1; min-width: 0; }
-.ts-item-name {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.88rem;
-    font-weight: 700;
-}
-.ts-item-level {
-    background: rgba(255,255,255,0.08);
-    color: #b8b8e0;
-    font-size: 0.62rem;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    padding: 2px 6px;
-    border-radius: 6px;
-}
-.ts-item-desc { font-size: 0.72rem; color: #9a9ac8; margin-top: 2px; }
-.ts-buy {
-    flex-shrink: 0;
-    background: rgba(0,229,160,0.16);
-    border: 1px solid #00e5a0;
-    color: #00e5a0;
-    padding: 8px 14px;
-    border-radius: 20px;
-    font-size: 0.8rem;
-    font-weight: 700;
-    cursor: pointer;
-    white-space: nowrap;
-}
-.ts-buy:active { background: rgba(0,229,160,0.3); }
-.ts-buy:disabled { opacity: 0.4; border-color: #555; color: #999; cursor: default; }
-.ts-return {
-    flex-shrink: 0;
-    background: rgba(255,217,138,0.16);
-    border: 1px solid #ffd98a;
-    color: #ffd98a;
-    padding: 8px 14px;
-    border-radius: 20px;
-    font-size: 0.8rem;
-    font-weight: 700;
-    cursor: pointer;
-    white-space: nowrap;
-}
-.ts-return:active { background: rgba(255,217,138,0.3); }
-.ts-acquired {
-    flex-shrink: 0;
-    background: rgba(255,255,255,0.06);
-    border: 1px solid #555;
-    color: #999;
-    padding: 8px 14px;
-    border-radius: 20px;
-    font-size: 0.8rem;
+    gap: 4px;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--card);
     font-weight: 700;
     white-space: nowrap;
+    transition: transform 0.12s ease-out, filter 0.12s;
 }
-/* Static CTA (not re-rendered per frame) — scripted alternative to the ambient
-   drag-flick for leaving Town. Same accent-green weight as the mode-select
-   screen's "mode-go" button so it reads as the primary action here too. */
-.ts-launch-btn {
-    display: block;
-    width: 100%;
-    max-width: 420px;
-    margin: 10px auto 0;
-    padding: 13px 14px;
-    min-height: 48px;
-    background: rgba(0,229,160,0.16);
-    border: 1px solid #00e5a0;
-    border-radius: 20px;
-    color: #00e5a0;
-    font-size: 0.85rem;
-    font-weight: 800;
-    letter-spacing: 0.02em;
-    text-align: center;
-    cursor: pointer;
+.btn.main { background: var(--pick); border-color: transparent; color: var(--on-pick); }
+.btn.warn { color: var(--warn); }
+.btn.big { width: 100%; min-height: 54px; font-size: 1.1rem; font-weight: 800; border-radius: 14px; }
+.btn.active { background: var(--go); color: var(--panel); }
+.btn .pic { width: 24px; height: 24px; margin-left: -6px; }
+.btn:active, .icon-btn:active, .mode:active, .tiles button:active { transform: scale(0.96); filter: brightness(1.06); }
+.btn:disabled, .icon-btn:disabled { opacity: 0.45; pointer-events: none; }
+.icon-btn {
+    display: grid;
+    place-items: center;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--card);
+    transition: transform 0.12s ease-out;
 }
-.ts-launch-btn:active { background: rgba(0,229,160,0.3); }
+.icon-btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
-
-/* ---- corner buttons (right side; the settings hamburger owns top-left) ---- */
-#btns {
+/* ---- score bar ---- */
+.hud {
     position: fixed;
-    top: calc(env(safe-area-inset-top, 0px) + 44px);
-    right: 10px;
+    top: calc(8px + var(--safe-top));
+    left: calc(8px + env(safe-area-inset-left, 0px));
+    right: calc(8px + env(safe-area-inset-right, 0px));
+    pointer-events: none;
+}
+.hud-title {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-}
-#btns button {
+    justify-content: center;
     height: 44px;
-    min-width: 44px;
+    padding-left: 54px;   /* the menu button */
+    padding-right: 150px; /* the buttons across from it */
+    color: #f1edff;
+    line-height: 1.15;
+    white-space: nowrap;
+}
+.hud-title strong { font-size: 1.15rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; }
+.hud-title small { color: #bdb2e6; font-variant-numeric: tabular-nums; }
+.chips { display: flex; gap: 6px; margin-top: 8px; max-width: 560px; }
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 34px;
     padding: 0 10px;
     border-radius: 12px;
-    border: 1px solid var(--panel-border);
-    background: var(--panel-bg);
-    color: var(--ink-soft);
-    font-size: 1rem;
+    background: var(--panel);
+    color: var(--text);
+    font-size: 0.92rem;
     font-weight: 600;
-    cursor: pointer;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
 }
-#btns button:active { filter: brightness(1.25); }
-#btns button.hidden { display: none; }
-#btns button.stranded {
-    border-color: #ff4444;
-    color: #ff4444;
-    animation: stranded-pulse 1.1s ease-in-out infinite;
+.chip b { font-weight: 800; }
+.chip .pic { width: 24px; height: 24px; margin-left: -5px; }
+#total.under { color: var(--good); }
+#total.over { color: var(--warn); }
+.fuel { flex: 1; min-width: 64px; }
+.fuel-track { flex: 1; height: 12px; border-radius: 6px; background: var(--track); overflow: hidden; }
+.fuel-fill { display: block; height: 100%; border-radius: 6px; background: #2a9d9a; transition: width 0.3s ease-out, background-color 0.3s; }
+body.dark-mode .fuel-fill { background: #6ff5d0; }
+.fuel-fill.low, body.dark-mode .fuel-fill.low { background: #ff9a4d; }
+.fuel-fill.critical, body.dark-mode .fuel-fill.critical { background: #ff5570; }
+
+#btns {
+    position: fixed;
+    top: calc(8px + var(--safe-top));
+    right: calc(8px + env(safe-area-inset-right, 0px));
+    display: flex;
+    gap: 6px;
 }
-@keyframes stranded-pulse {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(255,68,68,.6); }
-    50% { box-shadow: 0 0 16px 6px rgba(255,68,68,.85); }
+#btns .icon-btn { background: var(--panel); }
+#btns .stranded { background: var(--pick); color: var(--on-pick); animation: ready 1.2s ease-in-out infinite; }
+@keyframes ready { 50% { box-shadow: 0 0 0 6px rgba(255, 154, 77, 0.45); } }
+@media (max-width: 370px) {
+    .chips { gap: 4px; }
+    .chip { padding: 0 7px; font-size: 0.875rem; }
 }
 
-/* ---- OW-9: zoom-out star map (fog-of-war) ---- */
-#starMap {
+/* ---- pointer to the hole, or to Town ---- */
+#compass { position: fixed; top: 0; left: 0; width: 0; height: 0; pointer-events: none; }
+.compass-face, .compass-pip { position: absolute; left: -23px; top: -23px; width: 46px; height: 46px; }
+.compass-face { border-radius: 50%; background: #211650; border: 2px solid #6ff5d0; display: grid; place-items: center; }
+.compass-face .pic { width: 34px; height: 34px; }
+.compass-pip::after {
+    content: '';
+    position: absolute;
+    left: 43px;
+    top: 14px;
+    border: 9px solid transparent;
+    border-left: 12px solid #6ff5d0;
+    border-right: 0;
+}
+
+/* ---- sheets and overlays ---- */
+.sheet {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    margin: 0 auto;
+    max-width: 520px;
+    padding: 12px 12px calc(12px + var(--safe-bottom));
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-bottom: 0;
+    border-radius: 16px 16px 0 0;
+    animation: rise 0.22s ease-out;
+}
+@keyframes rise { from { transform: translateY(40px); opacity: 0; } }
+.sheet-head { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 460px; }
+.sheet-head h1 { flex: 1; text-align: left; }
+.sheet-head .chip { background: var(--inset); }
+#townShop { z-index: 50; }
+#ts-items { display: flex; flex-direction: column; gap: 10px; max-height: 38vh; margin: 10px 0; overflow-y: auto; touch-action: pan-y; }
+
+.overlay {
     position: fixed;
     inset: 0;
     display: flex;
     flex-direction: column;
-    justify-content: center;
     align-items: center;
-    gap: 0.9rem;
-    padding: 2rem;
-    background: #05060fd8;
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-    z-index: 60;
-    color: #e0e0ff;
+    gap: 14px;
+    padding: calc(8px + var(--safe-top)) 8px calc(16px + var(--safe-bottom));
+    background: var(--page);
+    overflow-y: auto;
+    touch-action: pan-y;
+    animation: fade 0.16s ease-out;
 }
-#starMap.hidden { display: none; }
-.star-map-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    width: min(90vmin, 460px);
-    font-size: 0.95rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+@keyframes fade { from { opacity: 0; } }
+.overlay .sheet-head { min-height: 44px; padding-left: 54px; max-width: 600px; flex: 0 0 auto; }   /* the menu button */
+#starMap { z-index: 60; }
+#editorOverview { z-index: 110; }
+#myMapsDrawer { z-index: 105; }
+#scorecard { z-index: 10; text-align: center; }
+#starMapCanvas, #editorOverviewCanvas {
+    width: min(92vw, 62vh, 460px);
+    height: min(92vw, 62vh, 460px);
+    flex: 0 0 auto;
+    border-radius: 14px;
+    border: 3px solid var(--line);
+    background: #180f38;
+    touch-action: none;
 }
-#sm-close, #eo-close {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    border: 1px solid var(--panel-border);
-    background: var(--panel-bg);
-    color: var(--ink-soft);
-    font-size: 0.9rem;
-    cursor: pointer;
-}
-#sm-close:active, #eo-close:active { filter: brightness(1.25); }
-#starMapCanvas {
-    width: min(90vmin, 460px);
-    height: min(90vmin, 460px);
-    border-radius: 16px;
-    border: 1px solid var(--panel-border);
-    background: #05060f;
-}
-/* MAP-2: two-tap confirm prompt — first tap on a landmark selects it (highlight
-   ring on the canvas), which reveals this row; second tap or the Go button travels. */
 #sm-travel {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    width: min(90vmin, 460px);
-    padding: 8px 14px;
+    width: 100%;
+    max-width: 460px;
+    padding: 8px 8px 8px 16px;
     border-radius: 14px;
-    background: rgba(0,229,160,0.1);
-    border: 1px solid #00e5a0;
-    font-size: 0.8rem;
+    background: var(--card);
+    border: 2px solid var(--go);
     font-weight: 700;
-    color: #e0e0ff;
 }
-#sm-travel.hidden { display: none; }
-#sm-travel-go {
-    padding: 8px 18px;
-    min-height: 44px;
-    border-radius: 14px;
-    border: 1px solid #00e5a0;
-    background: rgba(0,229,160,0.22);
-    color: #00e5a0;
-    font-size: 0.8rem;
-    font-weight: 800;
-    letter-spacing: 0.02em;
-    cursor: pointer;
-}
-#sm-travel-go:active { background: rgba(0,229,160,0.4); }
+.star-map-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; font-size: 0.875rem; color: var(--muted); }
+.star-map-legend > span { display: inline-flex; align-items: center; gap: 5px; }
+.star-map-legend .pic { width: 24px; height: 24px; }
+.sm-swatch { width: 14px; height: 14px; border-radius: 4px; }
+.sm-swatch.sm-discovered { background: #4a3390; }
+.sm-swatch.sm-comet { background: #fff6e6; border: 3px solid #ff9a4d; border-radius: 50%; }
+.sm-swatch.sm-station { background: #6ff5d0; border: 2px solid var(--line); border-radius: 50%; }
 
-.star-map-legend {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 14px;
-    font-size: 0.7rem;
-    color: var(--ink-soft);
-}
-.sm-swatch {
-    display: inline-block;
-    width: 10px;
-    height: 10px;
-    border-radius: 3px;
-    margin-right: 5px;
-    vertical-align: -1px;
-}
-.sm-swatch.sm-discovered { background: rgba(154,154,200,0.5); }
-.sm-swatch.sm-fog { background: rgba(255,255,255,0.06); }
-.sm-swatch.sm-town { background: #ffd98a; border-radius: 50%; }
-.sm-swatch.sm-comet { background: #00e5a0; border-radius: 50%; }
-.sm-swatch.sm-blackhole { background: radial-gradient(circle, #f0e6ff 0%, #a064ff 100%); border-radius: 50%; }
-.sm-swatch.sm-station { background: #20e657; border-radius: 50%; }
-
-/* ---- MM-16: editor overview (map-maker minimap) ---- */
-#editorOverview {
-    position: fixed;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    gap: 0.9rem;
-    padding: 2rem;
-    background: #05060fd8;
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-    z-index: 110; /* above #editorBar (100), which stays put underneath */
-    color: #e0e0ff;
-}
-#editorOverview.hidden { display: none; }
-#editorOverviewCanvas {
-    width: min(90vmin, 460px);
-    height: min(90vmin, 460px);
-    border-radius: 16px;
-    border: 1px solid var(--panel-border);
-    background: #05060f;
-    touch-action: none;
-}
-
-/* ---- toasts ---- */
+/* ---- messages ---- */
 #toast {
     position: fixed;
-    top: 22%;
+    top: calc(118px + var(--safe-top));
     left: 50%;
-    transform: translateX(-50%);
-    padding: 0.5rem 1.1rem;
-    border-radius: 999px;
-    background: var(--panel-solid);
-    border: 1px solid var(--panel-border);
-    color: var(--ink);
-    font-size: 0.78rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    white-space: nowrap;
+    max-width: calc(100vw - 32px);
+    padding: 9px 16px;
+    border-radius: 12px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    font-weight: 700;
+    text-align: center;
     opacity: 0;
-    transition: opacity 0.25s;
+    transform: translate(-50%, -8px);
+    transition: opacity 0.2s, transform 0.2s ease-out;
     pointer-events: none;
+    z-index: 120;
+    width: max-content;
 }
-#toast.show { opacity: 1; }
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-/* ---- hole result chip ---- */
 #chip {
     position: fixed;
     top: 50%;
     left: 50%;
-    transform: translate(-50%, -50%) scale(0.8);
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    padding: 18px 26px;
+    border-radius: 16px;
+    background: var(--panel);
+    border: 3px solid var(--line);
     text-align: center;
     opacity: 0;
-    transition: opacity 0.25s, transform 0.25s;
+    transform: translate(-50%, -50%) scale(0.86);
+    transition: opacity 0.2s, transform 0.28s cubic-bezier(0.3, 1.5, 0.5, 1);
     pointer-events: none;
-    text-shadow: 0 2px 18px #000;
 }
 #chip.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-#chip .big {
-    font-size: 1.7rem;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: #ffd98a;
-}
-#chip .big.ace {
-    font-size: 1.9rem;
-    color: #fff;
-    text-shadow: 0 0 22px #ffb347, 0 0 60px #ff8a5c;
-}
-#chip .sub {
-    margin-top: 0.4rem;
-    font-size: 0.75rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: #9a9ac8;
-}
+#chip .big { font-size: 1.7rem; font-weight: 850; line-height: 1.15; }
+#chip .big.ace { color: var(--go); }
+#chip .sub { margin-top: 4px; color: var(--muted); }
 
-/* ---- overlays (scorecard + myMapsDrawer) ---- */
-#scorecard, #myMapsDrawer {
-    position: fixed;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    gap: 1.1rem;
-    padding: 2rem;
-    background: #05060fd8;
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-    text-align: center;
-    z-index: 10;
-    color: #e0e0ff;
-}
-
-/* ---- FUEL-9/GOLF-7: non-blocking round-over summary (Golf/Endless fuel-out) ----
-   Unlike the retired survGameOver modal, this never covers the canvas — a compact
-   bottom card the player can act on or dismiss without losing sight of their
-   stranded comet. z-index sits below #howto (10) so opening the ☰ menu naturally
-   covers it, no explicit hide-on-menu-open wiring needed. */
 #roundOverPanel {
     position: fixed;
     left: 50%;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 90px);
+    bottom: calc(24px + var(--safe-bottom));
     transform: translateX(-50%);
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 0.9rem 1.1rem;
+    gap: 12px;
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    padding: 14px 16px;
     border-radius: 16px;
-    background: var(--panel-solid);
-    border: 1px solid #ff4444;
-    box-shadow: 0 0 20px rgba(255,68,68,0.35);
-    color: var(--ink);
-    z-index: 8;
-    max-width: min(90vw, 380px);
+    background: var(--panel);
+    border: 3px solid var(--line);
     text-align: center;
+    z-index: 8;   /* the game menu (10) covers it */
 }
-#roundOverPanel.hidden { display: none; }
-#ro-title {
-    font-size: 0.8rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-}
-#ro-btns {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-#ro-btns button {
-    height: 40px;
-    min-width: 40px;
-    padding: 0 14px;
-    border-radius: 12px;
-    border: 1px solid var(--panel-border);
-    background: var(--panel-bg);
-    color: var(--ink-soft);
-    font-size: 0.82rem;
-    font-weight: 600;
-    cursor: pointer;
-}
-#ro-btns button:active { filter: brightness(1.25); }
-#ro-dismiss { padding: 0; }
+#ro-title { font-size: 1.1rem; font-weight: 800; }
+#ro-btns { display: flex; gap: 8px; }
 
-/* ---- ☰ Menu (HUD-2): header pinned at a fixed top offset instead of the
-   justify-content:center layout above — the Play/Settings panels differ enough
-   in height that centering the whole overlay visibly re-centered (moved) the tab
-   bar and close button on every switch. Anchoring to the top keeps the header's
-   on-screen position constant regardless of panel height; #howto-body reserves a
-   min-height sized to the taller Play panel so the box doesn't visibly collapse
-   on the short Settings tab, and scrolls instead of growing past that for the
-   Explore-only inventory rows. ---- */
+/* ---- game menu: the header stays put while the tabs change under it ---- */
 #howto {
     position: fixed;
     inset: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 2rem;
-    padding-top: calc(env(safe-area-inset-top, 0px) + 2rem);
-    background: #05060fd8;
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-    text-align: center;
+    padding-top: var(--safe-top);
+    background: var(--page);
     z-index: 10;
-    color: #e0e0ff;
 }
 #howto-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
-    width: min(90vmin, 460px);
-    flex-shrink: 0;
-    margin-bottom: 1.1rem;
+    gap: 8px;
+    width: 100%;
+    max-width: 600px;
+    height: 60px;
+    padding: 0 8px 0 62px;   /* clears the menu button */
+    flex: 0 0 auto;
 }
-#howto-close {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    border: 1px solid var(--panel-border);
-    background: var(--panel-bg);
-    color: var(--ink-soft);
-    font-size: 0.9rem;
-    cursor: pointer;
-    flex-shrink: 0;
-}
-#howto-close:active { filter: brightness(1.25); }
-#howto-body {
+#howtoTabs { display: flex; flex: 1; max-width: 340px; margin: 0 auto; padding: 3px; border-radius: 12px; background: var(--inset); }
+.howto-tab { flex: 1; min-height: 44px; margin: -3px 0; border: 0; background: none; font-weight: 700; color: var(--muted); position: relative; z-index: 0; }
+.howto-tab.active { color: var(--on-pick); }
+.howto-tab.active::before { content: ''; position: absolute; inset: 3px 0; border-radius: 10px; background: var(--pick); z-index: -1; }
+#howto-body { width: 100%; flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; }
+.howto-panel {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 1.1rem;
-    width: 100%;
-    min-height: min(60vh, 420px);
-    max-height: calc(100vh - 160px);
-    overflow-y: auto;
-}
-/* Phones: the tab bar spans the width, so it starts below the settings hamburger;
-   the HUD gives its spare right margin (#btns starts lower) to its labels. */
-@media (max-width: 600px) {
-    #bar, #exploreBar { padding-left: 68px; padding-right: 12px; }
-    #howto { padding-top: calc(env(safe-area-inset-top, 0px) + 62px); }
-    #howto-body { max-height: calc(100vh - 190px); }
-}
-#howto.hidden, #scorecard.hidden, #myMapsDrawer.hidden, #bar.hidden, #exploreBar.hidden { display: none; }
-#mm-saveNew.hidden, #mm-shareNew.hidden { display: none; }
-/* the shared-map arrival card had no hide rule, so it showed on the NORMAL menu —
-   that's why "Play Shared Map" made no sense there. It's revealed only for ?map= links. (STAB-4) */
-#sharedMapBtns.hidden, #modeBtns.hidden, #mapSizeBtns.hidden { display: none; }
-#howto h1, #scorecard h2, #myMapsDrawer h2 {
-    font-size: 1.5rem;
-    font-weight: 800;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    background: linear-gradient(180deg, #ffe9c0, #ff9a5c);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-}
-#howto p {
-    font-size: 0.86rem;
-    line-height: 1.65;
-    color: #b8b8e0;
-    max-width: 300px;
-}
-#modeBtns, #sc-btns, #myMaps-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 12px;
-    margin-top: 0.6rem;
-}
-/* mode select grouped into labelled sections so it reads as a menu, not a pile (STAB-4) */
-#modeBtns { flex-direction: column; gap: 1rem; }
-.mode-section { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
-.mode-head {
-    font-size: 0.66rem;
-    font-weight: 800;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: #7a7ab0;
-}
-.mode-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
-.shared-note { font-size: 0.9rem; color: #ffcf8a; margin-top: 0.4rem; }
-#modeBtns button, #sc-btns button, #myMaps-actions button, #sharedMapBtns button, #mapSizeBtns button {
-    min-height: 48px;
-    padding: 0 1.3rem;
-    border-radius: 14px;
-    border: 1px solid #2a2a50;
-    background: #12122a;
-    color: #e0e0ff;
-    font-size: 0.85rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    cursor: pointer;
-}
-#modeBtns .mode-go, #sharedMapBtns .mode-go, #mapSizeBtns .mode-go, #sc-btns button:first-child, #myMaps-actions button:first-child {
-    border-color: #00e5a0;
-    color: #00e5a0;
-}
-#modeBtns button:active, #sc-btns button:active, #myMaps-actions button:active, #sharedMapBtns button:active, #mapSizeBtns button:active { background: #1a1a3a; }
-
-/* ---- ☰ Menu tab bar (HUD-1): Play / Settings / Inventory, folded in from the
-   old shared arcade-settings drawer ---- */
-#howtoTabs { display: flex; gap: 8px; }
-.howto-tab {
-    min-height: unset;
-    padding: 6px 14px;
-    border-radius: 999px;
-    border: 1px solid #2a2a50;
-    background: transparent;
-    color: #7a7ab0;
-    font-size: 0.7rem;
-    font-weight: 800;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    cursor: pointer;
-}
-.howto-tab.active { border-color: #00e5a0; color: #00e5a0; }
-.howto-tab.hidden { display: none; }
-.howto-panel { display: flex; flex-direction: column; align-items: center; gap: 1.1rem; width: 100%; }
-.howto-panel.hidden { display: none; }
-.howto-toggle-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
     gap: 14px;
-    width: 100%;
-    max-width: 320px;
-    text-align: left;
-    font-size: 0.85rem;
-    color: #e0e0ff;
+    max-width: 420px;
+    min-height: 100%;
+    margin: 0 auto;
+    padding: 8px 16px calc(20px + var(--safe-bottom));
 }
-.howto-toggle-row small { opacity: 0.65; font-weight: 400; color: #b8b8e0; }
-
-/* ---- Object glossary / play guide (MM-18) ---- */
-.glossary-progress { font-size: 0.72rem; color: #7a7ab0; letter-spacing: 0.06em; text-align: center; }
-.glossary-row {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 14px;
-    width: 100%;
-    max-width: 320px;
-    text-align: left;
-    font-size: 0.85rem;
-    color: #e0e0ff;
-}
-.glossary-row small { display: block; opacity: 0.65; font-weight: 400; color: #b8b8e0; margin-top: 2px; }
-.glossary-badge {
-    flex-shrink: 0;
-    font-size: 0.6rem;
-    font-weight: 800;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    padding: 3px 8px;
-    border-radius: 999px;
-    white-space: nowrap;
-}
-.glossary-badge.seen { color: #00e5a0; border: 1px solid #00e5a0; }
-.glossary-badge.unseen { color: #7a7ab0; border: 1px solid #2a2a50; }
-
-#myMapsList {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    width: 100%;
-    max-width: 320px;
-    max-height: 40vh;
-    overflow-y: auto;
-}
-.mm-map-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: #12122a;
-    border: 1px solid #2a2a50;
-    border-radius: 10px;
-    padding: 10px 12px;
-}
-.mm-map-item span {
-    font-size: 0.9rem;
-    font-weight: 600;
-}
-.mm-map-actions button {
-    background: rgba(255,255,255,0.1);
-    border: 1px solid rgba(255,255,255,0.2);
-    color: #fff;
-    padding: 6px 12px;
-    border-radius: 8px;
-    font-size: 0.8rem;
+#howtoPanelPlay { justify-content: safe center; text-align: center; }
+.howto-panel p { color: var(--muted); }
+.howto-panel .note { font-size: 1.1rem; font-weight: 700; color: var(--text); }
+.cover { width: 100%; max-height: 27vh; object-fit: cover; border-radius: 16px; border: 3px solid var(--line); }
+#modeBtns, #sharedMapBtns, #mapSizeBtns { display: flex; flex-direction: column; gap: 10px; }
+.mode, .row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; }
+.mode { min-height: 62px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); transition: transform 0.12s ease-out; }
+.row-text { flex: 1; min-width: 0; font-weight: 700; }
+.card { border: 1px solid var(--border); border-radius: 14px; background: var(--card); overflow: hidden; flex: 0 0 auto; }
+.row { min-height: 60px; padding: 10px 14px; }
+.row + .row { border-top: 1px solid var(--border); }
+label.row { cursor: pointer; }
+.row.unseen .pic { filter: grayscale(1); opacity: 0.5; }
+.row .new { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
+.badge { flex: 0 0 auto; font-size: 0.875rem; font-weight: 600; color: var(--muted); }
+.level { font-size: 0.875rem; font-weight: 600; color: var(--go); }
+.switch {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    flex: 0 0 52px;
+    width: 52px;
+    height: 32px;
+    border-radius: 16px;
+    background: var(--track);
+    transition: background 0.18s;
     cursor: pointer;
-    margin-left: 6px;
 }
-.mm-map-actions button:active { background: rgba(255,255,255,0.2); }
+.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform 0.18s ease-out; }
+.switch:checked { background: var(--pick); }
+.switch:checked::after { transform: translateX(20px); }
+
+/* ---- my maps ---- */
+#myMapsList { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 460px; }
+#myMapsList p { color: var(--muted); text-align: center; }
+.mm-map-item { padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); font-weight: 700; }
+.mm-map-item > span { display: block; margin-bottom: 10px; overflow-wrap: anywhere; }
+.mm-map-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.mm-map-actions .btn { flex: 1 1 auto; padding: 0 12px; }
+.mm-map-actions .btn:not(.main) { background: var(--inset); }
+#myMaps-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 
 /* ---- scorecard ---- */
-#sc-total {
-    font-size: 2.6rem;
-    font-weight: 800;
-    color: #ffd98a;
-}
-#sc-total.under { color: #00e5a0; }
-#sc-total.over  { color: #ff8a5c; }
-#sc-best {
-    font-size: 0.8rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: #ffd98a;
-    min-height: 1em;
-}
-#sc-hops {
-    font-size: 0.75rem;
-    letter-spacing: 0.1em;
-    color: #9a9ac8;
-}
-#sc-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(76px, 1fr));
-    gap: 8px;
-    max-width: 320px;
-    width: 100%;
-}
-.sc-cell {
-    background: #12122a;
-    border: 1px solid #2a2a50;
-    border-radius: 10px;
-    padding: 7px 4px;
-}
-.sc-cell .sc-h { font-size: 0.62rem; letter-spacing: 0.16em; color: #7777aa; }
-.sc-cell .sc-s { font-size: 1.15rem; font-weight: 800; color: #e0e0ff; }
-.sc-cell .sc-s.under { color: #00e5a0; }
-.sc-cell .sc-s.over  { color: #ff8a5c; }
-.sc-cell .sc-p { font-size: 0.6rem; letter-spacing: 0.1em; color: #9a9ac8; }
+#sc-total { font-size: 2.6rem; font-weight: 850; }
+#sc-total.under, .sc-s.under { color: var(--good); }
+#sc-total.over, .sc-s.over { color: var(--warn); }
+#sc-best { font-weight: 700; min-height: 1em; }
+#sc-hops, .sc-h, .sc-p { color: var(--muted); font-size: 0.875rem; }
+#sc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 340px; width: 100%; }
+.sc-cell { padding: 7px 4px; border-radius: 12px; background: var(--card); border: 1px solid var(--border); }
+.sc-s { font-size: 1.2rem; font-weight: 800; }
+#sc-btns { display: flex; gap: 10px; }
 
-#editorBar, #customBar {
-    position: fixed;
-    bottom: 0; left: 0; right: 0;
-    padding: 12px;
-    padding-bottom: max(12px, env(safe-area-inset-bottom));
-    background: linear-gradient(to top, rgba(0,0,0,0.95), rgba(0,0,0,0.85));
-    border-top: 1px solid rgba(255,255,255,0.1);
-    color: #fff;
-    display: flex;
-    z-index: 100;
-    transition: transform 0.2s;
-}
-#editorBar {
-    flex-direction: column;
-    gap: 8px;
-}
-#customBar {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 12px;
-    justify-content: center;
-}
-#editorBar.hidden, #customBar.hidden { transform: translateY(110%); }
-#editorBar button, #customBar button {
-    background: rgba(255,255,255,0.1);
-    border: 1px solid rgba(255,255,255,0.2);
-    color: #fff;
-    padding: 8px 16px;
-    border-radius: 20px;
-    font-size: 14px;
-    cursor: pointer;
-    font-family: inherit;
-    font-weight: 600;
-}
-#editorBar button:active, #customBar button:active { background: rgba(255,255,255,0.2); }
-#editorBar button.active {
-    background: rgba(255,90,40,0.8);
-    border-color: rgba(255,255,255,0.4);
-}
-.ed-tools {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    justify-content: center;
-}
-.ed-tools.disabled { opacity: 0.3; pointer-events: none; }
-#ed-overview.hidden { display: none; }
-#ed-test {
-    align-self: center;
-    background: rgba(0,229,160,0.2);
-    border-color: #00e5a0;
-    color: #00e5a0;
-    padding: 10px 24px;
-}
-.ed-help {
-    text-align: center;
-    font-size: 11px;
-    opacity: 0.6;
-}
-
-/* MM-15: grouping labels above each toolbar row, so a growing object palette
-   ("Add object") still reads at a glance instead of one flat wall of buttons. */
-.ed-group-label {
-    text-align: center;
-    font-size: 11px;
-    opacity: 0.5;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    margin-top: 2px;
-}
-
-/* MM-15: selected-planet property panel — size stepper + refuel toggle.
-   Sits above the Add-object row so it appears right where a builder just tapped. */
-#ed-selected {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    background: rgba(255,255,255,0.06);
-    border: 1px solid rgba(255,255,255,0.15);
-    border-radius: 14px;
-    padding: 6px 10px;
-    align-self: center;
-}
-#ed-selected.hidden { display: none; }
-.ed-selected-label {
-    font-size: 13px;
-    opacity: 0.85;
-    margin-right: 2px;
-    white-space: nowrap;
-}
-#ed-size-val {
-    min-width: 1.6em;
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-    font-weight: 600;
-}
-#ed-selected button { padding: 6px 12px; }
-#ed-refuel-toggle.active {
-    background: rgba(32,230,87,0.22);
-    border-color: #20e657;
-    color: #20e657;
-}
-#editorBar button:disabled, #customBar button:disabled {
-    opacity: 0.35;
-    pointer-events: none;
-}
-
+/* ---- map maker ---- */
+#editorBar { z-index: 100; display: flex; flex-direction: column; gap: 10px; }
+.ed-tools { display: flex; gap: 8px; }
+.ed-tools.disabled { opacity: 0.4; pointer-events: none; }
+.tiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; width: 100%; max-width: 496px; }
+.tiles button { min-width: 0; letter-spacing: -0.01em; padding: 6px 0; border: 1px solid var(--border); border-radius: 12px; background: var(--card); font-size: 0.8rem; font-weight: 650; }
+.tiles .pic { width: 34px; height: 34px; margin: 0 auto 2px; }
+.ed-row { display: flex; justify-content: space-between; gap: 8px; }
+#ed-test { flex: 1; }
+.ed-help { text-align: center; font-size: 0.875rem; color: var(--muted); }
+#ed-selected { display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; }
+#ed-size-val { min-width: 2em; text-align: center; font-variant-numeric: tabular-nums; }
 #editorTrash {
     position: absolute;
-    bottom: 80px;
+    bottom: calc(100% + 12px);
     left: 50%;
     transform: translateX(-50%);
-    background: rgba(255, 60, 60, 0.2);
-    border: 2px dashed rgba(255, 60, 60, 0.8);
-    color: #ff9999;
-    padding: 12px 24px;
-    border-radius: 8px;
-    font-weight: bold;
-    z-index: 1000;
+    padding: 16px 28px;
+    border-radius: 14px;
+    border: 3px dashed #ff8570;
+    background: #211650;
+    color: #ffb074;
+    font-weight: 700;
     pointer-events: none;
     white-space: nowrap;
 }
-#editorTrash.hidden {
-    display: none;
+
+#customBar { position: fixed; left: 0; right: 0; bottom: calc(12px + var(--safe-bottom)); display: flex; justify-content: center; pointer-events: none; }
+#customBar .btn { pointer-events: auto; background: var(--panel); }
+@media (max-width: 370px) {
+    #howto-header { gap: 6px; }
+    .ed-selected-label { display: none; }
 }

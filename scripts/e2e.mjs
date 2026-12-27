@@ -1712,6 +1712,31 @@ await test('music: a song that will not load says so and does not break the page
 
 const BH = base + '/games/black-hole-in-one/';
 
+await test('black-hole-in-one: ✕ on the first menu and a lost focus never leave a dead screen (p1-77)', async page => {
+  await page.setViewport({ width: 402, height: 760, hasTouch: true, isMobile: true });
+  await page.goto(BH, { waitUntil: 'load' });
+  await page.tap('#howto-close');
+  await sleep(200);
+  const flicks = () => page.evaluate(async () => (await import('/games/black-hole-in-one/state.js')).S.strokes);
+  const flick = async () => {
+    await page.touchscreen.touchStart(200, 400);
+    await page.touchscreen.touchMove(200, 440);
+    await page.touchscreen.touchMove(200, 500);
+    await page.touchscreen.touchEnd();
+    await sleep(100);
+  };
+  await flick();
+  assert(await flicks() === 1, 'after ✕ the comet cannot be flicked: ' + await flicks());
+  const clock = () => page.evaluate(async () => (await import('/games/black-hole-in-one/state.js')).S.time);
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  const stopped = await clock();
+  await sleep(200);
+  assert(await clock() === stopped, 'the game ran on without focus');
+  await page.touchscreen.tap(200, 300);
+  await sleep(200);
+  assert(await clock() > stopped, 'a touch did not wake the game');
+});
+
 await test('black-hole-in-one: ☰ menu fully hides an open Town Shop, both directions', async page => {
   await page.goto(BH, { waitUntil: 'load' });
   // Force "resting at Town" directly via the state modules (reaching the tee
@@ -1846,7 +1871,8 @@ await test('black-hole-in-one: the ☰ Settings Inventory section is reachable i
   // Real click through the ☰ menu, same path a stranded player would use —
   // not a direct state poke — since FUEL-9/GOLF-7 specifically requires the
   // toggle be reachable "via the ☰ menu, reachable from any mode."
-  await page.click('#settingsBtn');
+  await page.click('#helpBtn');
+  await page.click('.howto-tab[data-tab="settings"]');
   await sleep(100);
   const checkboxVisible = await page.evaluate(() =>
     !!document.querySelector('input[data-item="endlessFlight"]'));

@@ -254,9 +254,9 @@ export function launch(dx, dy, len) {
 // leaving the comet's phase/position untouched (the pre-MM-15 behavior) would be
 // an invisible softlock now that nothing force-blocks the screen to mask it.
 function triggerHazardDeath(hit) {
-    hooks.burst(comet.x, comet.y, 25, hit.type === 'trap' ? '#9933ff' : '#ff4444', 30);
+    hooks.burst(comet.x, comet.y, 25, hit.type === 'trap' ? '#ff5570' : '#ff5570', 30);
     hooks.sfx.lost();
-    hooks.toast(hit.type === 'trap' ? '🌀 Crushed in a Gravity Trap' : (hit.type === 'asteroid' ? '☄️ Smashed by an Asteroid' : '💥 Hit a Space Mine'));
+    hooks.toast(hit.type === 'trap' ? 'Crushed in a gravity trap' : (hit.type === 'asteroid' ? 'Smashed by an asteroid' : 'Hit a space mine'));
     if (S.mode === 'endless') S.fuel = 0;
     comet.rest = world.lastRest.rest;
     placeOnRest();
@@ -333,12 +333,12 @@ export function stepFlight(dt) {
                 world.pickups.splice(i, 1);
                 if (p.type === 'fuel' || !p.type) {
                     S.fuel = Math.min(100, S.fuel + 20);
-                    hooks.burst(p.x, p.y, 14, '#20e657', 20);
+                    hooks.burst(p.x, p.y, 14, '#6ff5d0', 20);
                     if (markGlossarySeen('refueling')) hooks.glossary();
                 } else if (p.type === 'stardust') {
                     S.stardust += 1;
                     hooks.stardust(S.stardust);
-                    hooks.burst(p.x, p.y, 8, '#ffd98a', 15);
+                    hooks.burst(p.x, p.y, 8, '#ffd166', 15);
                 }
                 hooks.bar();
             }
@@ -385,9 +385,9 @@ export function stepFlight(dt) {
             tr.acc += da; tr.prev = ang;
             if (!tr.fired && Math.abs(tr.acc) > SLING_ANG) {
                 tr.fired = true;
-                hooks.toast('☄️ SLINGSHOT!');
+                hooks.toast('Slingshot!');
                 hooks.sfx.sling();
-                hooks.burst(comet.x, comet.y, 14, '#ffd98a', 30);
+                hooks.burst(comet.x, comet.y, 14, '#ffd166', 30);
             }
         } else if (tr) {
             world.slingTrack.delete(b);
@@ -405,7 +405,7 @@ export function stepFlight(dt) {
         world.trail = [];
         S.phase = 'rest';
         hooks.sfx.lost();
-        hooks.toast('🛰 Drifting too long — back you come');
+        hooks.toast('Drifted too long, so back you come');
     }
 }
 
@@ -423,7 +423,7 @@ export function landOn(b, ang) {
     if (b.type === 'planet' && !world.hoppedBodies.has(b)) {
         world.hoppedBodies.add(b);
         S.hopsThisHole++;
-        if (S.hopsThisHole === 1) hooks.toast('🪐 HOP! Teed up on a planet');
+        if (S.hopsThisHole === 1) hooks.toast('Hop! Flick again from here');
     }
     if (markGlossarySeen('landing')) hooks.glossary();
 }
@@ -440,10 +440,10 @@ export function beginOrbit(b, cap) {
     world.trail = [];
     world.slingTrack = new Map();
     hooks.sfx.sling();                   // reuse the slingshot whoosh
-    hooks.burst(comet.x, comet.y, 12, (b.pal && b.pal.base) || '#9fe3d8', 26);
+    hooks.burst(comet.x, comet.y, 12, (b.pal && b.pal.base) || '#a5d9fa', 26);
     if (!world.orbitedThisHole.has(b)) {
         world.orbitedThisHole.add(b);
-        hooks.toast('🛰 ORBIT! Flick to break away');
+        hooks.toast('In orbit! Flick to break away');
     }
     if (markGlossarySeen('orbitCapture')) hooks.glossary();
 }
@@ -508,7 +508,7 @@ export function stepSink(dt) {
     const a = sink.a0 + t * 7;
     comet.x = world.blackHole.x + Math.cos(a) * r;
     comet.y = world.blackHole.y + Math.sin(a) * r;
-    if (Math.random() < 0.5) hooks.burst(comet.x, comet.y, 1, '#ffd98a', 8);
+    if (Math.random() < 0.5) hooks.burst(comet.x, comet.y, 1, '#ffd166', 8);
     if (sink.t >= 1) holeComplete();
 }
 
@@ -519,10 +519,10 @@ export function holeComplete() {
     if (S.mode === 'endless') globalThis.KamekoSeason?.report('blackHoleInOne', { hole: 1, reached: S.hole, par: diff <= 0 ? 1 : 0 });
     S.roundCard.push({ hole: S.hole, strokes: S.strokes, par: S.par, hopped: S.hopsThisHole > 0 });
     const lab = holeLabel(S.strokes, S.par);
-    const hopTag = S.hopsThisHole > 0 ? ' · 🪐' : '';
+    const hopTag = S.hopsThisHole > 0 ? ' · with a hop' : '';
     hooks.chip(lab, `Hole ${S.hole} · ${S.strokes} flick${S.strokes === 1 ? '' : 's'} · Par ${S.par}${hopTag}`);
     hooks.sfx.score(lab.fanfare);
-    hooks.burst(world.blackHole.x, world.blackHole.y, 36, '#ffd98a', 40);
+    hooks.burst(world.blackHole.x, world.blackHole.y, 36, '#ffd166', 40);
     S.phase = 'result';
     hooks.bar();
     hooks.bar();
@@ -663,6 +663,6 @@ export function startCustomMap(mapData) {
     document.getElementById('scorecard').classList.add('hidden');
 
     hooks.bar();
-    hooks.toast('📂 Custom map loaded');
+    hooks.toast('Custom map loaded');
     S.phase = 'rest';
 }
