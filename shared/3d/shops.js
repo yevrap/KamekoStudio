@@ -37,7 +37,13 @@ export function buildRoom(scene) {
         .tube(COLOR.peach, 1.45, 1.45, 0.03, 0, 0.02, 0, 40)
         .box(COLOR.lilac, 14, 5, 0.2, 0, 2.5, back)
         .box(COLOR.berry, 14, 0.9, 0.24, 0, 0.45, back + 0.02)
-        .box(COLOR.peach, 14, 0.08, 0.3, 0, 0.94, back + 0.04);
+        .box(COLOR.peach, 14, 0.08, 0.3, 0, 0.94, back + 0.04)
+        // In a headset you can look all round: a ceiling, the sides, and a wall behind you.
+        .box(COLOR.plum, 14, 0.1, 9, 0, 5.02, 1)
+        .box(COLOR.lilac, 0.2, 5, 9, -7, 2.5, 1)
+        .box(COLOR.lilac, 0.2, 5, 9, 7, 2.5, 1)
+        .box(COLOR.lilac, 14, 5, 0.2, 0, 2.5, 5.5)
+        .box(COLOR.berry, 14, 0.9, 0.24, 0, 0.45, 5.48);
     for (let i = -6; i <= 6; i++) s.box(0x6a4bbd, 0.12, 4, 0.03, i, 3, back + 0.11);
 
     // A tall mirror in the middle, with bulbs round it.
