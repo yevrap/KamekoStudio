@@ -18,6 +18,7 @@ export const state = {
     dropSplitUsed: false,
     launchX: 200,
     aiming: false,
+    trayGlow: [0, 0, 0, 0, 0], // how lit each tray still is, 1 to 0
     shopStock: [],
     slowMo: 0,
     shake: 0

@@ -25,7 +25,7 @@ The **C3 pick** from [Kameko Studio — New Game Directions (July 2026)](../../p
 ## How it plays
 
 - **Drag to aim, release to drop.** An orb falls through a 60-peg field with real physics (gravity, bounces, a touch of jitter so nothing stalls forever).
-- **Pegs score:** blue +10 · gold +40 · purple adds +1 to the whole drop's multiplier · green pays coins. Each peg scores once per drop.
+- **Pegs score:** plain +10 · star +40 · plus adds +1 to the whole drop's multiplier · coin pays coins. Each kind has its own sign as well as its color. Each peg scores once per drop.
 - **Buckets multiply:** the slot you land in (×1/×2/×5/×2/×1) multiplies the entire drop. Aiming the *landing*, not just the first bounce, is the skill.
 - **Quota rounds:** beat the round's score quota (800 → 1,160 → 1,680 → … roughly ×1.45) within 5 orbs or the run ends. Clearing early converts leftover orbs to bonus coins.
 - **The bazaar:** between rounds, 3 of 9 modifiers are offered for coins — Split Orb (gold pegs split your orb), Magnet, Extra Orb, Golden Touch, Heavy Orb (+1 all buckets), Bouncy, Coin Doubler, plus **Ghost Orb** and **Peg Upgrader** (added at promotion). Each is a one-time purchase.
@@ -38,6 +38,10 @@ The **C3 pick** from [Kameko Studio — New Game Directions (July 2026)](../../p
 - **Pegs score once per drop but keep colliding** — a stalled orb can't farm points, and dimmed pegs show what's spent.
 - **Pause story (Q2=B honored):** static between drops by construction; mid-drop, losing focus freezes the orb under a Resume overlay. A dropped run costs one orb flight at most.
 - **2D canvas, no Three.js (Q6=C judgment call):** glow, trails, particles, floating score text carry the spectacle; 3D would buy little for a top-down peg board.
+- **A market stall at night (2026-12-27, p1-79):** the board is the stall from the cover, with a street behind it that follows day and night (`market-day.svg`, `market-night.svg`). The board, orb and nine goods are drawn in `art.js` and are AI-made stand-ins on the [readiness](../../planning/readiness.md) list. No rules changed.
+- **What you own stays in view:** bought goods sit in a row under the board, and a tap says what one does.
+- **Aim from anywhere:** a drag beside or under the board aims too, a mouse shows the aim before the click, and arrows plus space work.
+- **Starting over asks first** once a run has begun.
 - **Early-clear ends the round immediately** with leftover orbs converted to coins — keeps pace up and makes "clear with orbs to spare" a strategy.
 
 ## Known simplifications / cut scope

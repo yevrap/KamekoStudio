@@ -1,5 +1,5 @@
 import { state } from './state.js';
-import { BW, BH, G, REST_PEG, REST_WALL, MAX_SPEED, ORB_R, PEG_R, WALL, BUCKET_TOP, DIVIDERS, BUCKET_MULTS } from './constants.js';
+import { BW, BH, G, REST_PEG, REST_WALL, MAX_SPEED, ORB_R, PEG_R, WALL, BUCKET_TOP, DIVIDERS, BUCKET_MULTS, PEG_COLORS } from './constants.js';
 
 export function buildPegs() {
     state.pegs = [];
@@ -47,30 +47,30 @@ export function hitPeg(peg, orb) {
     if (state.owned.upgrade && peg.type === 'blue' && !orb.upgradeUsed) {
         peg.type = 'gold';
         orb.upgradeUsed = true;
-        addFloat(peg.x, peg.y - 30, 'UPGRADED!', '#ffcf4d');
+        addFloat(peg.x, peg.y - 30, 'Star!', PEG_COLORS.gold);
     }
 
     if (peg.type === 'blue') {
         playSound('hit');
         orb.pts += 10;
-        addFloat(peg.x, peg.y - 12, '+10', '#4d7cff');
-        burst(peg.x, peg.y, '#4d7cff');
+        addFloat(peg.x, peg.y - 12, '+10', PEG_COLORS.blue);
+        burst(peg.x, peg.y, PEG_COLORS.blue);
     } else if (peg.type === 'gold') {
         playSound('gold');
         const v = state.owned.golden ? 80 : 40;
         orb.pts += v;
-        addFloat(peg.x, peg.y - 12, '+' + v, '#ffcf4d');
-        burst(peg.x, peg.y, '#ffcf4d');
+        addFloat(peg.x, peg.y - 12, '+' + v, PEG_COLORS.gold);
+        burst(peg.x, peg.y, PEG_COLORS.gold);
         if (state.owned.split && !state.dropSplitUsed) {
             state.dropSplitUsed = true;
             state.orbs.push({ x: orb.x, y: orb.y, vx: -orb.vx - 30, vy: Math.min(orb.vy, 0), pts: 0, trail: [], still: 0, ghostUsed: false, upgradeUsed: false });
-            addFloat(orb.x, orb.y - 26, 'SPLIT!', '#e0e0ff');
+            addFloat(orb.x, orb.y - 26, 'Split!', '#ffe3b8');
         }
     } else if (peg.type === 'mult') {
         playSound('mult');
         state.dropMult = Math.min(state.dropMult + 1, 6);
-        addFloat(peg.x, peg.y - 12, '×' + state.dropMult, '#b96bff');
-        burst(peg.x, peg.y, '#b96bff');
+        addFloat(peg.x, peg.y - 12, '×' + state.dropMult, PEG_COLORS.mult);
+        burst(peg.x, peg.y, PEG_COLORS.mult);
         state.slowMo = 0.5;
         state.shake = 0.3;
     } else if (peg.type === 'coin') {
@@ -78,8 +78,8 @@ export function hitPeg(peg, orb) {
         const c = state.owned.coinx2 ? 2 : 1;
         state.coins += c;
         orb.pts += 5;
-        addFloat(peg.x, peg.y - 12, '+' + c + '🪙', '#3ce38f');
-        burst(peg.x, peg.y, '#3ce38f');
+        addFloat(peg.x, peg.y - 12, '+' + c + (c > 1 ? ' coins' : ' coin'), PEG_COLORS.coin);
+        burst(peg.x, peg.y, PEG_COLORS.coin);
     }
 }
 
@@ -91,9 +91,10 @@ export function landOrb(orb) {
     const bmult = BUCKET_MULTS[bucket] + (state.owned.heavy ? 1 : 0);
     const gain = Math.round(orb.pts * state.dropMult * bmult);
     state.roundScore += gain;
-    addFloat(orb.x, BH - 40, '+' + gain.toLocaleString('en-US') + (bmult > 1 ? ' (×' + bmult + ')' : ''), '#00e5a0');
-    burst(orb.x, BH - 20, '#00e5a0');
+    addFloat(orb.x, BH - 40, '+' + gain.toLocaleString('en-US') + (bmult > 1 ? ' (×' + bmult + ')' : ''), '#fff6e6');
+    burst(orb.x, BH - 20, '#fff6e6');
     playSound('land');
+    state.trayGlow[bucket] = 1;
     state.shake = 0.2;
 }
 
@@ -196,7 +197,10 @@ export function stepPhysics(dt) {
         o.trail.push({ x: o.x, y: o.y });
         if (o.trail.length > 12) o.trail.shift();
     }
+}
 
+// Sparks, floating scores and glows. They finish on their own between drops too.
+export function stepEffects(dt) {
     for (let i = state.particles.length - 1; i >= 0; i--) {
         const p = state.particles[i];
         p.t += dt;
@@ -210,4 +214,5 @@ export function stepPhysics(dt) {
         if (state.floats[i].t > 1) state.floats.splice(i, 1);
     }
     for (const p of state.pegs) if (p.flash > 0) p.flash = Math.max(0, p.flash - dt * 2.5);
+    state.trayGlow.forEach((g, i) => { state.trayGlow[i] = Math.max(0, g - dt * 1.2); });
 }
