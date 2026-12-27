@@ -286,6 +286,75 @@
   box-shadow: 0 1px 4px rgba(0,0,0,0.35);
 }
 
+/* ─── Music player (music.js) ─── */
+#settings-music-section:empty { display: none; }
+
+.ks-song + .ks-song,
+.ks-song + .ks-volume {
+  border-top: 1px solid rgba(255,255,255,0.08);
+}
+
+.ks-song-btn {
+  width: 100%;
+  justify-content: flex-start;
+  border: none;
+  background: none;
+  font-size: 1em;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+@media (hover: hover) {
+  .ks-song-btn:hover { background: rgba(255,255,255,0.04); }
+}
+
+/* Drawn in CSS: the ▶ and ⏸ characters turn into emoji on phones. */
+.ks-song-icon {
+  position: relative;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.12);
+}
+
+.ks-song-icon::before {
+  content: '';
+  position: absolute;
+  inset: 11px 10px 11px 13px;
+  background: #fff;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.ks-song.playing .ks-song-icon { background: var(--ks-accent); }
+
+.ks-song.playing .ks-song-icon::before {
+  inset: 11px 12px;
+  clip-path: polygon(0 0, 33% 0, 33% 100%, 67% 100%, 67% 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.ks-song .ks-row-hint { font-variant-numeric: tabular-nums; }
+
+.ks-range {
+  accent-color: var(--ks-accent);
+  height: 44px;
+  margin: 0;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.ks-song .ks-range {
+  display: block;
+  box-sizing: border-box;
+  width: calc(100% - 28px);
+  margin: -10px 14px 0;
+}
+
+.ks-song .ks-range[hidden] { display: none; }
+
+.ks-volume .ks-range { flex: 0 1 150px; }
+
 /* Folded options under a section's main control. */
 .ks-disclosure summary {
   cursor: pointer;
@@ -306,6 +375,7 @@
 #settings-panel button:focus-visible,
 #settings-panel a:focus-visible,
 #settings-panel select:focus-visible,
+#settings-panel .ks-range:focus-visible,
 #settings-panel summary:focus-visible,
 #settings-panel .kameko-switch input:focus-visible + .kameko-slider {
   outline: 2px solid var(--ks-accent);

@@ -41,6 +41,7 @@ index.html          — Main arcade dashboard (dark arcade theme, custom CSS)
 3d.html             — 3D interactive landing page (Three.js), links to all games; the River Run portal opens the studio fork (studio/games/river-run/)
 shared/
   settings.js       — Global settings panel + token system (included in every page)
+  music.js          — Music player in the ☰ drawer (loaded by settings.js on every page outside studio/); songs in shared/music/
   utils.js          — Pure utility functions (tested; loaded by keypad-quest)
 tests/
   keypad-quest.test.js      — Unit tests for shared/utils.js (node --test tests/)
@@ -115,6 +116,8 @@ Every page includes this script before `</body>`:
 - Dispatches `window` events: `settingsOpened` / `settingsClosed` — games listen to these to pause/resume ONLY (never to inject or remove sections; the drawer owns section lifecycle)
 - Dark mode: `localStorage` key `theme` = `'dark'` | `'light'`, applied as `body.dark-mode` class
 
+**Music player (`shared/music.js`):** the drawer's Music section: a song list with play/pause, position and volume, separate from every game's own sound effects and mute. To add a song, put a 160 kbps MP3 in `shared/music/` and add a line to `SONGS`. Each page is a new document, so the song, position and on/off state are saved and the next page resumes them, on the first tap where the browser blocks autoplay. It pauses while the page is hidden. A game with its own background tune should stay quiet while `window.KamekoMusic?.isPlaying()` (River Run does). iOS ignores volume set by a page, so the slider is left out there.
+
 **Developer Mode:**
 Inside the drawer's `⚙️ App` disclosure. When enabled it adds a blue glow to the hamburger button and shows a "Clear All Game Data" button (removes every known game/settings `localStorage` key — the list plus dynamic-suffix prefixes lives in `clearAllGameData`; keep it in sync when adding keys).
 
@@ -145,6 +148,10 @@ Conventions: quick actions first (`.settings-btn` buttons — rules, game log, "
 |-----|-------|------|-------|
 | `theme` | settings.js | `'dark'`\|`'light'` | Default `'dark'` |
 
+| `music_song` | music.js | string | File name of the chosen song |
+| `music_on` | music.js | `'true'`\|`'false'` | Whether music plays; the next page resumes it |
+| `music_position` | music.js | number string | Seconds into the song |
+| `music_volume` | music.js | number string (0-1) | Music only; default 0.8 |
 | `devMode` | settings.js | `'true'`\|`'false'` | Enables developer tools in settings panel |
 | `lastPlayed_hiddenObject` | hidden-object | timestamp (ms) | Set on session start |
 | `lastPlayed_materialsRun` | materials-run | timestamp (ms) | Set on session start |
