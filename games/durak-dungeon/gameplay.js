@@ -3,7 +3,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { state, hasRelic, getActiveTrumpSuit, canDefend } from './state.js';
-import { renderAll, renderRelics, renderEnemyCards, setStatus, spawnFloater, createCardEl } from './ui.js';
+import { renderAll, renderRelics, setStatus, spawnFloater, createCardEl } from './ui.js';
 import { Card, RELIC_DEFS, MUTATION_DEFS, ENEMY_NAMES, BOSS_NAMES, displayValue, suitEmoji, shuffle } from './constants.js';
 
 // ── DOM refs used in gameplay ──────────────────────────────────────────────

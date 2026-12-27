@@ -4,7 +4,7 @@ type: questionnaire
 status: partly-answered
 game: keypad-quest
 created: 2026-07-22
-gates: [p2-04, p2-45, p2-46, p2-47, p2-49]
+gates: [p2-04, p2-47]
 tags: [questionnaire, keypad-quest]
 ---
 

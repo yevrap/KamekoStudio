@@ -37,10 +37,6 @@ export function getPlayer(seat) {
   return state.players[seat] || null;
 }
 
-export function activePlayers() {
-  return state.players.filter(function (p) { return !p.isOut; });
-}
-
 export function activeCount() {
   var n = 0;
   for (var i = 0; i < state.players.length; i++) if (!state.players[i].isOut) n++;
@@ -82,18 +78,6 @@ export function isTrump(suit) {
   return parseInt(suit) === state.trumpSuit;
 }
 
-// Seat 0 is always the local human in both modes.
-export function isLocalHumanSeat(seat) {
-  return state.players[seat] && state.players[seat].isHuman && seat === 0;
-}
-
-export function humanSeats() {
-  var out = [];
-  for (var i = 0; i < state.players.length; i++) {
-    if (state.players[i].isHuman) out.push(i);
-  }
-  return out;
-}
 
 // ── Mutations ──────────────────────────────────────────────────────────────
 

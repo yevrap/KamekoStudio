@@ -7,7 +7,6 @@ export const SUITS = [
     { id: 3, emoji: '♥', colorClass: 'suit-red',   name: 'Hearts' }
 ];
 
-export const CARD_VALUES = [6, 7, 8, 9, 10, 11, 12, 13, 14];
 export const DISPLAY_VALS = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
 
 export const TYPE_ICONS = {

@@ -1027,10 +1027,14 @@ await test('river-run: the VR button is big in a headset and small on a phone or
 });
 
 // A pretend Quest 3 (Meta's WebXR emulator) for the VR tests.
-async function openInHeadset(page) {
+// Meta's Quest 3 emulator, as window.quest, on every page opened from now on.
+async function wearHeadset(page) {
   await page.evaluateOnNewDocument(await fs.readFile(path.join(ROOT, 'node_modules/iwer/build/iwer.min.js'), 'utf8') + `
     ;window.quest = new IWER.XRDevice(IWER.metaQuest3);
-    quest.installRuntime({ forceInstall: true });`);
+    window.quest.installRuntime({ forceInstall: true });`);
+}
+async function openInHeadset(page) {
+  await wearHeadset(page);
   await page.goto(RR, { waitUntil: 'load' });
   await page.waitForFunction(() => document.getElementById('start-vr-button').style.display === '');
   await page.evaluate(() => {
@@ -1561,9 +1565,7 @@ await test('town: a phone that can open VR walks at once, and VR is a small butt
 });
 
 await test('town: in VR, point at a far sign to go to its cabinet, then press Play', async page => {
-  await page.evaluateOnNewDocument(await fs.readFile(path.join(ROOT, 'node_modules/iwer/build/iwer.min.js'), 'utf8') + `
-    ;window.quest = new IWER.XRDevice(IWER.metaQuest3);
-    window.quest.installRuntime({ forceInstall: true });`);
+  await wearHeadset(page);
   await page.goto(TOWN, { waitUntil: 'load' });
   await page.waitForSelector('#start .vr-button', { visible: true });
   await page.evaluate(() => {
@@ -1615,9 +1617,7 @@ await test('town: in VR, point at a far sign to go to its cabinet, then press Pl
 });
 
 await test('town: in VR the stick walks, bare hands walk too, low motion hops, and the choice is saved', async page => {
-  await page.evaluateOnNewDocument(await fs.readFile(path.join(ROOT, 'node_modules/iwer/build/iwer.min.js'), 'utf8') + `
-    ;window.quest = new IWER.XRDevice(IWER.metaQuest3);
-    window.quest.installRuntime({ forceInstall: true });`);
+  await wearHeadset(page);
   await page.goto(TOWN, { waitUntil: 'load' });
   await page.waitForSelector('#start .vr-button', { visible: true });
   await page.evaluate(() => quest.position.set(0, 1.6, 0));
@@ -1719,9 +1719,7 @@ await test('town: in VR the stick walks, bare hands walk too, low motion hops, a
 });
 
 await test('town: in VR the Wardrobe and the Workshop change things without leaving VR', async page => {
-  await page.evaluateOnNewDocument(await fs.readFile(path.join(ROOT, 'node_modules/iwer/build/iwer.min.js'), 'utf8') + `
-    ;window.quest = new IWER.XRDevice(IWER.metaQuest3);
-    window.quest.installRuntime({ forceInstall: true });`);
+  await wearHeadset(page);
   await page.goto(TOWN, { waitUntil: 'load' });
   await page.waitForSelector('#start .vr-button', { visible: true });
   await page.evaluate(() => quest.position.set(0, 1.6, 0));
@@ -1767,9 +1765,7 @@ await test('town: Durak’s own page offers VR in a headset only, and it leads s
   await page.goto(base + '/games/durak/', { waitUntil: 'load' });
   await sleep(300);
   assert(await page.$eval('#btn-vr', b => b.hidden), 'Play in VR shows without a headset');
-  await page.evaluateOnNewDocument(await fs.readFile(path.join(ROOT, 'node_modules/iwer/build/iwer.min.js'), 'utf8') + `
-    ;window.quest = new IWER.XRDevice(IWER.metaQuest3);
-    window.quest.installRuntime({ forceInstall: true });`);
+  await wearHeadset(page);
   await page.setViewport({ width: 1280, height: 670 });
   await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('#btn-vr', { visible: true });
@@ -1807,9 +1803,7 @@ await test('cards: the ones on the table are large in a headset’s browser wind
 });
 
 await test('town: in VR you sit down at the Durak table, put a card down, and stand up again', async page => {
-  await page.evaluateOnNewDocument(await fs.readFile(path.join(ROOT, 'node_modules/iwer/build/iwer.min.js'), 'utf8') + `
-    ;window.quest = new IWER.XRDevice(IWER.metaQuest3);
-    window.quest.installRuntime({ forceInstall: true });`);
+  await wearHeadset(page);
   await page.goto(TOWN, { waitUntil: 'load' });
   await page.waitForSelector('#start .vr-button', { visible: true });
   await page.evaluate(async () => {

@@ -30,6 +30,10 @@ Requires Node.js 18+. The browser tests also need `npm install` once, and Chrome
 | `river-run-vr.test.mjs` | `games/river-run/vr-input.js`: steering, aiming and touch for VR. The headset flows run in `npm run e2e`, in Meta's WebXR emulator (`iwer`) |
 | `arcade-town.test.mjs` | `shared/3d/`: the town's plan, doors and walking |
 | `durak-table.test.mjs` | `shared/3d/durak-game.js`: the VR table's Durak, played to the end many times. Sitting down and moving cards run in `npm run e2e` |
+| `town-look.test.mjs`, `town-style.test.mjs`, `town-moving.test.mjs` | `shared/3d/`: what the Wardrobe and the Workshop offer, ways of moving in VR, damaged saves |
+| `vr-actions.test.mjs` | `shared/vr/actions.js`: sticks, triggers, pinches and thumb swipes |
+| `season.test.mjs` | `shared/season.js`: when a season turns over, goals, medals |
+| `music.test.mjs` | `shared/music/`: every song has its file, small enough for a phone |
 | `pachinko-bazaar.test.mjs` | `games/pachinko-bazaar/`: quotas, pegs, scoring |
 | `guard-localStorage.test.mjs` | `clearAllGameData` in `shared/settings.js` covers the keys games save |
 | `offline.test.mjs` | `offline-files.js` is up to date, pages load nothing from other sites, backup and restore in `shared/install.js` |

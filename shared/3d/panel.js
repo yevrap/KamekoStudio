@@ -5,8 +5,6 @@ import * as THREE from '../vendor/three-r185/three.module.min.js';
 import { PIXELS, FONT, board, rounded, createMenu } from './menu.js';
 import { MOVING, isLowMotion, lowMotion } from './moving.js';
 
-export { FONT, board, rounded };
-
 const FOLLOW_ANGLE = 0.9;     // radians you can look away before the buttons come along
 
 // Where a fingertip went through a board this frame, in meters from its top left corner; or null.

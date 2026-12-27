@@ -1,7 +1,7 @@
 // Black Hole in One — boot, input, main loop, shared-infrastructure wiring.
 'use strict';
 
-import { DT, ROUND_HOLES, TAP_MAX_LEN, LS_KEYS, isStranded } from './constants.js';
+import { DT, TAP_MAX_LEN, LS_KEYS, isStranded } from './constants.js';
 import { S, world, comet, mergeInventory, mergeGlossarySeen } from './state.js';
 import * as game from './gameplay.js';
 import * as explore from './explore.js';

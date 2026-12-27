@@ -25,10 +25,6 @@ export function trickReason(trick, slot) {
     return win.s === led ? { kind: 'highest', suit: led } : { kind: 'trumped', card: win };
 }
 
-export function reasonText(reason) {
-    return t('reason.' + reason.kind, reason);
-}
-
 // One human-readable line per entry, in the active language.
 export function eventText(e) {
     const line = t('ev.' + e.type, e);

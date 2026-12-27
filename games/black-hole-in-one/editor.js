@@ -1,7 +1,7 @@
 // Black Hole in One — Map Maker / Editor mode
 'use strict';
 
-import { WORLD_W as W, COURSE_H, PALETTES, rand, COMET_R, CAPTURE_R, MAP_SIZES, DEFAULT_MAP_SIZE, mapBounds, PLANET_R_MIN, PLANET_R_MAX, PLANET_R_STEP } from './constants.js';
+import { PALETTES, rand, MAP_SIZES, DEFAULT_MAP_SIZE, mapBounds, PLANET_R_MIN, PLANET_R_MAX, PLANET_R_STEP } from './constants.js';
 import { S, world, comet } from './state.js';
 import { placeOnRest, startCustomMap } from './gameplay.js';
 

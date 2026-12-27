@@ -2,7 +2,7 @@
 
 import { state } from './state.js';
 import { TR, TTYPES } from './constants.js';
-import { loadDecks, buildActiveDeck, updateMenuPlayBtn, showDeckSelector, hideDeckSelector, showDeckManager, hideDeckManager, showNewDeckForm, showImportTextarea, doImport, showImportPrompt, hideImportPrompt, renderDeckSelector } from './deck-manager.js';
+import { loadDecks, buildActiveDeck, showDeckSelector, hideDeckSelector, showDeckManager, hideDeckManager, showNewDeckForm, showImportTextarea, doImport, showImportPrompt, hideImportPrompt } from './deck-manager.js';
 import { resizeCanvas, startLoop } from './rendering.js';
 import { startWave, showMenu, clearCP, loadCP, makeTower, getBT } from './gameplay.js';
 import { towerPicture } from './art.js';

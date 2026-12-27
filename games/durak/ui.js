@@ -5,7 +5,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { TAP_SLOP, fitTouchAction } from '../../shared/hand-tap.js';
-import { state, getPlayer, isTrump, adjacentContributors } from './state.js';
+import { state, isTrump, adjacentContributors } from './state.js';
 import { suitEmoji, suitName, cardStrength } from './constants.js';
 import { buildCardFaceSvg, buildCardBackSvg, suitSvgForWatermark } from './cards.js';
 import { getHardAiMove } from './ai.js';
@@ -825,6 +825,3 @@ export function hidePassDevice() {
   if ($passDeviceOverlay) $passDeviceOverlay.classList.add('hidden');
 }
 
-export function showStart() {
-  $startOverlay.classList.remove('hidden');
-}

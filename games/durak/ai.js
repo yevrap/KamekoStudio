@@ -125,12 +125,6 @@ function fieldFullyDefended() {
   return true;
 }
 
-function countTrumps(hand) {
-  var t = 0;
-  for (var i = 0; i < hand.length; i++) if (isTrump(hand[i].suit)) t++;
-  return t;
-}
-
 // ═══════════════════════════════════════════════════════════════════════════
 // NORMAL AI LOGIC (Legacy Greedy)
 // ═══════════════════════════════════════════════════════════════════════════

@@ -6,7 +6,8 @@ import { buildCardFaceSvg, buildCardBackSvg } from '../../games/durak/cards.js';
 import { SUIT_IDS, RANK_MIN, RANK_MAX } from '../../games/durak/constants.js';
 import { t } from '../../games/durak/i18n.js';
 import { createDurak, defenseTargets, state, ME } from './durak-game.js';
-import { board, rounded, pushedThrough, FONT } from './panel.js';
+import { board, rounded, FONT } from './menu.js';
+import { pushedThrough } from './panel.js';
 
 const TOP = 0.772;                       // the table's surface, in meters
 const RADIUS = 0.65;

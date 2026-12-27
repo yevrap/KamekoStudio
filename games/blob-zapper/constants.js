@@ -14,7 +14,6 @@ export const BLOB_COLORS = [
 ];
 export const DESTRUCTION_ZONE_RADIUS_FACTOR = 0.12;
 export const DESTRUCTION_ZONE_COLOR_FILL = 'rgba(255, 50, 50, 0.2)';
-export const DESTRUCTION_ZONE_COLOR_STROKE = 'rgba(255, 80, 80, 0.8)';
 export const DESTRUCTION_ZONE_SPEED_FACTOR = 0.001;
 export const BUTTON_PUSH_IMPULSE = 4;
 

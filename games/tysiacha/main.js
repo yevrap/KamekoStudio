@@ -1,5 +1,5 @@
 import { state } from './state.js';
-import { newMatch, summaryNext, humanBid, confirmExchange, playCard, onCardTap, announce, step } from './gameplay.js';
+import { newMatch, summaryNext, humanBid, confirmExchange, playCard, onCardTap, announce } from './gameplay.js';
 import { render, renderLog, localizeStatic, banner } from './ui.js';
 import { t, getLang, setLang, playerName, customName, setCustomName, suitHTML } from './i18n.js';
 import { isMuted, setMuted } from './sfx.js';
