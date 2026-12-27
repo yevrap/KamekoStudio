@@ -216,7 +216,7 @@ In Three.js games, obstacle arrays store objects of shape `{ mesh, boundingBox }
 
 1. Create `games/<game-name>/` with `index.html`, `style.css`, and ES module files (`main.js` + supporting modules)
 2. Add a card to root `index.html` with `href="games/<game-name>/"` (**trailing slash, not** `index.html`) and `id` matching `lastPlayed_<id>` key
-3. Add a portal link to root `3d.html` — same trailing slash rule
+3. Add a door in the 3D town: name a house in `shared/3d/town.js` and add a row to `shared/3d/games.js`. `npm test` fails while an arcade game has no door
 4. Include `shared/utils.js` (if needed) and `shared/settings.js` with `data-gallery-depth="2"`
 5. Add `localStorage.setItem('lastPlayed_<id>', Date.now())` at session start
 6. Add `settingsOpened` / `settingsClosed` pause/resume listeners

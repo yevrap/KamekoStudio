@@ -12,7 +12,7 @@ export const PLACES = [
 ];
 
 // Where the music comes from: the chair on the porch.
-export const SONG = { title: 'Lava Music', file: '../../shared/music/lava-music.mp3', x: -16, y: 1.2, z: 16.6 };
+export const SONG = { title: 'Lava Music', file: 'shared/music/lava-music.mp3', x: -16, y: 1.2, z: 16.6 };
 
 // The ground you can stand on: overlapping rectangles, minus round things.
 export const GROUND = [
@@ -26,29 +26,33 @@ export const GROUND = [
 ];
 
 export const FOUNTAIN = { x: 0, z: 0, r: 2 };
-export const TABLE = { x: 14, z: -29, r: 1.7 };
+export const TABLES = [
+    { name: 'left table', x: 10.8, z: -29, r: 1.7 },
+    { name: 'right table', x: 17.2, z: -29, r: 1.7 }
+];
 export const TREES = [
-    { x: -6, z: 5, r: 0.5 }, { x: 6, z: -5.5, r: 0.5 }, { x: -6.5, z: -5, r: 0.5 },
+    { x: -6, z: 5, r: 0.5 }, { x: 6, z: -5.5, r: 0.5 }, { x: -2.3, z: -6.6, r: 0.5 },
     { x: 8.5, z: -32, r: 0.5 }, { x: 19.5, z: -25, r: 0.5 }
 ];
-const ROUND_THINGS = [FOUNTAIN, TABLE, ...TREES];
+const ROUND_THINGS = [FOUNTAIN, ...TABLES, ...TREES];
 
 // Center, width (x), depth (z), wall height, roof height, and the side its door is on.
+// A game opens from the houses that have a name: see games.js.
 export const HOUSES = [
     { x: -16, z: 11, w: 10, d: 7, h: 3.2, roof: 2.2, door: 's' },   // behind the porch
-    { x: -6, z: 13.5, w: 6, d: 7, h: 3.4, roof: 2, door: 's' },
+    { name: 'porch neighbor', x: -6, z: 13.5, w: 6, d: 7, h: 3.4, roof: 2, door: 's' },
     { x: -16, z: 28.5, w: 8, d: 6, h: 3, roof: 1.8, door: 'n' },
     { x: -7, z: 27, w: 7, d: 6, h: 3, roof: 2, door: 'n' },
     { x: 0, z: 27.5, w: 5, d: 6, h: 3.6, roof: 1.6, door: 'n' },
-    { x: 6.2, z: 23.5, w: 5, d: 6, h: 3, roof: 1.8, door: 'w' },
-    { x: 7, z: 14.5, w: 7, d: 7, h: 4.6, roof: 2, door: 'w' },
-    { x: -13.5, z: -1, w: 6, d: 8, h: 5, roof: 2.4, door: 'e' },
-    { x: -6, z: -12.5, w: 7, d: 6, h: 5, roof: 2.2, door: 's' },
-    { x: 1.5, z: -12.5, w: 6, d: 6, h: 3.8, roof: 2, door: 's' },
-    { x: 8, z: -14, w: 6, d: 8, h: 3.4, roof: 2, door: 'e' },
-    { x: 13.5, z: 5, w: 6, d: 8, h: 4, roof: 2, door: 'w' },
+    { name: 'lane house', x: 6.2, z: 23.5, w: 5, d: 6, h: 3, roof: 1.8, door: 'w' },
+    { name: 'corner house', x: 7, z: 14.5, w: 7, d: 7, h: 4.6, roof: 2, door: 'w' },
+    { name: 'square west', x: -13.5, z: -1, w: 6, d: 8, h: 5, roof: 2.4, door: 'e' },
+    { name: 'square north west', x: -6, z: -12.5, w: 7, d: 6, h: 5, roof: 2.2, door: 's' },
+    { name: 'square north', x: 1.5, z: -12.5, w: 6, d: 6, h: 3.8, roof: 2, door: 's' },
+    { name: 'hill west', x: 8, z: -14, w: 6, d: 8, h: 3.4, roof: 2, door: 'e' },
+    { name: 'square east', x: 13.5, z: 5, w: 6, d: 8, h: 4, roof: 2, door: 'w' },
     { x: 20, z: -6, w: 6, d: 8, h: 3.4, roof: 2, door: 'w' },
-    { x: 20, z: -16, w: 6, d: 7, h: 4.2, roof: 2, door: 'w' },
+    { name: 'hill east', x: 20, z: -16, w: 6, d: 7, h: 4.2, roof: 2, door: 'w' },
     { x: 14, z: -39.5, w: 14, d: 6, h: 4.6, roof: 2.4, door: 's' }, // round the courtyard
     { x: 2, z: -28.5, w: 6, d: 10, h: 3.6, roof: 2, door: 'e' },
     { x: 26.5, z: -28.5, w: 7, d: 10, h: 3.8, roof: 2, door: 'w' }
@@ -80,6 +84,39 @@ export function walk(from, dx, dz) {
 
 export function placeAt(x, z) {
     return PLACES.find(p => Math.hypot(x - p.x, z - p.z) <= p.reach) || null;
+}
+
+// ─── Doors ─────────────────────────────────────────────────────────────────
+
+const DOOR_REACH = 3.2;
+const OUT = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
+
+// The place a game opens from: { x, z, reach, sign }. The sign hangs over it.
+export function doorOf(at) {
+    const table = TABLES.find(t => t.name === at);
+    if (table) return { x: table.x, z: table.z, reach: table.r + 1.4, sign: { x: table.x, y: 2.5, z: table.z - 1.7 } };
+    const house = HOUSES.find(h => h.name === at);
+    const [ox, oz] = OUT[house.door];
+    const x = house.x + ox * house.w / 2, z = house.z + oz * house.d / 2;
+    return { x, z, reach: DOOR_REACH, sign: { x: x + ox * 1.55, y: 2.9, z: z + oz * 0.8 } };
+}
+
+// Of these doors, the nearest one within reach of here, or null.
+export function doorNear(doors, x, z) {
+    const away = d => Math.hypot(x - d.x, z - d.z);
+    return doors.filter(d => away(d) <= d.reach).sort((a, b) => away(a) - away(b))[0] || null;
+}
+
+// The open ground nearest to a point.
+export function nearestOpen(p) {
+    for (let r = 0; r < 8; r += 0.25) {
+        for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) {
+            // South first, where the browser's camera is.
+            const x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r;
+            if (canStand(x, z)) return { x, z };
+        }
+    }
+    return { ...START };
 }
 
 // ─── Hearing ───────────────────────────────────────────────────────────────

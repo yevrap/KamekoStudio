@@ -30,7 +30,7 @@ See `docs/mission.md` for the full studio philosophy.
 - **Vanilla JS only** — no React, Vue, or other frameworks unless complexity demands it
 - **No backend, no database** — all data lives in the browser (localStorage, IndexedDB)
 - **No build step** — source files are served directly; no bundlers or transpilers
-- **Three.js** (r128; r185 for Music Town) is acceptable for 3D games. Libraries and fonts live in `shared/vendor/` and `shared/fonts/`, never on another site, so pages work offline
+- **Three.js** (r128; r185 for Arcade Town) is acceptable for 3D games. Libraries and fonts live in `shared/vendor/` and `shared/fonts/`, never on another site, so pages work offline
 - **No Tailwind** — `index.html` was redesigned with plain CSS custom properties; Tailwind is no longer used anywhere
 - **GitHub Pages hosting** — everything must work as static files
 
@@ -38,7 +38,7 @@ See `docs/mission.md` for the full studio philosophy.
 
 ```
 index.html          — Arcade home
-3d.html             — 3D landing page (Three.js) with a portal to each game
+3d.html             — Arcade Town: a 3D town with a door to each game (code in shared/3d/)
 shared/             — Drawer, theme and utilities used by every page (see shared/CLAUDE.md)
 games/              — One folder per game (see games/CLAUDE.md)
 sw.js, manifest.webmanifest, offline-files.js — The installable, offline app (see shared/CLAUDE.md)
@@ -101,8 +101,8 @@ Browser-side logic (game loops, DOM state, T9 input state machine) is not unit-t
 ## Development Notes
 
 - Each game is self-contained in its own directory — editing one never affects others
-- When adding a new game: create `games/<name>/` with `index.html`, `style.css`, and ES module files (`main.js` + supporting modules per `games/GEMINI.md`); add a card to `index.html` and a portal link to `3d.html`; use `href="games/<name>/"` (trailing slash — see below); include `shared/utils.js` (if needed) + `settings.js`; add the `lastPlayed` write; add `settingsOpened`/`settingsClosed` pause/resume listeners (full checklist: `docs/promotion-checklist.md`)
-- **Game link trailing slash** — links to games in `index.html` and `3d.html` must use `href="games/<name>/"` with a trailing slash, **not** `href="games/<name>/index.html"`. `npx serve` redirects `foo/index.html` → `foo/index` → `foo` (strips extension then `index`), landing without a trailing slash. At that URL the browser treats `<name>` as a filename, so relative assets (`style.css`, `main.js`) resolve from the wrong directory and 404. Trailing slash avoids the redirect entirely.
+- When adding a new game: create `games/<name>/` with `index.html`, `style.css`, and ES module files (`main.js` + supporting modules per `games/GEMINI.md`); add a card to `index.html` and a door in the 3D town (`shared/3d/games.js`); use `href="games/<name>/"` (trailing slash — see below); include `shared/utils.js` (if needed) + `settings.js`; add the `lastPlayed` write; add `settingsOpened`/`settingsClosed` pause/resume listeners (full checklist: `docs/promotion-checklist.md`)
+- **Game link trailing slash** — links to games in `index.html` and `shared/3d/games.js` must use `href="games/<name>/"` with a trailing slash, **not** `href="games/<name>/index.html"`. `npx serve` redirects `foo/index.html` → `foo/index` → `foo` (strips extension then `index`), landing without a trailing slash. At that URL the browser treats `<name>` as a filename, so relative assets (`style.css`, `main.js`) resolve from the wrong directory and 404. Trailing slash avoids the redirect entirely.
 - Inline `//` comments inside single-line JS functions comment out everything after them including closing braces — avoid this pattern; it causes silent syntax errors
 - Game state in materials-run uses a `gameState` string: `'menu'`, `'playing'`, `'gameover'`, `'won'`
 - All scores stored in localStorage; no server-side persistence anywhere

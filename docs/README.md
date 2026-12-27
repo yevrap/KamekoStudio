@@ -49,7 +49,7 @@ Off the main page, still playable from [the Lab](https://yevrap.github.io/Kameko
 
 | Game | Where it stands | Docs |
 |---|---|---|
-| Music Town | Draft: a gray test town to walk around, in a browser or in VR, with Lava Music playing | [Music Town](games/music-town/README.md) |
+| Arcade Town | The arcade's 3D page: a gray town to walk around, in a browser or in VR, with a door to every game and Lava Music playing | [Music Town](games/music-town/README.md) |
 | Skazka Trail | Draft, a choice-driven folk-tale anthology; keep verdicts in the playtest log | [concept](games/skazka-trail/plans/concept-and-directions.md) · [backlog](games/skazka-trail/backlog.md) · [ideas](games/skazka-trail/ideas.md) |
 | Durak Alchemist · Durak Dungeon · Durak Tactics | Shelved from the arcade 2026-07-12 (p1-29) | [Durak Alchemist ideas](games/durak-alchemist/ideas.md) · design history in [the durak-like docs](durak-like/new-durak-game.md) |
 | Blob Zapper | Shelved 2026-07-15; a controls rework (p1-31) is the way back | none yet |

@@ -1,6 +1,7 @@
 // Everything you can see. Plain gray boxes on purpose: the real art is made by hand later.
-import * as THREE from '../../shared/vendor/three-r185/three.module.min.js';
-import { HOUSES, GROUND, FOUNTAIN, TABLE, TREES, PLACES, SONG } from './town.js';
+// Only the game signs have color, so that you can find them.
+import * as THREE from '../vendor/three-r185/three.module.min.js';
+import { HOUSES, GROUND, FOUNTAIN, TABLES, TREES, PLACES, SONG } from './town.js';
 
 const GRAY = { sky: 0xb9bcc0, land: 0x8f9296, path: 0xb4b6b9, wall: 0xd3d4d6, roof: 0x9a9da1, dark: 0x5c5f64, person: 0xf4f4f5 };
 
@@ -91,6 +92,33 @@ function makeSign(text) {
     return texture;
 }
 
+// A game's sign: its picture and name, with a stripe of its color.
+const SIGN = { w: 2.3, h: 0.52 };
+export function makeGameSign({ name, emoji, color }, at) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 920;
+    canvas.height = 208;
+    const g = canvas.getContext('2d');
+    g.fillStyle = '#1d1f22';
+    g.fillRect(0, 0, 920, 208);
+    g.fillStyle = color;
+    g.fillRect(0, 184, 920, 24);
+    g.textBaseline = 'middle';
+    g.textAlign = 'center';
+    g.fillStyle = '#ffffff';
+    const text = `${emoji} ${name}`;
+    g.font = '600 100px Inter, system-ui, sans-serif';
+    const size = Math.min(100, 100 * 870 / g.measureText(text).width);
+    g.font = `600 ${size}px Inter, system-ui, sans-serif`;
+    g.fillText(text, 460, 96);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 8;
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(SIGN.w, SIGN.h), new THREE.MeshBasicMaterial({ map: texture }));
+    sign.position.set(at.x, at.y, at.z);
+    return sign;
+}
+
 export function buildWorld() {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(GRAY.sky);
@@ -137,17 +165,20 @@ export function buildWorld() {
     ring(0.3, 1.6, wall, FOUNTAIN, 0.8);
     ring(0.9, 0.15, wall, FOUNTAIN, 1.6);
 
-    // The courtyard: one card table, four seats, one person waiting.
-    ring(0.65, 0.06, wall, TABLE, 0.74);
-    ring(0.08, 0.72, dark, TABLE, 0.36);
-    for (const [dx, dz] of [[0, 1.15], [0, -1.15], [1.15, 0], [-1.15, 0]]) {
-        box(scene, dark, 0.45, 0.45, 0.45, TABLE.x + dx, 0.23, TABLE.z + dz);
+    // The courtyard: two card tables, each with four seats and one person waiting.
+    for (const table of TABLES) {
+        ring(0.65, 0.06, wall, table, 0.74);
+        ring(0.08, 0.72, dark, table, 0.36);
+        for (const [dx, dz] of [[0, 1.15], [0, -1.15], [1.15, 0], [-1.15, 0]]) {
+            box(scene, dark, 0.45, 0.45, 0.45, table.x + dx, 0.23, table.z + dz);
+        }
+        box(scene, dark, 0.1, 2.3, 0.1, table.x, 1.15, table.z - 1.75);
+        const neighbor = makePerson();
+        neighbor.scale.setScalar(0.85);
+        neighbor.rotation.y = Math.PI;
+        neighbor.position.set(table.x, 0, table.z - 1.15);
+        scene.add(neighbor);
     }
-    const neighbor = makePerson();
-    neighbor.scale.setScalar(0.85);
-    neighbor.rotation.y = Math.PI;
-    neighbor.position.set(TABLE.x, 0, TABLE.z - 1.15);
-    scene.add(neighbor);
 
     const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.14, 0.18, 1.8, 8), dark, TREES.length);
     const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.25, 1), roof, TREES.length);
