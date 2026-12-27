@@ -45,6 +45,8 @@ tags: [questionnaire, maze-warden]
 - [ ] **D — Make Frost Prism's AoE telegraph clearer** — right now the same expanding ring plays for both "this is where the shot is flying to" and "this is who just got hit and slowed," which can read as one ambiguous effect rather than two distinct moments (fire → impact).
 - [x] **E — Write-in:** i don't like the circle always blinking
 
+> **Acted on 2026-12-27 (p1-74):** no circle on the board blinks any more, the Frost Prism's shots included. Whether the shooting itself should change is still open; play it first.
+
 ## Q3 — Standing guardrail: what hard rule should cap visual complexity as the game grows?
 
 > **Auto-resolved to default (a) 2026-07-30** — 8 days unanswered across the morning-brief rotation (surfaced 2026-07-22, flagged as a 3-day rotation candidate 2026-07-29 per its own written commitment). **A — hard cap on simultaneous rendered effects** applies: a global particle/effect ceiling with oldest-first eviction, same style as Iteration 8's particle-cap item — effects can still happen, they just can't pile up unbounded. Same pattern already used for the BHiO New Map question and the Action Physics Q5 default. Say so here if you actually wanted B/C/D instead — nothing is irreversible, this just stops the question from resurfacing daily. Iteration 8's actual ship-now fixes (rotation/glow/Volt-identity/particle-cap/lane-offset) never waited on this either way — see the Backlog's ready-to-paste prompt.

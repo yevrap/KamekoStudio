@@ -20,7 +20,7 @@ Every arcade game gets a round. The pace is slow on purpose: Yev has little time
 | 2 | Durak and Tysiacha | p1-75 ✅, p1-26 ✅, p1-70 | One card back |
 | 3 | Keypad Quest | p1-52 ✅, p2-48 ✅, p2-49 ✅ | |
 | 4 | Materials Run | p1-42 ✅, p1-72 ✅, p1-47 ✅ | Four ground tiles: grass, water, ice, sand |
-| 5 | Maze Warden | p1-74, p1-76 | |
+| 5 | Maze Warden | p1-74 ✅, p1-76 (its half) ✅ | |
 | 6 | River Run | p1-73, p2-54, p2-58 | A boat |
 | 7 | Hidden Object | p1-06, p1-76, p2-60 | A dozen small objects |
 | 8 | Pachinko Bazaar | p2-59 | |

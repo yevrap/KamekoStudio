@@ -5,18 +5,20 @@ import {
   resetGame, resizeCanvas, updateSpeedBtn, renderTowerLegend, loop,
   handleBoardTap, handleSheetBackdropClick, closeSheet, handleSpeedBtnClick,
   pauseGame, resumeGame, openHelp, closeHelp,
-  openMirror, closeMirror, startWave, setGameOverHook
+  openMirror, closeMirror, startWave, setBestWave
 } from './gameplay.js';
+import { isMuted, setMuted } from './sfx.js';
 
 var LS_LAST_PLAYED = 'lastPlayed_mazeWarden';
 var LS_BEST_WAVE = 'mazeWarden_bestWave';
 
 function bestWave() {
   var v = localStorage.getItem(LS_BEST_WAVE);
-  return v === null ? 0 : parseInt(v, 10);
+  return parseInt(v, 10) || 0;
 }
-setGameOverHook(function (waveReached) {
-  if (waveReached > bestWave()) localStorage.setItem(LS_BEST_WAVE, String(waveReached));
+setBestWave({
+  best: bestWave,
+  reached: function (wave) { if (wave > bestWave()) localStorage.setItem(LS_BEST_WAVE, String(wave)); }
 });
 
 // ------------------------------------------------------------------
@@ -48,6 +50,7 @@ dom.mirrorNodesEl = document.getElementById('mirrorNodes');
 dom.mirrorEssenceEl = document.getElementById('mirrorEssence');
 dom.towerLegendEl = document.getElementById('towerLegend');
 dom.goWave = document.getElementById('goWave');
+dom.goBest = document.getElementById('goBest');
 dom.goStats = document.getElementById('goStats');
 dom.goEssence = document.getElementById('goEssence');
 
@@ -98,6 +101,20 @@ window.addEventListener('settingsClosed', function () {
     pausedBySettings = false;
   }
 });
+
+if (window.KamekoSettings) {
+  window.KamekoSettings.registerSection('mw-sound', {
+    title: 'Sound',
+    render: function (container) {
+      container.appendChild(window.KamekoSettings.ui.toggle({
+        id: 'mw-sound-toggle',
+        label: 'Sound effects',
+        checked: !isMuted(),
+        onChange: function (on) { setMuted(!on); }
+      }));
+    }
+  });
+}
 
 // ------------------------------------------------------------------
 // Boot

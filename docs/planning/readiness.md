@@ -17,7 +17,7 @@ So the score counts what Yev has made, not what works. Shapes and sounds made in
 | River Run | **0 of 6** | Cover · boat · rock and log · water, banks and sky · 2 sounds · song (replaces the AI tune) | Controls explained and a full-size river (p1-73) |
 | Materials Run | **0 of 6** | Cover · 4 grounds · player · enemy and target · 9 sounds · song | – |
 | Keypad Quest | **0 of 6** | Cover · 4 towers · enemy · track and backdrop · 6 sounds · song | – |
-| Maze Warden | **0 of 6** | Cover · 3 towers · enemies · board and core · 14 sounds · song | Best wave shown (p1-76), a calmer board (p1-74) |
+| Maze Warden | **0 of 6** | Cover · 3 towers · enemies · board and core · 15 sounds · song | – |
 | Pachinko Bazaar | **0 of 6** | Cover · board · orb · 9 bazaar items · 5 sounds · song | – |
 | Durak | **0 of 7** | Cover · card back (p1-70) · jacks to kings · the other cards · table · 9 sounds · song | – |
 | Tysiacha | **0 of 7** | Cover · card back (p1-70) · jacks to kings · the other cards · table · 3 sounds · song | – |

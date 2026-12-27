@@ -69,6 +69,11 @@ export const BOMBER_EXPLOSION_RADIUS = 1.5; // cells
 export const BOMBER_EXPLOSION_DMG = 30; // flat, no falloff, towers only
 export const BOMBER_COLOR = '#ff5a1f';
 
+// The most effects on the board at once; past it the oldest go first, so a late
+// wave stays readable and quick (questionnaire, iteration 8, Q3).
+export const MAX_PARTICLES = 120;
+export const MAX_BLASTS = 8; // Bomber flashes, and separately frost patches
+
 // ------------------------------------------------------------------
 // Meta-progression (iteration 2) — permanent upgrade tree, Q5=A / Q7=A.
 // Bank Essence on death, spend on nodes; persists across runs in localStorage.

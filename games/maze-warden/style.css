@@ -146,7 +146,9 @@ body {
   display: none;
   width: 100%;
   max-width: 360px;
+  min-height: 44px; /* as tall as the start button, so the board stays put when a wave starts */
   flex-direction: column;
+  justify-content: center;
   gap: 0.3rem;
 }
 #waveProgressOuter {
