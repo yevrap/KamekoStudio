@@ -251,3 +251,17 @@ canvas { display: block; }
     .panel { animation: none; }
     #quota-fill { transition: none; }
 }
+
+/* The start card fits without scrolling: the picture gives up its height
+   first, and a wide window puts it beside the words. */
+#howto .cover { aspect-ratio: auto; height: clamp(0px, calc(100dvh - 450px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)), 228px); }
+@media (min-width: 700px) and (orientation: landscape) and (max-height: 760px) {
+    #howto .panel { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; max-width: 700px; }
+    #howto .panel > * { grid-column: 2; }
+    #howto .panel > .cover { display: block; grid-column: 1; grid-row: 1 / span 5; width: 100%; height: 0; min-height: 100%; margin: 0; }
+}
+@media (orientation: landscape) and (max-height: 400px) {
+    #howto { padding-top: 8px; padding-bottom: 8px; }
+    #howto .panel { padding: 14px; }
+    #howto .muted { display: none; }
+}

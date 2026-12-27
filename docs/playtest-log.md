@@ -8,6 +8,8 @@
 
 ## Log
 
+2026-12-27 — [durak](games/durak/README.md) (arcade, on a Quest 3) — invest — **Yev's own read:** "i don't like how i have to scroll to start a game of durak. scrolling is fine but should be avoided if there is screen space for a better layout". Became p1-83, for every game.
+
 2026-12-27 — [maze-warden](games/maze-warden/README.md) (arcade) — bug — **Yev's own read:** "if i don't build any towers and they all hit the bottom thing it says i cleared the level even when none of them were killed." Fixed the same day (p0-19): a wave counts when at least half of it is stopped.
 
 2026-12-27 — [maze-warden](games/maze-warden/README.md) (arcade, on an iPhone) — broken — **Yev's own read:** "maze warden doesn't make much sense now. the icons are very small and i can't seem to be able to build anything?" Building was broken (p0-18, fixed the same day); the size and clarity go into its new look (p1-79).

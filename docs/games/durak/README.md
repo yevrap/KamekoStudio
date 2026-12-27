@@ -79,6 +79,7 @@ Yev asked for Durak to feel more responsive and be easier to understand. An agen
 
 - **A drawn deck, the same one in Tysiacha and the town** (`shared/deck.js`). Yev asked for better AI-made art for now; the deck, table and start screen are stand-ins until Yev draws them.
 - **Cards are cream in both themes.** The old dark-mode cards were dark too, which made black suits white. A paper card reads the same everywhere.
+- **The start screen never scrolls** (p1-83): cover and rules on the left in a wide window; on a phone the cover shrinks and the rules text shows only when there's room. It is always under ☰ → Rules.
 - **A picture card marks only its top corner.** That's the corner a fanned hand shows, and it leaves the figure room.
 - **Orange is the thing to press or the card you chose, mint is where a card can go**, as in the [art direction](../../planning/art-direction.md).
 

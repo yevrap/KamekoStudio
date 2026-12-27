@@ -419,3 +419,14 @@ label.row { cursor: pointer; }
     #howto-header { gap: 6px; }
     .ed-selected-label { display: none; }
 }
+
+/* The Play tab fits without scrolling: the picture gives up its height first,
+   and a wide window puts it beside the buttons. */
+#howtoPanelPlay .cover { height: calc(100dvh - 540px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); max-height: 27vh; }
+@media (max-height: 610px) { #howtoPanelPlay .cover { display: none; } }
+@media (min-width: 700px) and (orientation: landscape) {
+    #howtoPanelPlay:not(.hidden) { display: grid; grid-template-columns: 1fr 1fr; align-content: center; gap: 8px 32px; max-width: 800px; padding-bottom: 8px; }
+    #howtoPanelPlay .cover { display: block; height: auto; max-height: 40vh; }
+    #howtoPanelPlay > div { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+}
+@media (max-height: 400px) { #modeBtns { gap: 6px; } #modeBtns .mode { min-height: 58px; padding: 4px 14px; } #howtoPanelPlay .cover { max-height: 30vh; } }
