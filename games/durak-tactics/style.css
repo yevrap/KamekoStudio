@@ -93,6 +93,9 @@ body {
     padding-bottom: 10px;
     border-bottom: 1px solid var(--border-color);
 }
+@media (max-width: 700px) {
+    #map-ui .screen-header { padding-left: 42px; } /* clears the menu button */
+}
 .screen-header h2 { font-size: 1.4rem; margin: 0; }
 
 /* ── Map ── */

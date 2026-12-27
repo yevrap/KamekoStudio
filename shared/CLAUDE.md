@@ -15,7 +15,7 @@ Every page includes this script before `</body>`:
 
 **What it provides:**
 - Hamburger button (`#settings-hamburger-btn`, ☰) injected fixed top-LEFT on every page; opens a slide-in drawer (`#settings-overlay` > `#settings-panel`)
-- Drawer contents, top to bottom: game-specific sections (see the Drawer API below) → quick game switcher (emoji row, current game highlighted) → theme toggle + Gallery link → collapsed `⚙️ App` `<details>` (Developer Mode, Clear All Game Data, App Version, Check for Updates)
+- Drawer contents, top to bottom: header with 🏠 Home (`#settings-home-link`, always visible, left out on the arcade home itself) → game-specific sections (see the Drawer API below) → quick game switcher (emoji row, current game highlighted) → theme toggle → collapsed `⚙️ App` `<details>` (Developer Mode, Clear All Game Data, App Version, Check for Updates)
 - Dispatches `window` events: `settingsOpened` / `settingsClosed` — games listen to these to pause/resume ONLY (never to inject or remove sections; the drawer owns section lifecycle)
 - Dark mode: `localStorage` key `theme` = `'dark'` | `'light'`, applied as `body.dark-mode` class
 
@@ -39,4 +39,4 @@ window.KamekoSettings.registerSection('my-game-settings', {
 
 Conventions: quick actions first (`.settings-btn` buttons — rules, game log, "new match…"; two short ones can share a `.settings-row-pair` with `.settings-btn compact`), then on/off play aids you flip mid-game as `ui.toggle` rows (coach hints, Durak's show-playable), then a "Game Settings" section with **instant-apply, persisted** controls only, and a destructive in-match action (end round) last as `.settings-danger-btn quiet`. Match-scoped choices (names, rules, target score) belong on the game's own setup/new-match screen, not in the drawer — see `games/durak/` (start overlay) and `games/tysiacha/` (`#setup` overlay) for the reference pattern. `games/keypad-quest/main.js` shows a `when()`-gated stats section.
 
-**Hamburger positioning:** injected as `position:fixed; top:15px; left:15px` (44×44). Games with a top header bar may override `#settings-hamburger-btn` in their CSS to align it within the header (add left padding to the header so content doesn't slide under it), including `env(safe-area-inset-top)` on iOS-styled games.
+**Hamburger positioning:** injected as `position:fixed; top:15px; left:15px` (44×44). Games with a top header bar may override `#settings-hamburger-btn` in their CSS to align it within the header (add left padding to the header so content doesn't slide under it), including `env(safe-area-inset-top)` on iOS-styled games. Nothing readable or tappable may sit under the button at 390px: a page that keeps the default position leaves the first 70px of its top bar free. `npm run e2e` checks every gallery page.

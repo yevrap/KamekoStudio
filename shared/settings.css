@@ -87,8 +87,8 @@
 #settings-drawer-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 20px 24px;
+  gap: 8px;
+  padding: 14px 24px;
   border-bottom: 1px solid rgba(255,255,255,0.1);
 }
 
@@ -97,6 +97,26 @@
   font-size: 1.25em;
   font-family: sans-serif;
   font-weight: 600;
+  margin-right: auto;
+}
+
+#settings-home-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 10px;
+  background: rgba(255,255,255,0.07);
+  color: white;
+  font: 600 0.95em system-ui, -apple-system, sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+#settings-home-link:hover {
+  background: rgba(255,255,255,0.15);
 }
 
 #settings-close-btn {
@@ -105,8 +125,8 @@
   color: rgba(255,255,255,0.7);
   font-size: 1.8em;
   cursor: pointer;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;

@@ -592,6 +592,18 @@
     closeBtn.innerHTML = '\u00D7'; // multiply sign
     closeBtn.addEventListener('click', closeSettings);
     header.appendChild(heading);
+
+    // Home lives in the header, which never scrolls: ☰ → Home is two taps from
+    // any game, however long that game's own sections are (p1-37).
+    const galleryPath = getGalleryPath();
+    const pagePath = url => url.pathname.replace(/index(\.html)?$/, '');
+    if (pagePath(new URL(galleryPath, location.href)) !== pagePath(location)) {
+      const homeLink = document.createElement('a');
+      homeLink.id = 'settings-home-link';
+      homeLink.href = galleryPath;
+      homeLink.textContent = '\uD83C\uDFE0 Home';
+      header.appendChild(homeLink);
+    }
     header.appendChild(closeBtn);
     panel.appendChild(header);
 
@@ -613,7 +625,6 @@
     gameSection.id = 'settings-game-section';
     body.appendChild(gameSection);
 
-    const galleryPath = getGalleryPath();
     const basePath = galleryPath.replace('index.html', '');
 
     // ─── Arcade Cluster ───────────────────────────────────────────────────
@@ -655,27 +666,13 @@
     });
     arcadeCluster.appendChild(switcher);
 
-    // Theme toggle + gallery link, side by side to keep the drawer short
-    const chromeRow = document.createElement('div');
-    chromeRow.className = 'settings-row-pair';
-
     const darkModeBtn = document.createElement('button');
     darkModeBtn.id = 'settings-dark-mode-btn';
     darkModeBtn.className = 'settings-btn compact';
     darkModeBtn.addEventListener('click', function () {
       setTheme(getSavedTheme() === 'dark' ? 'light' : 'dark');
     });
-    chromeRow.appendChild(darkModeBtn);
-
-    // Gallery link
-    const galleryLink = document.createElement('a');
-    galleryLink.id = 'settings-gallery-link';
-    galleryLink.href = galleryPath;
-    galleryLink.className = 'settings-btn compact';
-    galleryLink.innerHTML = '\uD83C\uDFE0 Gallery';
-    chromeRow.appendChild(galleryLink);
-
-    arcadeCluster.appendChild(chromeRow);
+    arcadeCluster.appendChild(darkModeBtn);
 
     // ─── App section (collapsed by default) ───────────────────────────────
     // Dev mode, clear-data, and version/update controls are rarely needed —

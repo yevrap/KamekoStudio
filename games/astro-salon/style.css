@@ -55,11 +55,21 @@ header {
     gap: 0.6rem;
     padding: 0.55rem 0.9rem;
     padding-top: max(0.55rem, env(safe-area-inset-top));
+    padding-left: 70px; /* clears the menu button */
     border-bottom: 1px solid var(--border);
     flex: 0 0 auto;
 }
 .title { font-weight: 800; font-size: 0.9rem; letter-spacing: 0.03em; white-space: nowrap; }
 .title span { color: var(--gold); }
+/* Phones have room for the menu button and the HUD only; the start card carries the name. */
+@media (max-width: 480px) {
+    header .title { display: none; }
+}
+@media (max-width: 360px) {
+    header { padding-left: 64px; padding-right: 0.4rem; }
+    .hud { gap: 0.2rem; }
+    .icon-btn { min-width: 40px; }
+}
 .hud { margin-left: auto; display: flex; align-items: center; gap: 0.45rem; }
 .stars {
     font-weight: 800;

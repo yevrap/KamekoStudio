@@ -40,13 +40,21 @@
         }
 
         /* ── Header ──────────────────────────────────── */
+        /* Sticky, so the fixed menu button always sits on the header, never on the cards */
         .site-header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--bg);
             border-bottom: 1px solid var(--border);
         }
         .header-inner {
             max-width: 1100px;
             margin: 0 auto;
-            padding: 1.1rem 1.5rem;
+            min-height: 74px;
+            padding: 0 1.5rem;
+            /* Clears the menu button (ends 59px from the left) until the centered column does */
+            padding-left: max(1.5rem, calc(70px - max(0px, (100vw - 1100px) / 2)));
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -56,6 +64,7 @@
             font-weight: 700;
             letter-spacing: 0.06em;
             text-transform: uppercase;
+            white-space: nowrap;
         }
         .header-right {
             display: flex;
@@ -63,11 +72,14 @@
             gap: 0.85rem;
         }
         .mode-link {
+            display: flex;
+            align-items: center;
+            min-height: 44px;
             background: #2a1a6622;
             border: 1px solid #6644ff55;
             color: #a88aff;
             border-radius: 8px;
-            padding: 0.35rem 0.8rem;
+            padding: 0 0.8rem;
             font-size: 0.8rem;
             font-weight: 500;
             text-decoration: none;
@@ -76,6 +88,20 @@
         }
         .mode-link:hover { background: #6644ff33; }
         body:not(.dark-mode) .mode-link { color: #6644ff; border-color: #6644ff88; }
+
+        @media (max-width: 520px) {
+            .header-inner { padding-right: 0.9rem; }
+            .arcade-title { font-size: 1rem; letter-spacing: 0.03em; }
+            .header-right { gap: 0.5rem; }
+            .mode-link { padding: 0 0.65rem; }
+            .mode-word { display: none; }
+        }
+        @media (max-width: 360px) {
+            .header-inner { padding-right: 0.5rem; }
+            .arcade-title { font-size: 0.8rem; letter-spacing: 0; }
+            .header-right { gap: 0.3rem; }
+            .mode-link { padding: 0 0.5rem; }
+        }
 
         /* ── Main container ───────────────────────────── */
         .main {
@@ -229,7 +255,7 @@
             <div class="arcade-title">🕹️ Vibe Arcade</div>
             <div class="header-right">
                 <a href="drafts/" class="mode-link">Lab 🧪</a>
-                <a href="3d.html" class="mode-link">3D Mode ✦</a>
+                <a href="3d.html" class="mode-link" aria-label="3D Mode">3D<span class="mode-word">&nbsp;Mode</span>&nbsp;✦</a>
             </div>
         </div>
     </header>
