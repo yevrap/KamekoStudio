@@ -14,7 +14,7 @@ So the score counts what Yev has made, not what works. Shapes and sounds made in
 
 | Game | Yev's | Pieces to make | Code still owed |
 |---|---|---|---|
-| River Run | **0 of 6** | Cover · boat · rock and log · water, banks and sky · 2 sounds · song (replaces the AI tune) | Controls explained and a full-size river (p1-73) |
+| River Run | **0 of 6** | Cover · boat · rock and log · water, banks and sky · 2 sounds · song (replaces the AI tune) | – |
 | Materials Run | **0 of 6** | Cover · 4 grounds · player · enemy and target · 9 sounds · song | – |
 | Keypad Quest | **0 of 6** | Cover · 4 towers · enemy · track and backdrop · 6 sounds · song | – |
 | Maze Warden | **0 of 6** | Cover · 3 towers · enemies · board and core · 15 sounds · song | – |

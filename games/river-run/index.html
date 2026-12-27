@@ -75,24 +75,13 @@
         }
 
         #game-container {
-            position: relative;
-            border: 5px solid var(--container-border-color);
-            border-radius: 10px;
+            position: fixed;
+            inset: 0;
             overflow: hidden; /* Keep canvas contained */
             background-color: var(--container-bg-color);
-            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
-            width: 95%; /* Use slightly more width */
-            max-width: 500px;
-            height: calc(100vh - 55px - 80px); /* fallback */
-            height: calc(100dvh - 55px - 80px - env(safe-area-inset-bottom));
-            max-height: 900px; /* Optional: prevent extreme height on very tall/narrow screens */
             cursor: crosshair;
-            transition: border-color 0.3s ease;
-            margin-bottom: 0;
             touch-action: none; /* Prevent ALL default touch actions (zoom, scroll) on container */
             -webkit-user-select: none;
-            -moz-user-select: none;
-            -ms-user-select: none;
             user-select: none;
         }
 
@@ -109,13 +98,13 @@
 
         #score {
             position: absolute;
-            top: 10px;
+            top: calc(env(safe-area-inset-top, 0px) + 12px);
             left: 50%;
             transform: translateX(-50%);
             color: var(--score-text);
-            font-size: 1.2em;
+            font-size: 0.95em;
             background-color: var(--score-bg);
-            padding: 5px 15px;
+            padding: 9px 12px;
             border-radius: 5px;
             white-space: nowrap;
             z-index: 5;
@@ -131,10 +120,12 @@
             transform: translate(-50%, -50%);
             background-color: var(--message-box-bg);
             color: var(--message-box-text);
-            padding: 30px 20px;
+            padding: 24px 20px;
             box-sizing: border-box;
-            width: max-content;
+            width: 340px;
             max-width: 90%;
+            max-height: calc(100% - 16px);
+            overflow-y: auto;
             border-radius: 15px;
             text-align: center;
             font-size: 1.2em;
@@ -148,9 +139,18 @@
             pointer-events: auto;
          }
         #message-box p {
-            margin-bottom: 20px;
+            margin: 0 0 16px;
             line-height: 1.6;
         }
+        #message-box #how-to {
+            font: 16px/1.5 system-ui, sans-serif;
+        }
+        #message-box .buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+        #message-box .buttons button { flex: 1 1 40%; min-height: 44px; margin: 0; padding: 8px 4px; font-size: 11px; white-space: nowrap; }
+        #message-box .buttons #start-button, #message-box .buttons #start-vr-button { flex-basis: 100%; font-size: 14px; }
+        #message-box #start-sound { background: #475569; }
+        /* Nothing to steer while a card is up, and on its side a phone needs the room. */
+        body:has(#message-box[style*="display: block"]) :is(#controls-bar, #score) { visibility: hidden; }
         #message-text .new-best { color: #fde047; }
 
         /* A crash flashes the river red once. */
@@ -194,35 +194,28 @@
 
         /* --- Top Right Buttons Container --- */
         #top-controls {
-            position: absolute;
-            top: 10px;
-            right: 10px;
+            position: fixed;
+            top: calc(env(safe-area-inset-top, 0px) + 8px);
+            right: calc(env(safe-area-inset-right, 0px) + 8px);
             z-index: 20;
-            display: flex; /* Arrange buttons side-by-side */
-            gap: 5px; /* Space between buttons */
         }
 
-        /* Mute Toggle Button Styling */
         #mute-toggle {
-             font-size: 0.7em;
-             padding: 5px 10px;
-             background-color: #555;
+             width: 44px;
+             height: 44px;
+             padding: 0;
              margin: 0;
+             font-size: 20px;
+             background: var(--score-bg);
         }
-         body.dark-mode #mute-toggle {
-             background-color: #aaa;
-             color: #333;
-         }
-         /* Style for muted state */
-         #mute-toggle.muted {
-             background-color: #888;
-         }
-         body.dark-mode #mute-toggle.muted {
-              background-color: #666;
-         }
 
         /* --- Controls Bar (below canvas) --- */
         #controls-bar {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 5;
             display: flex;
             width: 95%;
             max-width: 500px;
@@ -232,7 +225,6 @@
             padding: 8px;
             padding-bottom: calc(8px + env(safe-area-inset-bottom));
             box-sizing: border-box;
-            flex-shrink: 0;
         }
         #btn-left, #btn-right {
             flex: 1;
@@ -273,7 +265,7 @@
 </head>
 <body>
     <div id="top-controls">
-        <button id="mute-toggle">Mute</button>
+        <button id="mute-toggle" aria-label="Sound">🔇</button>
     </div>
 
     <div id="game-container">
@@ -281,9 +273,13 @@
         <div id="score">Score: 0</div>
         <div id="message-box">
             <p id="message-text">River Runner 3D!</p>
-            <button id="start-button">Start Game</button>
-            <br><button id="start-watch-button" style="margin-top: 10px; background: linear-gradient(180deg, #10b981, #059669);">▶ Watch</button>
-            <br><button id="start-vr-button" style="display: none; margin-top: 10px; background: linear-gradient(180deg, #8b5cf6, #6d28d9);">Play in VR</button>
+            <p id="how-to"></p>
+            <div class="buttons">
+                <button id="start-button">Start Game</button>
+                <button id="start-watch-button" style="background: linear-gradient(180deg, #10b981, #059669);">▶ Watch</button>
+                <button id="start-sound">🔇 Sound off</button>
+                <button id="start-vr-button" style="display: none; background: linear-gradient(180deg, #8b5cf6, #6d28d9);">Play in VR</button>
+            </div>
         </div>
         </div>
 
@@ -303,6 +299,8 @@
         const crashFlash = document.getElementById('crash-flash');
         const startButton = document.getElementById('start-button');
         const muteToggle = document.getElementById('mute-toggle');
+        const startSound = document.getElementById('start-sound');
+        const howTo = document.getElementById('how-to');
         const btnLeftEl  = document.getElementById('btn-left');
         const btnRightEl = document.getElementById('btn-right');
         const btnFireEl  = document.getElementById('btn-fire');
@@ -313,6 +311,7 @@
         let waterParticles;
         let obstacles = [];
         let ambientLight, directionalLight;
+        let shore, trees;             // the page's river bed, banks and trees; vr.js brings its own
         const riverWidth = 15;
         const riverLength = 50;
         const waterParticleCount = 5000;
@@ -425,9 +424,10 @@
             containerWidth = gameContainer.clientWidth;
             containerHeight = gameContainer.clientHeight;
             scene = new THREE.Scene();
-            camera = new THREE.PerspectiveCamera(75, containerWidth / containerHeight, 0.1, 100);
+            camera = new THREE.PerspectiveCamera(75, 1, 0.1, 100);
             renderer = new THREE.WebGLRenderer({ antialias: true });
-            renderer.setSize(containerWidth, containerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            fitView();
 
             const existingCanvas = gameContainer.querySelector('canvas');
             if (existingCanvas) gameContainer.removeChild(existingCanvas);
@@ -441,11 +441,116 @@
 
             createBoat();
             createWater();
+            createShore();
             createProjectilePool();
             createExplosionSystem();
             setupMusic();
             applyTheme();
             applyMuteState();
+        }
+
+        // Fills the window. A tall, narrow one looks further up and down instead of
+        // showing less of the river from side to side.
+        function fitView() {
+            const aspect = containerWidth / containerHeight;
+            const half = Math.max(Math.tan(THREE.MathUtils.degToRad(75 / 2)), 0.4 / aspect);
+            camera.fov = THREE.MathUtils.radToDeg(Math.atan(half)) * 2;
+            camera.aspect = aspect;
+            camera.updateProjectionMatrix();
+            renderer.setSize(containerWidth, containerHeight);
+        }
+
+        // How far (px) a finger or the mouse travels to take the boat from bank to
+        // bank: an easy reach on a phone, and no sweep across a wide screen.
+        function steerWidth() { return Math.min(500, gameContainer.clientWidth * 0.95); }
+
+        // The far river fades into the sky. Nothing on the banks changes its distance
+        // except the trees, so the haze is painted on: from z 20, complete at 78.
+        const HAZE_FROM = 20, HAZE_FULL = 78;
+        const SHORE_NEAR = -15, SHORE_DEEP = 130;   // where the flat ground starts, and how far it goes
+        function gradient(stops) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 2; canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            const fill = ctx.createLinearGradient(0, 0, 0, 256);
+            for (const [at, color] of stops) fill.addColorStop(at, color);
+            ctx.fillStyle = fill;
+            ctx.fillRect(0, 0, 2, 256);
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.generateMipmaps = false;
+            texture.minFilter = THREE.LinearFilter;
+            return texture;
+        }
+
+        const SHORE_LENGTH = 95;
+        const TREES = 44;
+        function createShore() {
+            shore = new THREE.Group();
+            const flat = (name, width, x, y) => {
+                const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, SHORE_DEEP), new THREE.MeshBasicMaterial());
+                mesh.name = name;
+                mesh.rotation.x = -Math.PI / 2;
+                mesh.position.set(x, y, SHORE_NEAR + SHORE_DEEP / 2);
+                shore.add(mesh);
+            };
+            flat('bed', 18, 0, WATER_LEVEL - 0.25);
+            for (const side of [-1, 1]) {
+                flat('sand', 1.4, side * 9.3, WATER_LEVEL + 0.02);
+                flat('grass', 160, side * 90, WATER_LEVEL + 0.05);
+            }
+            const cone = new THREE.ConeGeometry(1, 2.6, 7);
+            cone.translate(0, 1.3, 0);
+            trees = new THREE.InstancedMesh(cone, new THREE.MeshStandardMaterial({ flatShading: true }), TREES);
+            trees.frustumCulled = false;
+            trees.userData.spots = Array.from({ length: TREES }, (_, i) => ({
+                x: (i % 2 ? 1 : -1) * (11.5 + Math.pow(Math.random(), 1.5) * 34),
+                z: -SHORE_LENGTH * 0.1 + (i + Math.random()) / TREES * SHORE_LENGTH,
+                size: 0.7 + Math.random() * 0.9
+            }));
+            shore.add(trees);
+            scene.add(shore);
+        }
+
+        // The trees slide by at the river's speed, and come round again far ahead.
+        const treeMatrix = new THREE.Matrix4();
+        const treeColor = new THREE.Color(), nearTree = new THREE.Color(), haze = new THREE.Color();
+        function moveTrees(distance) {
+            trees.userData.spots.forEach((t, i) => {
+                t.z -= distance;
+                if (t.z < -SHORE_LENGTH * 0.1) t.z += SHORE_LENGTH;
+                treeMatrix.makeScale(t.size, t.size, t.size).setPosition(t.x, WATER_LEVEL, t.z);
+                trees.setMatrixAt(i, treeMatrix);
+                const far = THREE.MathUtils.clamp((t.z - HAZE_FROM) / (HAZE_FULL - HAZE_FROM), 0, 1);
+                trees.setColorAt(i, treeColor.lerpColors(nearTree, haze, far));
+            });
+            trees.instanceMatrix.needsUpdate = trees.instanceColor.needsUpdate = true;
+        }
+
+        const SHORE_COLORS = {
+            light: { sky: '#38bdf8', haze: '#cdeefc', bed: '#38a9e0', sand: '#e7d3a1', grass: '#6fb35a', trees: '#2f7d46' },
+            dark: { sky: '#0b1524', haze: '#2b4358', bed: '#12324a', sand: '#55503f', grass: '#1d3f33', trees: '#1f5a41' }
+        };
+
+        // The sky, the haze over the far river, and the banks. In a headset vr.js has its own.
+        function applySurroundings() {
+            const c = SHORE_COLORS[isDarkMode ? 'dark' : 'light'];
+            shore.visible = !inVR;
+            if (inVR) {
+                scene.background = new THREE.Color(isDarkMode ? 0x1a2a3a : 0x38bdf8);
+                if (scene.fog) scene.fog.color.copy(scene.background);   // vr.js's
+                return;
+            }
+            const along = z => (z - SHORE_NEAR) / SHORE_DEEP;
+            for (const part of shore.children) {
+                if (part === trees) continue;
+                if (part.material.map) part.material.map.dispose();
+                part.material.map = gradient([[along(HAZE_FROM), c[part.name]], [along(HAZE_FULL), c.haze]]);
+                part.material.needsUpdate = true;
+            }
+            nearTree.set(c.trees); haze.set(c.haze);
+            moveTrees(0);
+            if (scene.background && scene.background.isTexture) scene.background.dispose();
+            scene.background = gradient([[0, c.sky], [0.28, c.haze]]);   // the horizon is about 0.28 down
         }
 
         // --- Create Game Objects ---
@@ -783,6 +888,8 @@
                 waterParticles.geometry.attributes.position.needsUpdate = true;
             }
 
+            if (!inVR) moveTrees(gameSpeed * step);
+
             // Update Projectiles
             for (let i = activeProjectiles.length - 1; i >= 0; i--) {
                 const projData = activeProjectiles[i];
@@ -876,6 +983,7 @@
 
         function showFinalScore() {
             const record = newBest ? '<span class="new-best">New best!</span>' : `Best: ${best}`;
+            howTo.style.display = 'none';
             messageText.innerHTML = `Game Over!<br>Score: ${score}<br>${record}`;
             startButton.textContent = 'Restart Game'; messageBox.style.display = 'block';
         }
@@ -962,8 +1070,7 @@
             const body = document.body; const needsDark = isDarkMode;
             if (needsDark) body.classList.add('dark-mode'); else body.classList.remove('dark-mode');
             if (scene) {
-                 const bgColor = needsDark ? 0x1a2a3a : 0x38bdf8;
-                 scene.background = new THREE.Color(bgColor); if (scene.fog) scene.fog.color.set(bgColor);
+                 applySurroundings();
                  ambientLight.intensity = needsDark ? 0.4 : 0.6; directionalLight.intensity = needsDark ? 0.9 : 0.8;
                  if (waterParticles) { const colorPalette = needsDark ? waterColorsDark : waterColorsLight; waterParticles.material.color.set(colorPalette[currentWaterColorIndex]); }
                  if (!isGameOver) { obstacles.forEach(obs => { const rockColor = needsDark ? 0x888888 : 0x6b7280; const logColor = needsDark ? 0xab7a3e : 0x854d0e; obs.mesh.material.color.set(obs.mesh.geometry.type === 'SphereGeometry' ? rockColor : logColor); }); }
@@ -973,7 +1080,9 @@
         // --- Mute Handling ---
         function applyMuteState() {
              if (typeof Tone !== 'undefined') { Tone.Destination.mute = isMuted; }
-             if (muteToggle) { muteToggle.textContent = isMuted ? "Unmute" : "Mute"; if (isMuted) { muteToggle.classList.add('muted'); } else { muteToggle.classList.remove('muted'); } }
+             muteToggle.textContent = isMuted ? '🔇' : '🔊';
+             muteToggle.setAttribute('aria-label', isMuted ? 'Turn sound on' : 'Turn sound off');
+             startSound.textContent = isMuted ? '🔇 Sound off' : '🔊 Sound on';
         }
         function toggleMute() { isMuted = !isMuted; localStorage.setItem('muted', isMuted); applyMuteState(); }
 
@@ -982,7 +1091,9 @@
         function onWindowResize() {
             if (inVR) return; // the headset owns the drawing size; leaving VR resizes
             containerWidth = gameContainer.clientWidth; containerHeight = gameContainer.clientHeight;
-            if (camera && renderer) { camera.aspect = containerWidth / containerHeight; camera.updateProjectionMatrix(); renderer.setSize(containerWidth, containerHeight); }
+            if (!camera || !renderer) return;
+            fitView();
+            if (animationFrameId === null) renderer.render(scene, camera);   // nothing else would redraw it
         }
         window.addEventListener('resize', onWindowResize);
 
@@ -1030,10 +1141,10 @@
 
         gameContainer.addEventListener('pointermove', (e) => {
             if (isGameOver) return;
-            const width = gameContainer.clientWidth; if (width === 0) return;
+            const width = steerWidth(); if (width === 0) return;
             if (e.pointerType === 'mouse') {
-                const across = (e.clientX - gameContainer.getBoundingClientRect().left) / width;
-                mouseX = clampToRiver((0.5 - across) * riverWidth);
+                const fromMiddle = (e.clientX - gameContainer.clientWidth / 2) / width;
+                mouseX = clampToRiver(-fromMiddle * riverWidth);
                 return;
             }
             if (!isDragging || e.pointerId !== dragPointer) return;
@@ -1091,8 +1202,7 @@
              e.currentTarget.blur();
         });
 
-        // Mute Toggle Button Listener
-        muteToggle.addEventListener('click', (e) => {
+        for (const button of [muteToggle, startSound]) button.addEventListener('click', (e) => {
              toggleMute();
              e.currentTarget.blur();
         });
@@ -1111,6 +1221,10 @@
 
             initThree();
             messageText.textContent = 'River Runner 3D!';
+            howTo.textContent = 'Dodge the rocks and logs, or shoot them for 5 points. ' +
+                (window.matchMedia('(pointer: coarse)').matches
+                    ? 'Drag to steer, and the boat shoots what’s ahead by itself. A tap shoots too.'
+                    : 'Steer with the mouse or ← →. Click or press Space to shoot.');
             startButton.textContent = 'Start Game';
             messageBox.style.display = 'block';
             updateCamera();
@@ -1187,7 +1301,9 @@
             isDarkMode = localStorage.getItem('theme') !== 'light';
             autoPlay = localStorage.getItem('riverRun_autoPlay') === 'true';
             applyTheme();
-            if (!isGameOver && !inVR) animationFrameId = requestAnimationFrame(gameLoop);
+            if (inVR) return;
+            if (!isGameOver) animationFrameId = requestAnimationFrame(gameLoop);
+            else renderer.render(scene, camera);
         });
 
         // --- What vr.js may use. It draws the same run in a headset. ---
@@ -1224,11 +1340,12 @@
             enterVR: () => {
                 if (!isGameOver) gameOver();
                 inVR = true;
+                applySurroundings();
             },
             leaveVR: () => {
                 inVR = false; steerAxis = 0;
                 if (!isGameOver) gameOver();   // saves the score and shows Restart
-                onWindowResize(); updateCamera(); renderer.render(scene, camera);
+                applySurroundings(); onWindowResize(); updateCamera(); renderer.render(scene, camera);
             }
         };
     </script>
