@@ -33,7 +33,7 @@ const MENU_GUARD_MS = 700;                       // a shot at the moment of a cr
 const TOUCH_RANGE = 0.12;                        // metres: closer than this, the finger takes over from the ray
 const STEER_COLOR = 0xfb923c;                    // the boat's orange: this hand moves it
 const SHOOT_COLOR = 0xfde047;                    // the shots' yellow
-const FONT = '"Press Start 2P", monospace';
+const FONT = 'system-ui, sans-serif';
 
 let session = null;
 let rig, origin, scenery, menu, hud, pauseButton;
@@ -96,18 +96,18 @@ class Panel {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (const line of content.lines || []) {
-      ctx.font = `${line.size}px ${line.plain ? 'system-ui, sans-serif' : FONT}`;
+      ctx.font = `${line.plain ? 500 : 800} ${line.size}px ${FONT}`;
       ctx.fillStyle = line.color || '#ffffff';
       ctx.fillText(line.text, line.x ?? width / 2, line.y);
     }
     for (const b of this.buttons) {
-      ctx.fillStyle = b.color || '#2563eb';
+      ctx.fillStyle = b.color || '#4a3390';
       roundRect(ctx, b.x, b.y, b.w, b.h, 24);
       ctx.fill();
       if (pressed === b.id) { ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fill(); }
       if (hover === b.id) { ctx.lineWidth = 10; ctx.strokeStyle = '#ffffff'; ctx.stroke(); }
-      ctx.font = `${b.size || 32}px ${FONT}`;
-      ctx.fillStyle = '#ffffff';
+      ctx.font = `700 ${b.size || 36}px ${FONT}`;
+      ctx.fillStyle = b.ink || '#ffffff';
       ctx.fillText(b.label, b.x + b.w / 2, b.y + b.h / 2 + 3);
     }
     this.texture.needsUpdate = true;
@@ -140,30 +140,30 @@ function menuContent() {
     const { title, lines: said, good } = game.outcome;
     lines.push({ text: title, size: title.length > 14 ? 44 : 60, y: 80 },
       { text: said[0], size: 32, y: 152 },
-      { text: said.slice(1).join('  '), size: said.length > 2 ? 24 : 30, y: 206, color: good ? '#fde047' : undefined });
+      { text: said.slice(1).join('  '), size: said.length > 2 ? 24 : 30, y: 206, color: good ? '#6ff5d0' : undefined });
   } else {
     lines.push({ text: 'River Runner', size: 60, y: 90 }, { text: game.mode === 'trip' ? `River ${game.river}: get to the sea` : `Endless: best ${game.best}`, size: 32, y: 180 });
   }
   const help = usingHands()
     ? ['The boat goes where you point. Pinch to shoot.', 'The hand that presses Start steers. Both can shoot.']
     : ['Thumbstick steers, or hold the grip and move your hand.', 'Trigger or A shoots. One controller does it all.'];
-  help.forEach((text, i) => lines.push({ text, size: 38, plain: true, color: '#dbeafe', y: 270 + i * 54 }));
+  help.forEach((text, i) => lines.push({ text, size: 35, plain: true, color: '#bdb2e6', y: 270 + i * 54 }));
 
   return {
-    background: 'rgba(12, 34, 60, 0.94)',
+    background: 'rgba(33, 22, 80, 0.95)',
     lines,
     buttons: [
       paused
-        ? { id: 'resume', label: 'Resume', x: 62, y: 390, w: 900, h: 120, size: 42, color: '#ea580c' }
-        : { id: 'start', label: crashed ? 'Play again' : 'Start', x: 62, y: 390, w: 900, h: 120, size: 42, color: '#ea580c' },
+        ? { id: 'resume', label: 'Resume', x: 62, y: 390, w: 900, h: 120, size: 52, color: '#ff9a4d', ink: '#2a1238' }
+        : { id: 'start', label: crashed ? 'Play again' : 'Start', x: 62, y: 390, w: 900, h: 120, size: 52, color: '#ff9a4d', ink: '#2a1238' },
       paused
         ? { id: 'start', label: 'Restart', x: 62, y: 535, w: 435, h: 105 }
-        : { id: 'watch', label: 'Watch', x: 62, y: 535, w: 280, h: 105, size: 26, color: '#059669' },
-      ...(paused ? [] : [{ id: 'mode', label: game.mode === 'trip' ? 'Endless' : `River ${game.river}`, x: 372, y: 535, w: 280, h: 105, size: 26, color: '#475569' }]),
+        : { id: 'watch', label: 'Watch', x: 62, y: 535, w: 280, h: 105, size: 34, color: '#4a3390' },
+      ...(paused ? [] : [{ id: 'mode', label: game.mode === 'trip' ? 'Endless' : `River ${game.river}`, x: 372, y: 535, w: 280, h: 105, size: 34, color: '#4a3390' }]),
       paused
         ? { id: 'sound', label: game.muted ? 'Sound off' : 'Sound on', x: 527, y: 535, w: 435, h: 105 }
-        : { id: 'sound', label: game.muted ? 'Sound off' : 'Sound on', x: 682, y: 535, w: 280, h: 105, size: 26 },
-      { id: 'leave', label: 'Leave VR', x: 62, y: 665, w: 900, h: 95, color: '#475569' }
+        : { id: 'sound', label: game.muted ? 'Sound off' : 'Sound on', x: 682, y: 535, w: 280, h: 105, size: 34 },
+      { id: 'leave', label: 'Leave VR', x: 62, y: 665, w: 900, h: 95, color: '#4a3390' }
     ]
   };
 }
@@ -574,7 +574,7 @@ function draw() {
   if (menu.mesh.visible) menu.show(menuContent(), hover, pressed);
   else {
     hud.show({ lines: hudLines() });
-    pauseButton.show({ buttons: [{ id: 'pause', label: 'Pause', x: 6, y: 6, w: 244, h: 116, size: 34, color: '#475569' }] }, hover, pressed);
+    pauseButton.show({ buttons: [{ id: 'pause', label: 'Pause', x: 6, y: 6, w: 244, h: 116, size: 34, color: '#4a3390' }] }, hover, pressed);
   }
 }
 

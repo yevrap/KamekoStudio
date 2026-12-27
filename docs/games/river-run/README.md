@@ -42,7 +42,7 @@ Yev, 2026-12-27: "i feel like i need a better game loop. not just playing an end
 - **Watch Mode opens no rivers and counts no routes.**
 - **The rules are in `trip.js`**, with no page code, so they are unit-tested. On rivers 1, 3 and 6, Watch Mode's pilot reached the sea in 34 of 36 simulated trips, and in 16 of 36 without shooting.
 
-**Not done:** this is the short version, to try. The idea was five stretches, about five minutes. Colors, shapes and sounds are stand-ins. Nobody has judged the difficulty by hand yet.
+**Not done:** this is the short version, to try. The idea was five stretches, about five minutes. Art and sounds are AI-made stand-ins. Nobody has judged the difficulty by hand yet.
 
 ## In VR
 
@@ -60,8 +60,8 @@ One controller or one hand does everything, left or right. With two, the second 
 
 | Action | Mouse, or a headset pointer | Keyboard | Touch | Gamepad |
 |---|---|---|---|---|
-| Move the boat | It follows the pointer | ← → or A D | Drag, or LEFT and RIGHT | Left stick or d-pad |
-| Shoot | Press | Space | Second finger, quick tap or FIRE. While one finger drags, the boat shoots at what's ahead by itself | A or right trigger |
+| Move the boat | It follows the pointer | ← → or A D | Drag, or Left and Right | Left stick or d-pad |
+| Shoot | Press | Space | Second finger, quick tap or Fire. While one finger drags, the boat shoots at what's ahead by itself | A or right trigger |
 
 **Why it is this way**
 
@@ -87,8 +87,16 @@ One controller or one hand does everything, left or right. With two, the second 
 - **It fills the window** (p1-73). It used to sit in a bordered box 500 px wide, with nothing beyond the water.
 - **Steering didn't change.** A finger or the mouse covers the same distance as before, up to 500 px from bank to bank (`steerWidth()`), so a wide screen needs no sweep.
 - **A tall phone looks further up and down** instead of showing less of the river from side to side (`fitView()`).
-- **Banks, trees and sky are plain stand-ins** made in code, until Yev's own. The trees slide past, so the speed shows. VR keeps its own still banks, because moving scenery all around can make people queasy.
+- **Trees slide past the banks**, so the speed shows. VR keeps its own still banks, because moving scenery all around can make people queasy.
 - **The start card** says how to steer and shoot, for a finger or for a mouse and keys. The game starts silent, so the card has a sound switch too.
+
+## The look
+
+Everything is drawn in code by `games/river-run/art.js`, to the [art direction](../../planning/art-direction.md): an orange boat with someone in a straw hat, rocks, logs, ice floes and snappers, and five kinds of bank with their own far hills and sky. It is all AI-made and stays listed in [readiness](../../planning/readiness.md) until Yev's own pieces replace it (p2-58).
+
+- **A drawing never decides a hit.** Every shape carries a fixed box the size of the plain shape it replaced (`userData.hit`, read by `hitBox()`), so the hat, the flag or a bigger model later changes nothing in the game. An e2e test holds the boxes to the old shapes.
+- **Only things that matter have a plum line around them:** the boat and what can sink it. Banks and hills have none.
+- **The headset has the same boat and obstacles**, with a plain sky in the color of the stretch.
 
 ## Which way is left
 
