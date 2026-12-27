@@ -956,7 +956,6 @@ export function openTowerSheet(col, row) {
 // cell. Routing both entry points through here makes a tap on a different cell
 // switch selection immediately, including mid-wave.
 export function handleBoardTap(clientX, clientY) {
-  audio.unlock();
   if (state.paused || state.phase === 'gameover') return;
   var rect = dom.canvas.getBoundingClientRect();
   var x = clientX - rect.left, y = clientY - rect.top;

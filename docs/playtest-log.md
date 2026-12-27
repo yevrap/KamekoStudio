@@ -8,6 +8,10 @@
 
 ## Log
 
+2026-12-27 — [maze-warden](games/maze-warden/README.md) (arcade, on an iPhone) — broken — **Yev's own read:** "maze warden doesn't make much sense now. the icons are very small and i can't seem to be able to build anything?" Building was broken (p0-18, fixed the same day); the size and clarity go into its new look (p1-79).
+
+2026-12-27 — the ☰ menu (arcade, on an iPhone) — keep — **Yev's own read** on the new menu (p1-80): "yes it does look better and centered".
+
 2026-12-27 — arcade — meh — **Yev's own read:** "with a lot of these games, like river run and the emoji finding one and others too - i feel like i need a better game loop. not just playing an endless scene." Became p2-62 (River Run, first), p2-63 and p2-64.
 
 2026-12-27 — arcade on a Quest 3 — invest — **Yev's own read:** "i found that river run and a lot of the other games have nice vr experiences", but "selecting cards from the hand seemed iffy" and River Run must move and shoot at once, one-handed or two-handed. Became p1-66 and p1-67.

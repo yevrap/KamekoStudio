@@ -315,6 +315,31 @@ await test('maze-warden: a board at rest is still, the best wave shows, and the 
   assert(await page.evaluate(() => localStorage.getItem('mazeWarden_muted')) === 'true', 'the switch was not saved');
 });
 
+await test('maze-warden: towers go up where you tap, between waves and during one', async page => {
+  await page.setViewport({ width: 402, height: 760, hasTouch: true, isMobile: true });
+  await page.goto(base + '/games/maze-warden/', { waitUntil: 'load' });
+  await page.tap('#howtoCloseBtn');
+  const tapCell = async (col, row) => {
+    const board = await page.$eval('#board', b => { const r = b.getBoundingClientRect(); return { x: r.x, y: r.y, cell: r.width / 8 }; });
+    await page.touchscreen.tap(board.x + (col + 0.5) * board.cell, board.y + (row + 0.5) * board.cell);
+    await sleep(300);
+  };
+  const towers = () => page.evaluate(async () =>
+    Object.keys((await import('/games/maze-warden/state.js')).state.towers).sort().join(' '));
+  const buildAt = async (col, row) => {
+    await tapCell(col, row);
+    await page.tap('.sheetBtn');
+    await sleep(300);
+  };
+  await buildAt(3, 4);
+  await buildAt(4, 9);
+  assert(await towers() === '3,4 4,9', 'towers before the wave: ' + await towers());
+  await page.tap('#startWaveBtn');
+  await sleep(300);
+  await buildAt(5, 6);
+  assert(await towers() === '3,4 4,9 5,6', 'towers during the wave: ' + await towers());
+});
+
 await test('materials-run: the board fills a phone, a tap lands where the finger is, and turning the phone keeps the run (p1-47)', async page => {
   await page.setViewport({ width: 390, height: 844 });
   await page.goto(MR, { waitUntil: 'load' });
@@ -1188,6 +1213,106 @@ await test('town: dragging past a game does not choose it, and arrow keys stop a
   assert(Math.hypot(later.x - stopped.x, later.z - stopped.z) < 0.6, 'the walk went on after a key press');
 });
 
+await test('town: Customize changes your look, saves it, and Back closes it', async page => {
+  await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  const pickIn = async (group, value) => {
+    await page.evaluate(g => [...document.querySelectorAll('.groups button')].find(b => b.textContent === g).click(), group);
+    await page.evaluate(v => document.querySelector(`#customize input[value="${v}"]`).click(), value);
+  };
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('arcadeTown_look')));
+  await page.click('#change');
+  await page.waitForSelector('#customize', { visible: true });
+  await pickIn('Hair', 'curls');
+  await pickIn('Extras', 'guitar');
+  assert(await page.evaluate(() => [...document.querySelectorAll('#customize .row')].every(r => r.scrollWidth <= r.clientWidth + 1)), 'choices run off the side');
+  const small = await page.evaluate(() => [...document.querySelectorAll('#customize button, #customize .choice')].filter(b => b.offsetHeight && (b.offsetHeight < 44 || b.offsetWidth < 44)).length);
+  assert(small === 0, small + ' controls are smaller than a thumb');
+  const look = await saved();
+  assert(look.hair === 'curls' && look.back === 'guitar', 'saved ' + JSON.stringify(look));
+
+  const spot = await page.evaluate(() => ({ ...arcadeTown.spot }));
+  await page.touchscreen.tap(60, 300);
+  await page.keyboard.press('d');
+  await sleep(500);
+  assert(JSON.stringify(await page.evaluate(() => arcadeTown.spot)) === JSON.stringify(spot), 'you walk away while changing');
+  await page.goBack();
+  await page.waitForSelector('#customize', { hidden: true });
+  assert(new URL(page.url()).pathname === '/3d.html', 'Back left the town');
+
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  await page.click('#change');
+  await page.evaluate(() => [...document.querySelectorAll('.groups button')].find(b => b.textContent === 'Hair').click());
+  assert(await page.$eval('#customize input[value=curls]', i => i.checked), 'the look is gone after a reload');
+  await page.evaluate(() => [...document.querySelectorAll('footer button')].find(b => b.textContent === 'Start over').click());
+  assert((await saved()).hair === 'tuft', 'Start over kept the hair');
+  await page.evaluate(() => document.querySelector('#customize .done').click());
+  await page.waitForSelector('#customize', { hidden: true });
+});
+
+await test('town: a theme sets the whole town, one part can be changed, and it is saved', async page => {
+  await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  const press = text => page.evaluate(t => [...document.querySelectorAll('#customize button')].find(b => b.textContent === t).click(), text);
+  const pick = value => page.evaluate(v => document.querySelector(`#customize input[value="${v}"]`).click(), value);
+  const chosen = () => page.evaluate(() => [...document.querySelectorAll('#customize :checked')].map(i => i.value));
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('arcadeTown_style')));
+  await page.click('#change');
+  await press('Town');
+  assert((await chosen()).includes('sunny'), 'the town does not start sunny');
+  await pick('snow');
+  assert((await saved()).trees === 'pine', 'the snow theme has no pines');
+  await press('Outdoors');
+  await pick('palm');
+  await press('Theme');
+  assert(!(await chosen()).includes('sunny') && (await saved()).trees === 'palm' && (await saved()).roofB === '#4a8df0', 'one change lost the theme');
+  await sleep(500);
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  assert((await saved()).trees === 'palm', 'the town is gone after a reload');
+  await page.click('#change');
+  await press('Town');
+  await press('Surprise me');
+  await press('Start over');
+  assert((await chosen()).includes('sunny'), 'Start over did not bring the sunny town back');
+});
+
+await test('town: the board and the mini map open the map, a place takes you there, and the mini map can be off', async page => {
+  await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  await sleep(3000);
+  const at = await page.evaluate(() => {
+    const p = arcadeTown.board.pointOf({ x: 0, z: 0 }).project(arcadeTown.camera);
+    return [(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight];
+  });
+  assert(at[0] < 390, 'the board is off a phone screen');
+  await page.touchscreen.tap(...at);
+  await page.waitForSelector('#map', { visible: true, timeout: 5000 });
+  const press = text => page.evaluate(t => [...document.querySelectorAll('#map button')].find(b => b.textContent === t).click(), text);
+  await press('The garden');
+  await page.waitForSelector('#map', { hidden: true });
+  assert(await page.evaluate(() => arcadeTown.spot.z) < -20, 'you are not in the garden');
+
+  assert(await page.$eval('#mini canvas', c => c.offsetWidth) > 80, 'no mini map at first');
+  await page.click('#mini');
+  await page.waitForSelector('#map', { visible: true });
+  await page.click('#map label');
+  await page.goBack();
+  await page.waitForSelector('#map', { hidden: true });
+  assert(new URL(page.url()).pathname === '/3d.html', 'Back left the town');
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  assert(await page.$eval('#mini canvas', c => c.offsetWidth) === 0, 'the mini map came back by itself');
+  await page.click('#mini');
+  await page.waitForSelector('#map', { visible: true });
+  await page.click('#map label');
+  assert(await page.evaluate(() => localStorage.getItem('arcadeTown_minimap')) === 'on', 'it does not come back on');
+});
+
 await test('town: Durak opens over the town, your music goes on, and Back or its links leave it', async page => {
   await page.setViewport({ width: 390, height: 844 });
   await page.goto(TOWN, { waitUntil: 'load' });
@@ -1273,6 +1398,11 @@ await test('town: in VR, point at a far sign to hop to its cabinet, then press P
     await page.evaluate(() => quest.controllers.right.updateButtonValue('trigger', 0));
     await sleep(700);
   };
+  await page.evaluate(() => arcadeTown.vr.hopTo({ x: 2.7, z: 4.2 }));
+  await sleep(700);
+  await page.evaluate(() => aimAt(arcadeTown.board.pointOf({ x: 14, z: -26 })));
+  await pull();
+  assert(await page.evaluate(() => arcadeTown.spot.z) < -20, 'pointing at the garden on the map board did not go there');
   await page.evaluate(() => arcadeTown.vr.hopTo({ x: 0, z: -11 }));
   await sleep(700);
   await page.evaluate(() => aimAt(arcadeTown.doors.find(d => d.game.slug === 'river-run').sign.position));

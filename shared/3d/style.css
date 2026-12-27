@@ -6,16 +6,24 @@
 body {
     --glass: #ffffffcc;
     --edge: #ffffff;
+    --edge-solid: #ffffff;
     --ink: #24304f;
     --soft: #4d5877;
     --main: #ff9a4d;
     --on-main: #3a1030;
+    --panel: #f6fbff;
+    --card: #ffffff;
+    --line: #24304f21;
 }
 body.dark-mode {
     --glass: #180f38c4;
     --edge: #8f7fe066;
+    --edge-solid: #5a4a9c;
     --ink: #f1edff;
     --soft: #c3b8ec;
+    --panel: #211650;
+    --card: #2f2268;
+    --line: #beaaff2b;
 }
 
 html, body {
@@ -70,13 +78,39 @@ button, nav a {
 button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
 #hud > * { position: fixed; z-index: 1; }
+#change {
+    top: calc(env(safe-area-inset-top) + 8px);
+    right: calc(env(safe-area-inset-right) + 8px);
+    padding: 0 18px;
+    border: 1px solid var(--edge);
+    background: var(--glass);
+    color: var(--ink);
+}
 #hud .vr-button {
-    top: calc(env(safe-area-inset-top) + 12px);
-    right: calc(env(safe-area-inset-right) + 12px);
+    top: calc(env(safe-area-inset-top) + 8px);
+    right: calc(env(safe-area-inset-right) + 144px);
     padding: 0 18px;
     background: var(--main);
     color: var(--on-main);
 }
+#mini {
+    top: calc(env(safe-area-inset-top) + 64px);
+    right: calc(env(safe-area-inset-right) + 8px);
+    width: 108px;
+    height: 108px;
+    padding: 0;
+    overflow: hidden;
+    border: 3px solid var(--edge-solid);
+    border-radius: 20px;
+    background: var(--panel);
+    color: var(--ink);
+}
+#mini canvas { display: block; width: 100%; height: 100%; }
+#mini span { display: none; }
+#mini.off { width: auto; height: 48px; padding: 0 18px; border: 1px solid var(--edge); border-radius: 14px; background: var(--glass); }
+#mini.off canvas { display: none; }
+#mini.off span { display: inline; }
+@media (min-width: 700px) and (min-height: 600px) { #mini:not(.off) { width: 160px; height: 160px; } }
 #place, #hint {
     left: 50%;
     transform: translateX(-50%);
@@ -125,7 +159,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
 #play strong { font-size: 20px; font-weight: 600; line-height: 1.3; }
 #play span { font-size: 14px; }
 #play span:empty { display: none; }
-#settings-hamburger-btn { top: calc(env(safe-area-inset-top) + 12px); left: calc(env(safe-area-inset-left) + 15px); }
 #rate {
     right: calc(env(safe-area-inset-right) + 14px);
     bottom: calc(env(safe-area-inset-bottom) + 6px);
@@ -133,6 +166,117 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
     font-variant-numeric: tabular-nums;
     opacity: .7;
     pointer-events: none;
+}
+
+/* Customize: a sheet on a phone, a side panel where there is room beside you. */
+.changing #hud, .changing #settings-hamburger-btn { display: none; }
+#customize {
+    position: fixed;
+    z-index: 2;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 54%;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--edge);
+    border-radius: 22px 22px 0 0;
+    background: var(--panel);
+    padding-bottom: env(safe-area-inset-bottom);
+    animation: slide .2s ease-out;
+}
+@keyframes slide { from { transform: translateY(40px); opacity: 0; } }
+@media (min-width: 700px), (orientation: landscape) {
+    #customize {
+        left: auto;
+        top: calc(env(safe-area-inset-top) + 12px);
+        right: calc(env(safe-area-inset-right) + 12px);
+        bottom: calc(env(safe-area-inset-bottom) + 12px);
+        width: min(46vw, 400px);
+        height: auto;
+        border-radius: 22px;
+        padding-bottom: 0;
+    }
+}
+@media (prefers-reduced-motion: reduce) { #customize { animation: none; } }
+#customize header, #customize footer { display: flex; gap: 8px; padding: 10px 14px; align-items: center; }
+#customize .tabs { display: flex; gap: 4px; flex: 1; }
+#customize .groups { display: flex; gap: 5px; padding: 0 12px 10px; overflow-x: auto; scrollbar-width: none; flex: none; }
+#customize button {
+    min-height: 44px;
+    padding: 0 13px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--ink);
+    white-space: nowrap;
+}
+#customize .tabs button { background: none; border: 0; font-size: 19px; padding: 0 10px; }
+#customize .tabs button[aria-pressed=true]:not(:only-child) { text-decoration: underline 3px var(--main); text-underline-offset: 7px; }
+#customize .done, #customize .groups button[aria-pressed=true] { background: var(--main); color: var(--on-main); }
+#customize footer { border-top: 1px solid var(--line); }
+#customize footer button { flex: 1; }
+#customize .fields { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 14px 14px; }
+#customize fieldset { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
+#customize legend { font-size: 14px; font-weight: 600; color: var(--soft); margin-bottom: 6px; padding: 0; }
+#customize .row { display: flex; flex-wrap: wrap; gap: 8px; }
+.choice { position: relative; display: grid; place-items: center; min-width: 44px; min-height: 44px; border-radius: 12px; cursor: pointer; }
+.choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.chips .choice { padding: 0 14px; border: 1px solid var(--line); background: var(--card); font-weight: 600; font-size: 15px; }
+.chips .choice:has(:checked) { background: var(--main); color: var(--on-main); }
+.colors .choice { border-radius: 50%; background: var(--color); border: 2px solid var(--line); }
+.colors .choice:has(:checked), .colors .own { border: 3px solid var(--panel); box-shadow: 0 0 0 3px var(--main); }
+.colors .any:not(.own) { background: conic-gradient(#ff5570, #ffd166, #4fb37a, #4a8df0, #5b3fa8, #ff5570); }
+.choice:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+/* The full map. The sheet keeps the town's shape: 55 by 77 meters. */
+#map { position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; background: #180f3880; }
+#map-card {
+    --high: min(calc(100dvh - 190px), 117vw, 720px);
+    display: grid;
+    gap: 8px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background: var(--panel);
+}
+#map-card header, #map-card label { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+#map-card h2 { font-size: 20px; }
+#map-card p { color: var(--soft); font-size: 14px; }
+#map-card label { font-weight: 600; cursor: pointer; }
+#map-close { padding: 0 18px; background: var(--main); color: var(--on-main); }
+#map-sheet { position: relative; height: var(--high); width: calc(var(--high) * 55 / 77); }
+#map-sheet canvas { width: 100%; height: 100%; border-radius: 14px; cursor: pointer; }
+#map-sheet button {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--ink);
+    font-size: 15px;
+    white-space: nowrap;
+}
+#map-you {
+    position: absolute;
+    z-index: 1;
+    width: 22px;
+    height: 26px;
+    margin: -13px 0 0 -11px;
+    pointer-events: none;
+    transform: rotate(var(--turn));
+    filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff);
+}
+#map-you::before { content: ''; display: block; height: 100%; background: #ff5570; clip-path: polygon(50% 0, 100% 100%, 50% 76%, 0 100%); }
+#map-toggle { appearance: none; width: 52px; height: 30px; margin: 0; border: 1px solid var(--line); border-radius: 15px; background: var(--card); cursor: pointer; }
+#map-toggle::before { content: ''; display: block; width: 22px; height: 22px; margin: 3px; border-radius: 50%; background: var(--soft); transition: transform .15s; }
+#map-toggle:checked { background: var(--main); }
+#map-toggle:checked::before { transform: translateX(22px); background: #ffffff; }
+#map-toggle:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+@media (max-height: 520px) {
+    #map-card { --high: calc(100dvh - 40px); grid-template: auto auto 1fr / auto 150px; column-gap: 16px; }
+    #map-sheet { grid-area: 1 / 1 / 4 / 2; }
+    #map-card label { align-self: end; }
 }
 
 /* A card game over the town. The layer keeps clear of the notch, because a page inside

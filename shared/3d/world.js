@@ -2,12 +2,14 @@
 // itself is hall.js. What stands where is town.js.
 import * as THREE from '../vendor/three-r185/three.module.min.js';
 import { HOUSES, HALL, GROUND, FOUNTAIN, POND, TREES, PLACES, CHAIR, inHall } from './town.js';
-import { COLOR, DAY, NIGHT, paint, plain, shapes, picture, dice } from './paint.js';
+import { COLOR, DAY, NIGHT, SUNSET, paint, plain, shapes, picture, dice, slot, recolor, mix } from './paint.js';
 import { makePerson, NEIGHBORS } from './people.js';
 import { buildHall, cabinetPaint } from './hall.js';
+import { makeAir } from './air.js';
 
-const ROOFS = [COLOR.coral, COLOR.teal, COLOR.berry, COLOR.lilac, COLOR.peach];
-const WALLS = [COLOR.cream, COLOR.white, 0xffd9c2, 0xe9dcff];
+// Two chosen colors make five roofs, and two make four walls.
+const roofs = ({ roofA, roofB }) => [roofA, roofB, mix(roofA, COLOR.plum, 0.4), mix(roofB, COLOR.plum, 0.4), mix(roofA, COLOR.gold, 0.35)];
+const walls = ({ wallA, wallB }) => [wallA, COLOR.white, mix(wallA, wallB, 0.5), wallB];
 
 function roofGeometry(w, d, h) {
     const alongX = w >= d;
@@ -20,11 +22,11 @@ function roofGeometry(w, d, h) {
     return geometry;
 }
 
-function buildHouse(scene, spec, i) {
+function buildHouse(scene, spec) {
     const { x, z, w, d, h, roof, door } = spec;
     const body = shapes(), glass = shapes();
-    const wall = WALLS[i % WALLS.length], top = ROOFS[i % ROOFS.length];
-    body.box(wall, w, h, d, 0, h / 2, 0)
+    const top = slot('roof');
+    body.box(slot('wall'), w, h, d, 0, h / 2, 0)
         .box(COLOR.stone, w + 0.12, 0.5, d + 0.12, 0, 0.25, 0)
         .add(top, roofGeometry(w, d, roof).translate(0, h, 0))
         .box(COLOR.plum, w >= d ? w + 0.72 : 0.2, 0.12, w >= d ? 0.2 : d + 0.72, 0, h + roof - 0.02, 0)
@@ -65,7 +67,7 @@ function buildHouse(scene, spec, i) {
     const bounds = new THREE.Box3(
         new THREE.Vector3(x - w / 2 - 0.3, 0, z - d / 2 - 0.3),
         new THREE.Vector3(x + w / 2 + 0.3, h + roof, z + d / 2 + 0.3));
-    return { materials, glass: [materials[1]], bounds, opacity: 1 };
+    return { body: meshes[0], materials, glass: [materials[1]], bounds, opacity: 1 };
 }
 
 // ─── Sky ───────────────────────────────────────────────────────────────────
@@ -147,22 +149,26 @@ function cloudPicture(seed) {
 
 // ─── Ground and green ──────────────────────────────────────────────────────
 
-function paving() {
+function paving(kind) {
     const map = picture(256, 256, (g, w) => {
         const roll = dice(3);
-        g.fillStyle = '#ded6cd';
-        g.fillRect(0, 0, w, w);
-        for (let j = 0; j < 4; j++) {
-            for (let i = -1; i < 4; i++) {
-                const light = 236 + Math.round(roll() * 19);
-                const x = i * 64 + (j % 2) * 32;
-                g.fillStyle = `rgb(${light},${light},${light})`;
-                for (const at of i < 0 ? [x, x + w] : [x]) {
-                    g.beginPath();
-                    g.roundRect(at + 2, j * 64 + 2, 60, 60, 9);
-                    g.fill();
-                }
+        const stone = (x, y, wide, high, round) => {
+            const light = 236 + Math.round(roll() * 19);
+            g.fillStyle = `rgb(${light},${light},${light})`;
+            for (const at of x < 0 ? [x, x + w] : [x]) {
+                g.beginPath();
+                g.roundRect(at + 2, y + 2, wide - 4, high - 4, round);
+                g.fill();
             }
+        };
+        g.fillStyle = kind === 'smooth' ? '#f6f6f6' : '#ded6cd';
+        g.fillRect(0, 0, w, w);
+        if (kind === 'cobbles') for (let j = 0; j < 4; j++) for (let i = -1; i < 4; i++) stone(i * 64 + (j % 2) * 32, j * 64, 64, 64, 9);
+        if (kind === 'tiles') for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) stone(i * 128, j * 128, 128, 128, 3);
+        if (kind === 'planks') for (let j = 0; j < 6; j++) stone(j % 2 ? -128 : 0, j * w / 6, 256, w / 6, 3);
+        if (kind === 'smooth') for (let i = 0; i < 160; i++) {
+            g.fillStyle = roll() < 0.5 ? '#ffffff' : '#e6e3de';
+            g.fillRect(roll() * w, roll() * w, 3, 3);
         }
     });
     map.wrapS = map.wrapT = THREE.RepeatWrapping;
@@ -173,7 +179,7 @@ function buildGround(scene) {
     const land = new THREE.Mesh(new THREE.PlaneGeometry(340, 340).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial());
     land.receiveShadow = true;
     const outside = GROUND.filter(g => !inHall((g.x0 + g.x1) / 2, (g.z0 + g.z1) / 2));
-    const path = new THREE.MeshLambertMaterial({ map: paving() });
+    const path = new THREE.MeshLambertMaterial();
     const edge = new THREE.MeshLambertMaterial();
     scene.add(land);
     for (const [material, grow, y] of [[edge, 0.22, 0.012], [path, 0, 0.024]]) {
@@ -193,19 +199,47 @@ function buildGround(scene) {
     return { land: land.material, path, edge };
 }
 
-function buildGreen(scene) {
+// Trees, bushes and what grows by the paths. Drawn again when their shape changes.
+function drawGreen({ trees: kind, bits }) {
     const still = shapes();
+    const trunk = COLOR.bark;
     const tree = (x, z, size, dark) => {
-        const leaf = dark ? COLOR.leafDark : COLOR.leaf;
-        still.tube(COLOR.bark, 0.13 * size, 0.2 * size, 1.9 * size, x, 0.95 * size, z, 8)
-            .ball(leaf, 1.2 * size, x, 2.7 * size, z, 1, 0.9, 1)
-            .ball(leaf, 0.85 * size, x - 0.7 * size, 2.25 * size, z + 0.3 * size)
-            .ball(leaf, 0.8 * size, x + 0.75 * size, 2.35 * size, z - 0.1 * size)
-            .ball(dark ? COLOR.leaf : 0x7fd08f, 0.75 * size, x - 0.2 * size, 3.35 * size, z + 0.15 * size);
+        const leaf = slot(dark ? 'leafB' : 'leafA'), tip = slot(dark ? 'leafA' : 'leafC');
+        if (kind === 'pine') {
+            still.tube(trunk, 0.14 * size, 0.2 * size, 0.8 * size, x, 0.4 * size, z, 8);
+            [[1.25, 1.5, 1.3], [1, 1.35, 2.2], [0.7, 1.2, 3.1]].forEach(([r, h, y], i) => still.add(i === 2 ? tip : leaf, new THREE.ConeGeometry(r * size, h * size, 12).translate(x, y * size, z)));
+        } else if (kind === 'palm') {
+            for (let i = 0; i < 5; i++) still.tube(trunk, (0.15 - i * 0.012) * size, (0.19 - i * 0.012) * size, 0.7 * size, x + i * i * 0.03 * size, (0.33 + i * 0.64) * size, z, 8);
+            const px = x + 0.55 * size, py = 3.25 * size;
+            for (let i = 0; i < 8; i++) {
+                still.add(i % 2 ? leaf : tip, new THREE.SphereGeometry(1, 10, 6).scale(0.85 * size, 0.07 * size, 0.25 * size).translate(0.75 * size, 0, 0)
+                    .rotateZ(i % 2 ? -0.45 : -0.12).rotateY(i / 8 * Math.PI * 2).translate(px, py, z));
+            }
+            for (const [dx, dz] of [[0.14, 0], [-0.08, 0.12], [-0.06, -0.13]]) still.ball(COLOR.wood, 0.13 * size, px + dx * size, py - 0.16 * size, z + dz * size);
+        } else if (kind === 'lollipop') {
+            still.tube(COLOR.white, 0.1 * size, 0.1 * size, 2.2 * size, x, 1.1 * size, z, 8).ball(leaf, 1.05 * size, x, 2.9 * size, z);
+            for (const turn of [0, 1, 2]) still.add(COLOR.white, new THREE.TorusGeometry(1.03 * size, 0.07 * size, 5, 24).rotateX(Math.PI / 2 + 0.5).rotateY(turn * Math.PI / 3).translate(x, 2.9 * size, z));
+        } else {
+            still.tube(trunk, 0.13 * size, 0.2 * size, 1.9 * size, x, 0.95 * size, z, 8)
+                .ball(leaf, 1.2 * size, x, 2.7 * size, z, 1, 0.9, 1)
+                .ball(leaf, 0.85 * size, x - 0.7 * size, 2.25 * size, z + 0.3 * size)
+                .ball(leaf, 0.8 * size, x + 0.75 * size, 2.35 * size, z - 0.1 * size)
+                .ball(tip, 0.75 * size, x - 0.2 * size, 3.35 * size, z + 0.15 * size);
+        }
     };
-    TREES.forEach((t, i) => tree(t.x, t.z, 1, i % 2));
-
+    const bit = (x, z) => {
+        const color = slot(['bitA', 'bitB', 'bitC', 'bitD'][Math.floor(roll() * 4)]);
+        if (bits === 'flowers') still.tube(slot('leafB'), 0.015, 0.015, 0.2, x, 0.1, z, 4).add(color, new THREE.IcosahedronGeometry(0.085, 0).translate(x, 0.24, z));
+        if (roll() < 0.55) return;            // the rest are bigger, so there are fewer
+        if (bits === 'mushrooms') still.tube(COLOR.white, 0.05, 0.07, 0.24, x, 0.12, z, 8).ball(color, 0.17, x, 0.25, z, 1, 0.65, 1).ball(COLOR.white, 0.035, x + 0.06, 0.35, z + 0.04);
+        if (bits === 'pumpkins') still.ball(color, 0.2, x, 0.15, z, 0.75, 0.85, 1.1).ball(color, 0.2, x, 0.15, z, 1.1, 0.85, 0.75).tube(COLOR.leafDark, 0.025, 0.035, 0.12, x, 0.35, z, 5);
+        if (bits === 'crystals') {
+            still.add(color, new THREE.OctahedronGeometry(0.15).scale(0.8, 2.2, 0.8).translate(x, 0.24, z))
+                .add(color, new THREE.OctahedronGeometry(0.1).scale(0.8, 2, 0.8).rotateZ(-0.4).translate(x + 0.16, 0.13, z + 0.04));
+        }
+    };
     const roll = dice(21);
+    TREES.forEach((t, i) => tree(t.x, t.z, 1, i % 2));
     const free = (x, z, room) => !inHall(x, z) &&
         !HOUSES.concat(HALL).some(h => Math.abs(x - h.x) < h.w / 2 + room && Math.abs(z - h.z) < h.d / 2 + room) &&
         !GROUND.some(g => x > g.x0 - room && x < g.x1 + room && z > g.z0 - room && z < g.z1 + room);
@@ -218,21 +252,23 @@ function buildGreen(scene) {
     for (let i = 0; i < 700; i++) {
         const x = roll() * 56 - 26, z = roll() * 74 - 40;
         if (!free(x, z, 0.35) || free(x, z, 1.5)) continue;
-        if (roll() < 0.16) still.ball(COLOR.leafDark, 0.42, x, 0.26, z, 1.2, 0.9, 1);
-        else {
-            still.tube(COLOR.leafDark, 0.015, 0.015, 0.2, x, 0.1, z, 4);
-            still.add([COLOR.rose, COLOR.gold, COLOR.white, COLOR.coral][Math.floor(roll() * 4)], new THREE.IcosahedronGeometry(0.085, 0).translate(x, 0.24, z));
-        }
+        if (roll() < 0.16) still.ball(slot('leafB'), 0.42, x, 0.26, z, 1.2, 0.9, 1);
+        else bit(x, z);
     }
-    scene.add(still.mesh());
+    return still.mesh();
+}
 
+function buildHills(scene) {
+    const roll = dice(4);
     // Hills far off, soft in the haze.
     const hills = shapes();
     for (let i = 0; i < 22; i++) {
         const a = i / 22 * Math.PI * 2 + roll() * 0.2, far = 105 + roll() * 25, r = 16 + roll() * 18;
-        hills.ball(i % 2 ? 0x6fbf9a : 0x86c9b0, r, Math.cos(a) * far, -r * 0.35, Math.sin(a) * far, 1.7, 0.8, 1);
+        hills.ball(slot(i % 2 ? 'hillA' : 'hillB'), r, Math.cos(a) * far, -r * 0.35, Math.sin(a) * far, 1.7, 0.8, 1);
     }
-    scene.add(hills.mesh(paint(), false));
+    const mesh = hills.mesh(paint(), false);
+    scene.add(mesh);
+    return mesh;
 }
 
 // ─── Places ────────────────────────────────────────────────────────────────
@@ -243,7 +279,7 @@ function buildPlaces(scene) {
     const still = shapes();
     // The porch, with someone in the chair.
     still.box(COLOR.wood, 8, 0.3, 3.5, -16, 0.15, 16.25)
-        .box(COLOR.coral, 8.4, 0.15, 3.9, -16, 2.95, 16.25)
+        .box(slot('roof'), 8.4, 0.15, 3.9, -16, 2.95, 16.25)
         .box(COLOR.wood, 2, 0.15, 0.5, -16, 0.08, 18.2)
         .box(COLOR.teal, 0.6, 0.45, 0.6, CHAIR.x, 0.52, CHAIR.z)
         .box(COLOR.teal, 0.6, 0.7, 0.1, CHAIR.x, 1.1, CHAIR.z - 0.3);
@@ -270,7 +306,7 @@ function buildPlaces(scene) {
     }
     disc(POND.r - 0.35, POND.x, 0.09, POND.z);
     for (const [dx, dz, r] of [[-1, 0.6, 0.42], [0.9, 1, 0.34], [0.5, -1.1, 0.46]]) {
-        still.tube(COLOR.leaf, r, r, 0.03, POND.x + dx, 0.12, POND.z + dz, 14);
+        still.tube(slot('leafA'), r, r, 0.03, POND.x + dx, 0.12, POND.z + dz, 14);
         still.ball(COLOR.rose, 0.13, POND.x + dx + 0.1, 0.19, POND.z + dz);
     }
     for (const [x, z] of [[9.4, -28.6], [18.7, -28.6]]) {
@@ -296,7 +332,8 @@ function buildPlaces(scene) {
         scene.add(pool);
     }
     const bulb = new THREE.MeshBasicMaterial({ vertexColors: true });
-    scene.add(still.mesh(), bulbs.mesh(bulb, false));
+    const solids = still.mesh();
+    scene.add(solids, bulbs.mesh(bulb, false));
 
     for (const { name, sign } of PLACES) {
         if (!sign) continue;
@@ -307,7 +344,7 @@ function buildPlaces(scene) {
         post.position.set(sign.x, 0, sign.z);
         scene.add(post);
     }
-    return { bulb, pools };
+    return { bulb, pools, water, solids };
 }
 
 const glow = () => picture(128, 128, (g, w) => {
@@ -345,42 +382,85 @@ export function buildWorld() {
 
     const sky = buildSky(scene);
     const ground = buildGround(scene);
-    buildGreen(scene);
-    const { bulb, pools } = buildPlaces(scene);
-    const houses = HOUSES.map((spec, i) => buildHouse(scene, spec, i));
+    const hills = buildHills(scene);
+    const { bulb, pools, water, solids } = buildPlaces(scene);
+    const homes = HOUSES.map(spec => buildHouse(scene, spec));
     const hall = buildHall(scene);
-    houses.push(hall);
+    const houses = [...homes, hall];
     const hallLight = new THREE.Color();
     const lamplit = [...hall.lamplit, cabinetPaint];
+    const air = makeAir();
+    scene.add(air.points);
+    let green = null, greenKind = '', pavingKind = '';
 
-    return {
-        scene, houses, hallLight,
-        setNight(night) {
-            const look = night ? NIGHT : DAY;
-            sky.colors.top.value.set(look.top);
-            sky.colors.low.value.set(look.low);
+    const world = {
+        scene, houses, hallLight, air, dark: false,
+        // Paints the town in this style (style.js). dark: whether the arcade is in dark mode.
+        // Returns true if a shape changed, so the shadow has to be drawn again.
+        setStyle(style, dark) {
+            const time = style.time === 'auto' ? (dark ? 'night' : 'day') : style.time;
+            const look = { day: DAY, sunset: SUNSET, night: NIGHT }[time];
+            world.dark = time === 'night';
+            const day = time === 'day';
+            sky.colors.top.value.set(day ? style.sky : look.top);
+            sky.colors.low.value.set(day ? mix(style.sky, 0xffffff, 0.76) : look.low);
             sky.stars.visible = Boolean(look.stars);
             for (const cloud of sky.clouds) {
-                cloud.color.set(night ? 0x8d7fd6 : 0xffffff);
+                cloud.color.set(look.puff);
                 cloud.opacity = look.cloud;
             }
-            scene.fog.color.set(look.fog);
+            scene.fog.color.set(day ? mix(style.sky, 0xffffff, 0.66) : look.fog);
             fill.color.set(look.sky);
             fill.groundColor.set(look.ground);
             fill.intensity = look.fill;
             sun.color.set(look.sun);
             sun.intensity = look.sunlight;
-            ground.land.color.set(look.land);
-            ground.path.color.set(look.path);
-            ground.edge.color.set(look.edge);
+
+            const tint = new THREE.Color(look.tint);
+            ground.land.color.set(style.grass).multiply(tint);
+            ground.path.color.set(style.path).multiply(tint);
+            ground.edge.color.set(mix(style.path, COLOR.wood, 0.3)).multiply(tint);
+            water.color.set(style.water);
+            if (style.paving !== pavingKind) {
+                pavingKind = style.paving;
+                if (ground.path.map) ground.path.map.dispose();
+                else ground.path.needsUpdate = true;
+                ground.path.map = paving(pavingKind);
+            }
+
+            const colors = {
+                roof: style.roofA, leafA: style.leafA, leafB: style.leafB, leafC: mix(style.leafA, 0xffffff, 0.25),
+                bitA: style.bitColor, bitB: mix(style.bitColor, 0xffffff, 0.45), bitC: COLOR.gold, bitD: COLOR.white,
+                hillA: mix(style.grass, 0x4f9fa8, 0.4), hillB: mix(style.grass, 0x8fd0d8, 0.4)
+            };
+            if (style.bits !== 'flowers') Object.assign(colors, { bitC: style.bitColor, bitD: colors.bitB });
+            const wanted = style.trees + style.bits, redrawn = wanted !== greenKind;
+            if (redrawn) {
+                greenKind = wanted;
+                if (green) {
+                    scene.remove(green);
+                    green.geometry.dispose();
+                    green.material.dispose();
+                }
+                green = drawGreen(style);
+                scene.add(green);
+            }
+            for (const mesh of [green, hills, solids]) recolor(mesh, colors);
+            const roof = roofs(style), wall = walls(style);
+            homes.forEach((home, i) => recolor(home.body, { roof: roof[i % roof.length], wall: wall[i % wall.length] }));
+            hall.setStyle(style);
+            air.set(style.air);
+
             // The arcade's lamps make up for the light the night takes away.
             hallLight.setRGB(...look.indoors);
             for (const material of lamplit) material.color.copy(hallLight);
-            bulb.color.set(night ? 0xffe2a0 : 0xfff8ee);
+            bulb.color.set(look.lamps ? 0xffe2a0 : 0xfff8ee);
             pools.visible = Boolean(look.lamps);
             for (const house of houses) for (const glass of house.glass) glass.color.set(look.glass);
+            return redrawn;
         }
     };
+    return world;
 }
 
 // In browser mode, a house between the camera and you goes away until you have passed. So do
