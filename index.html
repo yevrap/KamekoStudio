@@ -274,7 +274,7 @@
                     <span class="go"></span>
                 </span>
             </a>
-            <!-- Shown in a browser that can open VR, such as the one in a Quest headset -->
+            <!-- Shown in a headset's own browser, such as the one on a Quest -->
             <a href="games/river-run/" class="tile big-tile" id="vrRiverRun" hidden>
                 <img src="shared/covers/river-run.svg" alt="">
                 <span class="big-text">
@@ -514,7 +514,8 @@
             next.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         });
 
-        if (navigator.xr) {
+        // Phones and computers can say they open VR too; only a headset puts it first (inHeadset in shared/vr/actions.js).
+        if (navigator.xr && /OculusBrowser|PicoBrowser|Wolvic|\bQuest\b/.test(navigator.userAgent)) {
             navigator.xr.isSessionSupported('immersive-vr').then(yes => {
                 if (!yes) return;
                 document.getElementById('townLabel').textContent = 'Play in VR';
