@@ -77,10 +77,10 @@ export const T9_KEYS = [
 ];
 
 export const TTYPES = [
-  {name:'Basic', color:'#4488ff',glow:'#4488ff',range:95, dmg:14,rate:1.4, streak:0},
-  {name:'Rapid', color:'#ff44aa',glow:'#ff44aa',range:62, dmg:7, rate:0.45,streak:3},
-  {name:'Sniper',color:'#ffaa00',glow:'#ffaa00',range:165,dmg:38,rate:2.4, streak:5},
-  {name:'Splash',color:'#44ffaa',glow:'#44ffaa',range:82, dmg:18,rate:1.6, streak:8, splash:true}
+  {name:'Basic', color:'#a58bff',side:'#5b3fa8',range:95, dmg:14,rate:1.4, streak:0},
+  {name:'Rapid', color:'#ff8570',side:'#9c2850',range:62, dmg:7, rate:0.45,streak:3},
+  {name:'Sniper',color:'#ffd166',side:'#c97a3a',range:165,dmg:38,rate:2.4, streak:5},
+  {name:'Splash',color:'#6ff5d0',side:'#1f7a78',range:82, dmg:18,rate:1.6, streak:8, splash:true}
 ];
 
 export const TR = 14;

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#0d1117">
+<meta name="theme-color" content="#120c30">
 <title>Tysiacha</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -79,12 +79,8 @@
             <button class="icon-btn close-btn" id="setup-close-top">✕</button>
         </div>
         <div class="p-body">
-            <div class="setting-header" id="set-names-hdr">Player Names</div>
-            <div class="setting-row"><label id="lbl-name-0">You</label><input type="text" id="set-name-0" maxlength="12" autocomplete="off"></div>
-            <div class="setting-row"><label id="lbl-name-1">Vera</label><input type="text" id="set-name-1" maxlength="12" autocomplete="off"></div>
-            <div class="setting-row"><label id="lbl-name-2">Boris</label><input type="text" id="set-name-2" maxlength="12" autocomplete="off"></div>
-
-            <div class="setting-header" id="set-match-hdr">Match</div>
+            <img class="setup-cover" src="../../shared/covers/tysiacha.svg" alt="">
+            <button class="act-btn secondary setup-rules" id="setup-howto" type="button"></button>
             <div class="setting-row">
                 <label id="lbl-target">Target Score</label>
                 <select id="set-target">
@@ -92,14 +88,19 @@
                     <option id="opt-1000" value="1000">1000 (Classic)</option>
                 </select>
             </div>
-
-            <div class="setting-header" id="set-rules-hdr">Classic Rules</div>
-            <label class="setting-check"><input type="checkbox" id="set-barrel"> <span id="lbl-barrel"><strong>The Barrel (880):</strong> Must win on the bid. 3 fails drops score.</span></label>
-            <label class="setting-check"><input type="checkbox" id="set-bolts"> <span id="lbl-bolts"><strong>Bolts:</strong> 0 tricks in a deal gives a bolt. 3 bolts = −120.</span></label>
-            <label class="setting-check"><input type="checkbox" id="set-rounding"> <span id="lbl-rounding"><strong>Rounding:</strong> Round scores to the nearest 5.</span></label>
-            <label class="setting-check"><input type="checkbox" id="set-reraise"> <span id="lbl-reraise"><strong>Re-raise:</strong> Declarer can raise bid after talon.</span></label>
-            <label class="setting-check"><input type="checkbox" id="set-raspasy"> <span id="lbl-raspasy"><strong>Raspasy:</strong> If all pass, negative round is played.</span></label>
-            <label class="setting-check"><input type="checkbox" id="set-hidden"> <span id="lbl-hidden"><strong>Hidden Points:</strong> Hide opponent scores during deal.</span></label>
+            <details class="setup-more"><summary id="set-names-hdr">Player Names</summary>
+                <div class="setting-row"><label id="lbl-name-0">You</label><input type="text" id="set-name-0" maxlength="12" autocomplete="off"></div>
+                <div class="setting-row"><label id="lbl-name-1">Vera</label><input type="text" id="set-name-1" maxlength="12" autocomplete="off"></div>
+                <div class="setting-row"><label id="lbl-name-2">Boris</label><input type="text" id="set-name-2" maxlength="12" autocomplete="off"></div>
+            </details>
+            <details class="setup-more"><summary id="set-rules-hdr">Classic Rules</summary>
+                <label class="setting-check"><input type="checkbox" id="set-barrel"> <span id="lbl-barrel"><strong>The Barrel (880):</strong> Must win on the bid. 3 fails drops score.</span></label>
+                <label class="setting-check"><input type="checkbox" id="set-bolts"> <span id="lbl-bolts"><strong>Bolts:</strong> 0 tricks in a deal gives a bolt. 3 bolts = −120.</span></label>
+                <label class="setting-check"><input type="checkbox" id="set-rounding"> <span id="lbl-rounding"><strong>Rounding:</strong> Round scores to the nearest 5.</span></label>
+                <label class="setting-check"><input type="checkbox" id="set-reraise"> <span id="lbl-reraise"><strong>Re-raise:</strong> Declarer can raise bid after talon.</span></label>
+                <label class="setting-check"><input type="checkbox" id="set-raspasy"> <span id="lbl-raspasy"><strong>Raspasy:</strong> If all pass, negative round is played.</span></label>
+                <label class="setting-check"><input type="checkbox" id="set-hidden"> <span id="lbl-hidden"><strong>Hidden Points:</strong> Hide opponent scores during deal.</span></label>
+            </details>
         </div>
         <div class="p-nav" style="display:flex; gap:12px;">
             <button class="act-btn" id="setup-play" style="flex:2;">▶ Play</button>

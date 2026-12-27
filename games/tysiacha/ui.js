@@ -13,6 +13,7 @@ import {
     state, legalMoves, wouldWinNow, trickPts, canDeclare, trickWinnerSlot
 } from './state.js';
 import { eventText } from './log.js';
+import { faceSvg, backSvg } from '../../shared/deck.js';
 import { t, playerName, rankText, cardText } from './i18n.js';
 
 // ── DOM ref cache ────────────────────────────────────────────────────────
@@ -68,16 +69,18 @@ export function animateSweepToWinner(winnerPlayerIdx, onComplete) {
 
 // ── Card HTML ────────────────────────────────────────────────────────────
 
+const SUIT_ART = { H: 'hearts', D: 'diamonds', C: 'clubs', S: 'spades' };
+const PICTURES = { J: 'jack', Q: 'queen', K: 'king', A: 'ace' };
+
 export function cardHTML(c, extra = '', give = '') {
     return `<div class="card ${SUIT_IS_RED[c.s] ? 'red' : ''} ${extra}" data-k="${key(c)}">
         ${give ? `<span class="c-give">${give}</span>` : ''}
-        <div class="c-corner">${rankText(c.r)}<br>${SUIT_CHAR[c.s]}</div>
-        <div class="c-pip">${SUIT_CHAR[c.s]}</div>
+        ${faceSvg(SUIT_ART[c.s], PICTURES[c.r] || Number(c.r), rankText(c.r))}
         ${PTS[c.r] ? `<div class="c-pts">${PTS[c.r]}</div>` : ''}
     </div>`;
 }
 
-function cardBackHTML() { return '<div class="card back"></div>'; }
+function cardBackHTML() { return '<div class="card back">' + backSvg('teal') + '</div>'; }
 
 // ── Slot order (visual: Vera left, You center, Boris right) ─────────────
 
@@ -207,13 +210,13 @@ export function localizeStatic() {
     setText('sum-log', t('sum.review'));
     // New Match setup overlay (static markup in index.html)
     setText('setup-title', t('setup.title'));
+    setText('setup-howto', t('howto.title'));
     setText('set-names-hdr', t('set.namesHdr'));
     for (let p = 0; p < 3; p++) {
         setText('lbl-name-' + p, t('name' + p));
         const inp = $('set-name-' + p);
         if (inp) inp.placeholder = t('name' + p);
     }
-    setText('set-match-hdr', t('set.matchHdr'));
     setText('lbl-target', t('set.target'));
     setText('opt-500', t('set.target500'));
     setText('opt-1000', t('set.target1000'));

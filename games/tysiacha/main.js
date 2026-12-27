@@ -79,6 +79,8 @@ function applySetup() {
     localizeStatic();   // title-sub tracks the chosen target score
 }
 
+$('setup-howto').onclick = showHowto;
+
 $('setup-play').onclick = () => {
     localStorage.setItem('tysiacha_autoPlay', 'false');
     state.autoPlay = false;
@@ -241,8 +243,6 @@ document.addEventListener('click', (e) => {
         // behind it to return to, so it can't be dismissed.
         if (overlay && overlay.id === 'setup' && state.phase === 'idle') return;
         if (overlay) overlay.classList.add('hidden');
-        // First visit: rules first, then the New Match setup screen.
-        if (overlay && overlay.id === 'howto' && state.phase === 'idle') showSetup();
         return;
     }
 
@@ -388,10 +388,5 @@ loadMatchSettings();
 localizeStatic();
 injectTysiachaSettings();
 
-// Boot lands on the New Match setup.
-// First visit shows the rules first (closing them reveals the setup).
-if (localStorage.getItem('lastPlayed_tysiacha')) {
-    showSetup();
-} else {
-    showHowto();
-}
+// Boot lands on the New Match setup, which has the rules one tap away.
+showSetup();
