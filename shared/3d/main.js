@@ -14,7 +14,7 @@ import { ROOM } from './shops.js';
 import { createMaps, makeBoard } from './map.js';
 import { createVR } from './vr.js';
 import { createDurakTable } from './durak-table.js';
-import { vrSupported } from '../vr/actions.js';
+import { vrSupported, inHeadset } from '../vr/actions.js';
 
 const SPEED = 4.5;             // meters a second
 const STICK_REACH = 50;       // pixels
@@ -92,22 +92,31 @@ function run() {
             history.back();
         }
     });
-    let reading = false;      // the full map is open
-    function openMap() {
+    let reading = false;      // a card is open over the town: the map, or how to play in VR
+    function openCard(show) {
         if (reading || changing || playing || !entered || inVR) return;
         keys.clear();
         dropStick();
         route = null;
         reading = true;
-        maps.open(spot, heading);
-        history.pushState({ map: true }, '');
+        show();
+        history.pushState({ card: true }, '');
     }
-    function closeMap() {
+    const openMap = () => openCard(() => maps.open(spot, heading));
+    function closeCard() {
         if (!reading) return;
         reading = false;
+        const opener = $('map').hidden ? 'vr-open' : 'mini';
         maps.close();
-        $('mini').focus({ preventScroll: true });
+        $('vr-info').hidden = true;
+        $(opener).focus({ preventScroll: true });
     }
+    $('vr-open').addEventListener('click', () => openCard(() => {
+        $('vr-info').hidden = false;
+        $('vr-close').focus({ preventScroll: true });
+    }));
+    $('vr-close').addEventListener('click', () => history.back());
+    $('vr-info').addEventListener('click', e => { if (e.target === $('vr-info')) history.back(); });
     $('mini').addEventListener('click', openMap);
 
     // Day and night follow the arcade's light or dark mode, unless you chose a time of day.
@@ -303,7 +312,7 @@ function run() {
     }
 
     $('game-close').addEventListener('click', () => history.back());
-    addEventListener('popstate', () => { closeOver(); stopChanging(); closeMap(); });
+    addEventListener('popstate', () => { closeOver(); stopChanging(); closeCard(); });
 
     function showDoor() {
         const now = doorNear(doors, spot.x, spot.z);
@@ -781,6 +790,7 @@ function run() {
             return;
         }
         Object.assign(rate, { frames: 0, time: 0, late: 0, all: 0, total: 0 });
+        if (reading) history.back();
         inVR = true;
         camera.clearViewOffset();
         me.visible = shade.visible = pointer.visible = false;
@@ -796,9 +806,11 @@ function run() {
         resize();
         music.setVR(false);
         music.hold(false);
-        $('start').hidden = false;
-        $('hud').hidden = true;
-        entered = false;
+        if (inHeadset()) {
+            $('start').hidden = false;
+            $('hud').hidden = true;
+            entered = false;
+        }
         moveCamera(0);
         if (leaving) {
             const game = leaving;
@@ -814,32 +826,30 @@ function run() {
     }
 
     const touch = matchMedia('(pointer: coarse)').matches;
-    $('hint').textContent = touch ? 'Drag to walk, or tap where you want to go. A second finger turns the view.'
+    $('hint-close').addEventListener('click', () => { $('hint').hidden = true; });
+    $('hint-text').textContent = touch ? 'Drag to walk, or tap where you want to go. A second finger turns the view.'
         : 'Walk with the arrow keys or WASD, or click where you want to go. Q and R turn the view.';
-    // In a headset you choose between VR and the flat page. Anywhere else you are in the
-    // town at once.
+    // In a headset you choose between VR and the flat page. Anywhere else you are in the town
+    // at once, and VR is a small button that says how.
+    const headset = inHeadset();
+    if (!headset) {
+        enterTown();
+        $('vr-open').hidden = false;
+        // Meta's Web Launch: opens the page in the headset's browser.
+        $('vr-send').href = 'https://www.oculus.com/open_url/?url=' + encodeURIComponent(location.origin + location.pathname);
+        $('vr-how').textContent = 'Open this page in the browser of a VR headset, such as a Quest, and press Enter VR.';
+    }
     vrSupported().then(yes => {
-        if (yes) {
-            document.querySelectorAll('.vr-button').forEach(button => {
-                button.hidden = false;
-                button.addEventListener('click', enterVR);
-            });
-            $('start').hidden = false;
+        if (!yes) {
+            if (headset) enterTown();
             return;
         }
-        enterTown();
-        if (location.protocol !== 'https:' || !window.KamekoSettings) return;
-        window.KamekoSettings.registerSection('town-vr', {
-            title: 'Virtual reality',
-            render(container) {
-                // Meta's Web Launch: opens the page in the headset's browser.
-                const link = document.createElement('a');
-                link.className = 'settings-btn';
-                link.href = 'https://www.oculus.com/open_url/?url=' + encodeURIComponent(location.origin + location.pathname);
-                link.textContent = 'Send this page to a Quest';
-                container.append(link);
-            }
-        });
+        for (const button of document.querySelectorAll(headset ? '#start .vr-button, #hud .vr-button' : '#vr-info .vr-button')) {
+            button.hidden = false;
+            button.addEventListener('click', enterVR);
+        }
+        if (headset) $('start').hidden = false;
+        else $('vr-how').textContent = 'With a headset connected to this device, press Enter VR. Or open this page in the headset’s own browser.';
     });
 
     // For tests.

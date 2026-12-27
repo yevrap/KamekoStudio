@@ -17,10 +17,11 @@
     <div id="hud" hidden>
         <button id="north" type="button" hidden>Reset view</button>
         <button id="mini" type="button" aria-label="Open the map"><canvas></canvas><span>Map</span></button>
+        <button id="vr-open" type="button" aria-label="Play in VR" hidden>VR</button>
         <button class="vr-button" type="button" hidden>Enter VR</button>
         <p id="place" role="status"></p>
         <a id="play" hidden><strong id="play-name"></strong><span id="play-best"></span></a>
-        <p id="hint"></p>
+        <p id="hint"><span id="hint-text"></span><button class="x" id="hint-close" type="button" aria-label="Close"></button></p>
         <p id="rate"></p>
     </div>
 
@@ -37,11 +38,24 @@
 
     <section id="customize" hidden aria-label="Customize"></section>
 
-    <section id="map" hidden role="dialog" aria-label="Map of the town">
-        <div id="map-card">
+    <!-- On a phone or a computer. A headset has #start instead. -->
+    <section id="vr-info" class="cover" hidden role="dialog" aria-label="Play in VR">
+        <div class="card">
+            <header>
+                <h2>Play in VR</h2>
+                <button class="x" id="vr-close" type="button" aria-label="Close"></button>
+            </header>
+            <p id="vr-how"></p>
+            <button class="vr-button" type="button" hidden>Enter VR</button>
+            <a id="vr-send">Send this page to a Quest</a>
+        </div>
+    </section>
+
+    <section id="map" class="cover" hidden role="dialog" aria-label="Map of the town">
+        <div id="map-card" class="card">
             <header>
                 <h2>Map</h2>
-                <button id="map-close" type="button">Done</button>
+                <button class="x" id="map-close" type="button" aria-label="Close"></button>
             </header>
             <div id="map-sheet"><i id="map-you" aria-hidden="true"></i></div>
             <p>Pick a place to go there.</p>

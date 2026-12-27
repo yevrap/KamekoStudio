@@ -15,10 +15,11 @@ export function createCustomize(root, tabs, { onGroup, onClose }) {
 
     const header = el('header');
     const title = el('h2');
-    const done = el('button', 'done', 'Done');
-    done.type = 'button';
-    done.addEventListener('click', onClose);
-    header.append(title, done);
+    const close = el('button', 'x');
+    close.setAttribute('aria-label', 'Close');
+    close.type = 'button';
+    close.addEventListener('click', onClose);
+    header.append(title, close);
     const groups = el('div', 'groups');
     const body = el('div', 'fields');
     const footer = el('footer');
@@ -112,7 +113,7 @@ export function createCustomize(root, tabs, { onGroup, onClose }) {
         open(tabId) {
             root.hidden = false;
             show(tabId);
-            done.focus({ preventScroll: true });
+            close.focus({ preventScroll: true });
         },
         close() { root.hidden = true; }
     };

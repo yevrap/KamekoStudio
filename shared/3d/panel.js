@@ -56,6 +56,8 @@ const HELP = {
     ]
 };
 
+const CLOSE = 0.15;           // the help board's X: a square this wide in its top right corner
+
 export function createPanel(rig, actions) {
     const buttons = [
         { id: 'turnLeft', text: () => '↶ Turn', w: 0.15 },
@@ -123,6 +125,17 @@ export function createPanel(rig, actions) {
         const W = g.canvas.width;
         g.clearRect(0, 0, W, g.canvas.height);
         rounded(g, 0, 0, W, g.canvas.height, 36, '#180f38ee');
+        const lit = hovered.split(' ').includes('closeHelp'), middle = CLOSE * PIXELS / 2 + 8;
+        rounded(g, W - middle - 48, middle - 48, 96, 96, 48, lit ? '#ffffff' : '#ff9a4d');
+        g.strokeStyle = '#2a1238';
+        g.lineWidth = 10;
+        g.lineCap = 'round';
+        g.beginPath();
+        for (const slope of [-1, 1]) {
+            g.moveTo(W - middle - 20, middle - 20 * slope);
+            g.lineTo(W - middle + 20, middle + 20 * slope);
+        }
+        g.stroke();
         g.fillStyle = '#f1edff';
         g.textAlign = 'left';
         g.textBaseline = 'alphabetic';
@@ -164,6 +177,7 @@ export function createPanel(rig, actions) {
     }
 
     return {
+        helpShown: () => help.visible,
         open() {
             settled = stowed = false;
             row.visible = help.visible = true;
@@ -217,7 +231,7 @@ export function createPanel(rig, actions) {
             place(help, -0.62, 1.6, -0.02, 0);
         },
 
-        // What the ray points at: { id, distance }, or null. The help board only blocks it.
+        // What the ray points at: { id, distance }, or null. The help board only blocks it, except for its X.
         point(origin, direction) {
             const onPlay = meets(play, origin, direction);
             if (onPlay) return { id: 'play', distance: onPlay.distance };
@@ -227,7 +241,8 @@ export function createPanel(rig, actions) {
                 return { id: b ? b.id : null, distance: at.distance };
             }
             const onHelp = meets(help, origin, direction);
-            return onHelp && { id: null, distance: onHelp.distance };
+            const onX = onHelp && onHelp.x > help.userData.w - CLOSE - 0.02 && onHelp.y < CLOSE + 0.02;
+            return onHelp && { id: onX ? 'closeHelp' : null, distance: onHelp.distance };
         },
 
         // A fingertip pushed through a button presses it. Returns the button pushed this frame.
@@ -244,16 +259,22 @@ export function createPanel(rig, actions) {
             hovered = ids.join(' ');
             drawRow();
             if (play.visible) drawPlay();
+            if (help.visible) drawHelp();
         },
 
         press(id) {
-            if (id === 'help') help.visible = !help.visible;
+            if (id === 'closeHelp') help.visible = false;
+            else if (id === 'help') {
+                help.visible = !help.visible;
+                drawHelp();
+            }
             else if (id && actions[id]) actions[id]();
             drawRow();
         },
 
         // For tests: a button's middle, in the world.
         center(id) {
+            if (id === 'closeHelp') return help.localToWorld(new THREE.Vector3((help.userData.w - CLOSE) / 2, (help.userData.h - CLOSE) / 2, 0));
             if (id === 'play') return play.localToWorld(new THREE.Vector3());
             const b = buttons.find(b => b.id === id);
             return row.localToWorld(new THREE.Vector3(b.x + b.w / 2 - width / 2, 0, 0));
