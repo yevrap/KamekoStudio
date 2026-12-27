@@ -31,6 +31,7 @@ If the headset can't hold 72 after tuning, the fallback is an installed app, mos
 ## How it plays
 
 - **Opening a game:** each game has a colored sign over its door. Stand there and a Play button appears, with your best score; the E and Enter keys work too. Tapping a sign opens its game from anywhere. Durak and 1000 are at the two card tables in the courtyard.
+- **Card games stay in the town:** Durak and 1000 open in a layer over it, and Lava Music plays on softly. ← Town or the phone's back gesture closes the layer. The cards themselves are the arcade's own games, unchanged.
 - **Coming back:** a game opened from the town has 🏘️ Town in its ☰ menu, which puts you back at the same door. Going to the arcade's home page ends that.
 - **Browser:** drag anywhere to walk, or use the arrow keys or WASD. The camera follows from above at a fixed angle, and houses in the way turn see-through.
 - **Finding it:** first on the arcade's home page, on every device, and behind the 3D button at the top. In a browser that can open VR, that section is called "Play in VR" and leads to a page with one large Enter VR button.

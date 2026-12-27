@@ -821,8 +821,45 @@ await test('town: tapping a sign opens its game, dragging over it does not', asy
   assert(new URL(page.url()).pathname === '/3d.html', 'a drag opened the game');
   await standAt(page, 'durak');
   await sleep(1500);
-  await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 5000 }), page.mouse.click(...at)]);
-  assert(new URL(page.url()).pathname === '/games/durak/', 'opened ' + page.url());
+  await page.mouse.click(...at);
+  await page.waitForSelector('#game-layer iframe', { timeout: 5000 });
+});
+
+await test('town: Durak opens over the town, with the music on, and Back or its links leave it', async page => {
+  await page.setViewport({ width: 390, height: 844 });
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.click('#enter');
+  await standAt(page, 'durak');
+  await page.waitForFunction(() => !document.getElementById('play').hidden, { timeout: 5000 });
+  const open = async () => {
+    await page.click('#play');
+    const frame = await (await page.waitForSelector('#game-layer iframe', { visible: true })).contentFrame();
+    await frame.waitForSelector('#btn-play', { visible: true });
+    return frame;
+  };
+  let frame = await open();
+  await frame.click('#btn-play');
+  await frame.waitForSelector('#start-overlay', { hidden: true, timeout: 5000 });
+  assert(await frame.$('#settings-music-section .ks-song') === null, 'two music players at once');
+  await page.waitForFunction(() => arcadeTown.music.state().level > 0.2, { timeout: 8000 });
+  const spot = await page.evaluate(() => ({ ...arcadeTown.spot }));
+
+  await page.goBack();
+  await page.waitForFunction(() => document.getElementById('game-layer').hidden, { timeout: 5000 });
+  assert(new URL(page.url()).pathname === '/3d.html', 'Back left the town');
+  const now = await page.evaluate(() => ({ ...arcadeTown.spot, frames: document.querySelectorAll('iframe').length }));
+  assert(now.x === spot.x && now.z === spot.z && now.frames === 0, 'not back at the table: ' + JSON.stringify(now));
+
+  await page.waitForFunction(() => !document.getElementById('play').hidden, { timeout: 5000 });
+  await open();
+  await page.click('#game-close');
+  await page.waitForFunction(() => document.getElementById('game-layer').hidden, { timeout: 5000 });
+
+  frame = await open();
+  await frame.click('#settings-hamburger-btn');
+  await sleep(500);
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), frame.click('#settings-home-link')]);
+  assert(/\/(index\.html)?$/.test(new URL(page.url()).pathname), 'Home opened inside the layer: ' + page.url());
 });
 
 await test('town: in VR, point at a far sign to hop to its door, then press Play', async page => {
