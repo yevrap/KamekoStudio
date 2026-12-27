@@ -49,22 +49,22 @@ Single-file older games (`game.js`) are acceptable until they grow unwieldy. `ga
 
 ## Games
 
-| Directory | Title | Renderer | Status |
-|-----------|-------|----------|--------|
-| `blob-zapper/` | Blob Zapper (internally: Lava Plasma Flow) | Canvas 2D | Lab (shelved from gallery 2026-07-15, Yev's call; controls rework p1-31 open) |
-| `durak/` | Durak | DOM | Stable |
-| `durak-alchemist/` | Durak Alchemist | DOM/CSS grid | Lab (shelved from gallery, p1-29) |
-| `durak-dungeon/` | Durak Dungeon | DOM | Lab (shelved from gallery, p1-29) |
-| `durak-tactics/` | Durak Tactics | DOM | Lab (shelved from gallery, p1-29) |
-| `hidden-object/` | Hidden Object Game | DOM | Stable |
-| `keypad-quest/` | Keypad Quest | Canvas 2D | Stable |
-| `materials-run/` | Grid Step Game — Pin Movement | DOM/CSS grid | Stable |
-| `tysiacha/` | Tysiacha (1000) | DOM | Stable |
-| `river-run/` | River Runner 3D | Three.js r128 | Stable — bug fixes only; feature work happens in the studio fork `studio/games/river-run/` (opened from the 3D page's portal) since 2026-09-22 |
-| `astro-salon/` | Astro Salon | DOM/SVG | Stable — two session types: Salon and Chart Reading (rising + 12 whole-sign houses, Sprint 2 2026-07-15) |
-| `pachinko-bazaar/` | Pachinko Bazaar | Canvas 2D | Stable |
-| `black-hole-in-one/` | Black Hole in One | Canvas 2D | Stable |
-| `maze-warden/` | Maze Warden | Canvas 2D | Stable |
+| Directory | Title | Renderer | Notes |
+|-----------|-------|----------|-------|
+| `games/materials-run/` | Grid Step Game — Pin Movement | DOM/CSS grid | Tap to place movement pins; physics with material types. Score and survival modes. |
+| `games/hidden-object/` | Hidden Object Game | DOM | Emoji-finding challenge. Mobile-vertical layout. |
+| `games/keypad-quest/` | Keypad Quest | Canvas 2D | T9 tower defense: answer flashcard questions to place towers. Circular enemy path, multiple named decks, deck import/export. Saves `keypadQuestHighWave`. |
+| `games/river-run/` | River Runner 3D | Three.js | **Forked 2026-09-22 — two builds.** The 🎮 gallery (`index.html`) opens this arcade build; the 3D page's River Run portal opens the Shadow Studio fork at `studio/games/river-run/`, which keeps its own `studio_riverRun_*` saves and never touches the keys below. Feature work now happens in the fork (studio backlog, `docs/studio/steering/backlog.md`); this build gets bug fixes only, and a better fork returns here only through `studio-promote`. 3D obstacle-dodging river runner. Watch Mode (▶ Watch on start screen; auto-avoid + auto-shoot while watching) + invert-drag setting. Note: the inline script runs before `shared/settings.js`, so `KamekoSettings` registration is deferred to `DOMContentLoaded`. Saves `riverRunHighScore`. |
+| `games/blob-zapper/` | Blob Zapper (internally: Lava Plasma Flow) | Canvas 2D | **Lab** (shelved from the gallery 2026-07-15, Yev's call; controls rework p1-31 still open). Push blobs with electricity. Saves `blobZapperHighScore`. |
+| `games/durak-alchemist/` | Durak Alchemist | DOM/CSS grid | **Lab** (shelved from the gallery 2026-07-12, p1-29). Grid-based puzzle game using Durak card mechanics. Place cards on a grid to trigger chain reactions. Saves `alchemistHighScore`. |
+| `games/durak/` | Durak | DOM | Classic Russian card game for 2–6 players. Modes: vs Computer (1 human + 2–5 AI) or Hot-seat (2–6 humans sharing a device, with a pass-device cover at 3+ players). Classic multi-player rules: throw-ins only from the two seats adjacent to the defender, 6-card attack cap, pile-on during the defender's take, ordered end-of-bout draws (attacker → contributors → defender), elimination when hand and deck are both empty. The player holding the lowest dealt trump attacks first (seat 0 if nobody holds one; p1-57). Last player holding cards is the Durak. |
+| `games/durak-dungeon/` | Durak Dungeon | DOM | **Lab** (shelved from the gallery 2026-07-12, p1-29). Roguelike dungeon crawler using Durak card mechanics. Defend against enemy attacks using Durak rules, then counter-attack to deal damage. 20-floor run with relics (15 types), shops, enhanced cards (burning/armored/vampiric/lucky), boss mutations. Seeded runs for async multiplayer via URL. |
+| `games/durak-tactics/` | Durak Tactics | DOM | **Lab** (shelved from the gallery 2026-07-12, p1-29). Turn-based grid tactics using Durak card mechanics. Place cards as units on a 5×4 grid to battle enemy units. Campaign map with battles, shops, events, and bosses. Draft cards and spend gold between encounters. |
+| `games/tysiacha/` | Tysiacha | DOM | Classic trick-taking card game — bid, declare marriages, race to 1000. Built-in interactive coach, full English/Russian toggle (i18n.js string table), AI difficulty levels, renamable players, synthesized sound effects (sfx.js). Saves `tysiachaHighScore`. |
+| `games/astro-salon/` | Astro Salon | DOM/SVG | Astrology teaching game, two session types chosen at start. **Salon:** five of the twelve zodiac signs visit in disguise, guessed on an SVG zodiac wheel (read-then-confirm: tap previews the sign big in the hub, tap again commits), then answer one follow-up each (element, modality, ruling planet, opposite sign, or element compatibility). **Chart Reading** (Sprint 2, 2026-07-15): four returning guests — place each one's rising sign from the simplified sunrise rule (sun sign rises at sunrise, +1 sign per 2 h), then answer three whole-sign house questions; the 12 houses are dealt exactly once per session. Full EN/RU. ✨ Daily horoscope (date+sign+`YEAR_THEME.version` seeded, deterministic; the year theme names the year's arc and the end-screen fortune quotes the day's theme). Promoted from `drafts/astro-salon` 2026-07-14. Saves `astroSalon_bestStars`, `astroSalon_bestStarsChart`. |
+| `games/pachinko-bazaar/` | Pachinko Bazaar | Canvas 2D | Peglin-style pachinko roguelike: drop orbs through the pegs, beat escalating quotas, buy items (Ghost Orb, Peg Upgrader) at the bazaar between rounds. Web-audio synthesis, screen shake/slow-mo juice. Promoted from `drafts/pachinko-bazaar` 2026-07-14. Saves `bestScore_pachinkoBazaar`. |
+| `games/black-hole-in-one/` | Black Hole in One | Canvas 2D | Flick golf across pocket planetary systems: drag-release flings a comet, planet gravity bends every shot, planets double as landable fairways (soft-catch landings make deliberate hops stick), the cup is a black hole with a capture spiral; repulsor pulsars from hole 6. Three modes — ♾ Endless, 🌌 Explore, 🔨 Map Maker (built-in level editor with URL sharing); 9-Hole Round mode was removed 2026-07-16. Endless and Explore both run on fuel/hazard survival mechanics (mines, gravity traps, moving asteroids); running out of fuel strands you in place (restart button pulses) rather than auto-towing home. World is a responsive 200×200 space with camera follow, not a fixed letterboxed course. Explore adds a stardust economy (Town Shop upgrades: Fuel Tank/Siphon/Sensor) and a 🎒 Inventory testbed of togglable mechanics, incl. a 🚀 Thruster that replaces flicking with direct WASD/stick-driven flight and a 🧲 Orbit Magnet (ON by default, ORB-1 2026-07-18) that swings the comet into orbit on any close approach — no velocity conditions like golf's strict `orbitCapture()` — with a flick-at-the-planet landing to follow (ORB-2, Orbits & Star Map arc). Rare seeded black holes (OW-3, 2026-07-17) are a second Town entrance alongside the tee rock — flying close warps you to Town with a 🌀 Return Portal (in the Town Shop panel) back to the exact black hole + spot you came from. A `📖 Glossary` tab in the shared ☰ Menu (MM-18, 2026-07-19) doubles as a play guide — objects, mechanics, and inventory modifiers each show "✅ Seen"/"❔ Not yet" as the player actually encounters them in real play (never from Map Maker placement or the decorative boot-background hole). Promoted from `drafts/black-hole-in-one` 2026-07-15. Saves `blackHoleInOne_stardust`, `blackHoleInOne_inventory`, `blackHoleInOne_upgrades`, `blackHoleInOne_myMaps`, `blackHoleInOne_exploreHome`, `blackHoleInOne_glossarySeen`. |
+| `games/maze-warden/` | Maze Warden | Canvas 2D | Maze-building tower defense — your towers ARE the walls. Tap an empty cell on an 8×14 grid to build one; enemies always take the shortest currently-open path to the core, so every placement reshapes their route, and a path must always stay open (`wouldSeal()` guarantee, both for spawn and any active enemy). Waves escalate forever (count/HP/speed all scale with wave number, with an iteration-6 breakpoint at wave 37 past which growth accelerates instead of flattening). 💣 Bomber enemies (from wave 6) carry a burning fuse and detonate on nearby towers if not killed in time. ⬡ Upgrades is a permanent meta-progression tree (Essence banked on death, `localStorage`-persisted) — Deep Pockets, Fortified Core, Cheap Walls, Overcharge, Reinforced Walls, and a Volt Coil unlock. Iteration 7's gold sink: each tower placed a run makes the next tower's construction cost ~5% pricier (initial placement only). Promoted from `drafts/maze-warden` 2026-07-21. Saves `mazeWarden_bestWave`, `mazeWarden_meta`, `mazeWarden_speed`. |
 
 ## Conventions Shared Across Games
 
@@ -92,68 +92,119 @@ window.addEventListener('settingsOpened', () => { /* pause */ });
 window.addEventListener('settingsClosed', () => { /* resume */ });
 ```
 
-**Per-game settings sections:** register once at game boot with `window.KamekoSettings.registerSection(id, { title, when, render })` — `title` may be a function (re-evaluated per open), the optional `when()` predicate hides the section contextually, and `render(container)` is re-run from scratch on EVERY drawer open so controls always show live state. Never remove sections on `settingsClosed`; the drawer owns the lifecycle. Keep only instant-apply, persisted controls in the drawer — match-scoped choices (names, rules, target score) go on the game's own setup/new-match screen. Build rows with `window.KamekoSettings.ui` (`group`, `toggle`, `segmented`) so drawers match; on/off settings are switches, never flip-label buttons. See `games/keypad-quest/main.js` (a `when()`-gated stats section) and `games/durak/main.js` (the reference drawer) / `games/tysiacha/main.js` for full examples. Full API docs: root `CLAUDE.md` → "Drawer API".
+**Per-game settings sections:** register once at game boot with `window.KamekoSettings.registerSection(id, { title, when, render })` — `title` may be a function (re-evaluated per open), the optional `when()` predicate hides the section contextually, and `render(container)` is re-run from scratch on EVERY drawer open so controls always show live state. Never remove sections on `settingsClosed`; the drawer owns the lifecycle. Keep only instant-apply, persisted controls in the drawer — match-scoped choices (names, rules, target score) go on the game's own setup/new-match screen. Build rows with `window.KamekoSettings.ui` (`group`, `toggle`, `segmented`) so drawers match; on/off settings are switches, never flip-label buttons. See `games/keypad-quest/main.js` (a `when()`-gated stats section) and `games/durak/main.js` (the reference drawer) / `games/tysiacha/main.js` for full examples. Full API docs: `shared/CLAUDE.md` → "Drawer API".
 
 ## localStorage Keys
 
-| Key | Game | Notes |
-|-----|------|-------|
-| `lastPlayed_hiddenObject` | hidden-object | Set on session start |
-| `lastPlayed_materialsRun` | materials-run | Set on session start |
-| `lastPlayed_keypadQuest` | keypad-quest | Set on session start |
-| `lastPlayed_riverRun` | river-run | Set on session start |
-| `lastPlayed_blobZapper` | blob-zapper | Set on session start |
-| `blobZapperHighScore` | blob-zapper | Highest combo-scoring run |
-| `blobZapper_autoPlay` | blob-zapper | Auto-play toggle |
-| `blobZapper_autoRestart` | blob-zapper | Auto-restart toggle |
-| `lastPlayed_durak` | durak | Set on session start |
-| `durak_showPlayable` | durak | Dim unplayable cards on your turn; unset = on |
-| `durak_autoPlay` | durak | Simulates matches |
-| `durak_autoPlaySpeed` | durak | Delay between auto actions |
-| `durak_autoRestart` | durak | Automatically restart |
-| `durak_revealHands` | durak | Show AI hands during auto-play |
-| `lastPlayed_durakDungeon` | durak-dungeon | Set on run start |
-| `durakDungeon_bestFloor` | durak-dungeon | Highest floor reached |
-| `durakDungeon_victories` | durak-dungeon | Complete run count |
-| `durakDungeon_lastSeed` | durak-dungeon | Seed of last run |
-| `lastPlayed_durakTactics` | durak-tactics | Set on session start |
-| `durakTactics_victories` | durak-tactics | Number of campaign victories |
-| `lastPlayed_durakAlchemist` | durak-alchemist | Set on session start |
-| `alchemistHighScore` | durak-alchemist | Highest score achieved |
-| `lastPlayed_tysiacha` | tysiacha | Set on session start |
-| `tysiachaHighScore` | tysiacha | Highest score achieved |
-| `tysiacha_lang` | tysiacha | UI language `'en'`/`'ru'`, applies live |
-| `tysiacha_difficulty` | tysiacha | AI strength `'easy'`/`'normal'`/`'hard'` |
-| `tysiacha_name_[seat]` | tysiacha | Custom name for seat 0–2 (unset = localized default) |
-| `tysiacha_muted` | tysiacha | Sound effects `'true'` = off |
-| `tysiacha_autoPlay` | tysiacha | Simulated tournament mode |
-| `tysiacha_fastForward` | tysiacha | Speed up AI actions during auto play |
-| `tysiacha_autoRestart` | tysiacha | Auto-start next match |
-| `gridGameTopScoreScore` | materials-run | Score mode high score |
-| `gridGameTopScoreSurvival` | materials-run | Survival mode high score |
-| `materialsRun_autoPlay` | materials-run | Auto-play toggle |
-| `materialsRun_autoRestart` | materials-run | Auto-restart toggle |
-| `riverRunHighScore` | river-run | Points high score |
-| `keypadQuestHighWave` | keypad-quest | Highest wave reached |
-| `keypadQuest_autoPlay` | keypad-quest | Auto-play toggle |
-| `keypadQuest_autoPlaySpeed` | keypad-quest | Delay between auto actions |
-| `lastPlayed_astroSalon` | astro-salon | Set on session start |
-| `astroSalon_lang` | astro-salon | UI language `'en'`/`'ru'`, applies live |
-| `astroSalon_mySign` | astro-salon | Sign picked for the daily horoscope (0-11) |
-| `astroSalon_bestStars` | astro-salon | Best salon-session star total |
-| `astroSalon_bestStarsChart` | astro-salon | Best chart-reading star total |
-| `lastPlayed_pachinkoBazaar` | pachinko-bazaar | Set on session start |
-| `bestScore_pachinkoBazaar` | pachinko-bazaar | Highest run score |
-| `lastPlayed_blackHoleInOne` | black-hole-in-one | Set on session start |
-| `blackHoleInOne_bestRound` | black-hole-in-one | Best 9-hole round total vs par (0/negative valid — lower is better) |
-| `blackHoleInOne_mode` | black-hole-in-one | Last chosen mode `'endless'`/`'round'` |
-| `blackHoleInOne_muted` | black-hole-in-one | Sound effects off/on |
-| `blackHoleInOne_inventory` | black-hole-in-one | JSON `{ [itemKey]: { owned, enabled } }` — item-toggle state (INV-1), Explore only |
-| `blackHoleInOne_exploreHome` | black-hole-in-one | JSON `{blackHoleId,bhX,bhY,x,y}`\|`null` — Return Portal bookmark (OW-3), Explore only |
-| `lastPlayed_mazeWarden` | maze-warden | Set on session start |
-| `mazeWarden_bestWave` | maze-warden | Highest wave reached across runs |
-| `mazeWarden_meta` | maze-warden | JSON meta-progression tree state (essence + per-node ranks), persists across runs |
-| `mazeWarden_speed` | maze-warden | Simulation speed toggle index (0.5x/1x/2x/3x) |
+The only full list. A new key gets a row here and an entry in `clearAllGameData` (`shared/settings.js`).
+
+| Key | Owner | Type | Notes |
+|-----|-------|------|-------|
+| `theme` | settings.js | `'dark'`\|`'light'` | Default `'dark'` |
+| `music_song` | music.js | string | File name of the chosen song |
+| `music_on` | music.js | `'true'`\|`'false'` | Whether music plays; the next page resumes it |
+| `music_position` | music.js | number string | Seconds into the song |
+| `music_volume` | music.js | number string (0-1) | Music only; default 0.8 |
+| `devMode` | settings.js | `'true'`\|`'false'` | Enables developer tools in settings panel |
+| `lastPlayed_hiddenObject` | hidden-object | timestamp (ms) | Set on session start |
+| `lastPlayed_materialsRun` | materials-run | timestamp (ms) | Set on session start |
+| `lastPlayed_keypadQuest` | keypad-quest | timestamp (ms) | Set on session start |
+| `lastPlayed_riverRun` | river-run | timestamp (ms) | Set on session start |
+| `lastPlayed_blobZapper` | blob-zapper | timestamp (ms) | Set on session start |
+| `blobZapperHighScore` | blob-zapper | integer string | Highest combo-scoring run |
+| `lastPlayed_durak` | durak | timestamp (ms) | Set on session start |
+| `durak_mode` | durak | `'ai'`\|`'hotseat'` | Game mode: vs Computer or Hot-seat (shared device) |
+| `durak_playerCount` | durak | integer string (2–6) | Table size for the next new game |
+| `durak_difficulty` | durak | `'easy'`\|`'normal'`\|`'hard'` | AI decision logic variance |
+| `durak_lang` | durak | `'en'`\|`'ru'` | UI language, default `'en'` |
+| `durak_name_ai_[seat]` | durak | string | User-customized name for VS Computer mode seats |
+| `durak_name_hotseat_[seat]` | durak | string | User-customized name for Hot-seat mode seats |
+| `durak_coach` | durak | `'true'`\|`'false'` | Coach hints on/off (☰ → Play Aids switch) |
+| `durak_showPlayable` | durak | `'true'`\|`'false'` | Dim cards you can't play on your turn (☰ → Play Aids switch); unset = on |
+| `durak_sort` | durak | `'none'`\|`'suit'`\|`'strength'` | Hand display sort (drawer toggle); display-order only |
+| `durak_perevodnoy` | durak | `'true'`\|`'false'` | Perevodnoy variant rule (toggle on the start screen) |
+| `durak_first_transfer` | durak | `'true'`\|`'false'` | Allow first-turn transfer (only meaningful with perevodnoy on) |
+| `durak_wins` | durak | integer string | Seat 0 (device-owner human) match win count, across both modes |
+| `durak_losses` | durak | integer string | Seat 0 (device-owner human) match loss count, across both modes |
+| `durak_draws` | durak | integer string | Seat 0 (device-owner human) match draw count, across both modes |
+| `lastPlayed_durakDungeon` | durak-dungeon | timestamp (ms) | Set on run start |
+| `durakDungeon_bestFloor` | durak-dungeon | integer string | Highest floor reached |
+| `durakDungeon_victories` | durak-dungeon | integer string | Number of complete runs (floor 20) |
+| `durakDungeon_lastSeed` | durak-dungeon | string | Seed of last run played |
+| `lastPlayed_durakTactics` | durak-tactics | timestamp (ms) | Set on session start |
+| `durakTactics_victories` | durak-tactics | integer string | Number of campaign victories |
+| `lastPlayed_durakAlchemist` | durak-alchemist | timestamp (ms) | Set on session start |
+| `alchemistHighScore` | durak-alchemist | integer string | Highest score achieved |
+| `lastPlayed_tysiacha` | tysiacha | timestamp (ms) | Set on session start |
+| `tysiachaHighScore` | tysiacha | integer string | Highest score achieved |
+| `tysiacha_lang` | tysiacha | `'en'`\|`'ru'` | UI language; applies live, default `'en'` |
+| `tysiacha_difficulty` | tysiacha | `'easy'`\|`'normal'`\|`'hard'` | AI bidding/play strength |
+| `tysiacha_name_[seat]` | tysiacha | string | Custom name for seat 0–2; unset = localized default |
+| `tysiacha_muted` | tysiacha | `'true'`\|`'false'` | Sound effects off/on (default on) |
+| `tysiacha_settings` | tysiacha | JSON string | Match settings blob: targetScore, classic-rule flags, tapToPlay — loaded at boot, saved from the New Match setup and the 1-tap toggle |
+| `tysiacha_autoPlay` | tysiacha | `'true'`\|`'false'` | Watch Mode on/off |
+| `tysiacha_autoPlaySpeed` | tysiacha | `'slow'`\|`'normal'`\|`'fast'` | Watch Mode speed (replaced `tysiacha_fastForward`) |
+| `tysiacha_revealHands` | tysiacha | `'true'`\|`'false'` | Reveal all hands while watching |
+| `tysiacha_autoRestart` | tysiacha | `'true'`\|`'false'` | Auto-start next match |
+| `durak_autoPlay` | durak | `'true'`\|`'false'` | Watch Mode on/off |
+| `durak_autoPlaySpeed` | durak | `'slow'`\|`'normal'`\|`'fast'` | Watch Mode speed |
+| `durak_revealHands` | durak | `'true'`\|`'false'` | Reveal all hands while watching |
+| `durak_autoRestart` | durak | `'true'`\|`'false'` | Auto-start next match |
+| `materialsRun_autoPlay` | materials-run | `'true'`\|`'false'` | Watch Mode on/off |
+| `materialsRun_autoRestart` | materials-run | `'true'`\|`'false'` | Auto-restart after game over |
+| `blobZapper_autoPlay` | blob-zapper | `'true'`\|`'false'` | Watch Mode on/off |
+| `blobZapper_autoRestart` | blob-zapper | `'true'`\|`'false'` | Auto-restart after game over |
+| `gridGameTopScoreScore` | materials-run | integer string | Score mode high score |
+| `gridGameTopScoreSurvival` | materials-run | integer string | Survival mode high score |
+| `riverRunHighScore` | river-run | integer string | Points high score |
+| `keypadQuestHighWave` | keypad-quest | integer string | Highest wave reached |
+| `keypadQuestBestTime_N` | keypad-quest | integer string | Best clear time in ms for wave N |
+| `keypadQuestCheckpoint` | keypad-quest | JSON string | Wave/tower state at last 5-wave checkpoint |
+| `keypadQuest_decks` | keypad-quest | JSON string | Array of user custom decks `[{id,name,pairs}]` |
+| `keypadQuest_activeDeckIds` | keypad-quest | JSON string | Array of selected deck IDs (built-in + custom) |
+| `keypadQuest_inputMode` | keypad-quest | `'scroll'`\|`'predict'`\|`'keyboard'` | Last used T9 input mode |
+| `keypadQuest_autoPlay` | keypad-quest | `'true'`\|`'false'` | Watch Mode on/off (mirrored in `state.autoPlay` — the drawer's watch section syncs it via `onStart`/`onStop`) |
+| `keypadQuest_autoPlaySpeed` | keypad-quest | `'slow'`\|`'normal'`\|`'fast'` | Watch Mode typing speed |
+| `riverRun_autoPlay` | river-run | `'true'`\|`'false'` | Watch Mode on/off (mirrored in the inline script's `autoPlay` var) |
+| `riverRun_invertControls` | river-run | `'true'`\|`'false'` | Per-game option |
+| `muted` | river-run | `'true'`\|`'false'` | Audio mute state (unnamespaced — legacy) |
+| `lastPlayed_astroSalon` | astro-salon | timestamp (ms) | Set on session start |
+| `astroSalon_lang` | astro-salon | `'en'`\|`'ru'` | UI language; applies live, default `'en'` |
+| `astroSalon_mySign` | astro-salon | integer string (0-11) | Sign picked for the daily horoscope |
+| `astroSalon_bestStars` | astro-salon | integer string | Best salon-session star total |
+| `astroSalon_bestStarsChart` | astro-salon | integer string | Best chart-reading star total |
+| `lastPlayed_pachinkoBazaar` | pachinko-bazaar | timestamp (ms) | Set on session start |
+| `bestScore_pachinkoBazaar` | pachinko-bazaar | integer string | Highest run score |
+| `lastPlayed_blackHoleInOne` | black-hole-in-one | timestamp (ms) | Set on session start |
+| `blackHoleInOne_bestRound` | black-hole-in-one | integer string | Best 9-hole round total vs par — 0 and negatives are valid and better; don't gate on `> 0` |
+| `blackHoleInOne_mode` | black-hole-in-one | `'endless'` | Last chosen mode (9-Hole Round was removed 2026-07-16) |
+| `blackHoleInOne_muted` | black-hole-in-one | `'true'`\|`'false'` | Sound effects off/on (default on) |
+| `blackHoleInOne_stardust` | black-hole-in-one | integer string | Explore stardust balance |
+| `blackHoleInOne_upgrades` | black-hole-in-one | JSON | Town Shop upgrades |
+| `blackHoleInOne_inventory` | black-hole-in-one | JSON `{ [itemKey]: { owned, enabled } }` | Item toggles (INV-1), Explore only |
+| `blackHoleInOne_myMaps` | black-hole-in-one | JSON | Maps saved in Map Maker |
+| `blackHoleInOne_exploreHome` | black-hole-in-one | JSON `{blackHoleId,bhX,bhY,x,y}`\|`null` | Explore only (OW-3): Return Portal bookmark — which seeded black hole warped you to Town and the exact spot you came from |
+| `blackHoleInOne_glossarySeen` | black-hole-in-one | JSON `{[key]: boolean}` | MM-18: per-object/mechanic/modifier "seen" flags backing the ☰ Menu's 📖 Glossary tab |
+| `lastPlayed_mazeWarden` | maze-warden | timestamp (ms) | Set on session start |
+| `mazeWarden_bestWave` | maze-warden | integer string | Highest wave reached across runs |
+| `mazeWarden_meta` | maze-warden | JSON `{essence, deepPockets, fortifiedCore, cheapWalls, overcharge, reinforcedWalls, thirdTower}` | Meta-progression tree state, persists across runs |
+| `mazeWarden_speed` | maze-warden | integer string (0-3) | Simulation speed toggle index (0.5x/1x/2x/3x) |
+
+## Mobile-First Patterns
+
+All games must work on phone, tablet, and desktop. Key patterns used across the codebase:
+
+- **Pointer events** (`pointerdown`, `pointermove`, `pointerup`) not mouse/touch events — handles both input types uniformly
+- **`touch-action: none`** on game canvases/grids to prevent scroll hijacking
+- **CSS custom properties** with `@media` breakpoints for responsive sizing
+- **`position: fixed`** for full-screen overlays (game over, start screen) so they stay anchored on mobile scroll
+- **44px minimum tap targets** for buttons
+- **Dark mode** via `body.dark-mode` class + CSS custom properties; `settings.js` owns the toggle and the localStorage key
+- **iOS Safari viewport fix** — use `height: 100dvh` (dynamic viewport) with `height: 100vh` as fallback; add `viewport-fit=cover` to the meta viewport tag to enable `env(safe-area-inset-bottom)`; subtract the safe area from heights that need to stay above the home indicator
+- **iOS PWA bfcache** — when users navigate back on iOS (browser or home-screen app), `DOMContentLoaded` does not re-fire; listen to `pageshow` with `event.persisted === true` to refresh dynamic content
+- **iOS PWA standalone safe areas** — in home-screen-app mode, iOS paints the notch and home-indicator strips with the **`html` element's** background, not `body`'s. A `body { background: ... }` with `height: 100dvh` leaves those strips white. Pattern: give `html` a themed background that tracks the active theme (e.g. `html { background: #070b08 } html:has(body:not(.dark-mode)) { background: #8ba994 }`); add `<meta name="apple-mobile-web-app-capable" content="yes">`, `<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">`, and a `<meta name="theme-color">` that a `MutationObserver` on `document.body.class` keeps in sync with the in-app light/dark toggle (shared `settings.js` doesn't fire a theme-change event). Pad the top-level layout with `env(safe-area-inset-top)` / `env(safe-area-inset-bottom)` so content clears the translucent status bar, and include the insets in any fixed-position per-game UI (e.g. `top: calc(env(safe-area-inset-top) + 6px)` on the gear override). `games/durak/` is the reference implementation.
+- **Canvas size zero bug** — `canvas.clientWidth/Height` can be 0 before CSS layout completes. This happens on mobile AND on fast local dev servers (JS modules load near-instantly, before the browser finishes layout; GitHub Pages network latency hides the issue). Pattern: guard with `if (rect.width <= 0 || rect.height <= 0) return;`, then in `init()` retry once via `requestAnimationFrame` if `state.W === 0` after the first call — e.g. `resizeCanvas(); if (state.W === 0) requestAnimationFrame(() => resizeCanvas());`
+- **Horizontally-scrollable rows** (card hands, carousels) need four things working together so trackpad/touch edge-swipes don't trigger browser back/forward: (1) `overflow-x: auto` with `overscroll-behavior-x: contain` to stop scroll-chaining to the browser; (2) `touch-action: pan-x` on the row so iOS/Android treat horizontal pans as local scroll instead of navigation; (3) `justify-content: safe center` so centered content doesn't cut off the leftmost item when it overflows; (4) a pointer drag-to-scroll handler (with `setPointerCapture`, `cursor: grab/grabbing`, and a wheel→scrollLeft translator so mouse users on laptop can scroll too). When drag-to-scroll is present, move item-selection from `pointerdown` to `pointerup` with a small distance threshold (~8px) so a tap plays the card but a drag scrolls the hand. See `games/durak/` (`ui.js` `wireHandScroll`, `main.js` `tapStart`) for the reference implementation.
 
 ## Three.js Obstacle Arrays
 
@@ -167,6 +218,6 @@ In Three.js games, obstacle arrays store objects of shape `{ mesh, boundingBox }
 4. Include `shared/utils.js` (if needed) and `shared/settings.js` with `data-gallery-depth="2"`
 5. Add `localStorage.setItem('lastPlayed_<id>', Date.now())` at session start
 6. Add `settingsOpened` / `settingsClosed` pause/resume listeners
-7. Add the `lastPlayed_<id>` entry to the localStorage key tables in root `CLAUDE.md` and `GEMINI.md`
+7. Add the `lastPlayed_<id>` entry to *localStorage Keys* above, and a row to *Games* here and in root `CLAUDE.md`; then run `node scripts/generate-context-docs.js`
 
 **Why trailing slash?** `npx serve` redirects `foo/index.html` → `foo/index` → `foo` (no trailing slash). At a URL without a trailing slash the browser treats the last segment as a filename, so relative assets (`style.css`, `main.js`) resolve from the parent directory and 404. Using `href="games/foo/"` serves directly as 200. GitHub Pages handles directory URLs the same way.

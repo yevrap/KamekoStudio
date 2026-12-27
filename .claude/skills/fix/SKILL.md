@@ -6,15 +6,16 @@ description: "Kameko Studio bug lane: log a bug as a roadmap row, or reproduce, 
 # Fix
 
 Bugs arrive as observed behavior rather than a spec, and *done* means the broken behavior
-provably can't come back. Once the fix exists, everything else — test, document, commit,
-push, verify — is the `ship` skill's phases 5–9.
+provably can't come back. Once the fix exists, everything else — test, document, pull
+request, verify — is the `ship` skill's phases 5–9.
 
 **Argument:** `$ARGUMENTS` — the bug as reported.
 
 ## Mode
 
 - **Capture** — Yevster is reporting, not asking for work now ("log this", a bug mentioned in
-  passing during something else). Write the row and stop.
+  passing during something else). Write the row, merge it as in `ship` phases 0 and 7 (or add it
+  to the branch already open for this work), and stop.
 - **Fix** — anything else. Capture first, then fix. The default when in doubt.
 
 ## Capture
@@ -61,7 +62,7 @@ The smallest diff that fixes the root cause. Cleanups noticed along the way go i
 
 ### 5. Ship
 
-`ship` phases 5–9. Commit as `fix: <symptom> — <root cause>`. Close the row with the date and
+Start from `ship` phase 0, finish with phases 5–9. Commit as `fix: <symptom> — <root cause>`. Close the row with the date and
 a **one-line root cause** — that line is how past bugs teach future sessions.
 
 If the correct behavior turns out to be an open product decision, don't decide it silently:

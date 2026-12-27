@@ -1,0 +1,51 @@
+# shared/ — Code Every Page Loads
+
+- **`settings.js` / `settings.css`** — the ☰ drawer, theme and update check, on every page. A change here reaches every game: run `npm run smoke` and `npm run e2e`.
+- **`utils.js`** — pure utility functions, unit-tested in `tests/keypad-quest.test.js`.
+- **`3d/`** — the code behind `3d.html`.
+
+## `settings.js`
+
+Every page includes this script before `</body>`:
+```html
+<script src="[relative-path]/shared/settings.js" data-gallery-depth="N"></script>
+```
+- `data-gallery-depth="0"` for root pages (`index.html`, `3d.html`)
+- `data-gallery-depth="2"` for games (`games/<name>/index.html`)
+
+**What it provides:**
+- Hamburger button (`#settings-hamburger-btn`, ☰) injected fixed top-LEFT on every page; opens a slide-in drawer (`#settings-overlay` > `#settings-panel`)
+- Drawer contents, top to bottom: header with 🏠 Home (`#settings-home-link`, always visible, left out on the arcade home itself) → game-specific sections (see the Drawer API below) → quick game switcher (emoji row, current game highlighted) → theme toggle → collapsed `⚙️ App` `<details>` (Developer Mode, Clear All Game Data, App Version, Check for Updates)
+- Dispatches `window` events: `settingsOpened` / `settingsClosed` — games listen to these to pause/resume ONLY (never to inject or remove sections; the drawer owns section lifecycle)
+- Dark mode: `localStorage` key `theme` = `'dark'` | `'light'`, applied as `body.dark-mode` class
+
+**Developer Mode:**
+Inside the drawer's `⚙️ App` disclosure. When enabled it adds a blue glow to the hamburger button and shows a "Clear All Game Data" button (removes every known game/settings `localStorage` key — the list plus dynamic-suffix prefixes lives in `clearAllGameData`; keep it in sync when adding keys).
+
+**Drawer API — per-game sections (`window.KamekoSettings`):** register once at boot; sections are re-rendered from scratch on EVERY drawer open, so control values always reflect live game state. Do NOT remove sections on `settingsClosed`.
+```js
+window.KamekoSettings.registerSection('my-game-settings', {
+  title: () => t('set.title'),          // string, or function re-evaluated per open
+  when:  () => state.phase !== 'menu',  // optional — section is hidden when false
+  render: function (container) {        // rebuild controls; read live state here
+    container.innerHTML = '…';
+    // bind events on the fresh elements
+  }
+});
+// window.KamekoSettings.openDrawer() / .closeDrawer() are also available.
+```
+**Row builders (`window.KamekoSettings.ui`)** — use these instead of hand-styled controls so every drawer reads the same: `ui.group([rows])` (a card of rows; falsy entries skipped), `ui.toggle({ label, hint?, checked, onChange(on), id? })` (the whole row is the tap target) and `ui.segmented({ label, hint?, options: [{value, label}], value, onChange(value) })`. Anything on/off is a `toggle` — never a button whose label flips ("Turn on…"), which can't show the current state. `games/durak/main.js` is the reference.
+**Watch Mode sections (`registerWatchSection(gamePrefix, opts)`):** renders the shared speed/reveal/auto-restart controls plus a ▶ Watch / Take Over–Stop toggle that flips `<gamePrefix>_autoPlay` in localStorage. Each control is opt-out via `opts`: `hasSpeed:false` (river-run), `hasRevealHands` is opt-*in* (defaults off; durak/tysiacha pass `true`), `hasAutoRestart:false` (keypad-quest, river-run — no discrete game-over to loop, so the switch would be dead; b-26). Games that re-read `<gamePrefix>_autoPlay` every frame (materials-run, blob-zapper, durak) need nothing else; games that mirror it in live state (keypad-quest `state.autoPlay`, river-run's `autoPlay` var) MUST pass `onStart`/`onStop` callbacks to sync it — localStorage writes alone are invisible to them (this exact gap shipped as a bug on 2026-07-12). A game whose auto-typist fires synthetic DOM events must gate its manual-takeover abort on `event.isTrusted` so autoplay can't cancel itself. The section leads with the ▶ Watch / Take Over button; the options fold under "Watch options" until the game is being watched (p1-54).
+
+Conventions: quick actions first (`.settings-btn` buttons — rules, game log, "new match…"; two short ones can share a `.settings-row-pair` with `.settings-btn compact`), then on/off play aids you flip mid-game as `ui.toggle` rows (coach hints, Durak's show-playable), then a "Game Settings" section with **instant-apply, persisted** controls only, and a destructive in-match action (end round) last as `.settings-danger-btn quiet`. Match-scoped choices (names, rules, target score) belong on the game's own setup/new-match screen, not in the drawer — see `games/durak/` (start overlay) and `games/tysiacha/` (`#setup` overlay) for the reference pattern. `games/keypad-quest/main.js` shows a `when()`-gated stats section.
+
+**Hamburger positioning:** injected as `position:fixed; top:15px; left:15px` (44×44). Games with a top header bar may override `#settings-hamburger-btn` in their CSS to align it within the header (add left padding to the header so content doesn't slide under it), including `env(safe-area-inset-top)` on iOS-styled games. Nothing readable or tappable may sit under the button at 390px: a page that keeps the default position leaves the first 70px of its top bar free. `npm run e2e` checks every gallery page.
+
+## Music player: `music.js`
+
+`settings.js` loads it on every page outside `studio/`. It fills the drawer's Music section: a song list with play/pause, position and volume, separate from every game's own sound effects and mute.
+
+- **Add a song:** put a 160 kbps MP3 in `shared/music/` and add a line to `SONGS` in `music.js`. `npm test` checks that the list and the folder match.
+- Each page is a new document, so the song, position and on/off state are saved and the next page resumes them, on the first tap where the browser blocks autoplay. Music pauses while the page is hidden.
+- A game with its own background tune stays quiet while `window.KamekoMusic?.isPlaying()` (River Run does).
+- iOS ignores volume set by a page, so the slider is left out there.

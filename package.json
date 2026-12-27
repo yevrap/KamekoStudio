@@ -3,7 +3,7 @@
   "private": true,
   "description": "Kameko Studio — vanilla-JS web arcade. No build step; package.json exists only for the test tooling.",
   "scripts": {
-    "test": "node --test tests/",
+    "test": "node --test",
     "smoke": "node scripts/smoke.mjs",
     "e2e": "node scripts/e2e.mjs",
     "studio:check": "node tests/studio/check.mjs"
