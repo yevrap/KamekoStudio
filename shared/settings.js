@@ -945,6 +945,12 @@
     openInstallFromLink();
   }
 
+  // Pressing a link or picture and drifting a little starts the browser's own
+  // drag, which swallows the click. A headset controller always drifts a little.
+  document.addEventListener('dragstart', function (e) {
+    if (e.target.closest && e.target.closest('a, img')) e.preventDefault();
+  });
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', injectUI);
   } else {

@@ -598,6 +598,12 @@ body:not(.dark-mode) .action-btn:active { background: rgba(0,0,0,0.1); }
   z-index: 100;
 }
 .card-btn:active { --card-scale: 0.95; z-index: 10; }
+/* With a pointer that hovers, light the card it's on. Nothing moves: a card that
+   slides or shrinks under a headset pointer slips out from under it (p1-66). */
+@media (hover: hover) {
+  .hand-row .card-btn:active { --card-scale: 1; }
+  .hand-row .card-btn:not(.unplayable):hover { box-shadow: 0 0 0 2px #88ccff, 0 2px 5px rgba(0,0,0,0.3); }
+}
 .card-btn.suit-hearts, .card-btn.suit-diamonds { color: var(--card-red); }
 .card-btn.suit-spades, .card-btn.suit-clubs { color: var(--card-black); }
 .card-btn.trump-card {

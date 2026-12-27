@@ -21,23 +21,31 @@ There are two builds. This page is about the arcade one, which takes bug fixes a
 
 | Action | Controllers | Hands |
 |---|---|---|
+| Move the boat | Thumbstick, or hold the grip and move your hand | Point where it should go; it follows the hand that pressed Start |
+| Shoot | Trigger, or A / X | Pinch, with either hand |
 | Press a button | Point, pull the trigger | Touch it, or point and pinch |
-| Shoot what you point at | Trigger | Pinch |
-| Steer | Thumbstick, or hold the grip and move your hand | Keep pinching and move your hand, or swipe your thumb along your index finger |
-| Pause | Point at Pause, pull the trigger | Touch Pause, or point and pinch |
 
-Either hand does everything. One hand steers at a time, so the other can shoot. The yellow ring shows what you'd hit; with nothing in line, the shot goes for the obstacle ahead of the boat.
+One controller or one hand does everything, left or right. With two, the second can aim and shoot while the first steers. The yellow ring shows what you'd hit; with nothing in line, the shot goes for the obstacle ahead of the boat.
+
+## On the page
+
+| Action | Mouse, or a headset pointer | Keyboard | Touch | Gamepad |
+|---|---|---|---|---|
+| Move the boat | It follows the pointer | ← → or A D | Drag, or LEFT and RIGHT | Left stick or d-pad |
+| Shoot | Press | Space | Second finger, quick tap or FIRE. While one finger drags, the boat shoots at what's ahead by itself | A or right trigger |
 
 **Why it is this way**
 
-- **The actions are Meta's.** Its guides give the trigger as the pinch, the grip as a held pinch, and direct touch as a fingertip ([adapting from controllers](https://developers.meta.com/vr/design/hands-adapting-from-controllers/)). Music Town uses the same set.
-- **Face buttons do nothing.** Meta gives them no hand equivalent, so using them would make the two ways of playing differ.
+- **Moving and shooting never share an action.** Yevster, 2026-12-27: "needing to move the block as well as shoot, there are two actions", and "both two hand and one hand experiences should be good". The first VR version steered with a held pinch and shot with a quick one, so one hand could not do both. Now pointing moves and a pinch only shoots.
+- **The hand that presses Start steers.** It needs no setting for left or right. If that hand is out of sight for a moment, the other one takes the boat.
+- **One thumb can't drag and tap**, so a dragging finger shoots on its own.
+- **The actions are Meta's** where Meta has one: the trigger is a pinch, and direct touch is a fingertip ([adapting from controllers](https://developers.meta.com/vr/design/hands-adapting-from-controllers/)). Music Town uses the same set.
 - **The palm pinch and the Meta button are the headset's.** A left palm pinch leaves VR ([WebXR hands](https://developers.meta.com/horizon/documentation/web/webxr-hands/)). Opening the headset's menu pauses the run.
 - **You don't ride the boat.** Being slid sideways by something you don't feel is what makes people queasy. A river you look down on avoids it, and keeps the boat in view.
 - **Shots lead the target.** Pointing far to the side would miss a moving rock otherwise.
 - **Leaving VR ends the run** and saves the score, so nobody lands back on the page mid-river.
 
-**Not done:** the thumb swipe follows Meta's emulator and has not been tried on a real headset. Hand size, reach, text size and how fast the boat follows a hand are also set from the emulator and want a real play.
+**Not done:** reach, text size and how closely the boat follows a hand were set in Meta's emulator and want a real play.
 
 ## Which way is left
 

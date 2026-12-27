@@ -5,17 +5,20 @@
 // itself (obstacles, shots, score) is the one in index.html, reached through
 // window.riverRunGame; this file adds the view, the hands and the menus.
 //
-//   Controllers: trigger shoots, thumbstick steers, hold grip to drag the boat.
-//   Hands:       pinch shoots, keep pinching and move the hand to drag the boat,
-//                swipe the thumb left or right along the index finger to nudge it,
-//                touch a button or point at it and pinch.
+// Moving and shooting are separate actions, so both can happen at once,
+// with one hand or two:
 //
-// These match the town (drafts/music-town). A face button does nothing, so that
-// controllers and hands play alike. The palm pinch and the Meta button belong to the headset and are left alone.
+//   Controllers: thumbstick steers, or hold grip to drag the boat.
+//                Trigger shoots, and so does A or X.
+//   Hands:       the boat follows the hand that pressed Start: point where it
+//                should go. A pinch shoots, with that hand or the other one.
+//   Menus:       either hand; point and select, or touch.
+//
+// These match the town (drafts/music-town). The palm pinch and the Meta button belong to the headset and are left alone.
 // Input is read from the WebXR session directly rather than through three.js
 // r128's controller objects, so swapping controllers for hands mid-game works.
 
-import { stickAxis, dragToX, pickTarget, leadDirection, buttonAt, fingerPress } from './vr-input.js';
+import { stickAxis, pointedX, dragToX, pickTarget, leadDirection, buttonAt, fingerPress } from './vr-input.js';
 
 const THREE = window.THREE;
 const game = window.riverRunGame;
@@ -23,10 +26,13 @@ const game = window.riverRunGame;
 const UNITS_PER_METRE = 4.5;                     // the 15-unit river becomes 3.3 m
 const HEAD = { x: 0, y: 4, z: -8.1 };            // 1 m above the water, 1.8 m behind the boat
 const DRAG_GAIN = 26;                            // river units per metre of hand travel
-const NUDGE = 1.5;                               // river units per thumb swipe
+const POINT_REACH = 14;                          // river units past the boat where pointing stops counting
+const LOST_HAND_MS = 800;                        // a steering hand gone this long gives the boat to the other
 const AIM_ANGLE = 7;                             // degrees either side of the pointer
 const MENU_GUARD_MS = 700;                       // a shot at the moment of a crash isn't "Restart"
 const TOUCH_RANGE = 0.12;                        // metres: closer than this, the finger takes over from the ray
+const STEER_COLOR = 0xfb923c;                    // the boat's orange: this hand moves it
+const SHOOT_COLOR = 0xfde047;                    // the shots' yellow
 const FONT = '"Press Start 2P", monospace';
 
 let session = null;
@@ -49,6 +55,10 @@ const raycaster = new THREE.Raycaster();
 
 const playing = () => !game.isGameOver && !paused;
 const usingHands = () => [...hands.values()].some(h => h.source.hand);
+
+let boatSide = 'right';                          // the bare hand the boat follows
+let boatHandSeen = 0;
+const steersByHand = h => !!h.source.hand && h.source.handedness === boatSide;
 
 // ── Panels: a canvas with buttons, floating in front of the player ───────────
 
@@ -133,8 +143,8 @@ function menuContent() {
     lines.push({ text: 'River Runner', size: 60, y: 90 }, { text: `Best ${bestScore()}`, size: 34, y: 180 });
   }
   const help = usingHands()
-    ? ['Pinch to shoot what you point at.', 'Keep pinching and move your hand to steer.']
-    : ['Trigger shoots what you point at. Thumbstick steers.', 'Or hold the grip and move your hand.'];
+    ? ['The boat goes where you point. Pinch to shoot.', 'The hand that presses Start steers. Both can shoot.']
+    : ['Thumbstick steers, or hold the grip and move your hand.', 'Trigger or A shoots. One controller does it all.'];
   help.forEach((text, i) => lines.push({ text, size: 38, plain: true, color: '#dbeafe', y: 270 + i * 54 }));
 
   return {
@@ -157,7 +167,8 @@ function bestScore() {
   return Math.max(game.score, parseInt(localStorage.getItem('riverRunHighScore') || '0', 10) || 0);
 }
 
-function press(id) {
+function press(id, h) {
+  if (h.source.hand && ['start', 'resume'].includes(id)) boatSide = h.source.handedness;
   if (id === 'pause') return setPaused(true);
   if (id === 'resume') return setPaused(false);
   if (id === 'sound') return game.toggleMute();
@@ -198,8 +209,9 @@ function build() {
   hud = new Panel(512, 90, 1.5);
   hud.mesh.position.set(0, 0.3, -3.2);
   pauseButton = new Panel(256, 128, 0.13);
-  pauseButton.mesh.position.set(-0.3, -0.4, -0.5);
-  pauseButton.mesh.rotation.set(-0.7, 0.35, 0);
+  // Beside the river and above it, so a hand steering the boat never points here.
+  pauseButton.mesh.position.set(-0.42, -0.06, -0.5);
+  pauseButton.mesh.rotation.set(-0.1, 0.65, 0);
   rig.add(menu.mesh, hud.mesh, pauseButton.mesh);
 
   // A river bed and two still banks: the points alone read as empty space in a
@@ -248,7 +260,7 @@ function addHand(source) {
     x: 0, hasGrip: false,                        // metres to the player's right
     steer: null, pressed: null, hover: null,
     tip: null, armed: new Map(), touching: false,
-    swiped: 0
+    buttonHeld: false
   };
   h.line = new THREE.Line(
     new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -1)]),
@@ -399,12 +411,27 @@ function shoot(h) {
   buzz(h, 0.35, 35);
 }
 
-function takeBoat(h, by) {
+function takeBoat(h) {
   if (!h.hasGrip) return;
   game.takeOver();
   // One hand steers at a time: the newest grab wins.
   for (const other of hands.values()) other.steer = null;
-  h.steer = { by, handStart: h.x, boatStart: game.boat.position.x };
+  h.steer = { handStart: h.x, boatStart: game.boat.position.x };
+}
+
+/** The boat goes where the steering hand points, so a pinch is free to shoot. */
+function followHand(time, step) {
+  if (game.watching) return;
+  const bare = [...hands.values()].filter(h => h.source.hand);
+  let h = bare.find(steersByHand);
+  if (h && h.hasRay) boatHandSeen = time;
+  else if (time - boatHandSeen > LOST_HAND_MS && (h = bare.find(other => other.hasRay))) boatSide = h.source.handedness;
+  if (!h || !h.hasRay || pointAtPanels(h)) return;
+  const from = rig.localToWorld(v1.copy(h.rayOrigin));
+  const dir = v2.copy(h.rayDir).transformDirection(rig.matrixWorld);
+  const target = pointedX(from, dir, game.boat.position.y, game.boat.position.z + POINT_REACH);
+  // Easing takes the shake out of a hand held in the air.
+  if (target !== null) game.moveBoat(game.boat.position.x + (target - game.boat.position.x) * (1 - Math.pow(0.75, step)));
 }
 
 function buzz(h, strength, ms) {
@@ -423,21 +450,17 @@ function onInput(event) {
     if (at) {
       if (performance.now() - menuShownAt > MENU_GUARD_MS) h.pressed = at.button;
     } else if (playing()) {
-      // With a hand already on the boat, the other one is free to just shoot.
-      const boatHeld = [...hands.values()].some(other => other !== h && other.steer);
       shoot(h);
-      if (h.source.hand && !boatHeld) takeBoat(h, 'select');
     }
   } else if (event.type === 'selectend') {
     // Fingers shift as a pinch opens, so letting go anywhere on the panel counts.
     const button = h.pressed;
     h.pressed = null;
-    if (h.steer?.by === 'select') h.steer = null;
-    if (button && pointAtPanels(h)) { buzz(h, 0.5, 40); press(button.id); }
+    if (button && pointAtPanels(h)) { buzz(h, 0.5, 40); press(button.id, h); }
   } else if (event.type === 'squeezestart') {
-    if (playing()) { takeBoat(h, 'squeeze'); buzz(h, 0.2, 25); }
+    if (playing() && !h.source.hand) { takeBoat(h); buzz(h, 0.2, 25); }
   } else if (event.type === 'squeezeend') {
-    if (h.steer?.by === 'squeeze') h.steer = null;
+    h.steer = null;
   }
 }
 
@@ -461,20 +484,14 @@ function onFrame(time, frame) {
     readHand(h, frame, space);
     h.hover = null;
     const touched = touchPanels(h);
-    if (touched) { press(touched.id); continue; }
+    if (touched) { press(touched.id, h); continue; }
     const pad = h.source.gamepad;
-    if (h.source.hand) {
-      // Thumb swipes arrive as buttons 5 (left) and 6 (right), with no event.
-      const swipe = (pad?.buttons?.[6]?.pressed ? 1 : 0) - (pad?.buttons?.[5]?.pressed ? 1 : 0);
-      if (swipe && swipe !== h.swiped && playing()) {
-        game.takeOver();
-        game.moveBoat(game.boat.position.x - swipe * NUDGE);
-      }
-      h.swiped = swipe;
-      continue;
-    }
+    if (h.source.hand) continue;
     const push = stickAxis(pad?.axes?.[2]);
     if (Math.abs(push) > Math.abs(stick)) stick = push;
+    const buttonHeld = !!pad?.buttons?.[4]?.pressed;   // A on the right, X on the left
+    if (buttonHeld && !h.buttonHeld && playing()) shoot(h);
+    h.buttonHeld = buttonHeld;
   }
 
   // Game steps are 1/60 s; headsets run at 72 to 120 frames a second.
@@ -487,6 +504,7 @@ function onFrame(time, frame) {
     if (holder && holder.hasGrip) {
       game.moveBoat(dragToX(holder.steer.boatStart, holder.steer.handStart, holder.x, DRAG_GAIN));
     }
+    if (!holder && !stick) followHand(time, step);
     const before = game.score;
     game.update(step);
     if (game.isGameOver) {
@@ -497,7 +515,7 @@ function onFrame(time, frame) {
       for (const h of hands.values()) buzz(h, 0.6, 50);
     }
   }
-  game.boat.material.emissive.setHex([...hands.values()].some(h => h.steer) ? 0x552200 : 0x000000);
+  game.boat.material.emissive.setHex([...hands.values()].some(h => h.steer || (playing() && steersByHand(h) && h.hasRay)) ? 0x552200 : 0x000000);
 
   draw();
   game.renderer.render(game.scene, game.camera);
@@ -511,6 +529,7 @@ function draw() {
   let pressed = null;
   for (const h of hands.values()) {
     const at = h.touching ? null : pointAtPanels(h);
+    if (h.joints) h.joints.material.color.setHex(steersByHand(h) ? STEER_COLOR : SHOOT_COLOR);
     if (at) h.hover = at.button;
     if (h.hover) hover = h.hover.id;
     if (h.pressed) pressed = h.pressed.id;

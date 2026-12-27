@@ -21,6 +21,18 @@ export function dragToX(boatStart, handStart, handNow, gain) {
 }
 
 /**
+ * The river column someone is pointing at: where the line meets the water, or
+ * where it crosses `farZ` if it would meet it beyond that. Null when it points
+ * away from the river.
+ */
+export function pointedX(origin, dir, waterY, farZ) {
+  if (dir.z <= 0.05) return null;
+  let t = (farZ - origin.z) / dir.z;
+  if (dir.y < 0) t = Math.min(t, (waterY - origin.y) / dir.y);
+  return origin.x + dir.x * t;
+}
+
+/**
  * The index of the point closest to the line someone is pointing along, or -1
  * if none is within `maxAngleDeg` of it.
  */

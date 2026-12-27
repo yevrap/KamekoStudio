@@ -164,11 +164,10 @@
             text-align: center;
             text-decoration: none;
             color: var(--text);
-            transition: background 0.2s, transform 0.15s;
+            transition: background 0.2s;
         }
         .recent-card:hover {
             background: var(--surface-hover);
-            transform: translateY(-2px);
         }
         .r-emoji { font-size: 1.7rem; display: block; margin-bottom: 0.3rem; }
         .r-name  { font-size: 0.7rem; font-weight: 600; display: block; margin-bottom: 0.2rem; line-height: 1.3; }
@@ -236,13 +235,13 @@
             border-left: 4px solid var(--card-accent, #6644ff);
             border-radius: 14px;
             overflow: hidden;
+            position: relative;
             display: flex;
             flex-direction: column;
-            transition: background 0.2s, transform 0.15s;
+            transition: background 0.2s;
         }
         .game-card:hover {
             background: var(--surface-hover);
-            transform: translateY(-3px);
         }
         .game-card-body {
             padding: 0.9rem 1rem;
@@ -286,9 +285,11 @@
             text-decoration: none;
             color: #fff;
             min-height: 44px;
-            transition: opacity 0.2s, transform 0.1s;
+            transition: opacity 0.2s;
         }
-        .play-btn:hover { opacity: 0.85; transform: scale(1.02); }
+        .play-btn:hover { opacity: 0.85; }
+        /* The whole tile opens the game: a big target for a thumb or a headset pointer. */
+        .game-card .play-btn::after { content: ''; position: absolute; inset: 0; }
     </style>
 </head>
 

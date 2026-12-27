@@ -325,6 +325,7 @@ body {
     justify-content: center;
     min-height: 104px;
     padding-top: 14px;
+    touch-action: none; /* it never scrolls, and a drifting pinch must not become a pan */
 }
 #hand .card {
     margin-left: -22px;
@@ -334,9 +335,12 @@ body {
 #hand .card:first-child { margin-left: 0; }
 #hand.crowded .card { margin-left: -34px; }
 #hand .card.sel { --shift-y: -14px; box-shadow: 0 4px 12px #000a, 0 0 0 2px var(--accent); z-index: 2; }
-#hand .card:hover ~ .card,
 #hand .card.sel ~ .card { --shift-x: 18px; }
 #hand .card.dim { opacity: 0.32; }
+/* Light the card under the pointer, and keep every card still (p1-66). */
+@media (hover: hover) {
+    #hand .card:not(.dim):not(.sel):hover { box-shadow: 0 0 0 2px var(--accent), 0 2px 5px #00000055; }
+}
 #hand .card .c-give {
     position: absolute;
     top: -12px; left: 50%;

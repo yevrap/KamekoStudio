@@ -144,9 +144,8 @@ html, body { height: 100%; }
             border-radius: 0.5rem;
             font-weight: 600;
             cursor: pointer;
-            transition: transform 0.1s ease, background-color 0.2s ease;
+            transition: background-color 0.2s ease;
         }
-        .btn-primary:hover, .btn-secondary:hover, .btn-danger:hover, .btn-warning:hover { transform: scale(1.05); }
         .btn-primary {
             background-color: #22c55e;
             color: #fff;

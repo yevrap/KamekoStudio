@@ -14,6 +14,7 @@ import {
 } from './gameplay.js';
 import { scheduleAiAction, scheduleForcedAction, clearAiTimeout } from './ai.js';
 import { t, getLang, setLang, defaultPlayerName } from './i18n.js';
+import { wireHandTap, cardUnder, TAP_SLOP } from '../../shared/hand-tap.js';
 
 // ── Persisted setup ────────────────────────────────────────────────────────
 
@@ -296,39 +297,19 @@ $humanOptions.addEventListener('pointerdown', function (e) {
   handleAfterAction(seat);
 });
 
-// ── Hand tap / drag-to-play ────────────────────────────────────────────────
+// ── Hand taps ──────────────────────────────────────────────────────────────
 
-var tapStart = null;
-var TAP_MAX_DIST_SQ = 64;
-
-$humanHand.addEventListener('pointerdown', function (e) {
+wireHandTap($humanHand, '.card-btn', function (data) {
   if (state.phase !== 'playing' && state.phase !== 'pileOn') return;
-  var cardBtn = e.target.closest('.card-btn');
-  if (!cardBtn) return;
-  tapStart = {
-    x: e.clientX, y: e.clientY, id: e.pointerId,
-    cardId: cardBtn.dataset.cardId,
-    seat: parseInt(cardBtn.dataset.seat, 10)
-  };
-});
 
-$humanHand.addEventListener('pointerup', function (e) {
-  if (!tapStart || e.pointerId !== tapStart.id) return;
-  var start = tapStart;
-  tapStart = null;
-  if (state.phase !== 'playing' && state.phase !== 'pileOn') return;
-  var dx = e.clientX - start.x;
-  var dy = e.clientY - start.y;
-  if (dx * dx + dy * dy > TAP_MAX_DIST_SQ) return;
-
-  var seat = start.seat;
+  var seat = parseInt(data.seat, 10);
   if (!isFinite(seat)) return;
   if (state.prioritySeat !== seat) return;
   if (!getPlayer(seat) || !getPlayer(seat).isHuman) return;
 
   var card = null;
   var hand = getPlayer(seat).hand;
-  for (var i = 0; i < hand.length; i++) if (hand[i].id === start.cardId) { card = hand[i]; break; }
+  for (var i = 0; i < hand.length; i++) if (hand[i].id === data.cardId) { card = hand[i]; break; }
   if (!card) return;
 
   var ok = false;
@@ -338,14 +319,12 @@ $humanHand.addEventListener('pointerup', function (e) {
     if (!reselect) { renderAll(); return; }   // tapping the selected card again cancels
     ok = playOrSelectDefense(seat, card);
   } else if (legalAttack(seat, card)) {
-    ok = playAttack(seat, start.cardId);
+    ok = playAttack(seat, data.cardId);
   }
   if (!ok) return;
   abortDurakAutoPlay();
   handleAfterAction(seat);
 });
-
-$humanHand.addEventListener('pointercancel', function () { tapStart = null; });
 
 // ── Defense choices: transfer or beat, and which attack to cover ───────────
 // A tap plays at once when it can mean only one move. A card that could both
@@ -406,7 +385,7 @@ $field.addEventListener('pointerup', function (e) {
   fieldTap = null;
   var dx = e.clientX - tap.x;
   var dy = e.clientY - tap.y;
-  if (dx * dx + dy * dy > TAP_MAX_DIST_SQ) return;
+  if (Math.hypot(dx, dy) > TAP_SLOP) return;
   resolveSelection('beat', tap.index);
 });
 $field.addEventListener('pointercancel', function () { fieldTap = null; });
@@ -414,7 +393,7 @@ $field.addEventListener('pointercancel', function () { fieldTap = null; });
 // Tapping anywhere else cancels the selection.
 document.addEventListener('pointerdown', function (e) {
   if (!state.selection) return;
-  if (e.target.closest('#human-hand .card-btn, #choice-bar, .field-pair.is-target')) return;
+  if (e.target.closest('#choice-bar, .field-pair.is-target') || cardUnder(e, $humanHand, '.card-btn')) return;
   clearSelection();
 });
 

@@ -168,7 +168,7 @@ The only full list. A new key gets a row here and an entry in `clearAllGameData`
 | `keypadQuest_autoPlay` | keypad-quest | `'true'`\|`'false'` | Watch Mode on/off (mirrored in `state.autoPlay` — the drawer's watch section syncs it via `onStart`/`onStop`) |
 | `keypadQuest_autoPlaySpeed` | keypad-quest | `'slow'`\|`'normal'`\|`'fast'` | Watch Mode typing speed |
 | `riverRun_autoPlay` | river-run | `'true'`\|`'false'` | Watch Mode on/off (mirrored in the inline script's `autoPlay` var) |
-| `riverRun_invertDrag` | river-run | `'true'`\|`'false'` | Reverses drag and arrow keys. Replaced `riverRun_invertControls` on 2026-12-27, when the default direction was corrected; the old key is ignored |
+| `riverRun_invertDrag` | river-run | `'true'`\|`'false'` | Reverses touch drag and arrow keys. Replaced `riverRun_invertControls` on 2026-12-27, when the default direction was corrected; the old key is ignored |
 | `muted` | river-run | `'true'`\|`'false'` | Audio mute state (unnamespaced — legacy) |
 | `lastPlayed_astroSalon` | astro-salon | timestamp (ms) | Set on session start |
 | `astroSalon_lang` | astro-salon | `'en'`\|`'ru'` | UI language; applies live, default `'en'` |
