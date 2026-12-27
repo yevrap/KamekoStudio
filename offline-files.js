@@ -96,7 +96,7 @@ self.OFFLINE_FILES = {
   "games/materials-run/state.js": "e815fc5d7686a581",
   "games/materials-run/style.css": "c9617de611c12f69",
   "games/maze-warden/constants.js": "6dfa9f66dac9b363",
-  "games/maze-warden/gameplay.js": "f21af75fb77328e1",
+  "games/maze-warden/gameplay.js": "e30d6fe1b78233bf",
   "games/maze-warden/index.html": "445da9ee4d471a84",
   "games/maze-warden/main.js": "e052c1adf57150b0",
   "games/maze-warden/sfx.js": "07f74485f55dcc94",
@@ -180,5 +180,5 @@ self.OFFLINE_FILES = {
   "shared/vendor/three-r185/three.module.min.js": "86bcee248b64f44b",
   "shared/vendor/tone-14.8.49.js": "413f8625d42e68a9",
   "shared/vr/actions.js": "8ec5db56b6e7fa1f",
-  "version.json": "751a76f45c670f53"
+  "version.json": "64fa54454febb0e0"
 };
