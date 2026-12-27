@@ -1496,7 +1496,7 @@ await test('town: a phone that can open VR walks at once, and VR is a small butt
   assert(await page.$eval('#vrRiverRun', a => a.hidden), 'the arcade puts VR first on a phone');
 });
 
-await test('town: in VR, point at a far sign to hop to its cabinet, then press Play', async page => {
+await test('town: in VR, point at a far sign to go to its cabinet, then press Play', async page => {
   await page.evaluateOnNewDocument(await fs.readFile(path.join(ROOT, 'node_modules/iwer/build/iwer.min.js'), 'utf8') + `
     ;window.quest = new IWER.XRDevice(IWER.metaQuest3);
     window.quest.installRuntime({ forceInstall: true });`);
@@ -1530,10 +1530,10 @@ await test('town: in VR, point at a far sign to hop to its cabinet, then press P
     await page.evaluate(() => quest.controllers.right.updateButtonValue('trigger', 0));
     await sleep(700);
   };
-  assert(await page.evaluate(() => arcadeTown.vr.panel.helpShown()), 'no help on arrival');
-  await page.evaluate(() => aimAt(arcadeTown.vr.panel.center('closeHelp')));
+  assert(await page.evaluate(() => arcadeTown.vr.panel.showing() === 'help'), 'no help on arrival');
+  await page.evaluate(() => aimAt(arcadeTown.vr.panel.center('close')));
   await pull();
-  assert(!await page.evaluate(() => arcadeTown.vr.panel.helpShown()), 'the X did not close the help');
+  assert(!await page.evaluate(() => arcadeTown.vr.panel.showing()), 'the X did not close the help');
   await page.evaluate(() => arcadeTown.vr.hopTo({ x: 2.7, z: 4.2 }));
   await sleep(700);
   await page.evaluate(() => aimAt(arcadeTown.board.pointOf({ x: 14, z: -26 })));
@@ -1543,11 +1543,107 @@ await test('town: in VR, point at a far sign to hop to its cabinet, then press P
   await sleep(700);
   await page.evaluate(() => aimAt(arcadeTown.doors.find(d => d.game.slug === 'river-run').sign.position));
   await pull();
-  assert(await page.evaluate(() => arcadeTown.state().door) === 'river-run', 'did not hop to the cabinet');
+  await page.waitForFunction(() => arcadeTown.state().door === 'river-run', { timeout: 10000 });
   await sleep(1000);
   await page.evaluate(() => aimAt(arcadeTown.vr.panel.center('play')));
   await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 8000 }), pull().catch(() => {})]);
   assert(new URL(page.url()).pathname === '/games/river-run/', 'opened ' + page.url());
+});
+
+await test('town: in VR the stick walks, bare hands walk too, low motion hops, and the choice is saved', async page => {
+  await page.evaluateOnNewDocument(await fs.readFile(path.join(ROOT, 'node_modules/iwer/build/iwer.min.js'), 'utf8') + `
+    ;window.quest = new IWER.XRDevice(IWER.metaQuest3);
+    window.quest.installRuntime({ forceInstall: true });`);
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#start .vr-button', { visible: true });
+  await page.evaluate(() => quest.position.set(0, 1.6, 0));
+  await page.click('#start .vr-button');
+  await page.waitForFunction(() => arcadeTown.state().inVR, { timeout: 5000 });
+  await sleep(500);
+  const at = () => page.evaluate(() => ({ x: arcadeTown.spot.x, z: arcadeTown.spot.z, turn: arcadeTown.rig.rotation.y }));
+  const stick = (hand, x, y) => page.evaluate((h, x, y) => quest.controllers[h].updateAxes('thumbstick', x, y), hand, x, y);
+  const start = await at();
+
+  await stick('left', 0, -1);
+  await sleep(700);
+  await stick('left', 0, 0);
+  await sleep(150);
+  const walked = await at();
+  assert(walked.z < start.z - 0.4, 'the left stick did not walk forward');
+  await stick('right', 1, 0);
+  await sleep(150);
+  await stick('right', 0, 0);
+  await sleep(150);
+  const turned = await at();
+  assert(Math.abs(walked.turn - turned.turn - Math.PI / 4) < 0.01, 'the right stick did not turn 45 degrees');
+  assert(Math.hypot(turned.x - walked.x, turned.z - walked.z) < 0.05, 'turning moved you');
+  await stick('right', -1, 0);
+  await sleep(150);
+  await stick('right', 0, 0);
+
+  // Low motion, from the help board: the same stick now aims a hop and does not slide you.
+  await page.evaluate(() => { arcadeTown.vr.panel.press('help'); arcadeTown.vr.panel.press('help'); });
+  if (await page.evaluate(() => arcadeTown.vr.panel.showing()) !== 'help') await page.evaluate(() => arcadeTown.vr.panel.press('help'));
+  await page.evaluate(() => arcadeTown.vr.panel.press('lowMotion'));
+  assert(await page.evaluate(() => JSON.parse(localStorage.getItem('arcadeTown_moving')).move) === 'hop', 'low motion was not saved');
+  const before = await at();
+  await page.evaluate(() => quest.controllers.left.quaternion.set(-0.1, 0, 0, 0.995));
+  await stick('left', 0, -1);
+  await sleep(500);
+  const aiming = await at();
+  assert(Math.abs(aiming.z - before.z) < 0.02, 'low motion still slides you');
+  await stick('left', 0, 0);
+  await sleep(700);
+  assert((await at()).z < before.z - 0.5, 'letting go of the stick did not hop');
+  await page.evaluate(() => { arcadeTown.vr.panel.press('lowMotion'); arcadeTown.vr.panel.press('close'); arcadeTown.vr.hopTo({ x: 0, z: 5 }); });
+  await sleep(700);
+
+  // Bare hands: a pinch goes to the place pointed at; a held pinch pulls you along.
+  await page.evaluate(() => {
+    quest.primaryInputMode = 'hand';
+    quest.hands.right.position.set(0.3, 1.35, -0.4);
+    quest.hands.right.quaternion.set(-0.08, 0, 0, 0.997);
+  });
+  await sleep(400);
+  const pinch = v => page.evaluate(v => quest.hands.right.updatePinchValue(v), v);
+  const open = await at();
+  await pinch(1);
+  await sleep(200);
+  await pinch(0);
+  await page.waitForFunction(z => arcadeTown.spot.z < z - 1, { timeout: 6000 }, open.z);
+  await sleep(2500);
+  const pulled = await at();
+  await pinch(1);
+  await sleep(200);
+  await page.evaluate(() => quest.hands.right.position.set(0.3, 1.35, -0.15));
+  await sleep(700);
+  await pinch(0);
+  await sleep(150);
+  assert((await at()).z > pulled.z + 0.3, 'pulling a pinched hand back did not walk you back');
+});
+
+await test('cards: the ones on the table are large in a headset’s browser window, in Durak and Tysiacha', async page => {
+  await page.setViewport({ width: 1280, height: 626 });     // the Quest's default window, under the town's bar
+  await page.goto(base + '/games/durak/', { waitUntil: 'load' });
+  await page.click('#btn-play');
+  await sleep(300);
+  const durak = await page.evaluate(async () => {
+    const { state } = await import('/games/durak/state.js');
+    const { renderAll } = await import('/games/durak/ui.js');
+    const cards = state.deck.splice(0, 5);
+    state.field = { attacks: cards.slice(0, 3), defenses: [cards[3], cards[4], null] };
+    renderAll();
+    const box = e => e.getBoundingClientRect();
+    const felt = box(document.querySelector('#table-center'));
+    return { width: box(document.querySelector('.field-card')).width,
+      inside: [...document.querySelectorAll('.field-card')].every(c => box(c).top >= felt.top && box(c).bottom <= felt.bottom) };
+  });
+  assert(durak.width >= 110 && durak.inside, 'Durak: ' + JSON.stringify(durak));
+  await page.goto(base + '/games/tysiacha/', { waitUntil: 'load' });
+  await page.click('#setup-play');
+  await page.waitForSelector('#trick-area .card');
+  const width = await page.$eval('#trick-area .card', c => c.getBoundingClientRect().width);
+  assert(width >= 110, 'Tysiacha: ' + width);
 });
 
 await test('town: in VR you sit down at the Durak table, put a card down, and stand up again', async page => {

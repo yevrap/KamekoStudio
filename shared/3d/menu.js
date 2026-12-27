@@ -1,0 +1,204 @@
+// A board in VR with choices on it: tabs, options, color swatches and buttons, and an X.
+// It draws what it is given and knows what is where; panel.js places it and handles pointing.
+import * as THREE from '../vendor/three-r185/three.module.min.js';
+
+export const PIXELS = 1000;          // per meter
+export const FONT = 'Inter, system-ui, sans-serif';
+
+export function board(w, h) {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(w * PIXELS);
+    canvas.height = Math.round(h * PIXELS);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 4;
+    const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, h),
+        new THREE.MeshBasicMaterial({ map: texture, transparent: true, fog: false }));
+    mesh.userData = { w, h, g: canvas.getContext('2d'), texture };
+    return mesh;
+}
+
+export function rounded(g, x, y, w, h, r, color) {
+    g.fillStyle = color;
+    g.beginPath();
+    g.roundRect(x, y, w, h, r);
+    g.fill();
+}
+
+const W = 1200, H = 900;
+const EDGE = 40, LABEL = 220, GAP = 12, CHIP = 68, SWATCH = 54;
+const TOP = 124, FOOT = 112;         // the title's strip, and the buttons' strip
+
+export function createMenu() {
+    const mesh = board(W / PIXELS, H / PIXELS);
+    mesh.visible = false;
+    const { g, texture } = mesh.userData;
+    let make = null;                 // gives what to show, asked again after every press
+    let spots = [];                  // { id, x, y, w, h, act }
+    let page = 0, tab = null;
+    let lit = [];
+
+    function chip(id, x, y, w, { text, color, on, act }) {
+        const over = lit.includes(id), h = CHIP;
+        if (color) {
+            if (on || over) rounded(g, x - 5, y + 2, w + 10, h - 4, 16, on ? '#ffffff' : '#b9a5f5');
+            rounded(g, x, y + 7, w, h - 14, 12, color);
+        } else {
+            rounded(g, x, y, w, h, 18, over ? '#ffffff' : on ? '#ff9a4d' : '#4a3390');
+            g.fillStyle = over || on ? '#2a1238' : '#f1edff';
+            g.textAlign = 'center';
+            g.fillText(text, x + w / 2, y + h / 2 + 2);
+        }
+        spots.push({ id, x: x - GAP / 2, y: y - GAP / 2, w: w + GAP, h: h + GAP, act });
+    }
+
+    const font = (size, weight = 600) => { g.font = `${weight} ${size}px ${FONT}`; };
+    const wide = text => Math.max(CHIP, g.measureText(text).width + 40);
+
+    function writeText(parts, y) {
+        g.textAlign = 'left';
+        for (const [title, text] of parts) {
+            g.fillStyle = '#ffd98a';
+            font(44);
+            g.fillText(title, EDGE, y);
+            g.fillStyle = '#f1edff';
+            font(38, 400);
+            let line = '';
+            for (const word of text.split(' ')) {
+                if (g.measureText(line + word).width > W - EDGE * 2) {
+                    g.fillText(line, EDGE, y += 48);
+                    line = '';
+                }
+                line += word + ' ';
+            }
+            g.fillText(line, EDGE, y += 48);
+            y += 66;
+        }
+    }
+
+    // Puts a field's options in lines, and says how tall it is.
+    function layField(field) {
+        const chips = [];
+        let x = EDGE + LABEL, y = 0;
+        for (const option of field.options) {
+            const w = option.color ? SWATCH : wide(option.text);
+            if (x + w > W - EDGE) {
+                x = EDGE + LABEL;
+                y += CHIP + GAP;
+            }
+            chips.push({ option, x, y, w });
+            x += w + (option.color ? 9 : GAP);
+        }
+        return { field, chips, h: y + CHIP + 20 };
+    }
+
+    function draw() {
+        const spec = make();
+        spots = [];
+        g.clearRect(0, 0, W, H);
+        rounded(g, 0, 0, W, H, 40, '#180f38f2');
+        g.textBaseline = 'middle';
+        g.textAlign = 'left';
+        g.fillStyle = '#f1edff';
+        font(56);
+        g.fillText(spec.title, EDGE, 66);
+
+        // The X.
+        rounded(g, W - 112, 18, 92, 92, 46, lit.includes('close') ? '#ffffff' : '#ff9a4d');
+        g.strokeStyle = '#2a1238';
+        g.lineWidth = 10;
+        g.lineCap = 'round';
+        g.beginPath();
+        for (const slope of [-1, 1]) {
+            g.moveTo(W - 66 - 19, 64 - 19 * slope);
+            g.lineTo(W - 66 + 19, 64 + 19 * slope);
+        }
+        g.stroke();
+        spots.push({ id: 'close', x: W - 130, y: 0, w: 130, h: TOP, act: spec.close });
+
+        let y = TOP;
+        if (spec.text) writeText(spec.text, y + 30);
+        font(32);
+        if (spec.tabs) {
+            let x = EDGE;
+            for (const t of spec.tabs) {
+                const w = wide(t.text);
+                chip('tab ' + t.id, x, y, w, t);
+                x += w + GAP;
+            }
+            y += CHIP + 26;
+        }
+        const now = spec.tabs && spec.tabs.find(t => t.on).id;
+        if (now !== tab) page = 0;
+        tab = now;
+
+        // As many fields as fit; the rest are on the next page.
+        const pages = [[]];
+        let left = H - FOOT - y;
+        for (const laid of (spec.fields || []).map(layField)) {
+            if (laid.h > left && pages.at(-1).length) {
+                pages.push([]);
+                left = H - FOOT - y;
+            }
+            pages.at(-1).push(laid);
+            left -= laid.h;
+        }
+        page = Math.min(page, pages.length - 1);
+        for (const { field, chips, h } of pages[page]) {
+            g.textAlign = 'left';
+            g.fillStyle = '#d9d0ff';
+            g.fillText(field.label, EDGE, y + CHIP / 2 + 2, LABEL - 16);
+            for (const { option, x, y: down, w } of chips) chip(`${field.key} ${option.value}`, x, y + down, w, option);
+            y += h;
+        }
+
+        const buttons = [...spec.buttons || []];
+        if (pages.length > 1) buttons.push({ id: 'more', text: page < pages.length - 1 ? 'More ›' : '‹ Back', act: () => { page = (page + 1) % pages.length; } });
+        let x = EDGE;
+        for (const b of buttons) {
+            const w = wide(b.text);
+            chip(b.id, x, H - FOOT + 14, w, b);
+            x += w + GAP;
+        }
+        texture.needsUpdate = true;
+    }
+
+    return {
+        mesh,
+        shown: () => mesh.visible,
+        // make() returns { title, close, text, tabs, fields, buttons }; every choice has an act.
+        show(next) {
+            make = next;
+            page = 0;
+            tab = null;
+            mesh.visible = true;
+            draw();
+        },
+        hide() { mesh.visible = false; },
+        redraw() { if (mesh.visible) draw(); },
+        // What is at this place, in meters from the top left corner: an id, or null.
+        at(x, y) {
+            const spot = spots.find(s => x * PIXELS >= s.x && x * PIXELS <= s.x + s.w && y * PIXELS >= s.y && y * PIXELS <= s.y + s.h);
+            return spot ? spot.id : null;
+        },
+        light(ids) {
+            const next = ids.filter(id => spots.some(s => s.id === id));
+            if (next.join() === lit.join()) return;
+            lit = next;
+            if (mesh.visible) draw();
+        },
+        press(id) {
+            const spot = mesh.visible && spots.find(s => s.id === id);
+            if (!spot) return false;
+            spot.act();
+            if (mesh.visible) draw();
+            return true;
+        },
+        // For tests: where something is, in the world.
+        center(id) {
+            const s = spots.find(s => s.id === id);
+            return s && mesh.localToWorld(new THREE.Vector3((s.x + s.w / 2 - W / 2) / PIXELS, (H / 2 - s.y - s.h / 2) / PIXELS, 0));
+        }
+    };
+}
