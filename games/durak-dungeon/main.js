@@ -153,25 +153,14 @@ var pausedPhase = null;
 function injectDungeonSettings() {
   if (!window.KamekoSettings) return;
   window.KamekoSettings.registerSection('dungeon-settings', {
-    title: 'Current Run',
+    title: 'This run',
     render: function(container) {
-      if (state.run && state.run.phase !== 'title') {
-        var info = document.createElement('div');
-        info.style.cssText = 'font-size:0.78rem;line-height:1.6;color:var(--text)';
-        info.innerHTML =
-          'Seed: <strong>' + state.run.seed + '</strong><br>' +
-          'Floor: <strong>' + state.run.floor + '</strong><br>' +
-          'HP: <strong>' + state.run.hp + '/' + state.run.maxHp + '</strong><br>' +
-          'Gold: <strong>' + state.run.gold + '</strong><br>' +
-          'Relics: <strong>' + state.run.relics.length + '/5</strong><br>' +
-          'Deck: <strong>' + state.run.deck.length + ' cards</strong>';
-        container.appendChild(info);
-      } else {
-        var info = document.createElement('div');
-        info.style.cssText = 'font-size:0.78rem;line-height:1.6;color:var(--text-muted)';
-        info.textContent = 'Not currently in a run.';
-        container.appendChild(info);
-      }
+      var ui = window.KamekoSettings.ui, run = state.run;
+      var rows = run && run.phase !== 'title' ? [
+        ['Seed', run.seed], ['Floor', run.floor], ['HP', run.hp + '/' + run.maxHp],
+        ['Gold', run.gold], ['Relics', run.relics.length + '/5'], ['Deck', run.deck.length + ' cards']
+      ] : [['No run yet', '']];
+      container.appendChild(ui.group(rows.map(function (r) { return ui.value({ label: r[0], value: r[1] }); })));
     }
   });
 }

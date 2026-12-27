@@ -451,6 +451,24 @@ $btnReplay.addEventListener('pointerdown', function (e) {
 
 // ── Settings panel integration ─────────────────────────────────────────────
 
+function openLog() {
+  window.KamekoSettings.closeDrawer();
+  import('./log.js').then(logModule => {
+    var html = '';
+    var lastBout = 0;
+    for (var i = 0; i < state.log.length; i++) {
+      var e = state.log[i];
+      if (e.bout !== lastBout) {
+        html += `<div style="margin-top:12px; font-weight:bold; color:var(--text-muted); border-bottom:1px solid var(--panel-border); padding-bottom:4px; margin-bottom:4px;">${t('log.bout', e.bout)}</div>`;
+        lastBout = e.bout;
+      }
+      html += `<div style="padding:4px 0;">${logModule.eventText(e)}</div>`;
+    }
+    window.$logBody.innerHTML = html;
+    window.$logOverlay.classList.remove('hidden');
+  });
+}
+
 function injectDurakSettings() {
   if (!window.KamekoSettings) return;
   var ui = window.KamekoSettings.ui;
@@ -458,41 +476,13 @@ function injectDurakSettings() {
 
   window.KamekoSettings.registerSection('durak-quick-actions', {
     render: function(container) {
-      var pair = document.createElement('div');
-      pair.className = 'settings-row-pair';
-
-      var btnRules = document.createElement('button');
-      btnRules.className = 'settings-btn compact';
-      btnRules.textContent = t('act.rulesShort');
-      btnRules.addEventListener('click', function() {
-        window.KamekoSettings.closeDrawer();
-        window.$rulesOverlay.classList.remove('hidden');
-      });
-      pair.appendChild(btnRules);
-
-      var btnLog = document.createElement('button');
-      btnLog.className = 'settings-btn compact';
-      btnLog.textContent = t('act.log');
-      btnLog.addEventListener('click', function() {
-        window.KamekoSettings.closeDrawer();
-        import('./log.js').then(logModule => {
-          var html = '';
-          var lastBout = 0;
-          for (var i = 0; i < state.log.length; i++) {
-            var e = state.log[i];
-            if (e.bout !== lastBout) {
-              html += `<div style="margin-top:12px; font-weight:bold; color:var(--text-muted); border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:4px; margin-bottom:4px;">${t('log.bout', e.bout)}</div>`;
-              lastBout = e.bout;
-            }
-            html += `<div style="padding:4px 0;">${logModule.eventText(e)}</div>`;
-          }
-          window.$logBody.innerHTML = html;
-          window.$logOverlay.classList.remove('hidden');
-        });
-      });
-      pair.appendChild(btnLog);
-
-      container.appendChild(pair);
+      container.appendChild(ui.group([
+        ui.action({ icon: 'rules', label: t('act.rulesShort'), onClick: function() {
+          window.KamekoSettings.closeDrawer();
+          window.$rulesOverlay.classList.remove('hidden');
+        } }),
+        ui.action({ icon: 'list', label: t('act.log'), onClick: openLog })
+      ]));
     }
   });
 

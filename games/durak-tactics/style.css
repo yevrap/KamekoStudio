@@ -247,12 +247,6 @@ body {
     font-size: 0.9rem;
     color: var(--text-muted);
 }
-#settings-hamburger-btn {
-    position: fixed !important;
-    top: 6px !important; left: 8px !important;
-    width: 42px !important; height: 42px !important;
-    border-radius: 10px !important;
-}
 
 /* ── Battlefield ── */
 #battlefield {

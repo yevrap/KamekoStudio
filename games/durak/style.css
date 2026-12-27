@@ -109,9 +109,9 @@ body {
   align-items: center;
   justify-content: flex-start;
   gap: 8px;
-  height: 40px;
+  height: 48px;
   padding: 0 12px;
-  padding-left: 58px;
+  padding-left: 62px;
   background: var(--header-bg);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -164,13 +164,7 @@ body:not(.dark-mode) #status-display.is-attack  { color: #e07a1a; }
 body:not(.dark-mode) #status-display.is-defend  { color: #1976d2; }
 body:not(.dark-mode) #status-display.is-pile-on { color: #6a3fb5; }
 
-#settings-hamburger-btn {
-  position: fixed !important;
-  top: calc(env(safe-area-inset-top) + 6px) !important;
-  left: calc(env(safe-area-inset-left) + 8px) !important;
-  width: 42px !important; height: 42px !important;
-  border-radius: 10px !important;
-}
+:root { --menu-top: 2px; } /* ☰ sits in the middle of the 48px bar */
 
 /* --- Opponents row --- */
 #opponents {
@@ -935,7 +929,7 @@ body:not(.dark-mode) .mbtn.outline:active {
 @media (orientation: landscape) and (max-height: 520px) {
   #app { max-width: none; }
   #header { height: 30px; }
-  #settings-hamburger-btn { width: 34px !important; height: 34px !important; top: calc(env(safe-area-inset-top) + 2px) !important; }
+  :root { --menu-top: 0px; --menu-size: 34px; }
   #opponents { gap: 14px; padding: 2px 12px 0; }
   .seat-tile { gap: 2px; }
   .seat-tile .seat-card { width: 28px; height: 40px; border-radius: 4px; }

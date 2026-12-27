@@ -191,11 +191,9 @@ function trickRowHTML(plays, won) {
 
 // ── Static chrome ────────────────────────────────────────────────────────
 // Re-labels everything that lives in index.html rather than in render().
-// Called at boot and whenever the language changes. Drawer content is
-// injected per-open, so it has its own pass: localizeDrawer(), called from
-// the drawer render in main.js. Both use setText — a missing element must
-// never abort localization (that crash took down boot and every drawer
-// binding after the Drawer API migration).
+// Called at boot and whenever the language changes. The menu's
+// sections are rebuilt with t() on every open. A missing element must never
+// abort localization, so everything goes through setText.
 
 const setText = (id, txt) => { const el = $(id); if (el) el.textContent = txt; };
 const setHTML = (id, html) => { const el = $(id); if (el) el.innerHTML = html; };
@@ -224,17 +222,6 @@ export function localizeStatic() {
     for (const k of ['barrel', 'bolts', 'rounding', 'reraise', 'raspasy', 'hidden']) {
         setHTML('lbl-' + k, t('set.' + k));
     }
-}
-
-export function localizeDrawer() {
-    if (typeof document === 'undefined') return;
-    setText('lbl-lang', t('set.lang'));
-    setText('lbl-diff', t('set.diff'));
-    setText('lbl-sound', t('set.sound'));
-    setText('lbl-tap-to-play', t('set.tapToPlay'));
-    setText('opt-diff-easy', t('set.diffEasy'));
-    setText('opt-diff-normal', t('set.diffNormal'));
-    setText('opt-diff-hard', t('set.diffHard'));
 }
 
 // ── Whose turn, doing what, against what number (p1-26) ─────────────────

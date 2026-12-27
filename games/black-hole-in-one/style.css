@@ -434,11 +434,6 @@ body {
     touch-action: none;
 }
 
-/* the shared hamburger sits over the space canvas — keep it legible */
-#settings-hamburger-btn {
-    top: calc(env(safe-area-inset-top, 0px) + 6px) !important;
-}
-
 /* ---- toasts ---- */
 #toast {
     position: fixed;

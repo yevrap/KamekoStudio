@@ -203,6 +203,37 @@ for (const [pagePath, start] of Object.entries(CHROME_PAGES)) {
   });
 }
 
+await test('menu: the icon sits in the middle of its button, ✕ takes its place, and Escape closes it (p1-80)', async page => {
+  await page.setViewport({ width: 390, height: 844 });
+  const middle = sel => page.evaluate(s => {
+    const r = document.querySelector(s).getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width };
+  }, sel);
+  const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  // River Run's own font and button styles are the ones that pushed the old ☰ off center.
+  for (const pagePath of ['/games/river-run/', '/games/durak/', '/']) {
+    await page.goto(base + pagePath, { waitUntil: 'load' });
+    await page.waitForSelector('#settings-hamburger-btn');
+    await sleep(300);
+    const button = await middle('#settings-hamburger-btn');
+    const lines = await middle('#settings-hamburger-btn svg');
+    assert(button.w >= 44 && apart(button, lines) < 1, pagePath + ' the icon is off center: ' + JSON.stringify([button, lines]));
+    await page.click('#settings-hamburger-btn');
+    await sleep(400);
+    const close = await middle('#settings-close-btn');
+    assert(apart(button, close) < 8, pagePath + ' the close button should sit where ☰ was: ' + JSON.stringify([button, close]));
+    assert(apart(close, await middle('#settings-close-btn svg')) < 1, pagePath + ' the close icon is off center');
+    await page.keyboard.press('Escape');
+    await sleep(400);
+    assert(await page.evaluate(() => getComputedStyle(document.getElementById('settings-overlay')).display) === 'none',
+      pagePath + ' Escape should close the menu');
+  }
+  const button = await page.goto(base + '/games/river-run/').then(() => middle('#settings-hamburger-btn'));
+  const sound = await middle('#mute-toggle');
+  assert(Math.abs(button.y - sound.y) < 1 && Math.abs(button.x - (390 - sound.x)) < 1,
+    'River Run: ☰ and the sound button should mirror each other: ' + JSON.stringify([button, sound]));
+});
+
 // ── Keypad Quest ─────────────────────────────────────────────────────────────
 
 const KQ = base + '/games/keypad-quest/';
@@ -1401,9 +1432,8 @@ await test('gallery: Clear All Game Data completes without throwing', async page
   page.on('dialog', d => d.accept());
   await page.click('#settings-hamburger-btn');
   await sleep(400);
-  await page.evaluate(() => {
-    document.querySelector('#settings-panel details')?.setAttribute('open', '');
-  });
+  await page.click('#settings-about-btn');
+  await sleep(400);
   await page.click('#clear-data-btn');
   await sleep(700); // toast shows before the reload timer fires
   const toastShown = await page.evaluate(() =>
