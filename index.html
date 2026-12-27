@@ -201,6 +201,16 @@
             .big-tile img { object-position: center 70%; }
         }
 
+        /* ── The season (shared/season.js, season.html) ── */
+        .season-tile { display: flex; align-items: center; gap: 1rem; min-height: 92px; padding: 0.75rem 1.1rem 0.75rem 0.9rem; }
+        .season-coin { width: 68px; flex: none; }
+        .season-coin svg { display: block; }
+        .season-words { flex: 1; min-width: 0; }
+        .season-words small { display: block; font-size: 0.8rem; font-weight: 650; color: var(--go); }
+        .season-words strong { display: block; font-size: 1.05rem; line-height: 1.3; }
+        .season-bar { display: flex; align-items: center; gap: 0.7rem; margin-top: 0.3rem; font-size: 0.82rem; color: var(--text-muted); white-space: nowrap; }
+        .season-bar i { flex: 1; max-width: 320px; height: 6px; border-radius: 3px; background: linear-gradient(var(--go), var(--go)) 0 / var(--have) 100% no-repeat, color-mix(in srgb, var(--text-muted) 32%, transparent); }
+
         /* ── Played lately ────────────────────────────── */
         .recent-row {
             display: flex;
@@ -272,6 +282,11 @@
                     <span class="go"></span>
                 </span>
             </a>
+        </section>
+
+        <!-- Filled in by the module script at the end -->
+        <section id="seasonSection" hidden>
+            <a href="season.html" class="tile season-tile" id="seasonTile"></a>
         </section>
 
         <!-- Hidden until there is more than one game to show -->
@@ -481,12 +496,14 @@
             if (here) {
                 const middle = t => { const r = t.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
                 const [x, y] = middle(here);
+                const over = (a, b) => { const r = a.getBoundingClientRect(), m = middle(b)[0]; return m >= r.left && m <= r.right; };
                 let nearest = Infinity;
                 next = null;
                 for (const t of tiles) {
                     const [tx, ty] = middle(t);
                     const ahead = (tx - x) * step[0] + (ty - y) * step[1];
-                    const aside = Math.abs((tx - x) * step[1]) + Math.abs((ty - y) * step[0]);
+                    // A wide tile, such as the season's, is straight above everything under it
+                    const aside = (over(here, t) || over(t, here) ? 0 : Math.abs((tx - x) * step[1])) + Math.abs((ty - y) * step[0]);
                     if (ahead < 8 || (step[0] && aside > 40)) continue;
                     if (ahead + aside * 2 < nearest) { nearest = ahead + aside * 2; next = t; }
                 }
@@ -509,6 +526,22 @@
         // On iOS PWA, navigating back restores from bfcache — DOMContentLoaded won't fire again.
         // pageshow with persisted=true covers that case.
         window.addEventListener('pageshow', e => { if (e.persisted) buildDashboard(); });
+    </script>
+    <script type="module">
+        import { GAMES as TEN, seasonAt, timeLeft, themeOf, levels, medalFor, medalSvg } from './shared/season.js';
+
+        function drawSeason() {
+            const season = seasonAt();
+            const cleared = levels(season).filter(l => l.cleared).length;
+            document.getElementById('seasonTile').innerHTML =
+                `<span class="season-coin">${medalSvg(season, medalFor(cleared))}</span>
+                <span class="season-words"><small>Season ${season + 1} · ${timeLeft(season)}</small><strong>${themeOf(season).name}</strong>
+                <span class="season-bar"><i style="--have:${cleared / TEN.length * 100}%"></i>${cleared} of ${TEN.length} levels</span></span>`;
+            document.getElementById('seasonSection').hidden = false;
+        }
+        drawSeason();
+        window.addEventListener('pageshow', e => { if (e.persisted) drawSeason(); });
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) drawSeason(); });
     </script>
     <script src="shared/settings.js" data-gallery-depth="0"></script>
 </body>

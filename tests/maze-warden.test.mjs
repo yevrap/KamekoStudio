@@ -4,11 +4,11 @@ import {
   COLS, ROWS, SPAWN, CORE, cellKey, LATE_WAVE_START,
   waveEnemyCount, waveEnemyHp, waveEnemySpeed,
   killReward, waveClearBonus, essenceReward,
-  bomberChance, bomberFuseSeconds, MAX_PARTICLES
+  bomberChance, bomberFuseSeconds, MAX_PARTICLES, waveHeld
 } from '../games/maze-warden/constants.js';
 import { state, resetState, meta, defaultMeta, effectiveCost, effectiveDmg, effectiveHp } from '../games/maze-warden/state.js';
 import {
-  computeDistField, wouldSeal, cellCenterPx, rebuildDistField, spawnEnemy, spawnBurst, spawnFrost, updateFrost,
+  computeDistField, pathFrom, wouldSeal, cellCenterPx, rebuildDistField, spawnEnemy, spawnBurst, spawnFrost, updateFrost,
   rescaleBoard, updateTowers
 } from '../games/maze-warden/gameplay.js';
 
@@ -220,4 +220,25 @@ test('rescaleBoard: enemies keep their place and pace on the grid when the board
   const { x, y } = e.pos, speed = e.baseSpeed;
   rescaleBoard(0.5);
   assert.deepEqual([e.pos.x, e.pos.y, e.baseSpeed], [x / 2, y / 2, speed / 2]);
+});
+
+test('pathFrom: the dotted line runs from the gate to the core, one step at a time, around the towers', () => {
+  const towers = {};
+  for (let c = 1; c < COLS; c++) towers[cellKey(c, 4)] = true;
+  const path = pathFrom(computeDistField(towers));
+  assert.deepEqual(path[0], { col: SPAWN.col, row: SPAWN.row });
+  assert.deepEqual(path[path.length - 1], { col: CORE.col, row: CORE.row });
+  for (let i = 1; i < path.length; i++) {
+    assert.equal(Math.abs(path[i].col - path[i - 1].col) + Math.abs(path[i].row - path[i - 1].row), 1);
+    assert.ok(!towers[cellKey(path[i].col, path[i].row)], 'the line crosses a tower');
+  }
+  assert.ok(path.some(p => p.col === 0 && p.row === 4), 'the line misses the only gap');
+});
+
+test('waveHeld: a wave counts when at least half of it was stopped', () => {
+  assert.equal(waveHeld(0, 7), true);
+  assert.equal(waveHeld(3, 7), true);
+  assert.equal(waveHeld(4, 7), false);
+  assert.equal(waveHeld(7, 7), false);
+  assert.equal(waveHeld(4, 8), true);
 });

@@ -2,11 +2,12 @@
 
 import { state, dom, initMeta, initSpeedIndex } from './state.js';
 import {
-  resetGame, resizeCanvas, updateSpeedBtn, renderTowerLegend, loop,
-  handleBoardTap, handleSheetBackdropClick, closeSheet, handleSpeedBtnClick,
-  pauseGame, resumeGame, openHelp, closeHelp,
-  openMirror, closeMirror, startWave, setBestWave
+  resetGame, resizeCanvas, updateSpeedBtn, renderTray, loop, setLook,
+  boardDown, boardMove, boardUp, boardCancel, closeTower, upgradeSelected, sellSelected,
+  handleSpeedBtnClick, pauseGame, resumeGame, openHelp, closeHelp,
+  openMirror, closeMirror, tryStartWave, setBestWave
 } from './gameplay.js';
+import { picture } from './art.js';
 import { isMuted, setMuted } from './sfx.js';
 
 var LS_LAST_PLAYED = 'lastPlayed_mazeWarden';
@@ -24,43 +25,33 @@ setBestWave({
 // ------------------------------------------------------------------
 // DOM element grabbing
 // ------------------------------------------------------------------
-dom.canvas = document.getElementById('board');
+Object.entries({
+  canvas: 'board', boardWrap: 'boardWrap', goldVal: 'goldVal', hpVal: 'hpVal', hpStat: 'hpStat', waveVal: 'waveVal',
+  startWaveBtn: 'startWaveBtn', waveProgress: 'waveProgress', waveProgressInner: 'waveProgressInner',
+  waveStatusText: 'waveStatusText', speedBtn: 'speedBtn', toastEl: 'toast', hint: 'hint',
+  cards: 'cards', cardsRow: 'cardsRow', towerPanel: 'towerPanel', towerInfo: 'towerInfo',
+  upgradeBtn: 'upgradeBtn', sellBtn: 'sellBtn',
+  pauseOverlay: 'pauseOverlay', howtoOverlay: 'howtoOverlay', gameoverOverlay: 'gameoverOverlay',
+  mirrorOverlay: 'mirrorOverlay', mirrorNodesEl: 'mirrorNodes', mirrorEssenceEl: 'mirrorEssence',
+  goWave: 'goWave', goBest: 'goBest', goStats: 'goStats', goEssence: 'goEssence'
+}).forEach(function (pair) { dom[pair[0]] = document.getElementById(pair[1]); });
 dom.ctx = dom.canvas.getContext('2d');
-dom.boardWrap = document.getElementById('boardWrap');
-dom.goldVal = document.getElementById('goldVal');
-dom.hpVal = document.getElementById('hpVal');
-dom.hpBarInner = document.getElementById('hpBarInner');
-dom.waveVal = document.getElementById('waveVal');
-dom.startWaveBtn = document.getElementById('startWaveBtn');
-dom.waveProgress = document.getElementById('waveProgress');
-dom.waveProgressInner = document.getElementById('waveProgressInner');
-dom.waveStatusText = document.getElementById('waveStatusText');
-dom.speedBtn = document.getElementById('speedBtn');
-dom.toastEl = document.getElementById('toast');
-dom.sheetBackdrop = document.getElementById('sheetBackdrop');
-dom.sheet = document.getElementById('sheet');
-dom.sheetTitle = document.getElementById('sheetTitle');
-dom.sheetRow = document.getElementById('sheetRow');
-dom.sheetCancel = document.getElementById('sheetCancel');
-dom.pauseOverlay = document.getElementById('pauseOverlay');
-dom.howtoOverlay = document.getElementById('howtoOverlay');
-dom.gameoverOverlay = document.getElementById('gameoverOverlay');
-dom.mirrorOverlay = document.getElementById('mirrorOverlay');
-dom.mirrorNodesEl = document.getElementById('mirrorNodes');
-dom.mirrorEssenceEl = document.getElementById('mirrorEssence');
-dom.towerLegendEl = document.getElementById('towerLegend');
-dom.goWave = document.getElementById('goWave');
-dom.goBest = document.getElementById('goBest');
-dom.goStats = document.getElementById('goStats');
-dom.goEssence = document.getElementById('goEssence');
+document.querySelectorAll('[data-pic]').forEach(function (el) { el.innerHTML = picture(el.dataset.pic); });
 
 // ------------------------------------------------------------------
 // Input
 // ------------------------------------------------------------------
-dom.canvas.addEventListener('pointerdown', function (ev) { handleBoardTap(ev.clientX, ev.clientY); });
-dom.sheetBackdrop.addEventListener('click', handleSheetBackdropClick);
-dom.sheetCancel.addEventListener('click', closeSheet);
-dom.startWaveBtn.addEventListener('click', startWave);
+dom.canvas.addEventListener('pointerdown', function (ev) {
+  dom.canvas.setPointerCapture(ev.pointerId);
+  boardDown(ev.pointerId, ev.clientX, ev.clientY);
+});
+dom.canvas.addEventListener('pointermove', function (ev) { boardMove(ev.pointerId, ev.clientX, ev.clientY); });
+dom.canvas.addEventListener('pointerup', function (ev) { boardUp(ev.pointerId, ev.clientX, ev.clientY); });
+dom.canvas.addEventListener('pointercancel', function (ev) { boardCancel(ev.pointerId); });
+dom.startWaveBtn.addEventListener('click', tryStartWave);
+dom.upgradeBtn.addEventListener('click', upgradeSelected);
+dom.sellBtn.addEventListener('click', sellSelected);
+document.getElementById('closeTowerBtn').addEventListener('click', closeTower);
 
 document.getElementById('pauseBtn').addEventListener('click', pauseGame);
 document.getElementById('resumeBtn').addEventListener('click', resumeGame);
@@ -123,8 +114,11 @@ localStorage.setItem(LS_LAST_PLAYED, String(Date.now()));
 initMeta();
 initSpeedIndex();
 resetGame();
+renderTray();
 resizeCanvas();
 updateSpeedBtn();
-renderTowerLegend();
+function matchTheme() { setLook(document.body.classList.contains('dark-mode')); }
+new MutationObserver(matchTheme).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+matchTheme();
 requestAnimationFrame(loop);
 openHelp();

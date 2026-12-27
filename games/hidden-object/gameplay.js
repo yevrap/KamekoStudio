@@ -68,6 +68,7 @@ export function handleSessionEnd(wasFound, timeTakenToFind, userQuit = false) {
     state.animationFrameId = null;
 
     if (wasFound) {
+        globalThis.KamekoSeason?.report('hiddenObject', { found: 1, round: state.currentRoundNumber });
         dom.timeTakenTextElement.textContent = `Found in: ${(timeTakenToFind / 1000).toFixed(2)}s`;
         dom.successMessageTextElement.textContent = `🎉 You found the ${state.targetItem.emoji} ${state.targetItem.name}! 🎉`;
         dom.foundObjectNameElement.textContent = '';

@@ -1321,6 +1321,7 @@
             if (Tone && Tone.Transport.state === "started") { Tone.Transport.stop(); }
             newBest = !trip && !runWatched && score > best;
             if (newBest) { best = score; localStorage.setItem('riverRunHighScore', best); }
+            if (!runWatched) globalThis.KamekoSeason?.report('riverRun', trip ? { sea: won ? 1 : 0 } : { endless: score });
             showFinalScore();
         }
 

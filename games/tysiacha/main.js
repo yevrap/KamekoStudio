@@ -255,6 +255,12 @@ wireHandTap($('hand'), '.card', ({ k }) => {
 
 state.onDealEnd = (result) => {
     const { rows, champion } = result;
+    if (!state.autoPlay) {
+        globalThis.KamekoSeason?.report('tysiacha', {
+            bid: state.declarer === 0 && !state.isRaspasy && rows[0].got >= state.currentBid ? 1 : 0,
+            match: champion === state.players[0] ? 1 : 0
+        });
+    }
 
     const headers = t('sum.headers');
     let html = `<table class="pt-table"><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr>`;
