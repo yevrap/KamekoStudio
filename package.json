@@ -10,6 +10,7 @@
     "studio:check": "node tests/studio/check.mjs"
   },
   "devDependencies": {
+    "iwer": "^2.10.0",
     "puppeteer-core": "^24.10.0"
   }
 }

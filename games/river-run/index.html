@@ -268,6 +268,7 @@
             <p id="message-text">River Runner 3D!</p>
             <button id="start-button">Start Game</button>
             <br><button id="start-watch-button" style="margin-top: 10px; background: linear-gradient(180deg, #10b981, #059669);">▶ Watch</button>
+            <br><button id="start-vr-button" style="display: none; margin-top: 10px; background: linear-gradient(180deg, #8b5cf6, #6d28d9);">Play in VR</button>
         </div>
         </div>
 
@@ -361,6 +362,10 @@
         // --- Per-game options ---
         let autoShootCooldown = 0;
         let invertControls = false;
+
+        // --- VR (vr.js) ---
+        let inVR = false;      // vr.js draws and steps the game instead of gameLoop
+        let steerAxis = 0;     // thumbstick, -1 (left) to 1 (right)
 
         // --- Theme Variable ---
         let isDarkMode = true;
@@ -534,7 +539,7 @@
 
 
         // --- Shooting ---
-        function shootProjectile(targetObstacle = null) {
+        function shootProjectile(targetObstacle = null, aim = null) {
             if (isGameOver) return;
             // Cooldown check removed
 
@@ -547,7 +552,9 @@
                 projectileMesh.position.copy(spawnPos);
 
                 let direction = defaultProjectileDirection.clone();
-                if (targetObstacle) {
+                if (aim) {
+                     direction = aim.clone();
+                } else if (targetObstacle) {
                      direction = targetObstacle.mesh.position.clone().sub(spawnPos).normalize();
                 }
 
@@ -632,7 +639,14 @@
              gameLoop();
         }
 
-        function updateGame() {
+        function clampToRiver(x) {
+            const edge = riverWidth / 2 - BOAT_WIDTH / 2;
+            return THREE.MathUtils.clamp(x, -edge, edge);
+        }
+
+        // step: how many 1/60 s frames this call covers. A page counts every frame
+        // as one; a headset runs faster than 60 a second and passes the real time.
+        function updateGame(step = 1) {
             if (isGameOver) return;
 
             // Update Boat Position
@@ -641,15 +655,12 @@
                 const keyRight = keys['arrowright'] || keys['d'];
                 const effLeft  = (invertControls ? keyRight : keyLeft) || btnLeft;
                 const effRight = (invertControls ? keyLeft  : keyRight) || btnRight;
-                let keyboardDeltaX = 0;
-                if (effLeft)  keyboardDeltaX -= BOAT_SPEED_X;
-                if (effRight) keyboardDeltaX += BOAT_SPEED_X;
-                if (keyboardDeltaX !== 0) {
-                    let targetX = boat.position.x + keyboardDeltaX;
-                    const halfBoatWidth = BOAT_WIDTH / 2; const halfRiver = riverWidth / 2;
-                    const minX = -halfRiver + halfBoatWidth; const maxX = halfRiver - halfBoatWidth;
-                    boat.position.x = THREE.MathUtils.clamp(targetX, minX, maxX);
-                }
+                // The camera looks along +z, which puts +x on the LEFT of the screen.
+                let push = steerAxis;
+                if (effLeft)  push -= 1;
+                if (effRight) push += 1;
+                push = THREE.MathUtils.clamp(push, -1, 1);
+                if (push !== 0) boat.position.x = clampToRiver(boat.position.x - push * BOAT_SPEED_X * step);
             }
             // Auto-Avoid: steer away from closest obstacle directly ahead
             if (autoPlay) {
@@ -663,7 +674,7 @@
                 });
                 if (closestThreat) {
                     const dir = boat.position.x <= closestThreat.mesh.position.x ? -1 : 1;
-                    boat.position.x = THREE.MathUtils.clamp(boat.position.x + dir * BOAT_SPEED_X * 1.5, -halfR + halfBW, halfR - halfBW);
+                    boat.position.x = THREE.MathUtils.clamp(boat.position.x + dir * BOAT_SPEED_X * 1.5 * step, -halfR + halfBW, halfR - halfBW);
                 }
             }
             boatBox.setFromObject(boat);
@@ -679,7 +690,7 @@
                 for (let i = 0; i < waterParticleCount; i++) {
                     const indexOffset = i * 3; const particleX = positions[indexOffset];
                     let particleY = positions[indexOffset + 1]; let particleZ = positions[indexOffset + 2];
-                    particleZ -= gameSpeed; // Use current gameSpeed for flow
+                    particleZ -= gameSpeed * step; // Use current gameSpeed for flow
                     if (particleZ < -riverLength * 0.2) {
                         particleZ = riverLength * 0.8 + Math.random() * riverLength * 0.2;
                         positions[indexOffset] = (Math.random() - 0.5) * riverWidth * 1.2; particleY = WATER_LEVEL;
@@ -692,7 +703,7 @@
             // Update Projectiles
             for (let i = activeProjectiles.length - 1; i >= 0; i--) {
                 const projData = activeProjectiles[i];
-                projData.mesh.position.addScaledVector(projData.direction, PROJECTILE_SPEED);
+                projData.mesh.position.addScaledVector(projData.direction, PROJECTILE_SPEED * step);
                 projData.boundingBox.setFromObject(projData.mesh);
                 let hit = false;
                 for (let j = obstacles.length - 1; j >= 0; j--) {
@@ -714,7 +725,7 @@
                         break;
                     }
                 }
-                if (hit || projData.mesh.position.z > riverLength * 1.1) {
+                if (hit || projData.mesh.position.z > riverLength * 1.1 || Math.abs(projData.mesh.position.x) > riverWidth) {
                     projData.mesh.visible = false; projectilePool.push(projData.mesh); activeProjectiles.splice(i, 1);
                 }
             }
@@ -725,10 +736,10 @@
                  let needsUpdate = false;
                  for (let i = 0; i < MAX_EXPLOSION_PARTICLES; i++) {
                      if (explosionParticleInfo[i].lifetime > 0) {
-                         explosionParticleInfo[i].lifetime--;
-                         positions[i * 3] += explosionParticleInfo[i].velocity.x;
-                         positions[i * 3 + 1] += explosionParticleInfo[i].velocity.y;
-                         positions[i * 3 + 2] += explosionParticleInfo[i].velocity.z;
+                         explosionParticleInfo[i].lifetime -= step;
+                         positions[i * 3] += explosionParticleInfo[i].velocity.x * step;
+                         positions[i * 3 + 1] += explosionParticleInfo[i].velocity.y * step;
+                         positions[i * 3 + 2] += explosionParticleInfo[i].velocity.z * step;
                          if (explosionParticleInfo[i].lifetime <= 0) {
                              positions[i * 3 + 1] = -100; // Hide
                          }
@@ -739,14 +750,14 @@
              }
 
             // Update Obstacles & Score (passing check)
-            obstacleSpawnTimer++;
+            obstacleSpawnTimer += step;
             if (obstacleSpawnTimer > obstacleSpawnInterval) spawnObstacle();
             for (let i = obstacles.length - 1; i >= 0; i--) {
                 const obsData = obstacles[i];
                 if (obsData.mesh.parent !== scene) {
                     obstacles.splice(i, 1); continue;
                 }
-                obsData.mesh.position.z -= gameSpeed; // Move obstacle by current gameSpeed
+                obsData.mesh.position.z -= gameSpeed * step; // Move obstacle by current gameSpeed
                 obsData.boundingBox.setFromObject(obsData.mesh);
                 if (boatBox.intersectsBox(obsData.boundingBox)) { gameOver(); return; }
                 if (obsData.mesh.position.z < boat.position.z - BOAT_LENGTH * 1.5) {
@@ -766,7 +777,7 @@
 
             // Auto-Shoot
             if (autoPlay) {
-                if (autoShootCooldown > 0) { autoShootCooldown--; } else {
+                if (autoShootCooldown > 0) { autoShootCooldown -= step; } else {
                     const target = findNearestObstacleAhead();
                     if (target) { shootProjectile(target); autoShootCooldown = 20; }
                 }
@@ -777,7 +788,7 @@
         }
 
         function updateCamera() {
-             if(boat) {
+             if(boat && !inVR) {
                  camera.position.x += (boat.position.x - camera.position.x) * 0.1;
                  camera.position.y = boat.position.y + CAMERA_OFFSET.y;
                  camera.position.z = boat.position.z + CAMERA_OFFSET.z;
@@ -796,6 +807,7 @@
         }
 
         function gameLoop() {
+            if (inVR) return;
             if (isGameOver) { if (animationFrameId) cancelAnimationFrame(animationFrameId); animationFrameId = null; return; }
             updateGame(); renderer.render(scene, camera); animationFrameId = requestAnimationFrame(gameLoop);
         }
@@ -823,6 +835,7 @@
 
         // --- Event Listeners ---
         function onWindowResize() {
+            if (inVR) return; // the headset owns the drawing size; leaving VR resizes
             containerWidth = gameContainer.clientWidth; containerHeight = gameContainer.clientHeight;
             if (camera && renderer) { camera.aspect = containerWidth / containerHeight; camera.updateProjectionMatrix(); renderer.setSize(containerWidth, containerHeight); }
         }
@@ -873,11 +886,8 @@
             const deltaScreenX_from_drag_start = currentX - dragStartX;
             const currentContainerWidth = gameContainer.clientWidth; if (currentContainerWidth === 0) return;
             const worldUnitsPerPixel = riverWidth / currentContainerWidth;
-            const deltaWorldX = deltaScreenX_from_drag_start * worldUnitsPerPixel * (invertControls ? -1 : 1);
-            let targetWorldX = boatStartX + deltaWorldX;
-            const halfBoatWidth = BOAT_WIDTH / 2; const halfRiver = riverWidth / 2;
-            const minX = -halfRiver + halfBoatWidth; const maxX = halfRiver - halfBoatWidth;
-            boat.position.x = THREE.MathUtils.clamp(targetWorldX, minX, maxX);
+            const deltaWorldX = deltaScreenX_from_drag_start * worldUnitsPerPixel * (invertControls ? 1 : -1);
+            boat.position.x = clampToRiver(boatStartX + deltaWorldX);
         });
 
         function stopDragging(e) {
@@ -913,21 +923,21 @@
 
 
         // Start/Restart button
-        startButton.addEventListener('click', (e) => {
-             autoPlay = false;
-             localStorage.setItem('riverRun_autoPlay', 'false');
+        function startRun(watch) {
+             autoPlay = watch;
+             localStorage.setItem('riverRun_autoPlay', String(watch));
              localStorage.setItem('lastPlayed_riverRun', Date.now());
-             initGame();
+             return initGame();
+        }
+        startButton.addEventListener('click', (e) => {
+             startRun(false);
              e.stopPropagation();
              e.currentTarget.blur();
         });
 
         const startWatchButton = document.getElementById('start-watch-button');
         startWatchButton.addEventListener('click', (e) => {
-             autoPlay = true;
-             localStorage.setItem('riverRun_autoPlay', 'true');
-             localStorage.setItem('lastPlayed_riverRun', Date.now());
-             initGame();
+             startRun(true);
              e.stopPropagation();
              e.currentTarget.blur();
         });
@@ -947,7 +957,7 @@
             const savedMute = localStorage.getItem('muted');
             if (savedMute !== null) { isMuted = savedMute === 'true'; } else { isMuted = true; }
             autoPlay       = localStorage.getItem('riverRun_autoPlay')       === 'true';
-            invertControls = localStorage.getItem('riverRun_invertControls') === 'true';
+            invertControls = localStorage.getItem('riverRun_invertDrag') === 'true';
 
             initThree();
             messageText.textContent = 'River Runner 3D!';
@@ -977,7 +987,7 @@
                 title: 'River Run Settings',
                 render: function(container) {
                     const options = [
-                        { key: 'riverRun_invertControls',  label: '\uD83D\uDD04 Invert Drag', get: () => invertControls,  set: (v) => { invertControls = v; } },
+                        { key: 'riverRun_invertDrag',  label: '\uD83D\uDD04 Invert Drag', get: () => invertControls,  set: (v) => { invertControls = v; } },
                     ];
 
                     options.forEach(opt => {
@@ -1025,9 +1035,52 @@
             isDarkMode = localStorage.getItem('theme') !== 'light';
             autoPlay = localStorage.getItem('riverRun_autoPlay') === 'true';
             applyTheme();
-            if (!isGameOver) animationFrameId = requestAnimationFrame(gameLoop);
+            if (!isGameOver && !inVR) animationFrameId = requestAnimationFrame(gameLoop);
         });
+
+        // --- What vr.js may use. It draws the same run in a headset. ---
+        window.riverRunGame = {
+            get scene() { return scene; },
+            get camera() { return camera; },
+            get renderer() { return renderer; },
+            get boat() { return boat; },
+            get obstacles() { return obstacles; },
+            get pointClouds() { return [waterParticles, explosionParticles]; },
+            get isGameOver() { return isGameOver; },
+            get score() { return score; },
+            get speed() { return gameSpeed; },
+            get muted() { return isMuted; },
+            get muzzle() { return { x: boat.position.x, y: boat.position.y, z: boat.position.z + BOAT_LENGTH / 2 }; },
+            shotSpeed: PROJECTILE_SPEED,
+            start: startRun,
+            endRun: gameOver,
+            update: updateGame,
+            toggleMute,
+            nearestObstacleAhead: findNearestObstacleAhead,
+            shoot: (aim) => shootProjectile(null, aim),
+            steer: (axis) => { steerAxis = axis; },
+            moveBoat: (x) => { boat.position.x = clampToRiver(x); },
+            takeOver: () => {
+                if (!autoPlay) return;
+                autoPlay = false;
+                localStorage.setItem('riverRun_autoPlay', 'false');
+            },
+            startAudio: () => {
+                if (!audioStarted) Tone.start().then(() => { audioStarted = true; }).catch(() => {});
+            },
+            say: (text) => { messageText.textContent = text; },
+            enterVR: () => {
+                if (!isGameOver) gameOver();
+                inVR = true;
+            },
+            leaveVR: () => {
+                inVR = false; steerAxis = 0;
+                if (!isGameOver) gameOver();   // saves the score and shows Restart
+                onWindowResize(); updateCamera(); renderer.render(scene, camera);
+            }
+        };
     </script>
+<script type="module" src="vr.js"></script>
 <script src="../../shared/settings.js" data-gallery-depth="2"></script>
 </body>
 </html>
