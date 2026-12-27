@@ -26,7 +26,9 @@ export function freshState() {
     spawnTimer: 0,
     enemiesToSpawn: 0,
     killedThisRun: 0,
-    selectedCell: null,
+    selectedCell: null, // the tower that is open in the tray
+    pick: 'spire', // the tower a tap builds
+    ghost: null, // where it would go, while a finger is down
     time: 0,
     towersBuiltThisRun: 0
   };

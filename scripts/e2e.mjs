@@ -326,18 +326,32 @@ await test('maze-warden: towers go up where you tap, between waves and during on
   };
   const towers = () => page.evaluate(async () =>
     Object.keys((await import('/games/maze-warden/state.js')).state.towers).sort().join(' '));
-  const buildAt = async (col, row) => {
-    await tapCell(col, row);
-    await page.tap('.sheetBtn');
-    await sleep(300);
-  };
-  await buildAt(3, 4);
-  await buildAt(4, 9);
+  await page.tap('#startWaveBtn');
+  assert(await page.evaluate(async () => (await import('/games/maze-warden/state.js')).state.phase) === 'build', 'the wave started with nothing built');
+  await tapCell(3, 4);
+  await tapCell(4, 9);
   assert(await towers() === '3,4 4,9', 'towers before the wave: ' + await towers());
   await page.tap('#startWaveBtn');
   await sleep(300);
-  await buildAt(5, 6);
+  await tapCell(5, 6);
   assert(await towers() === '3,4 4,9 5,6', 'towers during the wave: ' + await towers());
+
+  // hold to look, let go off the board to change your mind
+  const box = await page.$eval('#board', b => { const r = b.getBoundingClientRect(); return { x: r.left, y: r.top, cell: r.width / 8 }; });
+  await page.mouse.move(box.x + box.cell * 6.5, box.y + box.cell * 8.5);
+  await page.mouse.down();
+  assert(await page.evaluate(async () => !!(await import('/games/maze-warden/state.js')).state.ghost), 'holding a square shows no tower');
+  await page.mouse.move(box.x + box.cell * 6.5, 20);
+  await page.mouse.up();
+  assert(await towers() === '3,4 4,9 5,6', 'letting go off the board still built: ' + await towers());
+
+  // a tower opens in the tray, and sells from there
+  await tapCell(3, 4);
+  assert(await page.$eval('#towerInfo', i => i.textContent.includes('Pulse Spire')), 'tapping a tower did not open it');
+  await page.tap('#sellBtn');
+  await sleep(100);
+  assert(await towers() === '4,9 5,6', 'after selling: ' + await towers());
+  assert(!await page.$eval('#cardsRow', r => r.hidden), 'the towers to pick from did not come back');
 });
 
 await test('materials-run: the board fills a phone, a tap lands where the finger is, and turning the phone keeps the run (p1-47)', async page => {

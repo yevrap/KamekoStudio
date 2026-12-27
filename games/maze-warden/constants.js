@@ -24,8 +24,8 @@ export function isSpecialCell(col, row) {
 // already reset per-level rather than accumulating).
 export const TOWER_DEFS = {
   spire: {
-    key: 'spire', name: 'Pulse Spire', emoji: '🟦', color: '#2fe6ff', glow: 'rgba(47,230,255,0.55)',
-    desc: 'Long range, single target',
+    key: 'spire', name: 'Pulse Spire', color: '#ff8570', dark: '#b8405a',
+    desc: 'Reaches far, hits one at a time',
     levels: [
       { cost: 25, range: 2.1, rate: 2.4, dmg: 5, hp: 40 },
       { cost: 20, range: 2.3, rate: 2.5, dmg: 9, hp: 55 },
@@ -33,8 +33,8 @@ export const TOWER_DEFS = {
     ]
   },
   prism: {
-    key: 'prism', name: 'Frost Prism', emoji: '🟪', color: '#c04bff', glow: 'rgba(192,75,255,0.55)',
-    desc: 'Short range, big splash + slow',
+    key: 'prism', name: 'Frost Prism', color: '#45c4b8', dark: '#1c6f74',
+    desc: 'Hits a whole group and slows it',
     levels: [
       { cost: 40, range: 1.15, rate: 0.85, dmg: 4, radius: 1.25, slow: 0.55, slowDur: 1.7, hp: 55 },
       { cost: 30, range: 1.2, rate: 0.9, dmg: 6, radius: 1.4, slow: 0.6, slowDur: 1.8, hp: 70 },
@@ -42,8 +42,8 @@ export const TOWER_DEFS = {
     ]
   },
   volt: {
-    key: 'volt', name: 'Volt Coil', emoji: '🟡', color: '#ffd54a', glow: 'rgba(255,213,74,0.55)',
-    desc: 'Cheap, rapid, low damage',
+    key: 'volt', name: 'Volt Coil', color: '#ffc04d', dark: '#b9722f',
+    desc: 'Cheap and very fast, weak hits',
     levels: [
       { cost: 15, range: 1.3, rate: 4.2, dmg: 2, hp: 25 },
       { cost: 15, range: 1.4, rate: 4.6, dmg: 3, hp: 35 },
@@ -67,7 +67,7 @@ export function bomberChance(n) {
 export function bomberFuseSeconds(n) { return Math.max(4, 9 - (n - BOMBER_START_WAVE) * 0.15); }
 export const BOMBER_EXPLOSION_RADIUS = 1.5; // cells
 export const BOMBER_EXPLOSION_DMG = 30; // flat, no falloff, towers only
-export const BOMBER_COLOR = '#ff5a1f';
+export const BOMBER_COLOR = '#ff9a4d';
 
 // The most effects on the board at once; past it the oldest go first, so a late
 // wave stays readable and quick (questionnaire, iteration 8, Q3).
@@ -88,12 +88,12 @@ export const MAX_BLASTS = 8; // Bomber flashes, and separately frost patches
 // tower HP a real stat.
 export const META_KEY = 'mazeWarden_meta';
 export const META_NODES = {
-  deepPockets: { name: 'Deep Pockets', emoji: '💰', desc: '+10 starting gold / rank', when: 'next', maxRank: 5, cost: [3, 5, 8, 13, 20] },
-  fortifiedCore: { name: 'Fortified Core', emoji: '❤️', desc: '+3 starting core HP / rank', when: 'next', maxRank: 5, cost: [3, 5, 8, 13, 20] },
-  cheapWalls: { name: 'Cheap Walls', emoji: '🔨', desc: '-10% tower cost / rank', when: 'now', maxRank: 5, cost: [4, 6, 9, 14, 21] },
-  overcharge: { name: 'Overcharge', emoji: '⚡', desc: '+15% tower damage / rank', when: 'now', maxRank: 5, cost: [4, 6, 9, 14, 21] },
-  reinforcedWalls: { name: 'Reinforced Walls', emoji: '🛡️', desc: '+12% tower HP / rank', when: 'now', maxRank: 5, cost: [4, 6, 9, 14, 21] },
-  thirdTower: { name: 'Volt Coil', emoji: '🟡', desc: 'Unlocks Volt Coil, a cheap rapid-chip tower', when: 'now', maxRank: 1, cost: [6] }
+  deepPockets: { name: 'Deep Pockets', icon: 'coin', desc: 'Start with 10 more gold per step', when: 'next', maxRank: 5, cost: [3, 5, 8, 13, 20] },
+  fortifiedCore: { name: 'Fortified Core', icon: 'heart', desc: 'Start with 3 more hearts per step', when: 'next', maxRank: 5, cost: [3, 5, 8, 13, 20] },
+  cheapWalls: { name: 'Cheap Walls', icon: 'hammer', desc: 'Towers cost 10% less per step', when: 'now', maxRank: 5, cost: [4, 6, 9, 14, 21] },
+  overcharge: { name: 'Overcharge', icon: 'power', desc: 'Towers hit 15% harder per step', when: 'now', maxRank: 5, cost: [4, 6, 9, 14, 21] },
+  reinforcedWalls: { name: 'Reinforced Walls', icon: 'shield', desc: 'Towers last 12% longer per step', when: 'now', maxRank: 5, cost: [4, 6, 9, 14, 21] },
+  thirdTower: { name: 'Volt Coil', icon: 'volt', desc: 'A third tower: cheap and very fast', when: 'now', maxRank: 1, cost: [6] }
 };
 
 export function essenceReward(waveReached, kills) { return Math.floor(waveReached / 2) + Math.floor(kills / 10); }

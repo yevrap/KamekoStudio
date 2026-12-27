@@ -21,6 +21,7 @@ import {
   currentSpeed, cycleSpeedIndex, dom
 } from './state.js';
 import { audio } from './sfx.js';
+import { DAY, NIGHT, skinOf, drawTower as paintTower, drawGrunt, drawBomber, drawGate, drawCore as paintCore, picture } from './art.js';
 
 // ------------------------------------------------------------------
 // Canvas / sizing
@@ -175,6 +176,21 @@ export function pickNextTarget(e) {
   else { e.targetCol = col; e.targetRow = row; }
 }
 
+// The squares an enemy leaving the gate would cross, in order, for a set of towers.
+export function pathFrom(field) {
+  var at = { col: SPAWN.col, row: SPAWN.row }, path = [at];
+  while (field[at.row][at.col] > 0 && field[at.row][at.col] !== Infinity) {
+    var here = at, d = field[at.row][at.col];
+    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (s) { // the order pickNextTarget() tries them in
+      var c = here.col + s[0], r = here.row + s[1];
+      if (at === here && inBounds(c, r) && field[r][c] < d) at = { col: c, row: r };
+    });
+    if (at === here) break;
+    path.push(at);
+  }
+  return path;
+}
+
 export function updateEnemies(dt) {
   for (var i = state.enemies.length - 1; i >= 0; i--) {
     var e = state.enemies[i];
@@ -188,7 +204,7 @@ export function updateEnemies(dt) {
       var col = e.targetCol, row = e.targetRow;
       if (col === CORE.col && row === CORE.row) {
         state.coreHp = Math.max(0, state.coreHp - LEAK_DAMAGE);
-        spawnBurst(e.pos.x, e.pos.y, '#ff4d6a', 10);
+        spawnBurst(e.pos.x, e.pos.y, '#ff5570', 10);
         audio.leak();
         state.enemies.splice(i, 1);
         updateHud();
@@ -302,10 +318,10 @@ export function destroyTower(col, row) {
   var t = state.towers[key];
   if (!t) return;
   var p = cellCenterPx(col, row);
-  spawnBurst(p.x, p.y, '#ff4d6a', 20);
+  spawnBurst(p.x, p.y, '#ff5570', 20);
   audio.towerBreak();
   delete state.towers[key];
-  if (state.selectedCell && state.selectedCell.col === col && state.selectedCell.row === row) closeSheet();
+  if (state.selectedCell && state.selectedCell.col === col && state.selectedCell.row === row) closeTower();
   rebuildDistField();
   for (var i = 0; i < state.enemies.length; i++) pickNextTarget(state.enemies[i]);
   updateHud();
@@ -385,14 +401,9 @@ export function killEnemy(e) {
   state.gold += killReward(state.wave);
   state.killedThisRun += 1;
   var at = drawnAt(e);
-  spawnBurst(at.x, at.y, tierColor(e.tier), 10);
+  spawnBurst(at.x, at.y, skinOf(e.tier), 10);
   audio.death();
   updateHud();
-}
-
-export function tierColor(tier) {
-  var colors = ['#ffb020', '#ff8a3d', '#ff5a4d', '#ff3050'];
-  return colors[Math.min(tier, colors.length - 1)];
 }
 
 export function updateProjectiles(dt) {
@@ -440,7 +451,7 @@ export function spawnBurst(x, y, color, count) {
     var spd = 40 + Math.random() * 90;
     state.particles.push({
       x: x, y: y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
-      life: 0.4 + Math.random() * 0.3, age: 0, color: color, size: 1.5 + Math.random() * 2
+      life: 0.4 + Math.random() * 0.3, age: 0, color: color, size: 2 + Math.random() * 2.5
     });
   }
   dropOldest(state.particles, MAX_PARTICLES);
@@ -520,7 +531,7 @@ export function updateSpawning(dt) {
   } else if (state.enemies.length === 0) {
     var bonus = waveClearBonus(state.wave);
     state.gold += bonus;
-    showToast('🌊 Wave ' + state.wave + ' cleared +' + bonus + 'g');
+    showToast('Wave ' + state.wave + ' cleared, ' + bonus + ' gold');
     audio.waveClear();
     state.wave += 1;
     state.phase = 'build';
@@ -531,74 +542,29 @@ export function updateSpawning(dt) {
 // ------------------------------------------------------------------
 // Rendering
 // ------------------------------------------------------------------
-var stars = [];
-function initStars() {
-  stars = [];
-  for (var i = 0; i < 40; i++) {
-    stars.push({ x: Math.random(), y: Math.random(), r: 0.4 + Math.random() * 1.1, light: 0.15 + Math.random() * 0.25 });
-  }
+export var look = NIGHT;
+export function setLook(night) {
+  look = night ? NIGHT : DAY;
+  sprites = {};
 }
-initStars();
 
 export function draw() {
   var ctx = dom.ctx;
   var w = cellSize * COLS, h = cellSize * ROWS;
-  ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = '#070712';
+  ctx.fillStyle = look.floor;
   ctx.fillRect(0, 0, w, h);
-
-  // starfield
-  for (var i = 0; i < stars.length; i++) {
-    var s = stars[i];
-    ctx.fillStyle = 'rgba(160,170,255,' + s.light + ')';
-    ctx.beginPath();
-    ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
-    ctx.fill();
+  ctx.fillStyle = look.floor2;
+  for (var r = 0; r < ROWS; r++) {
+    for (var c = r % 2; c < COLS; c += 2) ctx.fillRect(c * cellSize, r * cellSize, cellSize, cellSize);
   }
-
-  // grid lines
-  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
-  ctx.lineWidth = 1;
-  for (var c = 0; c <= COLS; c++) {
-    ctx.beginPath(); ctx.moveTo(c * cellSize, 0); ctx.lineTo(c * cellSize, h); ctx.stroke();
-  }
-  for (var r = 0; r <= ROWS; r++) {
-    ctx.beginPath(); ctx.moveTo(0, r * cellSize), ctx.lineTo(w, r * cellSize); ctx.stroke();
-  }
-
-  // selected cell highlight
-  if (state.selectedCell) {
-    var sc = state.selectedCell;
-    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(sc.col * cellSize + 2, sc.row * cellSize + 2, cellSize - 4, cellSize - 4);
-
-    // range ring for a tapped built tower — standard TD legibility pattern
-    // (what can this thing actually hit?)
-    var selT = towerAt(sc.col, sc.row);
-    if (selT) {
-      var selDef = TOWER_DEFS[selT.defKey];
-      var selLvl = selDef.levels[selT.level];
-      var selCenter = cellCenterPx(sc.col, sc.row);
-      ctx.save();
-      ctx.strokeStyle = selDef.color;
-      ctx.globalAlpha = 0.4;
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([5, 4]);
-      ctx.beginPath();
-      ctx.arc(selCenter.x, selCenter.y, selLvl.range * cellSize, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-  }
-
   for (var fi = 0; fi < state.frost.length; fi++) drawFrost(state.frost[fi]);
-  // spawn marker
-  drawSpawnMarker();
-  // core
-  drawCore();
-  // towers
+  drawPath();
+  stampAt('gate', SPAWN, 1.1, drawGate);
+  var weak = state.coreHp / metaStartCoreHp() <= 0.4;
+  stampAt(weak ? 'core-weak' : 'core', CORE, 1.1, function (c) { paintCore(c, weak); });
   for (var key in state.towers) drawTower(state.towers[key]);
+  drawSelected();
+  drawGhost();
   // projectiles
   for (var pi = 0; pi < state.projectiles.length; pi++) drawProjectile(state.projectiles[pi]);
   // enemies
@@ -622,7 +588,7 @@ function stamp(key, x, y, cells, scale, paint) { // cells: how wide, glow includ
     var c = img.getContext('2d');
     c.scale(dpr, dpr);
     c.translate(img.width / dpr / 2, img.height / dpr / 2);
-    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.scale(cellSize, cellSize);
     paint(c);
   }
   // On whole pixels it is copied as it is, which is quicker than resampling.
@@ -631,64 +597,79 @@ function stamp(key, x, y, cells, scale, paint) { // cells: how wide, glow includ
   dom.ctx.drawImage(img, left, top, s, s);
 }
 
-// A shape with its corners at the given distances from the middle, in turn.
-function shape(c, corners, radii, turn) {
-  c.beginPath();
-  for (var i = 0; i < corners; i++) {
-    var ang = turn + i * Math.PI * 2 / corners, r = radii[i % radii.length];
-    c.lineTo(r * Math.cos(ang), r * Math.sin(ang));
+function stampAt(key, cell, cells, paint) {
+  var p = cellCenterPx(cell.col, cell.row);
+  stamp(key, p.x, p.y, cells, 1, paint);
+}
+
+// Where the enemies will walk: always in view while you build, and under the
+// finger as it would be with the tower you're about to place.
+function drawPath() {
+  var ghost = state.ghost;
+  if (state.phase !== 'build' && !ghost) return;
+  var field = state.distField;
+  if (ghost && ghost.ok) field = ghost.field;
+  var path = pathFrom(field), ctx = dom.ctx;
+  ctx.fillStyle = look.dot;
+  for (var i = 1; i < path.length; i++) {
+    var a = cellCenterPx(path[i - 1].col, path[i - 1].row), b = cellCenterPx(path[i].col, path[i].row);
+    [0.25, 0.75].forEach(function (t) {
+      ctx.beginPath();
+      ctx.arc(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, cellSize * 0.065, 0, Math.PI * 2);
+      ctx.fill();
+    });
   }
-  c.closePath();
-  c.fill();
 }
 
-function drawSpawnMarker() {
-  var p = cellCenterPx(SPAWN.col, SPAWN.row);
-  stamp('spawn', p.x, p.y, 1, 1, function (c) {
-    c.globalAlpha = 0.7;
-    c.fillStyle = '#3a3a66';
-    c.beginPath(); c.arc(0, 0, cellSize * 0.32, 0, Math.PI * 2); c.fill();
-    c.globalAlpha = 1;
-    c.fillStyle = '#7a7ab8';
-    c.font = (cellSize * 0.4) + 'px sans-serif';
-    c.fillText('▼', 0, 0);
-  });
+function drawRange(cell, key, level, color) {
+  var ctx = dom.ctx, p = cellCenterPx(cell.col, cell.row);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, TOWER_DEFS[key].levels[level].range * cellSize, 0, Math.PI * 2);
+  ctx.globalAlpha = 0.14;
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.globalAlpha = 0.9;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 5]);
+  ctx.stroke();
+  ctx.restore();
 }
 
-function drawCore() {
-  var p = cellCenterPx(CORE.col, CORE.row);
-  var weak = state.coreHp / metaStartCoreHp() <= 0.4;
-  stamp(weak ? 'core-weak' : 'core', p.x, p.y, 1.8, 1, function (c) {
-    var r = cellSize * 0.4;
-    var grad = c.createRadialGradient(0, 0, 2, 0, 0, r * 1.65);
-    grad.addColorStop(0, 'rgba(125,91,255,0.55)');
-    grad.addColorStop(1, 'rgba(125,91,255,0)');
-    c.fillStyle = grad;
-    c.beginPath(); c.arc(0, 0, r * 2, 0, Math.PI * 2); c.fill();
-    c.fillStyle = weak ? '#ff4d6a' : '#7d5bff';
-    shape(c, 6, [r], Math.PI / 6);
-    c.fillStyle = '#0b0b1a';
-    c.font = 'bold ' + (cellSize * 0.36) + 'px sans-serif';
-    c.fillText('◆', 0, 0);
-  });
+function drawSelected() {
+  var cell = state.selectedCell, t = cell && towerAt(cell.col, cell.row);
+  if (!t) return;
+  drawRange(cell, t.defKey, t.level, look.ring);
+  dom.ctx.strokeStyle = '#ff9a4d';
+  dom.ctx.lineWidth = 3;
+  dom.ctx.strokeRect(cell.col * cellSize + 1.5, cell.row * cellSize + 1.5, cellSize - 3, cellSize - 3);
+}
+
+// The tower you're about to place.
+function drawGhost() {
+  var g = state.ghost;
+  if (!g) return;
+  var p = cellCenterPx(g.col, g.row), ctx = dom.ctx;
+  drawRange(g, state.pick, 0, g.ok ? look.ring : look.bad);
+  ctx.save();
+  ctx.globalAlpha = g.ok ? 0.8 : 0.45;
+  stamp(state.pick + '0-0', p.x, p.y, 1.1, 1, function (c) { paintTower(c, state.pick, 0, 0); });
+  ctx.restore();
+  if (!g.ok) {
+    ctx.strokeStyle = look.bad;
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    var s = cellSize * 0.3;
+    ctx.beginPath(); ctx.moveTo(p.x - s, p.y - s); ctx.lineTo(p.x + s, p.y + s); ctx.moveTo(p.x + s, p.y - s); ctx.lineTo(p.x - s, p.y + s); ctx.stroke();
+    ctx.lineCap = 'butt';
+  }
 }
 
 function drawFrost(f) {
   var ctx = dom.ctx;
-  ctx.fillStyle = 'rgba(192,75,255,' + 0.09 * Math.min(1, f.age / FROST_IN, f.left / FROST_FADE) + ')';
+  ctx.fillStyle = 'rgba(111,245,208,' + 0.2 * Math.min(1, f.age / FROST_IN, f.left / FROST_FADE) + ')';
   ctx.beginPath(); ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2); ctx.fill();
-}
-
-function hexToRgb(hex) {
-  hex = hex.replace('#', '');
-  return { r: parseInt(hex.substr(0, 2), 16), g: parseInt(hex.substr(2, 2), 16), b: parseInt(hex.substr(4, 2), 16) };
-}
-function blendColor(c1, c2, t) {
-  var a = hexToRgb(c1), b = hexToRgb(c2);
-  var r = Math.round(a.r + (b.r - a.r) * t);
-  var g = Math.round(a.g + (b.g - a.g) * t);
-  var bl = Math.round(a.b + (b.b - a.b) * t);
-  return 'rgb(' + r + ',' + g + ',' + bl + ')';
 }
 
 // How much bigger a tower is drawn right now: it jumps when it fires and
@@ -700,53 +681,38 @@ function towerKick(t) {
 }
 
 function drawTower(t) {
-  var ctx = dom.ctx;
-  var def = TOWER_DEFS[t.defKey];
   var p = cellCenterPx(t.col, t.row);
-  var r = cellSize * (0.28 + t.level * 0.05);
-  // Damaged towers tint toward a scorched red, in four steps, and show an hp
-  // bar; an undamaged one stays clean.
-  var dmgFrac = t.maxHp ? 1 - Math.max(0, t.hp) / t.maxHp : 0;
-  var worn = Math.ceil(dmgFrac * 4) / 4;
-  stamp(t.defKey + t.level + '-' + worn, p.x, p.y, 1.6, towerKick(t), function (c) {
-    c.shadowColor = def.glow;
-    c.shadowBlur = cellSize * dpr * 0.35 * (1 - worn * 0.6);
-    c.fillStyle = worn > 0 ? blendColor(def.color, '#3a1414', worn * 0.75) : def.color;
-    if (t.defKey === 'spire') shape(c, 4, [r], 0);
-    else if (t.defKey === 'volt') shape(c, 6, [r, r * 0.55], Math.PI / 2);
-    else shape(c, 3, [r], -Math.PI / 2);
-    c.shadowBlur = 0;
-    if (t.level > 0) {
-      c.fillStyle = '#05050d';
-      c.font = 'bold ' + (cellSize * 0.22) + 'px sans-serif';
-      c.fillText(String(t.level + 1), 0, 0);
-    }
-  });
-  if (dmgFrac > 0) {
-    var barW = cellSize * 0.6, barH = 3;
-    ctx.fillStyle = 'rgba(0,0,0,0.55)';
-    ctx.fillRect(p.x - barW / 2, p.y - r - 9, barW, barH);
-    ctx.fillStyle = dmgFrac < 0.6 ? '#ffd54a' : '#ff4d6a';
-    ctx.fillRect(p.x - barW / 2, p.y - r - 9, barW * (1 - dmgFrac), barH);
-  }
+  // Damage shows in four steps, darker and cracked, with a bar.
+  var hurt = t.maxHp ? 1 - Math.max(0, t.hp) / t.maxHp : 0;
+  var worn = Math.ceil(hurt * 4) / 4;
+  stamp(t.defKey + t.level + '-' + worn, p.x, p.y, 1.1, towerKick(t), function (c) { paintTower(c, t.defKey, t.level, worn); });
+  if (hurt > 0) drawBar(p.x, p.y - cellSize * 0.42, cellSize * 0.7, 1 - hurt);
+}
+
+function drawBar(x, y, w, frac) {
+  var ctx = dom.ctx, h = Math.max(5, cellSize * 0.12);
+  ctx.fillStyle = '#3a1030';
+  ctx.beginPath(); ctx.roundRect(x - w / 2 - 1.5, y - h / 2 - 1.5, w + 3, h + 3, h); ctx.fill();
+  ctx.fillStyle = frac > 0.4 ? '#6ff5d0' : '#ff8570';
+  ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, Math.max(h, w * frac), h, h); ctx.fill();
 }
 
 function drawProjectile(p) {
   var ctx = dom.ctx;
   ctx.save();
-  ctx.globalAlpha = 0.9;
-  ctx.fillStyle = ctx.strokeStyle = p.color;
+  ctx.fillStyle = ctx.strokeStyle = p.kind === 'prism' ? '#a5d9fa' : p.kind === 'volt' ? '#ffd166' : '#fff6e6';
   if (p.kind === 'volt') {
     // A short crooked spark pointing at its target.
     var aim = drawnAt(p.target);
     ctx.translate(p.x, p.y);
     ctx.rotate(Math.atan2(aim.y - p.y, aim.x - p.x));
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(-10, 0); ctx.lineTo(-5, -3); ctx.lineTo(-3, 3); ctx.lineTo(3, 0);
+    ctx.moveTo(-12, 0); ctx.lineTo(-6, -4); ctx.lineTo(-4, 4); ctx.lineTo(4, 0);
     ctx.stroke();
   } else {
-    ctx.beginPath(); ctx.arc(p.x, p.y, p.kind === 'prism' ? 3.5 : 2.6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(p.x, p.y, cellSize * (p.kind === 'prism' ? 0.12 : 0.085), 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#3a1030'; ctx.lineWidth = 1.5; ctx.stroke();
   }
   ctx.restore();
 }
@@ -756,39 +722,21 @@ function drawEnemy(e) {
   var isBomber = e.kind === 'bomber';
   var at = drawnAt(e);
   var tier = Math.min(e.tier, 3);
-  var r = cellSize * (0.16 + tier * 0.02);
-  stamp(e.kind + tier, at.x, at.y, 1.1, 1, function (c) {
-    var color = isBomber ? BOMBER_COLOR : tierColor(tier);
-    c.shadowColor = color;
-    c.shadowBlur = cellSize * dpr * (isBomber ? 0.3 : 0.25);
-    c.fillStyle = color;
-    // A Bomber is square, so it stands out from the round ones.
-    if (isBomber) shape(c, 4, [r * 1.3], Math.PI / 4);
-    else { c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.fill(); }
-  });
-  if (state.time < e.slowUntil) {
-    ctx.strokeStyle = '#c04bff'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(at.x, at.y, r + 2, 0, Math.PI * 2); ctx.stroke();
+  var r = cellSize * 0.34;
+  stamp(e.kind + tier, at.x, at.y, 1.1, 1, function (c) { if (isBomber) drawBomber(c); else drawGrunt(c, tier); });
+  if (state.time < e.slowUntil) { // frozen feet
+    ctx.strokeStyle = '#58b1f0'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(at.x, at.y, r, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
   }
-  var barW = cellSize * 0.5, barH = 3;
-  var frac = Math.max(0, e.hp / e.maxHp);
-  if (frac < 1) {
-    ctx.fillStyle = 'rgba(0,0,0,0.5)';
-    ctx.fillRect(at.x - barW / 2, at.y - r - 8, barW, barH);
-    ctx.fillStyle = frac > 0.4 ? '#6dff9a' : '#ff4d6a';
-    ctx.fillRect(at.x - barW / 2, at.y - r - 8, barW * frac, barH);
-  }
-
   if (isBomber) {
-    // The fuse: a ring that fills and brightens until it goes off.
+    // The fuse: a ring that fills until it goes off.
     var burnt = 1 - Math.max(0, e.fuse) / e.fuseMax;
-    ctx.save();
-    ctx.strokeStyle = '#ff4d6a';
-    ctx.globalAlpha = 0.5 + burnt * 0.5;
-    ctx.lineWidth = 2 + burnt;
-    ctx.beginPath(); ctx.arc(at.x, at.y, r + 4, -Math.PI / 2, -Math.PI / 2 + burnt * Math.PI * 2); ctx.stroke();
-    ctx.restore();
+    ctx.strokeStyle = '#ff5570';
+    ctx.lineWidth = 3 + burnt * 2;
+    ctx.beginPath(); ctx.arc(at.x, at.y, r + 3, -Math.PI / 2, -Math.PI / 2 + burnt * Math.PI * 2); ctx.stroke();
   }
+  var frac = Math.max(0, e.hp / e.maxHp);
+  if (frac < 1) drawBar(at.x, at.y - cellSize * 0.42, cellSize * 0.56, frac);
 }
 
 function drawParticle(p) {
@@ -807,10 +755,10 @@ function drawBlast(b) {
   var rad = b.radius * (0.4 + frac * 0.6);
   ctx.save();
   ctx.globalAlpha = Math.max(0, 0.6 * (1 - frac));
-  ctx.strokeStyle = '#ff4d6a';
+  ctx.strokeStyle = '#ff5570';
   ctx.lineWidth = 3;
   ctx.beginPath(); ctx.arc(b.x, b.y, rad, 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = 'rgba(255,90,31,' + (0.25 * (1 - frac)) + ')';
+  ctx.fillStyle = 'rgba(255,154,77,' + (0.25 * (1 - frac)) + ')';
   ctx.beginPath(); ctx.arc(b.x, b.y, rad, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 }
@@ -818,27 +766,35 @@ function drawBlast(b) {
 // ------------------------------------------------------------------
 // HUD
 // ------------------------------------------------------------------
-export function updateSpeedBtn() { dom.speedBtn.textContent = currentSpeed() + 'x'; }
+// Markup is only written when it changes, so nothing is swapped under a finger.
+function put(el, html) { if (el.shown !== html) { el.shown = html; el.innerHTML = html; } }
+
+export function updateSpeedBtn() {
+  dom.speedBtn.textContent = currentSpeed() + '×';
+  dom.speedBtn.setAttribute('aria-label', 'Speed ' + currentSpeed() + ' times');
+}
 
 export function updateHud() {
-  var best = bestWave();
+  var best = bestWave(), building = state.phase === 'build';
   dom.goldVal.textContent = state.gold;
   dom.hpVal.textContent = state.coreHp;
-  dom.hpBarInner.style.width = Math.max(0, (state.coreHp / metaStartCoreHp()) * 100) + '%';
+  dom.hpStat.classList.toggle('low', state.coreHp / metaStartCoreHp() <= 0.4);
   dom.waveVal.textContent = state.wave;
-  if (state.phase === 'build') {
-    dom.startWaveBtn.style.display = 'block';
-    dom.startWaveBtn.textContent = '▶ Start Wave ' + state.wave + (best > 0 ? ' · Best ' + best : '');
-    dom.waveProgress.style.display = 'none';
-  } else if (state.phase === 'wave') {
-    dom.startWaveBtn.style.display = 'none';
-    dom.waveProgress.style.display = 'flex';
+  dom.startWaveBtn.hidden = !building;
+  dom.waveProgress.hidden = building;
+  if (building) {
+    put(dom.startWaveBtn, '<b>Start wave ' + state.wave + '</b>' + (best > 0 ? '<small>Best ' + best + '</small>' : ''));
+  } else {
     var total = waveEnemyCount(state.wave);
     var remaining = state.enemies.length + state.enemiesToSpawn;
-    var resolved = Math.max(0, total - remaining);
-    dom.waveProgressInner.style.width = Math.min(100, (resolved / total) * 100) + '%';
-    dom.waveStatusText.textContent = '👾 ' + remaining + ' left';
+    dom.waveProgressInner.style.width = Math.min(100, Math.max(0, total - remaining) / total * 100) + '%';
+    dom.waveStatusText.textContent = remaining + ' left';
   }
+  // Until the first tower stands, say how to build one.
+  var none = !Object.keys(state.towers).length;
+  dom.startWaveBtn.classList.toggle('main', !none);
+  dom.hint.hidden = !none || state.phase === 'gameover';
+  updateTray();
 }
 
 // ------------------------------------------------------------------
@@ -853,153 +809,136 @@ export function showToast(msg) {
 }
 
 // ------------------------------------------------------------------
-// Sheet (build / tower action panel)
+// Tray: the towers to pick from, or the one you tapped
 // ------------------------------------------------------------------
-export function closeSheet() {
-  dom.sheetBackdrop.classList.remove('show');
-  dom.sheet.classList.remove('show');
-  state.selectedCell = null;
-}
-
-export function handleSheetBackdropClick(ev) {
-  var rect = dom.canvas.getBoundingClientRect();
-  closeSheet();
-  if (pointInRect(ev.clientX, ev.clientY, rect)) handleBoardTap(ev.clientX, ev.clientY);
-}
-
-export function openBuildSheet(col, row) {
-  state.selectedCell = { col: col, row: row };
-  dom.sheetTitle.textContent = 'Build here';
-  dom.sheetRow.innerHTML = '';
-  var keys = ['spire', 'prism', 'volt'];
-  keys.forEach(function (key) {
-    var def = TOWER_DEFS[key];
-    var locked = key === 'volt' && meta.thirdTower <= 0;
-    var btn = document.createElement('button');
-    btn.className = 'sheetBtn';
-    if (locked) {
-      // Shown greyed-out with a lock rather than hidden — an invisible 3rd tower
-      // read as "missing/broken" in iteration 2 playtesting; a locked slot reads as "not yet".
-      btn.classList.add('locked');
-      btn.innerHTML = '<span class="sbEmoji">🔒</span>' +
-        '<span class="sbBody"><span class="sbName">' + def.name + '</span>' +
-        '<span class="sbDesc">Unlock in ⬡ Upgrades</span></span>';
-      btn.addEventListener('click', function () {
-        showToast('🔒 Unlock Volt Coil in ⬡ Upgrades');
-        audio.reject();
-      });
-    } else {
-      var lvl = def.levels[0];
-      var cost = effectiveCost(lvl.cost, true);
-      var afford = state.gold >= cost;
-      btn.disabled = !afford;
-      btn.innerHTML = '<span class="sbEmoji">' + def.emoji + '</span>' +
-        '<span class="sbBody"><span class="sbName">' + def.name + '</span>' +
-        '<span class="sbDesc">' + def.desc + '</span></span>' +
-        '<span class="sbCost">' + cost + 'g</span>';
-      btn.addEventListener('click', function (k) {
-        return function () {
-          if (placeTower(col, row, k)) closeSheet();
-        };
-      }(key));
-    }
-    dom.sheetRow.appendChild(btn);
+export function renderTray() {
+  dom.cards.innerHTML = '';
+  ['spire', 'prism', 'volt'].forEach(function (key) {
+    var def = TOWER_DEFS[key], card = document.createElement('button');
+    card.className = 'tcard';
+    card.dataset.tower = key;
+    card.innerHTML = picture(key) + '<span class="tname">' + def.name.split(' ')[0] + '</span><span class="tcost"></span>';
+    card.addEventListener('click', function () { pickTower(key); });
+    dom.cards.appendChild(card);
   });
-  dom.sheetBackdrop.classList.add('show');
-  dom.sheet.classList.add('show');
+  updateTray();
 }
 
-export function openTowerSheet(col, row) {
-  var t = towerAt(col, row);
+function locked(key) { return key === 'volt' && meta.thirdTower <= 0; }
+export function towerCost(key) { return effectiveCost(TOWER_DEFS[key].levels[0].cost, true); }
+
+function pickTower(key) {
+  if (locked(key)) { openMirror(false); return; }
+  state.pick = key;
+  showToast(TOWER_DEFS[key].desc);
+  updateTray();
+}
+
+function updateTray() {
+  Array.prototype.forEach.call(dom.cards.children, function (card) {
+    var key = card.dataset.tower, shut = locked(key), cost = towerCost(key);
+    card.classList.toggle('picked', state.pick === key);
+    card.setAttribute('aria-pressed', String(state.pick === key));
+    card.classList.toggle('dim', shut || state.gold < cost);
+    put(card.lastElementChild, shut ? picture('lock') + 'Unlock' : picture('coin') + cost);
+  });
+  var cell = state.selectedCell, t = cell && towerAt(cell.col, cell.row);
+  dom.towerPanel.hidden = !t;
+  dom.cardsRow.hidden = !!t;
   if (!t) return;
-  state.selectedCell = { col: col, row: row };
-  var def = TOWER_DEFS[t.defKey];
-  dom.sheetTitle.textContent = def.emoji + ' ' + def.name + ' — Lv ' + (t.level + 1);
-  dom.sheetRow.innerHTML = '';
+  var def = TOWER_DEFS[t.defKey], now = def.levels[t.level], next = def.levels[t.level + 1];
+  var hit = function (lvl) { return Math.round(effectiveDmg(lvl.dmg) * 10) / 10; };
+  put(dom.towerInfo, picture(t.defKey) + '<span><b>' + def.name + '</b><small>Level ' + (t.level + 1) +
+    ' · hits for ' + hit(now) + (next ? ' → ' + hit(next) : '') + '</small></span>');
+  dom.upgradeBtn.disabled = !next || state.gold < effectiveCost(next.cost);
+  put(dom.upgradeBtn, next ? 'Upgrade ' + picture('coin') + effectiveCost(next.cost) : 'Top level');
+  put(dom.sellBtn, 'Sell ' + picture('coin') + Math.round(t.spent * SELL_REFUND_RATIO));
+}
 
-  var maxed = t.level >= def.levels.length - 1;
-  var upBtn = document.createElement('button');
-  upBtn.className = 'sheetBtn upgrade';
-  if (maxed) {
-    upBtn.disabled = true;
-    upBtn.innerHTML = '<span class="sbEmoji">⬆️</span><span class="sbBody"><span class="sbName">Max Level</span></span>';
-  } else {
-    var nextLvl = def.levels[t.level + 1];
-    var upCost = effectiveCost(nextLvl.cost);
-    var afford = state.gold >= upCost;
-    upBtn.disabled = !afford;
-    upBtn.innerHTML = '<span class="sbEmoji">⬆️</span><span class="sbBody"><span class="sbName">Upgrade to Lv ' + (t.level + 2) + '</span>' +
-      '<span class="sbDesc">+dmg / +range</span></span><span class="sbCost">' + upCost + 'g</span>';
-    upBtn.addEventListener('click', function () { if (upgradeTower(col, row)) openTowerSheet(col, row); });
-  }
-  dom.sheetRow.appendChild(upBtn);
-
-  var refund = Math.round(t.spent * SELL_REFUND_RATIO);
-  var sellBtn = document.createElement('button');
-  sellBtn.className = 'sheetBtn sell';
-  sellBtn.innerHTML = '<span class="sbEmoji">💱</span><span class="sbBody"><span class="sbName">Sell</span></span><span class="sbCost">+' + refund + 'g</span>';
-  sellBtn.addEventListener('click', function () { sellTower(col, row); closeSheet(); });
-  dom.sheetRow.appendChild(sellBtn);
-
-  dom.sheetBackdrop.classList.add('show');
-  dom.sheet.classList.add('show');
+export function closeTower() {
+  state.selectedCell = null;
+  updateTray();
+}
+export function upgradeSelected() {
+  var cell = state.selectedCell;
+  if (cell) upgradeTower(cell.col, cell.row);
+}
+export function sellSelected() {
+  var cell = state.selectedCell;
+  if (!cell) return;
+  state.selectedCell = null;
+  sellTower(cell.col, cell.row);
 }
 
 // ------------------------------------------------------------------
 // Input
 // ------------------------------------------------------------------
-// Handles a tap on the board, whether it came straight from the canvas or was
-// redirected here after closing an already-open sheet (see handleSheetBackdropClick) —
-// switching the selected cell used to take two taps: one to dismiss the old
-// sheet (absorbed by the full-screen backdrop) and a second to act on the new
-// cell. Routing both entry points through here makes a tap on a different cell
-// switch selection immediately, including mid-wave.
-export function handleBoardTap(clientX, clientY) {
-  if (state.paused || state.phase === 'gameover') return;
+// Press a square to see the tower, its reach and the new path; slide to move it;
+// let go to build, or let go off the board to change your mind.
+function cellAt(clientX, clientY) {
   var rect = dom.canvas.getBoundingClientRect();
-  var x = clientX - rect.left, y = clientY - rect.top;
-  var col = Math.floor(x / cellSize), row = Math.floor(y / cellSize);
-  if (!inBounds(col, row)) return;
-  if (isSpecialCell(col, row)) return;
-  var existing = towerAt(col, row);
-  if (existing) {
-    openTowerSheet(col, row);
-  } else {
-    if (wouldSeal(col, row)) {
-      showToast('🚧 Path must stay open');
-      audio.reject();
-      return;
-    }
-    openBuildSheet(col, row);
-  }
+  var col = Math.floor((clientX - rect.left) / cellSize), row = Math.floor((clientY - rect.top) / cellSize);
+  return inBounds(col, row) ? { col: col, row: row } : null;
 }
-export function pointInRect(x, y, rect) { return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom; }
+
+function ghostAt(cell) {
+  if (!cell || isSpecialCell(cell.col, cell.row) || towerAt(cell.col, cell.row)) return null;
+  var ghost = { col: cell.col, row: cell.row, why: '' };
+  if (state.gold < towerCost(state.pick)) ghost.why = 'You need ' + towerCost(state.pick) + ' gold for this one';
+  else if (wouldSeal(cell.col, cell.row)) ghost.why = 'Leave them a way through';
+  ghost.ok = !ghost.why;
+  if (ghost.ok) {
+    var towers = Object.assign({}, state.towers);
+    towers[cellKey(cell.col, cell.row)] = true;
+    ghost.field = computeDistField(towers);
+  }
+  return ghost;
+}
+
+var pressing = null;
+export function boardDown(id, x, y) {
+  if (state.paused || state.phase === 'gameover' || pressing !== null) return;
+  pressing = id;
+  boardMove(id, x, y);
+}
+export function boardMove(id, x, y) {
+  if (id !== pressing) return;
+  var cell = cellAt(x, y), g = state.ghost;
+  if (g && cell && g.col === cell.col && g.row === cell.row) return;
+  state.ghost = ghostAt(cell);
+}
+export function boardCancel(id) {
+  if (id !== pressing) return;
+  pressing = null;
+  state.ghost = null;
+}
+export function boardUp(id, x, y) {
+  if (id !== pressing) return;
+  boardCancel(id);
+  if (state.paused || state.phase === 'gameover') return;
+  var cell = cellAt(x, y);
+  if (!cell || isSpecialCell(cell.col, cell.row)) { closeTower(); return; }
+  if (towerAt(cell.col, cell.row)) { state.selectedCell = cell; updateTray(); return; }
+  // With a tower open, a tap on the floor only puts it away.
+  if (state.selectedCell) { closeTower(); return; }
+  var ghost = ghostAt(cell); // the wave moves on while you hold, so look again
+  if (ghost.ok) { placeTower(cell.col, cell.row, state.pick); return; }
+  showToast(ghost.why);
+  audio.reject();
+}
+
+export function tryStartWave() {
+  if (!Object.keys(state.towers).length) { showToast('Build a tower first: tap any square'); audio.reject(); return; }
+  startWave();
+}
 
 // ------------------------------------------------------------------
 // Pause / overlays
 // ------------------------------------------------------------------
-var mirrorOpenedFromGameOver = false;
-
-// Single source of truth for tower copy (TOWER_DEFS) instead of hand-duplicated
-// howto-overlay prose — also lets the legend reflect Volt Coil's unlock state live.
-export function renderTowerLegend() {
-  dom.towerLegendEl.innerHTML = '';
-  ['spire', 'prism', 'volt'].forEach(function (key) {
-    var def = TOWER_DEFS[key];
-    var locked = key === 'volt' && meta.thirdTower <= 0;
-    var row = document.createElement('div');
-    row.className = 'legend';
-    if (locked) {
-      row.innerHTML = '<div class="swatch" style="background:#3a3a4a;"></div><span>🔒 ' + def.name + ' — unlock in ⬡ Upgrades</span>';
-    } else {
-      row.innerHTML = '<div class="swatch" style="background:' + def.color + ';"></div><span>' + def.name + ' — ' + def.desc + '</span>';
-    }
-    dom.towerLegendEl.appendChild(row);
-  });
-}
+var mirrorOpenedFromGameOver = false, mirrorWasPaused = false;
 
 export function pauseGame() {
-  if (state.phase === 'gameover') return;
+  if (state.phase === 'gameover' || state.paused) return;
   state.paused = true;
   dom.pauseOverlay.classList.add('show');
 }
@@ -1014,7 +953,6 @@ var helpWasRunning = false;
 export function openHelp() {
   helpWasRunning = state.phase !== 'gameover' && !state.paused;
   if (helpWasRunning) state.paused = true;
-  renderTowerLegend();
   dom.howtoOverlay.classList.add('show');
 }
 export function closeHelp() {
@@ -1032,7 +970,7 @@ export function handleSpeedBtnClick() {
 }
 
 export function renderMirrorNodes() {
-  dom.mirrorEssenceEl.textContent = meta.essence + ' ⚡';
+  dom.mirrorEssenceEl.textContent = meta.essence + '';
   dom.mirrorNodesEl.innerHTML = '';
   for (var key in META_NODES) {
     var node = META_NODES[key];
@@ -1044,13 +982,12 @@ export function renderMirrorNodes() {
     var maxed = rank >= node.maxRank;
     var cost = maxed ? null : node.cost[rank];
     var afford = !maxed && meta.essence >= cost;
-    var whenLabel = node.when === 'now' ? 'Now' : 'Next run';
-    row.innerHTML = '<span class="mnEmoji">' + node.emoji + '</span>' +
+    var whenLabel = node.when === 'now' ? 'Works now' : 'From your next run';
+    row.innerHTML = picture(node.icon) +
       '<span class="mnBody"><span class="mnName">' + node.name +
-      '<span class="mnWhen ' + node.when + '">' + whenLabel + '</span>' +
-      (node.maxRank > 1 ? '<span class="mnPips">' + pips + '</span>' : '') + '</span>' +
-      '<span class="mnDesc">' + node.desc + '</span></span>' +
-      '<button class="mnBuy" ' + (maxed || !afford ? 'disabled' : '') + '>' + (maxed ? 'Maxed' : cost + ' ⚡') + '</button>';
+            (node.maxRank > 1 ? '<span class="mnPips">' + pips + '</span>' : '') + '</span>' +
+      '<span class="mnDesc">' + node.desc + '. ' + whenLabel + '.</span></span>' +
+      '<button class="btn main mnBuy" ' + (maxed || !afford ? 'disabled' : '') + '>' + (maxed ? 'Full' : picture('essence') + cost) + '</button>';
     if (!maxed) {
       row.querySelector('.mnBuy').addEventListener('click', function (k, c) {
         return function () {
@@ -1059,6 +996,7 @@ export function renderMirrorNodes() {
           meta[k] += 1;
           saveMeta();
           renderMirrorNodes();
+          updateTray();
         };
       }(key, cost));
     }
@@ -1067,13 +1005,14 @@ export function renderMirrorNodes() {
 }
 export function openMirror(fromGameOver) {
   mirrorOpenedFromGameOver = !!fromGameOver;
+  mirrorWasPaused = state.paused;
   if (fromGameOver) { dom.gameoverOverlay.classList.remove('show'); } else { state.paused = true; }
   renderMirrorNodes();
   dom.mirrorOverlay.classList.add('show');
 }
 export function closeMirror() {
   dom.mirrorOverlay.classList.remove('show');
-  if (mirrorOpenedFromGameOver) { dom.gameoverOverlay.classList.add('show'); } else { state.paused = false; }
+  if (mirrorOpenedFromGameOver) { dom.gameoverOverlay.classList.add('show'); } else { state.paused = mirrorWasPaused; }
 }
 
 // main.js keeps the best wave in localStorage. It is saved as each wave starts,
@@ -1090,9 +1029,9 @@ export function triggerGameOver() {
   saveMeta();
   dom.goWave.textContent = state.wave;
   var record = bestBeforeRun > 0 && state.wave > bestBeforeRun;
-  dom.goBest.textContent = record ? '🏆 New best! It was wave ' + bestBeforeRun : 'Your best: wave ' + bestWave();
-  dom.goStats.textContent = 'Enemies defeated: ' + state.killedThisRun;
-  dom.goEssence.textContent = '+' + earned + ' ⚡ Essence banked (total ' + meta.essence + ')';
+  dom.goBest.textContent = record ? 'New best! It was wave ' + bestBeforeRun : 'Your best: wave ' + bestWave();
+  dom.goStats.textContent = 'You stopped ' + state.killedThisRun + (state.killedThisRun === 1 ? ' enemy' : ' enemies');
+  dom.goEssence.innerHTML = picture('essence') + '<span>+' + earned + ' essence, ' + meta.essence + ' in all</span>';
   dom.gameoverOverlay.classList.add('show');
 }
 
