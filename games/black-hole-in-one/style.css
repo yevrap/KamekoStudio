@@ -615,6 +615,13 @@ body {
     max-height: calc(100vh - 160px);
     overflow-y: auto;
 }
+/* Phones: the tab bar spans the width, so it starts below the settings hamburger;
+   the HUD gives its spare right margin (#btns starts lower) to its labels. */
+@media (max-width: 600px) {
+    #bar, #exploreBar { padding-left: 68px; padding-right: 12px; }
+    #howto { padding-top: calc(env(safe-area-inset-top, 0px) + 62px); }
+    #howto-body { max-height: calc(100vh - 190px); }
+}
 #howto.hidden, #scorecard.hidden, #myMapsDrawer.hidden, #bar.hidden, #exploreBar.hidden { display: none; }
 #mm-saveNew.hidden, #mm-shareNew.hidden { display: none; }
 /* the shared-map arrival card had no hide rule, so it showed on the NORMAL menu —

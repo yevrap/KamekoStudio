@@ -97,6 +97,96 @@ function assert(cond, msg) {
   if (!cond) throw new Error(msg);
 }
 
+// ── Shared chrome: the menu button and the way home (p1-37) ─────────────────
+
+// Each page with the step that takes it past its opening card, so the top bar
+// is judged where people actually play.
+const CHROME_PAGES = {
+  '/': null,
+  '/3d.html': null,
+  '/games/hidden-object/': '#startGameButton',
+  '/games/keypad-quest/': '#btn-play',
+  '/games/river-run/': '#start-button',
+  '/games/materials-run/': '#start-survival-button',
+  '/games/durak/': '#btn-play',
+  '/games/tysiacha/': null,
+  '/games/astro-salon/': '#btn-start',
+  '/games/pachinko-bazaar/': '#btn-start',
+  '/games/black-hole-in-one/': null,
+  '/games/maze-warden/': null
+};
+
+// Text and controls under the ☰ button. `bare` also hides the opening cards,
+// to reach the top bar behind them.
+const underMenuButton = (page, bare) => page.evaluate(hideCards => {
+  const style = document.createElement('style');
+  if (hideCards) style.textContent = '.overlay, #howto { display: none !important; }';
+  document.head.appendChild(style);
+  const menu = document.getElementById('settings-hamburger-btn');
+  const m = menu.getBoundingClientRect();
+  const hits = new Set();
+  const check = (r, el, name) => {
+    const left = Math.max(r.left, m.left), right = Math.min(r.right, m.right);
+    const top = Math.max(r.top, m.top), bottom = Math.min(r.bottom, m.bottom);
+    if (right - left < 1 || bottom - top < 1) return;
+    if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return;
+    // What shows there without the button? Skip things a card already hides.
+    menu.style.display = 'none';
+    const front = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
+    menu.style.display = '';
+    const ignoresTaps = getComputedStyle(el).pointerEvents === 'none';
+    if (ignoresTaps || (front && (el.contains(front) || front.contains(el)))) hits.add(name);
+  };
+  const skip = 'script, style, #settings-overlay, #settings-hamburger-btn';
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (!node.data.trim() || node.parentElement.closest(skip)) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    for (const r of range.getClientRects()) check(r, node.parentElement, node.data.trim());
+  }
+  for (const el of document.querySelectorAll('button, a, input, select')) {
+    if (!el.closest(skip)) check(el.getBoundingClientRect(), el, '#' + el.id + ' ' + el.textContent.trim());
+  }
+  style.remove();
+  return [...hits];
+}, bare);
+
+for (const [pagePath, start] of Object.entries(CHROME_PAGES)) {
+  await test('chrome at 390px: ' + pagePath + ' — nothing under the menu button, Home in view (p1-37)', async page => {
+    await page.setViewport({ width: 390, height: 844 });
+    await page.goto(base + pagePath, { waitUntil: 'load' });
+    await sleep(400);
+    const covered = await underMenuButton(page, false);
+    if (start) {
+      await page.evaluate(sel => document.querySelector(sel).click(), start);
+      await sleep(400);
+    }
+    covered.push(...await underMenuButton(page, false), ...await underMenuButton(page, true));
+    if (pagePath === '/') {
+      await page.evaluate(() => window.scrollTo(0, 500));
+      covered.push(...await underMenuButton(page, false));
+    }
+    assert(!covered.length, 'under the menu button: ' + covered.join(' | '));
+
+    await page.evaluate(() => document.getElementById('settings-hamburger-btn').click());
+    await sleep(400);
+    const home = await page.evaluate(() => {
+      const link = document.getElementById('settings-home-link');
+      if (!link) return null;
+      const r = link.getBoundingClientRect();
+      return { path: new URL(link.href).pathname, inView: r.top >= 0 && r.bottom <= innerHeight, height: r.height };
+    });
+    if (pagePath === '/') {
+      assert(home === null, 'the arcade home should not offer Home');
+    } else {
+      assert(home && home.inView && home.height >= 44 && home.path === '/index.html',
+        'Home should be in view when the drawer opens: ' + JSON.stringify(home));
+    }
+  });
+}
+
 // ── Keypad Quest ─────────────────────────────────────────────────────────────
 
 const KQ = base + '/games/keypad-quest/';

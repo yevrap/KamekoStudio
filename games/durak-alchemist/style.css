@@ -50,11 +50,10 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 15px;
-    height: 60px;
+    padding: 15px 15px 15px 70px; /* clears the menu button */
+    height: 74px;
     background: var(--surface);
     font-weight: bold;
-    padding-right: 60px; /* clear the settings gear */
 }
 
 #trump-display {
