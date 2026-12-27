@@ -115,7 +115,7 @@ self.OFFLINE_FILES = {
   "games/tysiacha/style.css": "3c92788c924ae44c",
   "games/tysiacha/ui.js": "3d63c30b0cf247e1",
   "index.html": "842ff46b8c012f8e",
-  "manifest.webmanifest": "d4021adb72a644c9",
+  "manifest.webmanifest": "952005b9985dc422",
   "shared/3d/constants.js": "248acd40e3c635ca",
   "shared/3d/controls.js": "17400ab8c17b86fb",
   "shared/3d/gameplay.js": "7b1a7f6bf78d52b0",
@@ -126,9 +126,10 @@ self.OFFLINE_FILES = {
   "shared/fonts/inter.css": "13ecba133c3a2d0a",
   "shared/fonts/press-start-2p-latin.woff2": "42144b97bd2942ea",
   "shared/fonts/press-start-2p.css": "217d375aa881189c",
-  "shared/icons/icon-180.png": "25e056d86395ba40",
-  "shared/icons/icon-192.png": "a593a813bc2286f7",
-  "shared/icons/icon-512.png": "92d3d84b1e4db230",
+  "shared/icons/icon-180.png": "3c01da5664cbaea4",
+  "shared/icons/icon-192.png": "b16d64e088400459",
+  "shared/icons/icon-512.png": "2a97b66bf921aa59",
+  "shared/icons/icon-maskable-512.png": "570ac30dad5dd660",
   "shared/install.js": "ebd1ffd5659c7572",
   "shared/music.js": "e579f1868ed7c998",
   "shared/music/lava-music.mp3": "173bd5302eddbb7f",
@@ -137,5 +138,5 @@ self.OFFLINE_FILES = {
   "shared/utils.js": "11334871fc28b33e",
   "shared/vendor/three-r128.min.js": "9274bbcec8d96168",
   "shared/vendor/tone-14.8.49.js": "413f8625d42e68a9",
-  "version.json": "59d26077aeddfc30"
+  "version.json": "80116c0d440fad05"
 };
