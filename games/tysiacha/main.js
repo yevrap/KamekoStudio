@@ -3,6 +3,7 @@ import { newMatch, summaryNext, humanBid, confirmExchange, playCard, onCardTap, 
 import { render, renderLog, localizeStatic, localizeDrawer, banner } from './ui.js';
 import { t, getLang, setLang, playerName, customName, setCustomName, suitHTML } from './i18n.js';
 import { isMuted, setMuted } from './sfx.js';
+import { wireHandTap } from '../../shared/hand-tap.js';
 
 const $ = id => document.getElementById(id);
 
@@ -224,6 +225,14 @@ $('sum-next').onclick = () => {
     summaryNext();
 };
 
+function takeOver() {
+    if (!state.autoPlay) return;
+    state.autoPlay = false;
+    localStorage.setItem('tysiacha_autoPlay', 'false');
+    banner('Manual Takeover');
+    if (window.KamekoSettings) window.KamekoSettings.openDrawer = window.KamekoSettings.openDrawer; // Trigger settings re-render next time it opens, though it reads localStorage anyway.
+}
+
 document.addEventListener('click', (e) => {
     // Overlay outside click or X button
     if (e.target.classList.contains('overlay') || e.target.classList.contains('close-btn')) {
@@ -242,15 +251,9 @@ document.addEventListener('click', (e) => {
                            e.target.closest('#act-give') ||
                            e.target.closest('#act-reraise') ||
                            e.target.closest('#act-play-card') ||
-                           e.target.closest('#act-declare') ||
-                           e.target.closest('#hand .card');
+                           e.target.closest('#act-declare');
 
-    if (isManualAction && state.autoPlay) {
-        state.autoPlay = false;
-        localStorage.setItem('tysiacha_autoPlay', 'false');
-        banner('Manual Takeover');
-        if (window.KamekoSettings) window.KamekoSettings.openDrawer = window.KamekoSettings.openDrawer; // Trigger settings re-render next time it opens, though it reads localStorage anyway.
-    }
+    if (isManualAction) takeOver();
 
     if (e.target.closest('#act-bid')) return humanBid(false);
     if (e.target.closest('#act-pass')) return humanBid(true);
@@ -276,14 +279,12 @@ document.addEventListener('click', (e) => {
         }
         return;
     }
+});
 
-    const cardEl = e.target.closest('#hand .card');
-    if (cardEl) {
-        const c = state.players[0].hand.find(x => x.s + x.r === cardEl.dataset.k || x.r + x.s === cardEl.dataset.k);
-        if (c) {
-            onCardTap(c); // Modal prompt logic removed, handled in onCardTap and ui.js
-        }
-    }
+wireHandTap($('hand'), '.card', ({ k }) => {
+    takeOver();
+    const c = state.players[0] && state.players[0].hand.find(x => x.s + x.r === k || x.r + x.s === k);
+    if (c) onCardTap(c);
 });
 
 // ── End deal handler and high score ──────────────────────────────────────────

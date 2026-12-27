@@ -377,6 +377,76 @@ await test('river-run: left goes left on screen, by key, button and drag', async
   assert(await moved('drag') > 0.01, 'dragging right did not move the boat right');
 });
 
+await test('river-run: moving and shooting work at the same time with a mouse, touch, keys and a gamepad (p1-67)', async page => {
+  await page.evaluateOnNewDocument(() => {
+    window.pad = null;
+    navigator.getGamepads = () => [window.pad];
+  });
+  await page.goto(RR, { waitUntil: 'load' });
+  await sleep(500);
+  const run = () => page.evaluate(() => {
+    startRun(false);
+    spawnObstacle = () => {};   // nothing to crash into
+    window.shots = () => PROJECTILE_POOL_SIZE - projectilePool.length;
+  }).then(() => sleep(200));
+  const look = () => page.evaluate(() => ({ x: boat.position.x, shots: shots() }));
+  const river = await page.$eval('#game-container', el => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+  const at = across => [river.x + river.w * across, river.y + river.h * 0.6];
+
+  await run();
+  await page.mouse.move(...at(0.8));
+  await sleep(500);
+  let now = await look();
+  assert(Math.abs(now.x + 4.5) < 0.3 && now.shots === 0, 'the boat did not follow the mouse: ' + JSON.stringify(now));
+  await page.mouse.down();
+  await page.mouse.move(...at(0.3));
+  await sleep(500);
+  now = await look();
+  assert(Math.abs(now.x - 3) < 0.3 && now.shots === 1, 'a press should shoot once while the boat keeps following: ' + JSON.stringify(now));
+  await page.mouse.up();
+
+  await run();
+  await page.keyboard.down('ArrowLeft');
+  await page.keyboard.press('Space');
+  await sleep(200);
+  now = await look();
+  await page.keyboard.up('ArrowLeft');
+  assert(now.x > 0.5 && now.shots === 1, 'left and Space together: ' + JSON.stringify(now));
+
+  await run();
+  await page.evaluate(() => {
+    const buttons = Array.from({ length: 17 }, () => ({ pressed: false }));
+    buttons[0].pressed = true;
+    window.pad = { mapping: 'standard', axes: [1, 0, 0, 0], buttons };
+  });
+  await sleep(300);
+  now = await look();
+  await page.evaluate(() => { window.pad = null; });
+  assert(now.x < -0.5 && now.shots === 1, 'stick and A together: ' + JSON.stringify(now));
+
+  // Two fingers: one drags the boat, the other taps the river to shoot.
+  await run();
+  const finger = await page.touchscreen.touchStart(...at(0.5));
+  await finger.move(...at(0.55));
+  const second = await page.touchscreen.touchStart(...at(0.2));
+  now = await look();
+  assert(now.shots === 1, 'a second finger did not shoot: ' + JSON.stringify(now));
+  await second.end();
+  await finger.move(...at(0.7));
+  await sleep(100);
+  now = await look();
+  assert(Math.abs(now.x + 3) < 0.3, 'the first finger stopped steering: ' + JSON.stringify(now));
+  // One finger: while it steers, the boat shoots at what's ahead by itself.
+  await page.evaluate(() => {
+    const rock = new THREE.Mesh(new THREE.SphereGeometry(0.6), new THREE.MeshStandardMaterial());
+    rock.position.set(boat.position.x, WATER_LEVEL, 15);
+    scene.add(rock);
+    obstacles.push({ mesh: rock, boundingBox: new THREE.Box3().setFromObject(rock) });
+  });
+  await page.waitForFunction(() => score >= 5, { timeout: 4000 });
+  await finger.end();
+});
+
 // A pretend Quest 3 (Meta's WebXR emulator) for the VR tests.
 async function openInHeadset(page) {
   await page.evaluateOnNewDocument(await fs.readFile(path.join(ROOT, 'node_modules/iwer/build/iwer.min.js'), 'utf8') + `
@@ -435,6 +505,16 @@ await test('river-run: VR with controllers — point and pull to start, steer, s
   await button('trigger', 0);
   await page.waitForFunction(() => score >= 5, { timeout: 5000 });
 
+  // One controller: hold the stick and shoot with A in the same moment.
+  await page.evaluate(() => quest.controllers.right.updateAxes('thumbstick', -1, 0));
+  const from = await boatX(page);
+  const before = await page.evaluate(() => projectilePool.length);
+  await button('a-button', 1);
+  assert(await page.evaluate(() => projectilePool.length) < before, 'A did not shoot');
+  assert(await boatX(page) > from + 0.3, 'the boat did not keep moving while A was pressed');
+  await button('a-button', 0);
+  await page.evaluate(() => quest.controllers.right.updateAxes('thumbstick', 0, 0));
+
   await page.evaluate(() => renderer.xr.getSession().end());
   await page.waitForFunction(() => !inVR);
   const after = await page.evaluate(() => ({
@@ -445,7 +525,7 @@ await test('river-run: VR with controllers — point and pull to start, steer, s
   assert(after.scale === 1 && after.points === 0.15 && !after.fog, 'the flat game was not put back: ' + JSON.stringify(after));
 });
 
-await test('river-run: VR with hands — touch to start, pinch-drag, thumb swipe, pause', async page => {
+await test('river-run: VR with hands — touch to start, one hand steers and shoots, the other can shoot too, pause', async page => {
   await openInHeadset(page);
   await page.evaluate(() => { quest.primaryInputMode = 'hand'; });
   await sleep(300);
@@ -462,28 +542,33 @@ await test('river-run: VR with hands — touch to start, pinch-drag, thumb swipe
   await sleep(200);
   assert(await page.evaluate(() => !isGameOver), 'touching Start did not start a run');
 
-  await page.evaluate(() => {
-    point(quest.hands.right, [0.2, 1.35, -0.35], [0.3, 1, -3]);
-    point(quest.hands.left, [-0.2, 1.35, -0.2], [-0.3, 1.2, -0.5]);   // at Pause
-  });
-  await sleep(200);
-  await page.evaluate(() => quest.hands.right.updatePinchValue(1));
-  await sleep(300);
-  assert(await page.evaluate(() => activeProjectiles.length) > 0, 'a pinch did not shoot');
-  const x = await boatX(page);
-  await page.evaluate(() => { quest.hands.right.position.x += 0.08; });
-  await sleep(200);
-  const dragged = await boatX(page);
-  assert(Math.abs(x - dragged - 2.08) < 0.2, `an 8 cm pinch drag moved the boat ${x - dragged}, not 2.08`);
-  await page.evaluate(() => quest.hands.right.updatePinchValue(0));
-  await sleep(200);
+  // The right hand pressed Start, so the boat goes where it points: 1 m right, then 0.6 m left.
+  const WATER = 1.6 - 4.5 / 4.5;
+  const pointAtRiver = (side, x) => page.evaluate((side, x, y) =>
+    point(quest.hands[side], [side === 'right' ? 0.2 : -0.2, 1.35, -0.3], [x, y, -2.2]), side, x, WATER);
+  await pointAtRiver('left', -1.2);
+  await pointAtRiver('right', 1);
+  await sleep(700);
+  assert(Math.abs(await boatX(page) + 4.5) < 0.3, 'the boat did not follow the right hand: ' + await boatX(page));
+  await pointAtRiver('right', -0.6);
+  await sleep(700);
+  assert(Math.abs(await boatX(page) - 2.7) < 0.3, 'the boat did not follow the right hand left: ' + await boatX(page));
 
-  await page.evaluate(() => quest.hands.right.updateGestureButton('swipe-left', 1));
-  await sleep(200);
-  await page.evaluate(() => quest.hands.right.updateGestureButton('swipe-left', 0));
-  const nudged = await boatX(page);
-  assert(Math.abs(nudged - dragged - 1.5) < 0.1, `one thumb swipe moved the boat ${nudged - dragged}, not 1.5`);
+  // Either hand's pinch shoots, and the boat keeps following while it does.
+  for (const side of ['right', 'left']) {
+    const shots = await page.evaluate(() => { window.shotCount = 0; projectilePool.pop = function () { window.shotCount++; return Array.prototype.pop.call(this); }; return 0; });
+    await page.evaluate(side => quest.hands[side].updatePinchValue(1), side);
+    await sleep(200);
+    await pointAtRiver('right', side === 'right' ? 0.4 : -0.4);
+    await sleep(700);
+    assert(await page.evaluate(() => window.shotCount) === shots + 1, `a ${side} pinch should shoot once`);
+    assert(Math.abs(await boatX(page) - (side === 'right' ? -1.8 : 1.8)) < 0.3, `the boat stopped following during a ${side} pinch`);
+    await page.evaluate(side => quest.hands[side].updatePinchValue(0), side);
+    await sleep(150);
+  }
 
+  await page.evaluate(() => point(quest.hands.left, [-0.2, 1.35, -0.2], [-0.42, 1.54, -0.5]));   // at Pause
+  await sleep(200);
   await page.evaluate(() => quest.hands.left.updatePinchValue(1));
   await sleep(200);
   await page.evaluate(() => quest.hands.left.updatePinchValue(0));
@@ -1464,6 +1549,96 @@ await test('durak: the waiting spinner never shows on your own turn (p1-55)', as
     return { pri: state.prioritySeat, hidden: document.getElementById('wait-spinner').classList.contains('hidden') };
   });
   assert(theirs.pri === 1 && !theirs.hidden, 'spinner should show while the computer defends: ' + JSON.stringify(theirs));
+});
+
+// ── Pointers held in the air (p1-66) ─────────────────────────────────────────
+// A headset controller drifts while its trigger goes down, and a page that moves
+// under the pointer makes that worse.
+
+// Presses at `from`, drifts, and lets go, as a trigger pull does.
+async function shakyPress(page, from, dx, dy) {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + dx / 2, from.y + dy / 2);
+  await page.mouse.move(from.x + dx, from.y + dy);
+  await page.mouse.up();
+  await sleep(300);
+}
+// The middle of the part of each hand card that no other card covers.
+const handPoints = (page, selector) => page.$$eval(selector, cards => cards.map((card, i) => {
+  const r = card.getBoundingClientRect();
+  const next = cards[i + 1] && cards[i + 1].getBoundingClientRect();
+  return { x: (r.left + (next ? next.left : r.right)) / 2, y: r.top + r.height / 2, bottom: r.bottom, right: next ? next.left : r.right };
+}));
+
+await test('durak: a shaky press plays the card that was pressed, even if it ends on the next one (p1-66)', async page => {
+  const table = {
+    deck: [[6, 3], [8, 3], [11, 3], [12, 3]], attacker: 0, defender: 1, priority: 0, attacks: [], defenses: [],
+    hands: [[[6, 1], [8, 1], [9, 2], [10, 2], [12, 3], [13, 3]], [[7, 1], [9, 1], [12, 2]]]
+  };
+  for (const [dx, dy] of [[12, 5], [-18, 4], [8, -20]]) {
+    await durakStart(page, 'ai', 2, table);
+    const id = await page.$$eval('#human-hand .card-btn', cards => cards[2].dataset.cardId);
+    const point = (await handPoints(page, '#human-hand .card-btn'))[2];
+    await shakyPress(page, point, dx, dy);
+    const played = await page.evaluate(async () => (await import('/games/durak/state.js')).state.field.attacks.map(c => c.id));
+    assert(played[0] === id, `drifting ${dx},${dy} played ${JSON.stringify(played)}, not ${id}`);
+  }
+  await durakStart(page, 'ai', 2, table);
+  await shakyPress(page, (await handPoints(page, '#human-hand .card-btn'))[2], 0, -90);
+  const played = await page.evaluate(async () => (await import('/games/durak/state.js')).state.field.attacks.length);
+  assert(played === 0, 'pulling well away from a card should not play it');
+});
+
+await test('tysiacha: the hand holds still under the pointer, and a shaky press selects the card pressed (p1-66)', async page => {
+  await page.goto(base + '/games/tysiacha/', { waitUntil: 'load' });
+  await sleep(500);
+  await page.evaluate(async () => {
+    const { state } = await import('/games/tysiacha/state.js');
+    const { newMatch } = await import('/games/tysiacha/gameplay.js');
+    const { render } = await import('/games/tysiacha/ui.js');
+    document.querySelectorAll('.overlay').forEach(o => o.classList.add('hidden'));
+    newMatch();
+    state.session++;   // stops the computers' pending moves
+    Object.assign(state, { phase: 'play', turn: 0, trick: [], declarer: 0, trump: null });
+    render();
+  });
+  await sleep(500);
+  const HAND = '#hand .card';
+  const lefts = () => page.$$eval(HAND, cards => cards.map(c => Math.round(c.getBoundingClientRect().left)).join());
+  const selected = () => page.evaluate(async () => (await import('/games/tysiacha/state.js')).state.selected);
+  await page.mouse.move(5, 5);
+  await sleep(250);
+  const still = await lefts();
+  const points = await handPoints(page, HAND);
+  for (const p of points) {
+    await page.mouse.move(p.x, p.y);
+    await sleep(220);
+    assert(await lefts() === still, 'pointing at a card moved the others');
+  }
+  const key = await page.$$eval(HAND, cards => cards[2].dataset.k);
+  await shakyPress(page, { x: points[2].right - 3, y: points[2].y }, 10, 4);
+  assert(await selected() === key, `a press that drifted on to the next card selected ${await selected()}, not ${key}`);
+  // The selected card has risen; its lower edge is bare table now, and still means the card.
+  await shakyPress(page, { x: points[2].x, y: points[2].bottom - 4 }, 0, 0);
+  assert(await selected() === null, 'pressing where the raised card was did not put it back');
+});
+
+await test('gallery: tiles hold still under the pointer, and a shaky press anywhere on one opens the game (p1-66)', async page => {
+  await page.setViewport({ width: 1100, height: 800 });
+  await page.goto(base + '/', { waitUntil: 'load' });
+  const box = () => page.$eval('.game-card', c => { c.scrollIntoView({ block: 'center' }); const r = c.getBoundingClientRect(); return { left: r.left, top: r.top, bottom: r.bottom, right: r.right }; });
+  const before = await box();
+  await page.mouse.move(before.left + 60, before.bottom - 2);
+  await sleep(300);
+  assert((await box()).top === before.top, 'the tile moved when pointed at');
+  for (const at of [{ x: before.left + 60, y: before.top + 30 }, { x: (before.left + before.right) / 2, y: before.bottom - 30 }]) {
+    await page.goto(base + '/', { waitUntil: 'load' });
+    await box();
+    await shakyPress(page, at, 12, 6);
+    await sleep(300);
+    assert(new URL(page.url()).pathname === '/games/hidden-object/', 'the press did not open the game: ' + page.url());
+  }
 });
 
 await test('durak: hot-seat skips the pass-device cover for a forced pass', async page => {

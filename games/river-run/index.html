@@ -86,7 +86,7 @@
             height: calc(100vh - 55px - 80px); /* fallback */
             height: calc(100dvh - 55px - 80px - env(safe-area-inset-bottom));
             max-height: 900px; /* Optional: prevent extreme height on very tall/narrow screens */
-            cursor: grab;
+            cursor: crosshair;
             transition: border-color 0.3s ease;
             margin-bottom: 0;
             touch-action: none; /* Prevent ALL default touch actions (zoom, scroll) on container */
@@ -94,9 +94,6 @@
             -moz-user-select: none;
             -ms-user-select: none;
             user-select: none;
-        }
-        #game-container:active {
-             cursor: grabbing;
         }
 
         #game-container canvas {
@@ -160,16 +157,14 @@
             border-radius: 8px;
             cursor: pointer;
             box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.3s ease;
+            transition: box-shadow 0.1s ease, background 0.3s ease;
             margin: 5px;
             pointer-events: auto;
          }
          button:hover {
-            transform: translateY(-2px);
             box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
          }
          button:active {
-            transform: translateY(0);
             box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
          }
 
@@ -366,6 +361,12 @@
         // --- VR (vr.js) ---
         let inVR = false;      // vr.js draws and steps the game instead of gameLoop
         let steerAxis = 0;     // thumbstick, -1 (left) to 1 (right)
+
+        // --- Mouse and gamepad ---
+        let mouseX = null;     // where the mouse wants the boat; null once another control steers
+        const MOUSE_SPEED = 0.6;
+        const TAP_SLOP = 24;   // a press may drift this far (px) and still be a tap
+        let padFireHeld = false;
 
         // --- Theme Variable ---
         let isDarkMode = true;
@@ -610,7 +611,7 @@
              }
              isGameOver = false; score = 0; gameSpeed = 0.1;
              obstacleSpawnInterval = 100; obstacleSpawnTimer = 0; keys = {}; isDragging = false;
-             dragStartX = 0; boatStartX = 0; hasMoved = false;
+             dragStartX = 0; boatStartX = 0; hasMoved = false; mouseX = null; steerAxis = 0;
              autoShootCooldown = 0; btnLeft = false; btnRight = false;
              scoreElement.textContent = `Score: ${score}`; messageBox.style.display = 'none';
              currentWaterColorIndex = 0; nextColorChangeScore = SCORE_THRESHOLD_COLOR_CHANGE;
@@ -660,7 +661,13 @@
                 if (effLeft)  push -= 1;
                 if (effRight) push += 1;
                 push = THREE.MathUtils.clamp(push, -1, 1);
-                if (push !== 0) boat.position.x = clampToRiver(boat.position.x - push * BOAT_SPEED_X * step);
+                if (push !== 0) {
+                    mouseX = null;
+                    boat.position.x = clampToRiver(boat.position.x - push * BOAT_SPEED_X * step);
+                } else if (mouseX !== null && !autoPlay) {
+                    const reach = MOUSE_SPEED * step;
+                    boat.position.x += THREE.MathUtils.clamp(mouseX - boat.position.x, -reach, reach);
+                }
             }
             // Auto-Avoid: steer away from closest obstacle directly ahead
             if (autoPlay) {
@@ -775,8 +782,9 @@
                 }
             }
 
-            // Auto-Shoot
-            if (autoPlay) {
+            // Auto-Shoot: in Watch Mode, and while a finger steers, because one thumb
+            // can't tap and drag at once.
+            if (autoPlay || (isDragging && hasMoved)) {
                 if (autoShootCooldown > 0) { autoShootCooldown -= step; } else {
                     const target = findNearestObstacleAhead();
                     if (target) { shootProjectile(target); autoShootCooldown = 20; }
@@ -809,7 +817,25 @@
         function gameLoop() {
             if (inVR) return;
             if (isGameOver) { if (animationFrameId) cancelAnimationFrame(animationFrameId); animationFrameId = null; return; }
-            updateGame(); renderer.render(scene, camera); animationFrameId = requestAnimationFrame(gameLoop);
+            readGamepad(); updateGame(); renderer.render(scene, camera); animationFrameId = requestAnimationFrame(gameLoop);
+        }
+
+        function takeOver() {
+            if (!autoPlay) return;
+            autoPlay = false;
+            localStorage.setItem('riverRun_autoPlay', 'false');
+        }
+
+        // Left stick or d-pad steers; A or the right trigger shoots.
+        function readGamepad() {
+            const pad = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(p => p && p.mapping === 'standard');
+            const held = i => !!(pad && pad.buttons[i] && pad.buttons[i].pressed);
+            const stick = pad && Math.abs(pad.axes[0]) > 0.15 ? pad.axes[0] : 0;
+            steerAxis = held(14) ? -1 : held(15) ? 1 : stick;
+            const fire = held(0) || held(7);
+            if (steerAxis || (fire && !padFireHeld)) takeOver();
+            if (fire && !padFireHeld) shootProjectile(findNearestObstacleAhead());
+            padFireHeld = fire;
         }
 
         // --- Theme Handling ---
@@ -846,6 +872,8 @@
             // --- Allow spacebar even if dragging ---
             const key = e.key.toLowerCase();
             if (key === ' ') {
+                 if (e.repeat) { e.preventDefault(); return; } // one shot a press, as everywhere else
+                 takeOver();
                  const target = findNearestObstacleAhead();
                  shootProjectile(target);
                  e.preventDefault();
@@ -859,49 +887,51 @@
         });
         window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 
-        // --- Drag Controls + Tap-to-Shoot ---
+        // --- Pointer Controls: move and shoot are separate, so both work at once ---
+        //   Mouse, or a headset pointer over this page: the boat follows it, a press shoots.
+        //   Touch: one finger drags the boat; a second finger, or a quick tap, shoots.
+        let dragPointer = null;
+
         gameContainer.addEventListener('pointerdown', (e) => {
             if (isGameOver || messageBox.style.display === 'block' || e.target !== renderer.domElement) return;
             e.preventDefault();
-            
-            // Abort Watch Mode on manual interaction
-            if (autoPlay) {
-                autoPlay = false;
-                localStorage.setItem('riverRun_autoPlay', 'false');
+            takeOver();
+            if (e.pointerType === 'mouse' || isDragging) {
+                if (e.button <= 0) shootProjectile(findNearestObstacleAhead());
+                return;
             }
-
             pointerTapStartX = e.clientX; pointerTapStartY = e.clientY; hasMoved = false;
-            isDragging = true;
+            isDragging = true; dragPointer = e.pointerId;
+            // Keep steering when the thumb slides off the river.
+            try { gameContainer.setPointerCapture(e.pointerId); } catch (_) { /* already lifted */ }
             dragStartX = e.clientX;
             boatStartX = boat.position.x;
-            keys = {};
-            gameContainer.style.cursor = 'grabbing';
+            mouseX = null; keys = {};
         });
 
         gameContainer.addEventListener('pointermove', (e) => {
-            if (!isDragging || isGameOver) return;
+            if (isGameOver) return;
+            const width = gameContainer.clientWidth; if (width === 0) return;
+            if (e.pointerType === 'mouse') {
+                const across = (e.clientX - gameContainer.getBoundingClientRect().left) / width;
+                mouseX = clampToRiver((0.5 - across) * riverWidth);
+                return;
+            }
+            if (!isDragging || e.pointerId !== dragPointer) return;
             e.preventDefault();
-            if (Math.abs(e.clientX - pointerTapStartX) > 10 || Math.abs(e.clientY - pointerTapStartY) > 10) hasMoved = true;
-            const currentX = e.clientX;
-            const deltaScreenX_from_drag_start = currentX - dragStartX;
-            const currentContainerWidth = gameContainer.clientWidth; if (currentContainerWidth === 0) return;
-            const worldUnitsPerPixel = riverWidth / currentContainerWidth;
-            const deltaWorldX = deltaScreenX_from_drag_start * worldUnitsPerPixel * (invertControls ? 1 : -1);
+            if (Math.hypot(e.clientX - pointerTapStartX, e.clientY - pointerTapStartY) > TAP_SLOP) hasMoved = true;
+            const deltaWorldX = (e.clientX - dragStartX) * riverWidth / width * (invertControls ? 1 : -1);
             boat.position.x = clampToRiver(boatStartX + deltaWorldX);
         });
 
         function stopDragging(e) {
-            if (isDragging) {
-                e.preventDefault();
-                if (!hasMoved && !isGameOver) {
-                    shootProjectile(findNearestObstacleAhead());
-                }
-                isDragging = false;
-                dragStartX = 0; boatStartX = 0; gameContainer.style.cursor = 'grab';
-            }
+            if (!isDragging || e.pointerId !== dragPointer) return;
+            if (e.type === 'pointerup' && !hasMoved && !isGameOver) shootProjectile(findNearestObstacleAhead());
+            isDragging = false; dragPointer = null;
+            dragStartX = 0; boatStartX = 0;
         }
         gameContainer.addEventListener('pointerup', stopDragging);
-        gameContainer.addEventListener('pointerleave', stopDragging);
+        gameContainer.addEventListener('pointercancel', stopDragging);
 
 
         // --- Controls Bar Listeners ---
@@ -1049,6 +1079,7 @@
             get isGameOver() { return isGameOver; },
             get score() { return score; },
             get speed() { return gameSpeed; },
+            get watching() { return autoPlay; },
             get muted() { return isMuted; },
             get muzzle() { return { x: boat.position.x, y: boat.position.y, z: boat.position.z + BOAT_LENGTH / 2 }; },
             shotSpeed: PROJECTILE_SPEED,
@@ -1059,12 +1090,8 @@
             nearestObstacleAhead: findNearestObstacleAhead,
             shoot: (aim) => shootProjectile(null, aim),
             steer: (axis) => { steerAxis = axis; },
-            moveBoat: (x) => { boat.position.x = clampToRiver(x); },
-            takeOver: () => {
-                if (!autoPlay) return;
-                autoPlay = false;
-                localStorage.setItem('riverRun_autoPlay', 'false');
-            },
+            moveBoat: (x) => { mouseX = null; boat.position.x = clampToRiver(x); },
+            takeOver,
             startAudio: () => {
                 if (!audioStarted) Tone.start().then(() => { audioStarted = true; }).catch(() => {});
             },

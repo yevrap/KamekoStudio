@@ -4,6 +4,7 @@
 // All gameplay mutations live in gameplay.js.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { TAP_SLOP, fitTouchAction } from '../../shared/hand-tap.js';
 import { state, getPlayer, isTrump, adjacentContributors } from './state.js';
 import { suitEmoji, suitName, cardStrength } from './constants.js';
 import { buildCardFaceSvg, buildCardBackSvg, suitSvgForWatermark } from './cards.js';
@@ -68,7 +69,7 @@ export function cacheDom() {
 
   wireHandScroll($humanHand);
   // Turning the phone or resizing the window re-fits the cards on the table.
-  window.addEventListener('resize', fitField);
+  window.addEventListener('resize', function () { fitField(); fitTouchAction($humanHand); });
 }
 
 function wireHandScroll(el) {
@@ -83,10 +84,10 @@ function wireHandScroll(el) {
 
   var start = null;
   var dragging = false;
-  var THRESHOLD = 6;
+  var THRESHOLD = TAP_SLOP;   // any less is a tap that drifted
 
   el.addEventListener('pointerdown', function (e) {
-    if (e.pointerType === 'touch') return;
+    if (e.pointerType === 'touch' || el.scrollWidth <= el.clientWidth) return;
     start = { x: e.clientX, scrollLeft: el.scrollLeft, id: e.pointerId };
     dragging = false;
   });
@@ -404,6 +405,7 @@ function renderHumanHand() {
     cards[j].style.setProperty('--fan-angle', angle.toFixed(2) + 'deg');
     cards[j].style.setProperty('--fan-lift', lift.toFixed(2) + 'px');
   }
+  fitTouchAction($humanHand);
 }
 
 // ── Defense choice (selected card) ─────────────────────────────────────────

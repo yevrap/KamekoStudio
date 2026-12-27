@@ -1,7 +1,7 @@
 // River Run's VR controls: the arithmetic in games/river-run/vr-input.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stickAxis, dragToX, pickTarget, leadDirection, buttonAt, fingerPress } from '../games/river-run/vr-input.js';
+import { stickAxis, pointedX, dragToX, pickTarget, leadDirection, buttonAt, fingerPress } from '../games/river-run/vr-input.js';
 
 test('a resting thumbstick does not steer, and a full push steers fully', () => {
   assert.equal(stickAxis(0.1), 0);
@@ -63,4 +63,15 @@ test('a fingertip presses once per push, and only from the front', () => {
     presses.push(step.pressed);
   }
   assert.deepEqual(presses, [false, false, false, true, false, false, false, false, true]);
+});
+
+test('the boat goes to the column a hand points at, and nowhere when it points away', () => {
+  const hand = { x: 0, y: 3, z: -6 };
+  // At the water 6 units ahead and 3 across.
+  assert.ok(Math.abs(pointedX(hand, { x: 3, y: -3.5, z: 6 }, -0.5, 14) - 3) < 1e-9);
+  // Level with the horizon: read at the far line, without a jump on the way there.
+  assert.ok(Math.abs(pointedX(hand, { x: 0.1, y: 0, z: 1 }, -0.5, 14) - 2) < 1e-9);
+  assert.ok(Math.abs(pointedX(hand, { x: 0.1, y: -0.0001, z: 1 }, -0.5, 14) - 2) < 1e-9);
+  assert.equal(pointedX(hand, { x: 0, y: -1, z: 0 }, -0.5, 14), null);
+  assert.equal(pointedX(hand, { x: 0, y: 0, z: -1 }, -0.5, 14), null);
 });
