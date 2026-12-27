@@ -87,9 +87,9 @@ self.OFFLINE_FILES = {
   "games/keypad-quest/sfx.js": "84d31c8750541b13",
   "games/keypad-quest/state.js": "9d0e69a21d61fd27",
   "games/keypad-quest/style.css": "238b22e83656082a",
-  "games/materials-run/constants.js": "2c295abcc0269de1",
-  "games/materials-run/gameplay.js": "825c0e0596b865fd",
-  "games/materials-run/index.html": "9c0d447a2f56efeb",
+  "games/materials-run/constants.js": "989ec44851b9bec0",
+  "games/materials-run/gameplay.js": "8b702175f0b0cdd6",
+  "games/materials-run/index.html": "7b9f7866f73af547",
   "games/materials-run/main.js": "c7f7bf1ccfd4f854",
   "games/materials-run/sfx.js": "921d54f4faba9875",
   "games/materials-run/state.js": "e815fc5d7686a581",
@@ -153,5 +153,5 @@ self.OFFLINE_FILES = {
   "shared/vendor/three-r185/three.module.min.js": "86bcee248b64f44b",
   "shared/vendor/tone-14.8.49.js": "413f8625d42e68a9",
   "shared/vr/actions.js": "8ec5db56b6e7fa1f",
-  "version.json": "853c7018721621af"
+  "version.json": "38d0fc20a5740d01"
 };

@@ -8,13 +8,13 @@ export const MATERIALS = { GRASS: 'grass', WATER: 'water', ICE: 'ice', SAND: 'sa
 export const MATERIAL_TYPES = Object.values(MATERIALS);
 
 export const BASE_ACCELERATION = 300;
-export const BASE_FRICTION = 0.9;
 export const MAX_SPEED = 200;
+// `glide` is the share of its speed the player keeps after a second with no pin pulling.
 export const PHYSICS_MODIFIERS = {
-    [MATERIALS.GRASS]: { acceleration: 1.0, friction: 1.0 },
-    [MATERIALS.WATER]: { acceleration: 0.5, friction: 0.5 },
-    [MATERIALS.ICE]:   { acceleration: 1.0, friction: 6.0 },
-    [MATERIALS.SAND]:  { acceleration: 0.6, friction: 0.6 },
+    [MATERIALS.GRASS]: { acceleration: 1.0, glide: 0.9 },
+    [MATERIALS.WATER]: { acceleration: 0.5, glide: 0.25 },
+    [MATERIALS.ICE]:   { acceleration: 1.0, glide: 0.98 },
+    [MATERIALS.SAND]:  { acceleration: 0.6, glide: 0.1 },
 };
 export const ACCELERATION_THRESHOLD = 2;
 export const ROTATION_FACTOR = 0.8;

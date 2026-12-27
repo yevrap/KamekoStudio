@@ -1,6 +1,6 @@
 import {
     ZONE_SIZE, MATERIALS, MATERIAL_TYPES,
-    BASE_ACCELERATION, BASE_FRICTION, MAX_SPEED, PHYSICS_MODIFIERS,
+    BASE_ACCELERATION, MAX_SPEED, PHYSICS_MODIFIERS,
     ACCELERATION_THRESHOLD, ROTATION_FACTOR, PIN_LIFESPAN,
     SHOOTING_RANGE, SHOOTING_INTERVAL, BULLET_SPEED, MIN_SPEED_TO_SHOOT,
     DANGER_ZONE_SIZE, DANGER_ZONE_APPEAR_INTERVAL, DANGER_ZONE_DURATION, DANGER_ZONE_GRACE_PERIOD,
@@ -629,7 +629,7 @@ export function update(deltaTime) {
     }
     const mods = PHYSICS_MODIFIERS[currentMaterial] || PHYSICS_MODIFIERS[MATERIALS.GRASS];
     const currentAcceleration = BASE_ACCELERATION * mods.acceleration;
-    const adjustedBaseFriction = Math.pow(BASE_FRICTION / mods.friction, deltaTime); // Apply friction based on material
+    const kept = Math.pow(mods.glide, deltaTime);
 
     let accX = 0, accY = 0;
     // Accelerate towards the average pin position if it exists
@@ -651,8 +651,8 @@ export function update(deltaTime) {
 
     // Apply friction if not accelerating towards a target
     if (!state.targetPos || (accX === 0 && accY === 0)) {
-        state.playerVel.x *= adjustedBaseFriction;
-        state.playerVel.y *= adjustedBaseFriction;
+        state.playerVel.x *= kept;
+        state.playerVel.y *= kept;
         // Stop movement if velocity is very low
         if (Math.abs(state.playerVel.x) < 1) state.playerVel.x = 0;
         if (Math.abs(state.playerVel.y) < 1) state.playerVel.y = 0;
