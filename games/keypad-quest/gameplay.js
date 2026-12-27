@@ -53,7 +53,7 @@ export function updateEnemies(dt) {
 export function killEnemy(e) {
   if (e.dead) return;
   e.dead = true;
-  burst(e.ex, e.ey, lerpHex('#4488ff','#ff4422', 1 - e.hp/e.maxHp), 12); // lerpHex: global from shared/utils.js
+  burst(e.ex, e.ey, '#ff5570', 12);
   state.waveScore += 10;
   enemyDown();
 }
@@ -181,7 +181,7 @@ export function endWave() {
   const msg = newBest ? 'Wave ' + state.wave + ' — new best!' : 'Wave ' + state.wave + ' clear!';
   waveClear(newBest);
   startWave(state.wave + 1);
-  floatText(state.pathCX, state.pathCY - state.pathRY * 0.5, msg, newBest ? '#ffd76a' : '#00ffee');
+  floatText(state.pathCX, state.pathCY - state.pathRY * 0.5, msg, newBest ? '#ffd166' : '#6ff5d0');
 }
 
 // ─── Screens ──────────────────────────────────────────────────────────────────

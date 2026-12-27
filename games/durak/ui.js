@@ -220,6 +220,7 @@ function buildOpponentTile(seat) {
       cardWrap.appendChild(createCardEl(p.hand[i], 'opponent'));
     }
   } else {
+    cardWrap.innerHTML = buildCardBackSvg();
     var countBadge = document.createElement('span');
     countBadge.className = 'seat-count';
     countBadge.textContent = p.hand.length;

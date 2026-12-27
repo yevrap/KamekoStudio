@@ -1,63 +1,68 @@
 /* === Durak — N-player responsive styles === */
 
+/* Colors: docs/planning/art-direction.md */
 :root {
-  --bg: #111a14;
-  --bg-dark: #070b08;
-  --surface: #1a1a2e;
-  --text: #e0e0ff;
-  --text-muted: #7777aa;
-  --card-bg: #2a2a44;
-  --card-border: #444466;
-  --card-red: #ff6b6b;
-  --card-black: #f8f9fa;
-  --btn-bg: rgba(255,255,255,0.07);
-  --btn-border: rgba(255,255,255,0.18);
-  --btn-text: rgba(255,255,255,0.7);
+  --bg: #33246f;
+  --bg-dark: #120c30;
+  --surface: #1d1445;
+  --text: #f1edff;
+  --text-muted: #b9aee0;
+  --card-bg: #fff6e6;
+  --card-border: #d9c3a2;
+  --panel-border: rgba(190, 170, 255, 0.25);
+  --suit-red: #ff7d90;      /* suits on the table and panels */
+  --suit-black: #f1edff;
+  --card-red: #d42a4c;      /* suits printed on a card */
+  --card-black: #2b1a59;
+  --pick: #ff9a4d;          /* the main or chosen thing */
+  --on-pick: #2a1238;
+  --go: #6ff5d0;            /* where a card can go */
+  --btn-bg: rgba(255,255,255,0.08);
+  --btn-border: rgba(190,170,255,0.35);
+  --btn-text: #d9d0f7;
   --btn-disabled-bg: rgba(255,255,255,0.03);
-  --btn-disabled-text: rgba(255,255,255,0.2);
-  --overlay-bg: rgba(5,5,16,0.96);
-  --header-bg: rgba(10,10,20,0.85);
+  --btn-disabled-text: rgba(255,255,255,0.25);
+  --overlay-bg: rgba(20,13,50,0.96);
+  --header-bg: rgba(29,20,69,0.9);
 
   /* Felt table + seat/prompt/watermark tokens */
-  --felt: radial-gradient(ellipse at center, #1f5740 0%, #0f2e22 70%, #081812 100%);
-  --table-border: rgba(255, 215, 100, 0.12);
-  --table-inner-shadow: inset 0 2px 20px rgba(0, 0, 0, 0.4);
-  --seat-bg: rgba(16, 36, 28, 0.85);
-  --seat-border: rgba(255, 255, 255, 0.08);
-  --active-seat-glow: rgba(255, 215, 100, 0.45);
-  --prompt-bg: rgba(20, 40, 30, 0.85);
-  --prompt-text: #f0f4f0;
-  --watermark-color: rgba(255, 255, 255, 0.06);
+  --felt: radial-gradient(ellipse at center, #26837f 0%, #1a5f66 65%, #123f52 100%);
+  --table-border: #3a1030;
+  --table-inner-shadow: inset 0 2px 20px rgba(5, 2, 25, 0.4);
+  --seat-bg: rgba(29, 20, 69, 0.85);
+  --seat-border: rgba(190, 170, 255, 0.2);
+  --active-seat-glow: rgba(255, 154, 77, 0.6);
+  --prompt-bg: rgba(29, 20, 69, 0.9);
+  --prompt-text: #f1edff;
+  --watermark-color: rgba(255, 255, 255, 0.09);
 }
 
 body:not(.dark-mode) {
-  --bg: #cde0d4;
-  --bg-dark: #8ba994;
+  --bg: #d5efff;
+  --bg-dark: #6fbdf3;
   --surface: #ffffff;
-  --text: #1a202c;
-  --text-muted: #64748b;
-  --card-bg: #ffffff;
-  --card-border: #d0d0d0;
-  --card-red: #d32f2f;
-  --card-black: #111111;
-  --btn-bg: #eef0f4;
-  --btn-border: #ccd0d8;
-  --btn-text: #333;
-  --btn-disabled-bg: #f4f4f4;
-  --btn-disabled-text: #bbb;
-  --overlay-bg: rgba(240,244,248,0.97);
-  --header-bg: rgba(240,244,248,0.9);
+  --text: #24304f;
+  --text-muted: #4c5876;
+  --panel-border: rgba(36, 48, 79, 0.15);
+  --suit-red: #c81f43;
+  --suit-black: #24304f;
+  --go: #0b7a68;
+  --btn-bg: rgba(255,255,255,0.8);
+  --btn-border: rgba(36,48,79,0.25);
+  --btn-text: #24304f;
+  --btn-disabled-bg: rgba(255,255,255,0.35);
+  --btn-disabled-text: #8a94ad;
+  --overlay-bg: rgba(228,245,255,0.97);
+  --header-bg: rgba(255,255,255,0.92);
 
   /* Felt table + seat/prompt/watermark tokens (light) */
-  --felt: radial-gradient(ellipse at center, #4a7a5c 0%, #355a44 70%, #264030 100%);
-  --table-border: rgba(0, 0, 0, 0.15);
-  --table-inner-shadow: inset 0 2px 20px rgba(0, 0, 0, 0.2);
-  --seat-bg: rgba(245, 245, 240, 0.9);
-  --seat-border: rgba(0, 0, 0, 0.08);
-  --active-seat-glow: rgba(40, 100, 60, 0.4);
-  --prompt-bg: rgba(255, 255, 255, 0.9);
-  --prompt-text: #1a2a20;
-  --watermark-color: rgba(255, 255, 255, 0.18);
+  --felt: radial-gradient(ellipse at center, #4fbdb2 0%, #35a09b 65%, #2a8a8a 100%);
+  --table-inner-shadow: inset 0 2px 20px rgba(10, 60, 80, 0.25);
+  --seat-bg: rgba(255, 255, 255, 0.9);
+  --seat-border: rgba(36, 48, 79, 0.12);
+  --prompt-bg: rgba(255, 255, 255, 0.92);
+  --prompt-text: #24304f;
+  --watermark-color: rgba(255, 255, 255, 0.22);
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -65,10 +70,10 @@ body:not(.dark-mode) {
 /* Paint the root element so iOS PWA safe areas (notch / home indicator)
    don't show through as white. Root tracks the active theme via :has(). */
 html {
-  background: #070b08;
+  background: #120c30;
 }
 html:has(body:not(.dark-mode)) {
-  background: #8ba994;
+  background: #6fbdf3;
 }
 
 html, body {
@@ -110,7 +115,7 @@ body {
   background: var(--header-bg);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--card-border);
+  border-bottom: 1px solid var(--panel-border);
   flex-shrink: 0;
   font-size: 0.78rem;
   font-weight: 600;
@@ -137,8 +142,8 @@ body {
 }
 #trump-display .trump-label { color: var(--text-muted); font-size: 0.7rem; }
 #trump-display .trump-suit  { font-size: 1rem; line-height: 1; }
-#trump-display.suit-red   .trump-suit { color: var(--card-red); }
-#trump-display.suit-black .trump-suit { color: var(--card-black); }
+#trump-display.suit-red   .trump-suit { color: var(--suit-red); }
+#trump-display.suit-black .trump-suit { color: var(--suit-black); }
 
 /* What to do now — right above your hand, never cut off. */
 #status-display {
@@ -195,16 +200,9 @@ body:not(.dark-mode) #status-display.is-pile-on { color: #6a3fb5; }
   height: 70px;
   border-radius: 6px;
   border: 1px solid var(--card-border);
-  background:
-    repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(255,255,255,0.06) 2px, rgba(255,255,255,0.06) 4px),
-    var(--surface);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
 }
-body:not(.dark-mode) .seat-tile .seat-card {
-  background:
-    repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(0,0,0,0.06) 2px, rgba(0,0,0,0.06) 4px),
-    #e8e8f0;
-}
+.seat-card > svg { display: block; border-radius: 5px; }
 
 .seat-tile .seat-card.revealed {
   width: auto;
@@ -237,8 +235,8 @@ body:not(.dark-mode) .seat-tile .seat-card {
   min-width: 26px;
   height: 26px;
   padding: 0 6px;
-  background: #e53935;
-  color: #fff;
+  background: var(--pick);
+  color: var(--on-pick);
   font-size: 0.85rem;
   font-weight: 800;
   line-height: 26px;
@@ -305,7 +303,7 @@ body:not(.dark-mode) .seat-role.role-thrower  { color: #6a3fb5; }
   min-height: 0;
   margin: 2px 8px;
   background: var(--felt);
-  border: 1px solid var(--table-border);
+  border: 3px solid var(--table-border);
   border-radius: 16px;
   box-shadow: var(--table-inner-shadow);
   overflow: clip;
@@ -352,8 +350,8 @@ body:not(.dark-mode) .seat-role.role-thrower  { color: #6a3fb5; }
   min-width: 26px;
   height: 26px;
   padding: 0 6px;
-  background: #e53935;
-  color: #fff;
+  background: var(--pick);
+  color: var(--on-pick);
   font-size: 0.85rem;
   font-weight: 800;
   line-height: 26px;
@@ -498,8 +496,8 @@ body:not(.dark-mode) .seat-role.role-thrower  { color: #6a3fb5; }
   animation: pulse-suit 0.8s infinite alternate cubic-bezier(0.4, 0, 0.2, 1);
   color: var(--text-muted);
 }
-.suit-pulse.suit-hearts, .suit-pulse.suit-diamonds { color: var(--card-red); }
-.suit-pulse.suit-spades, .suit-pulse.suit-clubs { color: var(--card-black); }
+.suit-pulse.suit-hearts, .suit-pulse.suit-diamonds { color: var(--suit-red); }
+.suit-pulse.suit-spades, .suit-pulse.suit-clubs { color: var(--suit-black); }
 
 .suit-pulse:nth-child(1) { animation-delay: 0s; }
 .suit-pulse:nth-child(2) { animation-delay: 0.2s; }
@@ -602,7 +600,7 @@ body:not(.dark-mode) .action-btn:active { background: rgba(0,0,0,0.1); }
    slides or shrinks under a headset pointer slips out from under it (p1-66). */
 @media (hover: hover) {
   .hand-row .card-btn:active { --card-scale: 1; }
-  .hand-row .card-btn:not(.unplayable):hover { box-shadow: 0 0 0 2px #88ccff, 0 2px 5px rgba(0,0,0,0.3); }
+  .hand-row .card-btn:not(.unplayable):hover { box-shadow: 0 0 0 3px var(--pick), 0 2px 5px rgba(0,0,0,0.3); }
 }
 .card-btn.suit-hearts, .card-btn.suit-diamonds { color: var(--card-red); }
 .card-btn.suit-spades, .card-btn.suit-clubs { color: var(--card-black); }
@@ -610,11 +608,11 @@ body:not(.dark-mode) .action-btn:active { background: rgba(0,0,0,0.1); }
   border-color: rgba(255, 200, 50, 0.9);
   box-shadow: 0 0 8px rgba(255, 200, 50, 0.4), inset 0 0 6px rgba(255, 200, 50, 0.2);
 }
-.card-btn.field-card { cursor: default; opacity: 0.95; width: var(--fc-w); height: calc(var(--fc-w) * 1.4); }
+.card-btn.field-card { cursor: default; width: var(--fc-w); height: calc(var(--fc-w) * 1.4); }
 /* The selected defense card rides up out of the fan while its choice is open. */
 .card-btn.selected {
   --select-lift: -18px;
-  box-shadow: 0 0 0 2px #88ccff, 0 6px 16px rgba(0,0,0,0.4);
+  box-shadow: 0 0 0 3px var(--pick), 0 6px 16px rgba(0,0,0,0.4);
 }
 /* An open attack the selected card can cover — tap its pair to cover it. */
 .field-pair.is-target { cursor: pointer; }
@@ -623,8 +621,8 @@ body:not(.dark-mode) .action-btn:active { background: rgba(0,0,0,0.1); }
   animation: target-glow 1.1s ease-in-out infinite alternate;
 }
 @keyframes target-glow {
-  from { box-shadow: 0 0 0 2px rgba(100,200,255,0.6), 0 0 6px rgba(100,200,255,0.3); }
-  to   { box-shadow: 0 0 0 3px rgba(100,200,255,1), 0 0 18px rgba(100,200,255,0.7); }
+  from { box-shadow: 0 0 0 2px rgba(111,245,208,0.6), 0 0 6px rgba(111,245,208,0.3); }
+  to   { box-shadow: 0 0 0 4px #6ff5d0, 0 0 18px rgba(111,245,208,0.7); }
 }
 /* Hand cards overlap, so dim with a filter — opacity would show the card behind. */
 .card-btn.unplayable { filter: brightness(0.6) saturate(0.5); cursor: default; }
@@ -718,6 +716,8 @@ body:not(.dark-mode) .placement-row { background: rgba(0,0,0,0.06); }
 .placement-row.is-durak .placement-rank { color: #ff8888; }
 body:not(.dark-mode) .placement-row.is-durak .placement-rank { color: #d32f2f; }
 
+.g-cover { width: min(320px, 80vw); aspect-ratio: 2 / 1; object-fit: cover; border-radius: 16px; border: 3px solid var(--table-border); }
+@media (max-height: 500px) { .g-cover { display: none; } }
 .g-title { font-size: clamp(2rem, 8vw, 3.5rem); font-weight: 800; letter-spacing: 0.06em; color: var(--text); }
 .g-sub   { font-size: clamp(0.85rem, 3vw, 1.1rem); color: var(--text-muted); text-align: center; max-width: 300px; line-height: 1.4; }
 .g-rules { font-size: clamp(0.72rem, 2.5vw, 0.88rem); color: var(--text-muted); text-align: center; max-width: 320px; line-height: 1.5; }
@@ -742,6 +742,7 @@ body:not(.dark-mode) .placement-row.is-durak .placement-rank { color: #d32f2f; }
 }
 
 .mbtn {
+  white-space: nowrap;
   min-height: 48px;
   padding: 12px 36px;
   border: none;
@@ -754,8 +755,8 @@ body:not(.dark-mode) .placement-row.is-durak .placement-rank { color: #d32f2f; }
   transition: transform 0.1s;
 }
 .mbtn:active { transform: scale(0.96); }
-.mbtn.red { background: #e53935; }
-.mbtn.red:active { background: #c62828; }
+.mbtn.red { background: var(--pick); color: var(--on-pick); }
+.mbtn.red:active { background: #ffb074; }
 
 /* --- Mode + count toggles --- */
 .mode-toggle, .count-toggle {
@@ -767,6 +768,7 @@ body:not(.dark-mode) .placement-row.is-durak .placement-rank { color: #d32f2f; }
   flex-shrink: 0;
 }
 .mode-btn, .count-btn {
+  white-space: nowrap;
   flex: 1;
   padding: 8px 18px;
   background: var(--btn-bg);
@@ -777,14 +779,19 @@ body:not(.dark-mode) .placement-row.is-durak .placement-rank { color: #d32f2f; }
   cursor: pointer;
   touch-action: manipulation;
   transition: background 0.15s, color 0.15s;
-  min-height: 38px;
+  min-height: 44px;
 }
-.count-btn { min-width: 44px; padding: 8px 0; }
-.mode-btn.active, .count-btn.active { background: #e53935; color: #fff; }
+.count-btn { min-width: 48px; padding: 8px 0; }
+.mode-btn.active, .count-btn.active { background: var(--pick); color: var(--on-pick); }
 
 /* --- Thinking pulse --- */
 .status-thinking { animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+#start-overlay { padding-top: max(66px, calc(env(safe-area-inset-top) + 60px)); }
+#start-overlay .mbtn { padding: 12px 24px; }
+body:not(.dark-mode) .overlay .kameko-switch input:not(:checked) + .kameko-slider { background-color: rgba(36, 48, 79, 0.35); }
+.overlay .kameko-switch input:checked + .kameko-slider { background-color: var(--pick); }
 
 /* --- Names Modal --- */
 .scrollable-modal {

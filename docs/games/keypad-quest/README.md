@@ -38,6 +38,8 @@ A trivia-typing tower defense hybrid: answer flashcard-style Q&A pairs (World Ca
 
 ## Design decisions and why
 
+- **An island at night instead of a neon ring** (2026-12-27, p1-79): Yev asked for better AI-made art for now, in the arcade's [shared look](../../planning/art-direction.md). Towers are phone keys, each type with its own sign as well as its own color, so they can be told apart without color. Enemies show a health bar only once hurt. All of it is a stand-in until Yev draws the pieces.
+
 - **Correct answer = tower, not currency** — collapses "play the trivia game" and "play the tower defense game" into one action, which is what makes 5-minute sessions on a phone work without a second UI layer. This is a strength, not a gap — nothing in this pass proposes decoupling them.
 - **Streak-gated tower tier reads as a reward ladder, but isn't a decision** — the tower-strip UI (showing the next unlock threshold) does real work making the streak feel like progress, but the player is never asked to choose anything about the tower-defense layer: not what to build, not where, not what to upgrade. Contrast every other Kameko TD/roguelike-adjacent game (Maze Warden's Upgrades tree, Pachinko's item choices, Materials Run's planned combo depth) — Keypad Quest is the one Invest-tier game where the "game" half of the hybrid is pure spectacle with zero agency.
 - **No fail state is currently an accident of scope, not a verdict** — it was never actually chosen as "this game should be zero-stakes forever"; it was a side note when removing a dead Auto-Restart switch. Worth treating as an open question rather than a fixed design pillar.
@@ -51,6 +53,8 @@ Only one enemy archetype exists (a plain HP/speed-scaling dot — no behavior va
 **p1-52**, **p2-48** and **p2-49** (help, sound, decks) shipped 2026-12-27. Everything else — a real fail/pressure state, player-chosen tower type, deepening upgrades into a real spend, and a second enemy behavior — is a genuine creative-direction fork and gated on [Keypad Quest Questionnaire — Sprint Direction](../../questionnaires/keypad-quest-sprint-direction.md) (open, asked 2026-07-22). Roadmap rows: **p1-52**, **p2-45…p2-49** (new), **p2-03/p2-04** (existing, enriched with this pass's findings). Full backlog: `docs/roadmap.md`.
 
 ## Architecture notes
+
+- **Drawing:** `art.js` has the outline style and the tower pictures (island, streak strip and help all use them). `rendering.js` paints the scenery once per canvas size and copies it each frame; positions are in page pixels while the canvas holds the screen's own, and towers keep their spots when the window changes size.
 
 How the code in `games/keypad-quest/` works, for anyone changing it:
 

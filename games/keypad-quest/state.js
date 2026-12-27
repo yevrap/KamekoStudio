@@ -28,7 +28,6 @@ export const state = {
   // Entity arrays
   enemies: [], towers: [], projs: [],
   particles: [], ripples: [], floats: [],
-  stars: [],
   slots: [], selectedTower: null, waveOver: false,
 
   // Input

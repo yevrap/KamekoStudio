@@ -6,8 +6,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="theme-color" content="#070b08" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#8ba994" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#120c30" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#6fbdf3" media="(prefers-color-scheme: light)">
   <title>Durak</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -64,6 +64,7 @@
 
   <!-- Start screen -->
   <div id="start-overlay" class="overlay scrollable-modal">
+    <img class="g-cover" src="../../shared/covers/durak.svg" alt="">
     <div class="g-title" id="start-title">DURAK</div>
     <div class="g-sub" id="start-subtitle">Classic Russian card game, 2&ndash;6 players</div>
     <div class="g-rules" id="start-rules-blurb">Attack with pairs, defend with higher cards of the same suit or trumps. The last player still holding cards is the Durak!</div>
@@ -127,19 +128,19 @@
   </div>
 
   <!-- Game Log screen -->
-  <div id="log-overlay" class="overlay hidden scrollable-modal" style="justify-content: flex-start; padding-top: 40px; background: rgba(10,10,20,0.95);">
+  <div id="log-overlay" class="overlay hidden scrollable-modal" style="justify-content: flex-start; padding-top: 40px; ">
     <div style="display:flex; justify-content:space-between; width:100%; max-width:400px; margin-bottom:16px;">
       <div class="g-title" id="log-title" style="font-size: 1.5rem;">📜 Game Log</div>
-      <button id="btn-close-log" style="background:transparent; border:none; color:#fff; font-size:1.5rem; cursor:pointer;">✕</button>
+      <button id="btn-close-log" style="background:transparent; border:none; min-width:44px; min-height:44px; color:var(--text); font-size:1.5rem; cursor:pointer;">✕</button>
     </div>
     <div id="log-body" style="width:100%; max-width:400px; display:flex; flex-direction:column; gap:8px; font-size:0.9rem; color:var(--text);"></div>
   </div>
 
   <!-- Rules screen -->
-  <div id="rules-overlay" class="overlay hidden scrollable-modal" style="justify-content: flex-start; padding-top: 40px; background: rgba(10,10,20,0.95);">
+  <div id="rules-overlay" class="overlay hidden scrollable-modal" style="justify-content: flex-start; padding-top: 40px; ">
     <div style="display:flex; justify-content:space-between; width:100%; max-width:400px; margin-bottom:16px;">
       <div class="g-title" id="rules-title" style="font-size: 1.5rem;">❓ Rules of Durak</div>
-      <button id="btn-close-rules" style="background:transparent; border:none; color:#fff; font-size:1.5rem; cursor:pointer;">✕</button>
+      <button id="btn-close-rules" style="background:transparent; border:none; min-width:44px; min-height:44px; color:var(--text); font-size:1.5rem; cursor:pointer;">✕</button>
     </div>
     <div id="rules-body" style="width:100%; max-width:400px; display:flex; flex-direction:column; gap:12px; font-size:0.9rem; color:var(--text); text-align:left; line-height:1.4;">
       <p><strong>Objective:</strong> Get rid of all your cards. The last player with cards is the Durak (Fool).</p>
