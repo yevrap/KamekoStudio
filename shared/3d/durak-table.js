@@ -79,8 +79,13 @@ function cardGeometry(cell) {
 
 // ─── The table ─────────────────────────────────────────────────────────────
 
-// spot: the middle of the table. onStand: you pressed Stand up.
-export function createDurakTable(scene, spot, onStand) {
+const SAVED = 'arcadeTown_tableHeight';
+const HIGHER = 0.04, MOST = 0.32;       // meters a press moves the table, and how far it goes
+
+// spot: the middle of the table. onStand: you pressed Stand up. onHeight: the table's height changed.
+export function createDurakTable(scene, spot, onStand, onHeight) {
+    const near = value => Math.min(MOST, Math.max(-MOST, Number(value) || 0));
+    let height = near(localStorage.getItem(SAVED));
     const game = createDurak();
     const group = new THREE.Group();
     group.position.set(spot.x, 0, spot.z);
@@ -122,7 +127,11 @@ export function createDurakTable(scene, spot, onStand) {
     const stand = label(0.16, 0.06, -0.45, 0.26, 28);
     stand.position.y += 0.005;
     stand.rotation.set(-1, 0.35, 0, 'YXZ');
-    const buttons = [choice, stand];
+    const higher = label(0.17, 0.055, 0.51, 0.09, 28);
+    const lower = label(0.17, 0.055, 0.53, 0.2, 28);
+    higher.position.y += 0.02;
+    for (const side of [higher, lower]) side.rotation.set(-1, -0.35, 0, 'YXZ');
+    const buttons = [choice, stand, higher, lower];
 
     const frame = [0, 1].map(() => {
         const mesh = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.01, H + 0.01), new THREE.MeshBasicMaterial({ color: 0x6ff5d0 }));
@@ -169,6 +178,8 @@ export function createDurakTable(scene, spot, onStand) {
         write(status, text, false, true);
         write(choice, game.isOver() ? t('gameover.playAgain').replace('▶ ', '') : game.choiceText(), lit.includes(choice));
         write(stand, 'Stand up', lit.includes(stand));
+        write(higher, 'Table up', lit.includes(higher));
+        write(lower, 'Table down', lit.includes(lower));
     }
 
     // ─── Where every card belongs ──────────────────────────────────────────
@@ -267,6 +278,11 @@ export function createDurakTable(scene, spot, onStand) {
 
     function press(button) {
         if (button === stand) return onStand();
+        if (button === higher || button === lower) {
+            height = near(height + (button === higher ? HIGHER : -HIGHER));
+            localStorage.setItem(SAVED, height.toFixed(2));
+            return onHeight();
+        }
         if (game.isOver()) game.start();
         else game.choose();
         arrange();
@@ -274,7 +290,9 @@ export function createDurakTable(scene, spot, onStand) {
 
     return {
         // For tests.
-        game, cards, group, buttons: { choice, stand },
+        game, cards, group, buttons: { choice, stand, higher, lower },
+
+        height: () => height,
 
         head: { x: spot.x, z: spot.z + SEAT },
 

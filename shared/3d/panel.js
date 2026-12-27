@@ -45,6 +45,8 @@ const MOVE_HELP = {
     }
 };
 
+const EASY_HELP = ['Go somewhere', 'Point at a game, a door or the ground. The ring jumps to the nearest place. Pinch once and you are there.'];
+
 // actions: what the buttons do. moving: { get, set } for how you move.
 export function createPanel(rig, actions, moving) {
     const buttons = [
@@ -123,7 +125,7 @@ export function createPanel(rig, actions, moving) {
     const BOARDS = {
         help() {
             const now = moving.get();
-            const [title, text] = MOVE_HELP[kind][now.move];
+            const [title, text] = kind === 'hand' && now.hands === 'easy' ? EASY_HELP : MOVE_HELP[kind][now.move];
             return {
                 title: 'How to play', close: hide,
                 text: [[title, text.replace('{stick}', now.stick)], ['Turn', TURN_HELP[kind]], GAMES_HELP[kind], ['Feeling unwell?', 'Low motion hops instead of walking. More choices are under Moving.']],

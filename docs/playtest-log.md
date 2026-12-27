@@ -8,6 +8,9 @@
 
 ## Log
 
+2026-12-27 — [arcade town](games/music-town/README.md) (bare hands, on a Quest 3) — meh — **Yev's own read:** "moving with my hands is very hard. there should be a different hand mode that is easier to navigate". Became p3-42: point roughly, pinch once.
+
+2026-12-27 — [arcade town](games/music-town/README.md) (the Durak table, on a Quest 3) — invest — **Yev's own read:** "the table seemed too high and i needed to sit up a bit. maybe it can be ajustable in some nice way?" The table now fits your height by itself, with buttons to move it (p3-40).
 2026-12-27 — [black-hole-in-one](games/black-hole-in-one/README.md) (arcade) — bug — **Yev's own read:** "in black hold in one clicking tab to land doesn't work, i need to tap on the planet and that's a bit confusing". Fixed the same day (p1-85).
 
 2026-12-27 — [river-run](games/river-run/README.md) (arcade, in VR and by touch) — iterate — **Yev's own read:** "i don't understand the objects being circled or selectable"; "i also see that it auto fires when i drag"; "i was expecting to have options and settings but a nice default as well". Became p1-84.

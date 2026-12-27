@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readSticks, lowMotion, isLowMotion, DEFAULT_MOVING, MOVING } from '../shared/3d/moving.js';
-import { groundAt, canStand, HALL } from '../shared/3d/town.js';
+import { readSticks, lowMotion, isLowMotion, DEFAULT_MOVING, MOVING, snapTo } from '../shared/3d/moving.js';
+import { groundAt, groundToward, canStand, HALL } from '../shared/3d/town.js';
 
 const both = (left, right) => [{ hand: 'left', ...left }, { hand: 'right', ...right }];
 const still = { x: 0, y: 0 };
@@ -53,4 +53,20 @@ test('pointing finds open ground, and not through a house, the arcade’s wall o
   assert.ok(!groundAt(from, to(-7, -10)).ok, 'through the arcade’s front');
   assert.ok(!groundAt(from, to(-13.5, -1)).ok, 'into a house');
   assert.ok(!groundAt(from, { x: 0, y: 0.2, z: -1 }).ok, 'at the sky');
+});
+
+test('a bare hand finds the nearest place without pointing straight at it, and keeps it when it shakes', () => {
+  const origin = { x: 0, y: 1.3, z: 0 };
+  const places = [-2, 2].map(x => ({ x, aim: { x, y: 1.3, z: -8 } }));
+  const way = x => { const l = Math.hypot(x, 8); return { x: x / l, y: 0, z: -8 / l }; };
+  assert.equal(snapTo(places, origin, way(1)), places[1]);
+  assert.equal(snapTo(places, origin, way(-0.7)), places[0]);
+  assert.equal(snapTo(places, origin, way(-0.1), places[1]), places[1], 'let go of the place it was on');
+  assert.equal(snapTo(places, origin, { x: 1, y: 0, z: 0 }), null);
+});
+
+test('a bare hand pointing at the horizon still goes that way', () => {
+  const spot = groundToward({ x: 0, y: 1.3, z: 5 }, { x: 0, y: 0.05, z: -1 });
+  assert.ok(spot.ok && spot.z < 0 && canStand(spot.x, spot.z));
+  assert.ok(!groundToward({ x: 0, y: 1.3, z: 5 }, { x: 0, y: 1, z: 0 }).ok, 'pointing straight up');
 });

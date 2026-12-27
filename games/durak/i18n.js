@@ -108,7 +108,7 @@ const EN = {
   'setup.perevodnoy': 'Perevodnoy (Transfers)',
   'setup.firstTransferAllow': 'Allow First-Turn Transfer',
   'setup.modeLabel': 'Mode', 'setup.playersLabel': 'Players', 'setup.rulesLabel': 'Rules',
-  'setup.play': '▶ Play', 'setup.watch': '▶ Watch',
+  'setup.play': '▶ Play', 'setup.watch': '▶ Watch', 'setup.vr': 'Play in VR',
   'setup.editNames': '✎ Edit Names',
 
   'title': 'DURAK',
@@ -204,7 +204,7 @@ const RU = {
   'setup.perevodnoy': 'Перевод (переводной)',
   'setup.firstTransferAllow': 'Разрешить перевод на первом ходу',
   'setup.modeLabel': 'Режим', 'setup.playersLabel': 'Игроки', 'setup.rulesLabel': 'Правила',
-  'setup.play': '▶ Играть', 'setup.watch': '▶ Смотреть',
+  'setup.play': '▶ Играть', 'setup.watch': '▶ Смотреть', 'setup.vr': 'Играть в VR',
   'setup.editNames': '✎ Изменить имена',
 
   'title': 'ДУРАК',

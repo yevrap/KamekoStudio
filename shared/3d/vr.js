@@ -2,15 +2,16 @@
 // The controls are the arcade's shared set: see shared/vr/actions.js.
 import * as THREE from '../vendor/three-r185/three.module.min.js';
 import { createActions } from '../vr/actions.js';
-import { hopArc, groundAt, walk, inHall, canStand, nearestOpen, findPath } from './town.js';
+import { hopArc, groundAt, groundToward, walk, inHall, canStand, nearestOpen, findPath } from './town.js';
 import { createPanel } from './panel.js';
-import { loadMoving, saveMoving, readSticks, PACE, RUN } from './moving.js';
+import { loadMoving, saveMoving, readSticks, snapTo, PACE, RUN } from './moving.js';
 import { createHandModel, createControllerModel } from './hands.js';
 
 const STEP = 0.8;
 const SIGN_REACH = 14;          // meters you can point at a game from
 const BLINK_OUT = 0.1;
 const BLINK_IN = 0.18;
+const TABLE_EYES = 1.27;      // how high your eyes should be to look down on a table's cards
 const HOPS_LEARNED = 3;       // the help board goes away once you have hopped this often,
 const WALK_LEARNED = 8;       // or walked this many meters
 const TURN_AGAIN = 0.4;       // seconds between steps while you hold the stick to the side
@@ -21,7 +22,7 @@ const EYES = 1.55;            // how high your eyes are lifted when you play sit
 // Dark edges: how far from the middle of your view they begin and are black, in radians.
 const EDGES = { some: [0.62, 0.95], strong: [0.36, 0.62] };
 
-export function createVR({ renderer, scene, camera, rig, music, targets, outside, onPlay, onSign }) {
+export function createVR({ renderer, scene, camera, rig, music, targets, outside, places, placeOf, exact, onPlay, onSign, onPlace }) {
     const xr = renderer.xr;
     xr.enabled = true;
     xr.setReferenceSpaceType('local-floor');
@@ -37,6 +38,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
     let moving = loadMoving();
     let lift = 0;             // how far you are raised, playing seated
     let floor = 0;
+    const seat = { lift: 0, head: 0, moved: 0 };     // how far you are raised at the table, and for what height
     let room = false;         // you stand in a small room, where you only look and choose
     let route = null;         // the corners still to walk through, to a place you picked
     let shade = 0;            // the dark edges, 0 to 1
@@ -99,7 +101,8 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
     const arc = line(24);
     const marker = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.4, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x6ff5d0, fog: false }));
     marker.visible = false;
-    scene.add(marker);
+    const marker2 = marker.clone();       // for the other bare hand
+    scene.add(marker, marker2);
 
     const hands = [0, 1].map(i => {
         const pointer = xr.getController(i);
@@ -118,6 +121,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
             lead = hand;
             if (table) return table.press(hand);
             if (hand.on) buzz(hand, 0.5, 20);
+            if (!hand.on && easy(hand)) return go(hand);
             if (hand.on && hand.on.sign) onSign(hand.on.sign, hand.on.point);
             else if (hand.on) panel.press(hand.on.id);
             else startAim(hand, 'select');
@@ -130,6 +134,34 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
     function buzz(hand, strength, ms) {
         const motor = hand.input && hand.input.gamepad && hand.input.gamepad.hapticActuators && hand.input.gamepad.hapticActuators[0];
         if (motor && motor.pulse) motor.pulse(strength, ms).catch(() => {});
+    }
+
+    // Bare hands have their own way of moving: point roughly, pinch once, and you are there.
+    const easy = hand => Boolean(hand.input && hand.input.hand) && moving.hands === 'easy' && !table && !room;
+
+    function go(hand) {
+        const { target } = hand;
+        if (!target) return;
+        halt();
+        if (target.here) return onPlace(target);       // you stand there already: use it
+        blinkThen(() => {
+            if (target.aim) rig.rotation.y = Math.atan2(target.x - target.aim.x, target.z - target.aim.z) - head.yaw;
+            standAt(target.x, target.z);
+        });
+        if (++hops === HOPS_LEARNED) panel.hideHelp();
+    }
+
+    const steady = new THREE.Vector3();
+    function findTarget(hand, dt) {
+        // The line is smoothed, so a shaking hand holds still.
+        steady.copy(hand.direction);
+        if (hand.calm) hand.calm.lerp(steady, 1 - Math.exp(-dt * 9)).normalize();
+        else hand.calm = steady.clone();
+        const near = places(head.position);
+        const place = hand.hit && placeOf(hand.hit) || snapTo(near, hand.origin, hand.calm, hand.target);
+        if (place) return place;
+        const spot = groundToward(hand.origin, hand.calm);
+        return spot.ok ? { x: spot.x, z: spot.z } : null;
     }
 
     const hopping = () => moving.move === 'hop';
@@ -193,9 +225,24 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
     // Moves the room so that your head, not the middle of your play area, is on the spot.
     function standAt(x, z) {
         v.copy(head.local).applyQuaternion(rig.quaternion);
-        rig.position.set(x - v.x, table ? 0 : floor + lift, z - v.z);
+        rig.position.set(x - v.x, table ? seat.lift : floor + lift, z - v.z);
         rig.updateMatrixWorld(true);
         placeHead();
+    }
+
+    // The table can't move, so you do: whatever chair you are in, its cards lie as far below
+    // your eyes. The table's own buttons change that, and it is remembered.
+    function fitTable() {
+        seat.head = head.local.y;
+        seat.moved = 0;
+        seat.lift = Math.min(0.9, Math.max(-0.5, TABLE_EYES - table.height() - head.local.y));
+        standAt(table.head.x, table.head.z);
+    }
+
+    // Sat down after all, or on another chair: fit again. Leaning over the cards is not enough.
+    function watchSeat(dt) {
+        seat.moved = Math.abs(head.local.y - seat.head) > 0.15 ? seat.moved + dt : 0;
+        if (seat.moved > 1.2 && !blink) blinkThen(() => { if (table) fitTable(); });
     }
 
     function turn(angle) {
@@ -236,7 +283,9 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
         if (action.cancel) hand.running = true;
         if (Math.hypot(action.stick.x, action.stick.y) < 0.2) hand.running = false;
         if (action.tap) {
-            if (!hopping()) {
+            if (easy(hand)) {
+                if (!hand.on) go(hand);
+            } else if (!hopping()) {
                 if (hand.landing && hand.landing.ok && !hand.on) goTo(hand.landing);
             } else if (hand.aim === 'tap') release(hand, 'tap');
             else startAim(hand, 'tap');
@@ -373,6 +422,8 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
         const seen = inHall(head.position.x, head.position.z) ? targets : outside;
         ray.set(hand.origin, hand.direction);
         const hit = ray.intersectObjects(seen, false)[0];
+        hand.hit = hit && hit.object;
+        if (hit && easy(hand) && !exact(hit.object)) return null;      // findTarget takes you there
         return hit ? { id: null, sign: hit.object, point: hit.point, distance: hit.distance } : null;
     }
 
@@ -387,9 +438,10 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
         if (pushed) panel.press(pushed);
     }
 
-    function drawPointing() {
+    function drawPointing(dt) {
         for (const hand of hands) {
             point(hand);
+            hand.target = easy(hand) && !hand.on ? findTarget(hand, dt) : null;
             hand.beam.visible = Boolean(hand.on);
             if (!hand.on) continue;
             const p = hand.beam.geometry.attributes.position;
@@ -400,7 +452,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
         }
         panel.hover(hands.filter(h => h.on && h.on.id).map(h => h.on.id));
 
-        arc.visible = marker.visible = false;
+        arc.visible = marker.visible = marker2.visible = false;
         if (table) return;
         for (const hand of hands) {
             readPull(hand);
@@ -418,6 +470,17 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
             showMarker(route[route.length - 1]);
             return;
         }
+        const easyHands = hands.filter(h => h.target);
+        for (const hand of easyHands) {
+            const { target } = hand, end = target.aim || { x: target.x, y: 0.05, z: target.z };
+            const p = hand.beam.geometry.attributes.position;
+            p.setXYZ(0, hand.origin.x, hand.origin.y, hand.origin.z);
+            p.setXYZ(1, end.x, end.y, end.z);
+            p.needsUpdate = true;
+            hand.beam.visible = true;
+            showMarker(target, target.aim ? 2 : 1.5, hand === hands[0] ? marker : marker2);
+        }
+        if (easyHands.length) return;
         const aiming = hands.find(h => h.aim);
         if (hopping()) {
             if (!aiming) return;
@@ -439,9 +502,10 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
         if (shown && !hands.some(h => h.pull) && shade < 0.5) showMarker(shown.landing);
     }
 
-    function showMarker({ x, z }) {
-        marker.visible = true;
-        marker.position.set(x, 0.05, z);
+    function showMarker({ x, z }, size = 1, ring = marker) {
+        ring.scale.setScalar(size);
+        ring.visible = true;
+        ring.position.set(x, 0.05, z);
     }
 
     function runBlink(dt) {
@@ -469,7 +533,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
                 halt();
                 edges.visible = false;
                 rig.rotation.y = -head.yaw;
-                standAt(at.head.x, at.head.z);
+                fitTable();
                 panel.stow(true);
                 at.sit();
             });
@@ -482,12 +546,14 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
                 standAt(x, z);
             });
         },
+        fitTable: () => { if (table) fitTable(); },
         isSeated: () => Boolean(table),
         hopTo({ x, z }) {
             halt();
             blinkThen(() => standAt(x, z));
         },
         goTo,
+        target: side => (hands.find(h => h.input && h.input.handedness === side) || {}).target || null,       // for tests
         enterRoom({ x, y, z }, then) {
             halt();
             blinkThen(() => {
@@ -519,7 +585,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
             session.addEventListener('end', () => {
                 blink = null;
                 hands.forEach(h => { h.aim = h.pull = null; h.beam.visible = false; });
-                lid.visible = edges.visible = arc.visible = marker.visible = false;
+                lid.visible = edges.visible = arc.visible = marker.visible = marker2.visible = false;
                 if (table) table.leave();
                 table = null;
                 panel.close();
@@ -546,12 +612,13 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
                 const hand = hands.find(h => h.input === action.source);
                 if (hand) act(hand, action);
             }
-            if (!table) travel(dt, actions);
+            if (table) watchSeat(dt);
+            else travel(dt, actions);
             for (const hand of hands) {
                 touch(hand, frame);
                 hand.fingers.update(hand.input, frame, xr.getReferenceSpace());
             }
-            drawPointing();
+            drawPointing(dt);
             if (table) table.update(dt, hands);
             runBlink(dt);
             return true;

@@ -736,6 +736,7 @@ export function localizeStatic() {
   setText('setup-first-transfer-label', t('setup.firstTransferAllow'));
   setText('btn-play', t('setup.play'));
   setText('btn-watch', t('setup.watch'));
+  setText('btn-vr', t('setup.vr'));
 
   setText('btn-take', t('coach.take'));
   setText('btn-pass', t('coach.pass'));
