@@ -1,10 +1,12 @@
-// Arcade Town: walk around, and open every game of the arcade from its
-// door. In a browser or in VR. Still gray boxes: the art is made by hand later.
+// Arcade Town: walk around a small town and into its arcade, where every game has a
+// cabinet or a table. In a browser or in VR.
 // Design: docs/games/music-town/README.md
 import * as THREE from '../vendor/three-r185/three.module.min.js';
-import { START, walk, placeAt, doorOf, doorNear, nearestOpen } from './town.js';
+import { START, HALL, TABLES, CABINETS, walk, findPath, placeAt, inHall, doorOf, doorNear, nearestOpen } from './town.js';
 import { GAMES } from './games.js';
-import { buildWorld, makePerson, makeGameSign, fadeHouses } from './world.js';
+import { buildWorld, fadeHouses } from './world.js';
+import { makeCabinet, makeGameSign, makePointer } from './hall.js';
+import { makePerson, stride } from './people.js';
 import { createVR } from './vr.js';
 import { createDurakTable } from './durak-table.js';
 import { vrSupported } from '../vr/actions.js';
@@ -13,7 +15,16 @@ const SPEED = 4.5;             // meters a second
 const STICK_REACH = 50;       // pixels
 const TAP = 10;               // pixels a tap may drift
 const SAVED_SPOT = 'arcadeTown_spot';
-const CAMERA = new THREE.Vector3(0, 9.5, 11);
+const TAP_NEAR = 2.5;          // how far from open ground a tap may land and still walk you there
+
+const WHITE = new THREE.Color(1, 1, 1);
+
+// Where the camera hangs, seen from you, and the point it looks at.
+const VIEWS = {
+    town: { from: [0, 6.2, 11.5], at: [0, 2.2, -4] },
+    arcade: { from: [0, 5.8, 8.3], at: [0, 1.1, -1.8] },
+    welcome: { from: [4.5, 2.4, 9], at: [0, 4.4, -9] }
+};
 
 const $ = id => document.getElementById(id);
 const canvas = $('town');
@@ -21,7 +32,10 @@ const canvas = $('town');
 function fail(text) {
     $('problem').textContent = text;
     $('problem').hidden = false;
-    if (!$('start').hidden) return;
+    if (!$('start').hidden || !renderer) {
+        $('start').hidden = false;
+        return;
+    }
     $('place').textContent = text;
     $('place').classList.add('show');
 }
@@ -40,28 +54,48 @@ function run() {
     renderer.shadowMap.autoUpdate = false;   // nothing that casts a shadow moves
     renderer.shadowMap.needsUpdate = true;
 
-    const { scene, houses } = buildWorld();
+    const { scene, houses, hallLight, setNight } = buildWorld();
     const rig = new THREE.Group();
     const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 200);
     rig.add(camera);
     scene.add(rig);
 
+    // Day and night follow the arcade's theme.
+    const theme = () => setNight(document.body.classList.contains('dark-mode'));
+    new MutationObserver(theme).observe(document.body, { attributeFilter: ['class'] });
+    theme();
+
     const me = makePerson();
-    me.traverse(o => { o.castShadow = false; });
+    me.traverse(o => { o.castShadow = o.receiveShadow = false; });
     const shade = new THREE.Mesh(
         new THREE.CircleGeometry(0.34, 24).rotateX(-Math.PI / 2),
-        new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.3 }));
-    shade.position.y = 0.03;
-    me.add(shade);
-    scene.add(me);
+        new THREE.MeshBasicMaterial({ color: 0x180f38, transparent: true, opacity: 0.3 }));
+    scene.add(me, shade);
+    // Indoors you stand in the arcade's own light, which is the same day and night.
+    const light = inside => me.traverse(o => { if (o.material && o.material.vertexColors) o.material.color.copy(inside ? hallLight : WHITE); });
+    const pointer = makePointer();
+    scene.add(pointer);
 
+    // Each game: where it stands, its sign, and what you can tap or point at to choose it.
     const doors = GAMES.map(game => {
-        const door = doorOf(game.at);
-        const sign = makeGameSign(game, door.sign);
+        const place = doorOf(game.at);
+        const sign = makeGameSign(game, place.sign);
         scene.add(sign);
-        return { ...door, game, sign };
+        const cabinet = CABINETS.find(c => c.name === game.at);
+        if (cabinet) {
+            const made = makeCabinet(game, cabinet);
+            scene.add(made);
+            return { ...place, game, sign, screen: made.userData.screen, targets: [sign, ...made.children] };
+        }
+        const table = TABLES.find(t => t.name === game.at);
+        const top = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.9, 16));
+        top.position.set(table.x, 0.45, table.z);
+        top.visible = false;               // only there to be pointed at
+        scene.add(top);
+        return { ...place, game, sign, targets: [sign, top] };
     });
-    const signs = doors.map(d => d.sign);
+    const targets = doors.flatMap(d => d.targets);
+    const doorAt = object => doors.find(d => d.targets.includes(object));
 
     // Coming back from a game, you stand where you left the town.
     const saved = savedSpot();
@@ -72,7 +106,11 @@ function run() {
     let playing = null;       // the game open over the town
     let entered = false;
     let inVR = false;
-    let bob = 0;
+    let route = null;         // { points, door }: walking to a spot you tapped
+    let stepping = 0;         // from standing, 0, to walking, 1
+    let phase = 0;
+    let indoors = 0;          // from the town's view, 0, to the arcade's, 1
+    let arriving = saved ? 0 : 1.6;   // seconds the first camera move takes its time
     let place = null;
 
     // The arcade's player, loaded by settings.js. Music only plays once you start it there.
@@ -83,11 +121,11 @@ function run() {
         setVR: value => window.KamekoMusic && window.KamekoMusic.setVR(value)
     };
     let durakTable = null;    // made when you first sit down at it
-    const vr = createVR({ renderer, scene, camera, rig, music, signs, onPlay: () => door && openGame(door.game),
+    const vr = createVR({ renderer, scene, camera, rig, music, targets, onPlay: () => door && openGame(door.game),
         onSign(sign) {
-            const pointed = doors.find(d => d.sign === sign);
+            const pointed = doorAt(sign);
             if (pointed === door) openGame(door.game);
-            else vr.hopTo(nearestOpen(pointed));
+            else vr.hopTo(nearestOpen(pointed.stand));
         }
     });
 
@@ -98,7 +136,7 @@ function run() {
         renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
         renderer.setSize(innerWidth, innerHeight, false);
         camera.aspect = innerWidth / innerHeight;
-        camera.fov = camera.aspect < 1 ? 50 : 40;
+        camera.fov = camera.aspect < 1 ? 58 : 42;
         camera.updateProjectionMatrix();
     }
     addEventListener('resize', resize);
@@ -108,9 +146,7 @@ function run() {
         const now = placeAt(x, z);
         if (now === place) return;
         place = now;
-        if (now) {
-            $('place').textContent = now.name;
-        }
+        if (now) $('place').textContent = now.name;
         $('place').classList.toggle('show', Boolean(now));
         clearTimeout(showPlace.timer);
         showPlace.timer = setTimeout(() => $('place').classList.remove('show'), 3500);
@@ -146,7 +182,7 @@ function run() {
         if (!durakTable) {
             const at = doors.find(d => d.game.slug === 'durak');
             durakTable = createDurakTable(scene, at, () => {
-                vr.stand(nearestOpen(at));
+                vr.stand(nearestOpen(at.stand));
             });
         }
         vr.sit(durakTable);
@@ -162,6 +198,7 @@ function run() {
         frame.addEventListener('load', () => frame.focus());
         playing = { game, frame };
         keys.clear();
+        route = null;
         $('game-title').textContent = game.name;
         $('game-layer').append(frame);
         $('game-layer').hidden = false;
@@ -184,7 +221,9 @@ function run() {
     function showDoor() {
         const now = doorNear(doors, spot.x, spot.z);
         if (now === door) return;
+        lightUp(door, false);
         door = now;
+        lightUp(door, true);
         vr.panel.offer(door && `▶ ${door.game.verb} ${door.game.name}`,
             door && door.game.slug === 'durak' ? 'Sit down at the table' : 'Leaves VR and opens on the screen');
         $('play').hidden = !door;
@@ -194,16 +233,46 @@ function run() {
         $('play-best').textContent = door.game.best();
     }
 
+    // The game you stand at has a lit screen and a larger sign.
+    function lightUp(at, on) {
+        if (!at) return;
+        at.sign.scale.setScalar(on ? 1.18 : 1);
+        if (at.screen) at.screen.material.color.setScalar(on ? 1 : 0.72);
+    }
+    for (const at of doors) lightUp(at, false);
+
     $('play').addEventListener('click', e => {
         e.preventDefault();
         openGame(door.game);
     });
 
+    // ─── Tapping: walk to that spot, or to that game; tap a game you stand at to open it ──
+
     const ray = new THREE.Raycaster();
-    function signAt(x, y) {
+    const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const hall = houses.find(h => h.hides);
+    const point = new THREE.Vector3();
+
+    function gameAt(x, y) {
         ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), camera);
-        const hit = ray.intersectObjects(signs, false)[0];
-        return hit && doors.find(d => d.sign === hit.object);
+        const hit = indoors > 0.5 && ray.intersectObjects(targets, false)[0];
+        return hit ? doorAt(hit.object) : null;
+    }
+
+    function tap(x, y) {
+        const chosen = gameAt(x, y);
+        if (chosen && chosen === door) return openGame(door.game);
+        if (chosen) return walkTo(chosen.stand, chosen);
+        // The arcade, tapped from outside: go in.
+        if (indoors < 0.5 && ray.ray.intersectBox(hall.bounds, point)) return walkTo({ x: HALL.x, z: HALL.z + 3.6 });
+        if (!ray.ray.intersectPlane(ground, point)) return;
+        const open = nearestOpen(point);
+        if (Math.hypot(open.x - point.x, open.z - point.z) < TAP_NEAR) walkTo(open);
+    }
+
+    function walkTo(to, at = null) {
+        const points = findPath(spot, nearestOpen(to));
+        route = points && { points, door: at };
     }
 
     // ─── Walking: drag anywhere, or arrow keys / WASD ──────────────────────
@@ -219,14 +288,18 @@ function run() {
         Object.assign(stick, { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0, tap: true });
         $('stick').style.left = e.clientX + 'px';
         $('stick').style.top = e.clientY + 'px';
-        $('stick-knob').style.transform = '';
-        $('stick').hidden = false;
     });
     canvas.addEventListener('pointermove', e => {
-        if (e.pointerId !== stick.id) return;
+        if (e.pointerId !== stick.id) {
+            if (e.pointerType === 'mouse' && entered && !inVR) canvas.style.cursor = gameAt(e.clientX, e.clientY) ? 'pointer' : '';
+            return;
+        }
         const dx = e.clientX - stick.x0, dy = e.clientY - stick.y0;
         if (Math.hypot(dx, dy) > TAP) stick.tap = false;
         const pull = Math.max(1, Math.hypot(dx, dy) / STICK_REACH);
+        if (stick.tap) return;
+        route = null;
+        $('stick').hidden = false;
         stick.x = dx / pull / STICK_REACH;
         stick.y = dy / pull / STICK_REACH;
         $('stick-knob').style.transform = `translate(${stick.x * STICK_REACH}px, ${stick.y * STICK_REACH}px)`;
@@ -237,16 +310,16 @@ function run() {
         $('stick').hidden = true;
     }
     canvas.addEventListener('pointerup', e => {
-        const tapped = e.pointerId === stick.id && stick.tap && signAt(e.clientX, e.clientY);
+        const tapped = e.pointerId === stick.id && stick.tap;
         dropStick(e);
-        if (tapped) openGame(tapped.game);
+        if (tapped) tap(e.clientX, e.clientY);
     });
     canvas.addEventListener('pointercancel', dropStick);
 
     addEventListener('keydown', e => {
         const key = e.key.toLowerCase();
         if (playing) return;
-        if (entered && !inVR && !menuOpen && door && (key === 'e' || (key === 'enter' && e.target === document.body))) {
+        if (entered && !inVR && !menuOpen && door && (key === 'e' || ((key === 'enter' || key === ' ') && e.target === document.body))) {
             openGame(door.game);
             return;
         }
@@ -264,25 +337,64 @@ function run() {
     });
     addEventListener('settingsClosed', () => { menuOpen = false; });
 
+    // A game controller works too: stick or cross to walk, the lower button to play.
+    let padHeld = false;
+    function readPad() {
+        const pad = navigator.getGamepads && [...navigator.getGamepads()].find(p => p && p.mapping === 'standard');
+        if (!pad) return { x: 0, y: 0 };
+        const held = button => pad.buttons[button].pressed ? 1 : 0;
+        if (held(0) && !padHeld && door && !menuOpen) openGame(door.game);
+        padHeld = Boolean(held(0));
+        const x = pad.axes[0] + held(15) - held(14), y = pad.axes[1] + held(13) - held(12);
+        return Math.hypot(x, y) < 0.2 ? { x: 0, y: 0 } : { x, y };
+    }
+
+    const turnTo = (goal, dt) => {
+        heading += Math.atan2(Math.sin(goal - heading), Math.cos(goal - heading)) * Math.min(1, dt * 12);
+    };
+
     function step(dt) {
-        let { x, y } = stick;
+        const pad = readPad();
+        let x = stick.x + pad.x, y = stick.y + pad.y;
         for (const key of keys) {
             x += KEYS[key][0];
             y += KEYS[key][1];
         }
         const push = Math.hypot(x, y);
-        if (push < 0.15) {
-            me.position.y = 0;
-            return;
+        const before = { ...spot };
+        if (push >= 0.15) {
+            route = null;
+            const pace = SPEED * Math.min(1, push) * dt;
+            Object.assign(spot, walk(spot, x / push * pace, y / push * pace));
+            turnTo(Math.atan2(-x, -y), dt);
+        } else if (route) {
+            follow(route, SPEED * dt, dt);
+        } else if (door && !stepping) {
+            turnTo(Math.atan2(spot.x - door.sign.position.x, spot.z - door.sign.position.z), dt);   // look at the game
         }
-        const pace = SPEED * Math.min(1, push) * dt;
-        const next = walk(spot, x / push * pace, y / push * pace);
-        const moved = Math.hypot(next.x - spot.x, next.z - spot.z);
-        Object.assign(spot, next);
-        const goal = Math.atan2(-x, -y);
-        heading += Math.atan2(Math.sin(goal - heading), Math.cos(goal - heading)) * Math.min(1, dt * 12);
-        bob += moved * 3.5;
-        me.position.y = Math.abs(Math.sin(bob)) * 0.06;
+        const moved = Math.hypot(spot.x - before.x, spot.z - before.z);
+        if (moved && !$('hint').hidden) $('hint').hidden = true;
+        const pace = Math.min(1, moved / dt / SPEED || 0);
+        stepping += (pace - stepping) * Math.min(1, dt * 12);
+        if (stepping < 0.01) stepping = 0;
+        phase = stepping ? phase + moved * 3.6 : 0;
+        stride(me, phase, stepping);
+        me.position.y = Math.abs(Math.sin(phase)) * 0.05 * stepping;
+    }
+
+    // Goes this far along the way to a tapped spot.
+    function follow(way, distance, dt) {
+        while (distance > 0 && way.points.length) {
+            const next = way.points[0];
+            const dx = next.x - spot.x, dz = next.z - spot.z, left = Math.hypot(dx, dz);
+            if (left > 0.01) turnTo(Math.atan2(-dx, -dz), dt);
+            const go = Math.min(left, distance);
+            if (left > 0) Object.assign(spot, { x: spot.x + dx / left * go, z: spot.z + dz / left * go });
+            distance -= go;
+            if (go === left) way.points.shift();
+            else break;
+        }
+        if (!way.points.length) route = null;
     }
 
     // ─── Frame rate: whether the web is fast enough is what this build must show ──
@@ -305,13 +417,26 @@ function run() {
     // ─── Every frame ───────────────────────────────────────────────────────
 
     const eye = new THREE.Vector3(), aim = new THREE.Vector3(), chest = new THREE.Vector3();
+    const look = new THREE.Vector3(), other = new THREE.Vector3();
     let last = 0;
 
-    function follow(dt) {
-        aim.set(spot.x, 1, spot.z - 1.5);
-        eye.set(spot.x, 0, spot.z).add(CAMERA);
-        camera.position.lerp(eye, dt ? 1 - Math.exp(-dt * 6) : 1);
-        camera.lookAt(aim.x + (camera.position.x - eye.x), aim.y, aim.z + (camera.position.z - eye.z));
+    // The camera hangs behind you, closer in the arcade, and follows softly.
+    function moveCamera(dt) {
+        const blend = (key, out) => out.fromArray(VIEWS.town[key]).lerp(other.fromArray(VIEWS.arcade[key]), indoors);
+        blend('from', eye);
+        blend('at', aim);
+        if (camera.aspect < 0.8) eye.multiplyScalar(1.12);      // a tall screen sees less to the sides
+        if (!entered) {
+            eye.fromArray(VIEWS.welcome.from);
+            aim.fromArray(VIEWS.welcome.at);
+        }
+        eye.x += spot.x; eye.z += spot.z;
+        aim.x += spot.x; aim.z += spot.z;
+        arriving = Math.max(0, arriving - (entered ? dt : 0));
+        const ease = dt ? 1 - Math.exp(-dt * (arriving ? 2.4 : 7)) : 1;
+        camera.position.lerp(eye, ease);
+        look.lerp(aim, ease);
+        camera.lookAt(look);
     }
 
     function frame(now, xrFrame) {
@@ -331,10 +456,20 @@ function run() {
             }
         } else {
             if (entered) step(dt);
-            me.position.x = spot.x;
-            me.position.z = spot.z;
+            me.position.x = shade.position.x = spot.x;
+            me.position.z = shade.position.z = spot.z;
+            shade.position.y = 0.055;
             me.rotation.y = heading;
-            follow(dt);
+            const inside = inHall(spot.x, spot.z + 0.4) ? 1 : 0;
+            light(inside);
+            indoors += (inside - indoors) * Math.min(1, dt * 5);
+            pointer.visible = Boolean(route);
+            if (route) {
+                const end = route.points[route.points.length - 1];
+                pointer.position.x = end.x;
+                pointer.position.z = end.z;
+            }
+            moveCamera(dt);
             fadeHouses(houses, camera.position, chest.set(spot.x, 1, spot.z), dt);
             if (entered) {
                 showPlace(spot.x, spot.z);
@@ -343,12 +478,13 @@ function run() {
         }
         // Signs turn to face you, so they read from every side.
         const viewer = inVR ? vr.head.position : camera.position;
-        for (const sign of signs) {
+        for (const { sign } of doors) {
             sign.rotation.y = Math.atan2(viewer.x - sign.position.x, viewer.z - sign.position.z);
         }
         renderer.render(scene, camera);
     }
-    follow(0);
+    indoors = inHall(spot.x, spot.z) ? 1 : 0;
+    moveCamera(0);
     renderer.setAnimationLoop(frame);
 
     // ─── Buttons ───────────────────────────────────────────────────────────
@@ -381,7 +517,7 @@ function run() {
         }
         Object.assign(rate, { frames: 0, time: 0, late: 0, all: 0, total: 0 });
         inVR = true;
-        me.visible = false;
+        me.visible = shade.visible = pointer.visible = false;
         fadeHouses(houses, null, null, 1);
     }
 
@@ -392,18 +528,17 @@ function run() {
             leaving = null;
             openGame(game);
         }
-        me.visible = true;
+        me.visible = shade.visible = true;
         // A real step can end up inside a wall; go back to the nearest open ground.
         Object.assign(spot, nearestOpen(spot));
-        camera.quaternion.identity();
         camera.zoom = 1;
         resize();
-        follow(0);
         music.setVR(false);
         music.hold(false);
         $('start').hidden = false;
         $('hud').hidden = true;
         entered = false;
+        moveCamera(0);
         if (rate.total > 5) {
             $('vr-result').textContent = `Your VR visit ran at ${(rate.all / rate.total).toFixed(1)} frames a second, ` +
                 `with ${(100 * rate.late / rate.all).toFixed(1)}% of them late. The goal is a steady 72.`;
@@ -412,25 +547,34 @@ function run() {
     }
 
     const touch = matchMedia('(pointer: coarse)').matches;
-    $('how').textContent = touch ? 'Drag anywhere to walk.' : 'Walk with the arrow keys or WASD, or drag with the mouse.';
+    $('hint').textContent = touch ? 'Drag to walk, or tap where you want to go.'
+        : 'Walk with the arrow keys or WASD, or click where you want to go.';
+    // In a headset you choose between VR and the flat page. Anywhere else you are in the
+    // town at once.
     vrSupported().then(yes => {
         if (yes) {
             document.querySelectorAll('.vr-button').forEach(button => {
                 button.hidden = false;
                 button.addEventListener('click', enterVR);
             });
-            document.body.classList.add('has-vr');
-            $('enter').textContent = 'Walk on this flat screen';
-            $('how').textContent = 'Use controllers or your bare hands. A board inside shows you how to move, and Leave VR is on the buttons below your view.';
-        } else if (location.protocol === 'https:') {
-            // Meta's Web Launch: opens the page in the headset's browser.
-            $('send').href = 'https://www.oculus.com/open_url/?url=' + encodeURIComponent(location.origin + location.pathname);
-            $('send').hidden = false;
+            $('start').hidden = false;
+            return;
         }
-        // Back from a game: straight on. A headset gets its big Enter VR button first.
-        if (saved && !yes) enterTown();
+        enterTown();
+        if (location.protocol !== 'https:' || !window.KamekoSettings) return;
+        window.KamekoSettings.registerSection('town-vr', {
+            title: 'Virtual reality',
+            render(container) {
+                // Meta's Web Launch: opens the page in the headset's browser.
+                const link = document.createElement('a');
+                link.className = 'settings-btn';
+                link.href = 'https://www.oculus.com/open_url/?url=' + encodeURIComponent(location.origin + location.pathname);
+                link.textContent = 'Send this page to a Quest';
+                container.append(link);
+            }
+        });
     });
 
     // For tests.
-    window.arcadeTown = { spot, doors, table: () => durakTable, vr, rig, camera, renderer, state: () => ({ entered, inVR, door: door && door.game.slug, heading, ...rate }) };
+    window.arcadeTown = { spot, doors, walkTo, tap, table: () => durakTable, vr, rig, camera, renderer, state: () => ({ entered, inVR, door: door && door.game.slug, heading, ...rate }) };
 }
