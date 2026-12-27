@@ -1255,6 +1255,39 @@ await test('town: a theme sets the whole town, one part can be changed, and it i
   assert((await chosen()).includes('sunny'), 'Start over did not bring the sunny town back');
 });
 
+await test('town: the board and the mini map open the map, a place takes you there, and the mini map can be off', async page => {
+  await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  await sleep(3000);
+  const at = await page.evaluate(() => {
+    const p = arcadeTown.board.pointOf({ x: 0, z: 0 }).project(arcadeTown.camera);
+    return [(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight];
+  });
+  assert(at[0] < 390, 'the board is off a phone screen');
+  await page.touchscreen.tap(...at);
+  await page.waitForSelector('#map', { visible: true, timeout: 5000 });
+  const press = text => page.evaluate(t => [...document.querySelectorAll('#map button')].find(b => b.textContent === t).click(), text);
+  await press('The garden');
+  await page.waitForSelector('#map', { hidden: true });
+  assert(await page.evaluate(() => arcadeTown.spot.z) < -20, 'you are not in the garden');
+
+  assert(await page.$eval('#mini canvas', c => c.offsetWidth) > 80, 'no mini map at first');
+  await page.click('#mini');
+  await page.waitForSelector('#map', { visible: true });
+  await page.click('#map label');
+  await page.goBack();
+  await page.waitForSelector('#map', { hidden: true });
+  assert(new URL(page.url()).pathname === '/3d.html', 'Back left the town');
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  assert(await page.$eval('#mini canvas', c => c.offsetWidth) === 0, 'the mini map came back by itself');
+  await page.click('#mini');
+  await page.waitForSelector('#map', { visible: true });
+  await page.click('#map label');
+  assert(await page.evaluate(() => localStorage.getItem('arcadeTown_minimap')) === 'on', 'it does not come back on');
+});
+
 await test('town: Durak opens over the town, your music goes on, and Back or its links leave it', async page => {
   await page.setViewport({ width: 390, height: 844 });
   await page.goto(TOWN, { waitUntil: 'load' });
@@ -1340,6 +1373,11 @@ await test('town: in VR, point at a far sign to hop to its cabinet, then press P
     await page.evaluate(() => quest.controllers.right.updateButtonValue('trigger', 0));
     await sleep(700);
   };
+  await page.evaluate(() => arcadeTown.vr.hopTo({ x: 2.7, z: 4.2 }));
+  await sleep(700);
+  await page.evaluate(() => aimAt(arcadeTown.board.pointOf({ x: 14, z: -26 })));
+  await pull();
+  assert(await page.evaluate(() => arcadeTown.spot.z) < -20, 'pointing at the garden on the map board did not go there');
   await page.evaluate(() => arcadeTown.vr.hopTo({ x: 0, z: -11 }));
   await sleep(700);
   await page.evaluate(() => aimAt(arcadeTown.doors.find(d => d.game.slug === 'river-run').sign.position));

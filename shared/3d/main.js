@@ -2,7 +2,7 @@
 // cabinet or a table. In a browser or in VR.
 // Design: docs/games/music-town/README.md
 import * as THREE from '../vendor/three-r185/three.module.min.js';
-import { START, HALL, TABLES, CABINETS, walk, findPath, placeAt, inHall, doorOf, doorNear, nearestOpen } from './town.js';
+import { START, HALL, TABLES, CABINETS, walk, findPath, placeAt, inHall, doorOf, doorNear, nearestOpen, landing } from './town.js';
 import { GAMES } from './games.js';
 import { buildWorld, fadeHouses } from './world.js';
 import { makeCabinet, makeGameSign, makePointer } from './hall.js';
@@ -10,6 +10,7 @@ import { makePerson, dress, stride } from './people.js';
 import { LOOK_GROUPS, DEFAULT_LOOK, loadLook, saveLook, shuffled } from './look.js';
 import { TOWN_GROUPS, THEMES, loadStyle, saveStyle, themeOf, mixed } from './style.js';
 import { createCustomize } from './customize.js';
+import { createMaps, makeBoard } from './map.js';
 import { createVR } from './vr.js';
 import { createDurakTable } from './durak-table.js';
 import { vrSupported } from '../vr/actions.js';
@@ -76,6 +77,38 @@ function run() {
     rig.add(camera);
     scene.add(rig);
 
+    // The map: beside you, on the whole screen, and on a board on the square.
+    const board = makeBoard();
+    scene.add(board.board);
+    const maps = createMaps({ mini: $('mini'), full: $('map'), onClose: () => history.back(),
+        go(to) {
+            const there = landing(to);
+            if (!there) return;
+            Object.assign(spot, there);
+            heading = 0;
+            indoors = inHall(spot.x, spot.z) ? 1 : 0;
+            moveCamera(0);
+            history.back();
+        }
+    });
+    let reading = false;      // the full map is open
+    function openMap() {
+        if (reading || changing || playing || !entered || inVR) return;
+        keys.clear();
+        dropStick();
+        route = null;
+        reading = true;
+        maps.open(spot, heading);
+        history.pushState({ map: true }, '');
+    }
+    function closeMap() {
+        if (!reading) return;
+        reading = false;
+        maps.close();
+        $('mini').focus({ preventScroll: true });
+    }
+    $('mini').addEventListener('click', openMap);
+
     // Day and night follow the arcade's light or dark mode, unless you chose a time of day.
     let style = loadStyle();
     let dark = null;
@@ -83,6 +116,8 @@ function run() {
         style = next;
         dark = document.body.classList.contains('dark-mode');
         if (world.setStyle(style, dark)) renderer.shadowMap.needsUpdate = true;
+        board.setStyle(style);
+        maps.setStyle(style);
     }
     new MutationObserver(() => {
         if (dark !== document.body.classList.contains('dark-mode')) decorate();
@@ -154,8 +189,14 @@ function run() {
         setVR: value => window.KamekoMusic && window.KamekoMusic.setVR(value)
     };
     let durakTable = null;    // made when you first sit down at it
-    const vr = createVR({ renderer, scene, camera, rig, music, targets, onPlay: () => door && openGame(door.game),
-        onSign(sign) {
+    const vr = createVR({ renderer, scene, camera, rig, music, targets, outside: board.targets, onPlay: () => door && openGame(door.game),
+        onSign(sign, point) {
+            if (board.targets.includes(sign)) {
+                // On the board, the place you point at is where you go.
+                const there = landing(board.spotAt(point));
+                if (there) vr.hopTo(there);
+                return;
+            }
             const pointed = doorAt(sign);
             if (pointed === door) openGame(door.game);
             else vr.hopTo(nearestOpen(pointed.stand));
@@ -249,7 +290,7 @@ function run() {
     }
 
     $('game-close').addEventListener('click', () => history.back());
-    addEventListener('popstate', () => { closeOver(); stopChanging(); });
+    addEventListener('popstate', () => { closeOver(); stopChanging(); closeMap(); });
 
     function showDoor() {
         const now = doorNear(doors, spot.x, spot.z);
@@ -286,6 +327,8 @@ function run() {
     const hall = houses.find(h => h.hides);
     const point = new THREE.Vector3();
 
+    const boardAt = () => indoors < 0.5 && ray.intersectObjects(board.targets, false).length > 0;
+
     function gameAt(x, y) {
         ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), camera);
         const hit = indoors > 0.5 && ray.intersectObjects(targets, false)[0];
@@ -296,6 +339,7 @@ function run() {
         const chosen = gameAt(x, y);
         if (chosen && chosen === door) return openGame(door.game);
         if (chosen) return walkTo(chosen.stand, chosen);
+        if (boardAt()) return openMap();
         // The arcade, tapped from outside: go in.
         if (indoors < 0.5 && ray.ray.intersectBox(hall.bounds, point)) return walkTo({ x: HALL.x, z: HALL.z + 3.6 });
         if (!ray.ray.intersectPlane(ground, point)) return;
@@ -325,7 +369,7 @@ function run() {
     });
     canvas.addEventListener('pointermove', e => {
         if (e.pointerId !== stick.id) {
-            if (e.pointerType === 'mouse' && entered && !inVR && !changing) canvas.style.cursor = gameAt(e.clientX, e.clientY) ? 'pointer' : '';
+            if (e.pointerType === 'mouse' && entered && !inVR && !changing) canvas.style.cursor = gameAt(e.clientX, e.clientY) || boardAt() ? 'pointer' : '';
             return;
         }
         const dx = e.clientX - stick.x0, dy = e.clientY - stick.y0;
@@ -357,7 +401,7 @@ function run() {
     addEventListener('keydown', e => {
         const key = e.key.toLowerCase();
         if (playing) return;
-        if (changing) {
+        if (changing || reading) {
             if (key === 'escape') history.back();
             return;
         }
@@ -365,6 +409,7 @@ function run() {
             openGame(door.game);
             return;
         }
+        if (key === 'm' && !menuOpen && !e.metaKey && !e.ctrlKey && !e.altKey) return openMap();
         if (!entered || menuOpen || !KEYS[key] || e.metaKey || e.ctrlKey || e.altKey) return;
         e.preventDefault();
         keys.add(key);
@@ -579,7 +624,7 @@ function run() {
             air.update(dt, spot.x, spot.z, 1000, inHall(spot.x, spot.z));
         } else {
             if (changing) changing.view && pose(dt);
-            else if (entered) step(dt);
+            else if (entered && !reading) step(dt);
             me.position.x = shade.position.x = spot.x;
             me.position.z = shade.position.z = spot.z;
             shade.position.y = 0.055;
@@ -599,6 +644,7 @@ function run() {
             else chest.set(spot.x, 1, spot.z);
             fadeHouses(houses, camera.position, chest, dt);
             air.update(dt, chest.x, chest.z, canvas.height / 2, sight ? sight === SIGHTS.inside : inside);
+            maps.update(spot, heading);
             if (entered) {
                 showPlace(spot.x, spot.z);
                 showDoor();
@@ -705,5 +751,5 @@ function run() {
     });
 
     // For tests.
-    window.arcadeTown = { spot, me, doors, walkTo, tap, table: () => durakTable, vr, rig, camera, renderer, state: () => ({ entered, inVR, door: door && door.game.slug, heading, ...rate }) };
+    window.arcadeTown = { spot, me, board, doors, walkTo, tap, table: () => durakTable, vr, rig, camera, renderer, state: () => ({ entered, inVR, door: door && door.game.slug, heading, ...rate }) };
 }

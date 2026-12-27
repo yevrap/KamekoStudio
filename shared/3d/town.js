@@ -41,7 +41,24 @@ export const TREES = [
     { x: -7.6, z: 6.4, r: 0.5 }, { x: 7.4, z: 5.2, r: 0.5 },
     { x: 8.5, z: -32, r: 0.5 }, { x: 19.5, z: -25, r: 0.5 }, { x: 20, z: -32.5, r: 0.5 }, { x: 8.2, z: -25, r: 0.5 }
 ];
-const ROUND_THINGS = [FOUNTAIN, POND, ...TABLES, ...TREES];
+
+// The map board, beside where you start. turn: how far it faces round from south.
+export const BOARD = { x: 2.7, z: 1.6, r: 0.95, turn: -0.25 };
+
+// The part of the world the map shows. On the map, 0 to 1 runs left to right and top to bottom.
+export const MAP = { x0: -24, z0: -44, x1: 31, z1: 33 };
+export const onMap = ({ x, z }) => ({ x: (x - MAP.x0) / (MAP.x1 - MAP.x0), y: (z - MAP.z0) / (MAP.z1 - MAP.z0) });
+export const fromMap = ({ x, y }) => ({ x: MAP.x0 + x * (MAP.x1 - MAP.x0), z: MAP.z0 + y * (MAP.z1 - MAP.z0) });
+
+// Where picking a point on the map takes you: the named place it is in, or the open ground
+// right by it. Null when there is none.
+export function landing(p) {
+    if (inHall(p.x, p.z)) return { x: HALL.x, z: HALL.z + 3.6 };
+    const open = nearestOpen(p);
+    return Math.hypot(open.x - p.x, open.z - p.z) <= 4 ? open : null;
+}
+
+const ROUND_THINGS = [BOARD, FOUNTAIN, POND, ...TABLES, ...TREES];
 
 // The cabinets stand in two rows that face the door, so you see every screen as you come in.
 export const CABINET = { w: 1.3, d: 1.1 };

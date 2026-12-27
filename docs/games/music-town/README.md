@@ -37,6 +37,7 @@ If the headset can't hold 72 after tuning, the fallback is an installed app, mos
 - **Customize**, at the top right, has two parts, You and Town.
 - **You** changes how you look: body, height, head and skin; eleven hairstyles; eyes, cheeks and glasses; five kinds of clothes; and something for your head, neck and back. Every part has its own color, from swatches or the device's color picker. You see each change at once, and dragging turns you round. "Surprise me" mixes everything. It is saved on the device. In VR you don't see yourself, so the look shows only in a browser.
 - **Town** changes the place. Seven themes: Sunny, Blossom, Seaside, Autumn, Snow, Candy and Neon. Then every part by itself: time of day and what drifts through the air; roofs and walls; four kinds of trees, leaves, grass, what grows by the paths, paving and water; the arcade's front; and its walls and carpet inside. The camera shows the part you are changing. "Surprise me" takes each part from a different theme. VR shows the same town.
+- **Map:** a mini map at the top right keeps you in the middle, with north at the top. Tap it, press M, or tap the map board that stands by the start, and the whole map opens. Pick a place on it and you are there. A switch on the map turns the mini map off; a small Map button stays in its place. In VR there is no mini map, but pointing at a place on the board takes you there.
 - **Card games stay in the town:** Durak and 1000 open in a layer over it, and a song you started plays on. ← Town or the phone's back gesture closes the layer. The cards themselves are the arcade's own games, unchanged.
 - **Coming back:** a game opened from the town has 🏘️ Town in its ☰ menu, which puts you back at the same cabinet. Going to the arcade's home page ends that.
 - **The camera** follows from above, closer indoors. A house in the way goes away until you have passed, and so do the arcade's front and roof while you are in it.
@@ -54,6 +55,7 @@ If the headset can't hold 72 after tuning, the fallback is an installed app, mos
 
 - **A look is a list of choices.** Yev, 2026-12-27: "i want to add some character customization options. shapes, colors, accessories, stuff like that". `shared/3d/look.js` holds the choices and `people.js` draws them, so a new hat is one line and one shape. Every combination has to work together; `npm test` draws them. All of it is free from the start, nothing to unlock.
 - **A theme is one full set of choices.** Yev, 2026-12-27: "i also want the town to be customizable. themes and individual options". Picking a theme sets everything, and any part can be changed after. `shared/3d/style.js` holds them; `world.js` and `hall.js` paint them onto the same models, so nothing moves and the paths stay the same.
+- **One drawing for every map.** Yev, 2026-12-27: "i want a mini map option in the town. it can be toggleable on and off", and "maybe even a map option where you spawn. like a landmark you can click on". `shared/3d/map.js` draws it from the plan in `town.js`, in the colors chosen in Customize, so it can't go out of date. That it is on at first, and that a place on it takes you there, were Claude's choices.
 - **One Durak.** The VR table (`shared/3d/durak-game.js`, `durak-table.js`) uses the arcade game's rules, computer player, card drawings, words, settings and win record, all from `games/durak/`. Only the table around them is new.
 - **Table cards are larger than life and propped up a little.** Flat, real-size cards can't be read from a chair in a headset.
 - **AI-made art for now.** The town was gray on purpose, because Yev makes the art. On 2026-12-27 Yev chose to "make progress with ai for now too", as long as we "keep track of whats going on and what eventually needs to be replaced". The list is below; the look is the arcade's shared [art direction](../../planning/art-direction.md).
@@ -91,6 +93,7 @@ Everything you see is AI-made, drawn in code (◐). Nothing here is Yev's yet. M
 | ◐ Petals, leaves, snow, bubbles, fireflies | Drawn by the graphics chip | `air.js` |
 | ◐ The seven themes' colors | Picked by Claude; Yev may want to choose their own | `THEMES` in `style.js` |
 | ◐ Paving and grass | Cobbles, tiles, planks or smooth, on flat ground | `buildGround` in `world.js` |
+| ◐ The map and its board | Drawn from the plan; a good piece for Yev to draw by hand | `drawMap`, `makeBoard` in `map.js` |
 | ◐ Sky, clouds, stars | Painted in code | `buildSky` in `world.js` |
 
 ## Next
