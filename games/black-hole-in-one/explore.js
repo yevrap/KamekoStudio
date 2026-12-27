@@ -450,7 +450,7 @@ function completeLanding(b, ang) {
     hooks.burst(comet.x, comet.y, 5, '#fff', 10);
     if (isRefuelStation(b)) {
         refuelFull();
-        hooks.burst(comet.x, comet.y, 14, '#20e657', 24);
+        hooks.burst(comet.x, comet.y, 14, '#6ff5d0', 24);
         hooks.toast('⛽ Refueled!');
     }
     if (markGlossarySeen('landing')) hooks.glossary();
@@ -481,7 +481,7 @@ export function launch(dx, dy, len) {
     // OW-0: one-time mid-flight push hint
     if (S.prevPhase === 'flight' && !shownPushHint) {
         shownPushHint = true;
-        hooks.toast('🚀 Mid-flight push!');
+        hooks.toast('Mid-flight push!');
     }
     
     comet.vx += dx / len * speed;
@@ -597,11 +597,11 @@ function collectPickups() {
             world.pickups.splice(i, 1);
             if (p.type === 'fuel') {
                 fuel = Math.min(tankMaxFuel(S.upgrades.tank), fuel + siphonGain(S.upgrades.siphon));
-                hooks.burst(p.x, p.y, 14, '#20e657', 20);
+                hooks.burst(p.x, p.y, 14, '#6ff5d0', 20);
             } else if (p.type === 'stardust') {
                 S.stardust += 1;
                 hooks.stardust(S.stardust);
-                hooks.burst(p.x, p.y, 8, '#ffd98a', 15);
+                hooks.burst(p.x, p.y, 8, '#ffd166', 15);
             }
             hooks.bar();
         }
@@ -638,13 +638,13 @@ export function step(dt) {
         burnFuel(THRUST_BURN * t.throttle * dt);
         hooks.bar();
         // Exhaust: a few particles opposite the thrust vector each step, in the
-        // comet's own trail color (#ffcf8a) — reuses the existing burst(). INV-3c:
+        // comet's own trail color (#ffb074) — reuses the existing burst(). INV-3c:
         // tuned down from 0.15 (placeholder) — at 240 steps/s and ~0.65s average
         // particle life that was ~23 particles trailing the comet at full throttle,
         // a dense smear rather than a wisp; 0.06 settles to ~9.
         if (Math.random() < t.throttle * 0.06) {
             const tm = Math.hypot(t.x, t.y) || 1;
-            hooks.burst(comet.x - (t.x / tm) * COMET_R, comet.y - (t.y / tm) * COMET_R, 1, '#ffcf8a', 12);
+            hooks.burst(comet.x - (t.x / tm) * COMET_R, comet.y - (t.y / tm) * COMET_R, 1, '#ffb074', 12);
         }
     }
 
@@ -690,7 +690,7 @@ export function step(dt) {
                 S.phase = 'orbit';
                 world.trail = [];
                 hooks.sfx.sling();
-                hooks.burst(comet.x, comet.y, 12, (b.pal && b.pal.base) || '#9fe3d8', 26);
+                hooks.burst(comet.x, comet.y, 12, (b.pal && b.pal.base) || '#a5d9fa', 26);
                 if (markGlossarySeen('orbitCapture')) hooks.glossary();
                 break;
             }
@@ -725,7 +725,7 @@ function beginWarp(b) {
     S.phase = 'warp';
     world.trail = [];
     hooks.sfx.sink();
-    hooks.toast('🌀 Pulled into a black hole...');
+    hooks.toast('Pulled into a black hole…');
     if (markGlossarySeen('warp')) hooks.glossary();
 }
 
@@ -738,7 +738,7 @@ export function stepWarp(dt) {
     const a = w.a0 + t * 7;
     comet.x = w.b.x + Math.cos(a) * r;
     comet.y = w.b.y + Math.sin(a) * r;
-    if (Math.random() < 0.5) hooks.burst(comet.x, comet.y, 1, '#ffd98a', 8);
+    if (Math.random() < 0.5) hooks.burst(comet.x, comet.y, 1, '#ffd166', 8);
     if (w.t >= 1) completeWarp();
     else updateCamera(dt);
 }
@@ -752,8 +752,8 @@ function completeWarp() {
     lastChunkX = null;
     lastChunkY = null; // force a chunk refresh at Town, however far the warp origin was
     updateActiveChunks();
-    hooks.burst(comet.x, comet.y, 20, '#ffd98a', 30);
-    hooks.toast('🏪 Warped to Town!');
+    hooks.burst(comet.x, comet.y, 20, '#ffd166', 30);
+    hooks.toast('Warped to Town!');
     hooks.bar();
 }
 
@@ -803,9 +803,9 @@ export function useReturnPortal() {
     }
 
     world.trail = [];
-    hooks.burst(comet.x, comet.y, 20, '#ffd98a', 30);
+    hooks.burst(comet.x, comet.y, 20, '#ffd166', 30);
     hooks.sfx.sling();
-    hooks.toast('🌀 Returned to the black hole');
+    hooks.toast('Returned to the black hole');
     hooks.bar();
     return true;
 }
@@ -835,9 +835,9 @@ export function travelToBlackHole(id, wx, wy) {
 
     arriveInOrbit(b);
     world.trail = [];
-    hooks.burst(comet.x, comet.y, 20, '#ffd98a', 30);
+    hooks.burst(comet.x, comet.y, 20, '#ffd166', 30);
     hooks.sfx.sling();
-    hooks.toast('🌀 Fast-traveled to the black hole');
+    hooks.toast('Fast-traveled to the black hole');
     hooks.bar();
     return true;
 }
@@ -902,9 +902,9 @@ export function buyUpgrade(key) {
         const oldMax = tankMaxFuel(level);
         const newMax = tankMaxFuel(level + 1);
         fuel = Math.min(newMax, fuel + (newMax - oldMax));
-        hooks.toast(`⬆️ Fuel Tank upgraded to L${S.upgrades.tank}`);
+        hooks.toast(`Fuel Tank is now level ${S.upgrades.tank}`);
     } else if (key === 'siphon') {
-        hooks.toast(`⬆️ Fuel Siphon upgraded to L${S.upgrades.siphon}`);
+        hooks.toast(`Fuel Siphon is now level ${S.upgrades.siphon}`);
     } else if (key === 'sensor') {
         // Force an immediate chunk reload so the wider net is visible right away —
         // updateActiveChunks() otherwise only recomputes when the camera crosses
@@ -912,7 +912,7 @@ export function buyUpgrade(key) {
         lastChunkX = null;
         lastChunkY = null;
         updateActiveChunks();
-        hooks.toast(`⬆️ Long-Range Sensor upgraded to L${S.upgrades.sensor}`);
+        hooks.toast(`Long-Range Sensor is now level ${S.upgrades.sensor}`);
     }
     hooks.bar();
     return true;
@@ -996,7 +996,7 @@ export function beginDescentFromFlight(b) {
     b.tapped = true;
     if (!shownDescentHint) {
         shownDescentHint = true;
-        hooks.toast('🛬 Tap to land!');
+        hooks.toast('Tap to land!');
     }
     const dx = comet.x - b.x, dy = comet.y - b.y;
     const d = Math.hypot(dx, dy) || 1e-6;
@@ -1013,7 +1013,7 @@ export function beginAscend(b) {
     b.tapped = true;
     if (!shownAscendHint) {
         shownAscendHint = true;
-        hooks.toast('🧲 Tap again to land');
+        hooks.toast('Tap again to land');
     }
     
     world.ascend = { b, r0: comet.rest.b.r + COMET_R + 0.25, a0: comet.rest.ang, t: 0 };
@@ -1054,7 +1054,7 @@ export function stepAscend(dt) {
             comet.vx = -Math.sin(cap.ang) * spd;
             comet.vy = Math.cos(cap.ang) * spd;
             hooks.sfx.sling();
-            hooks.burst(comet.x, comet.y, 12, (a.b.pal && a.b.pal.base) || '#9fe3d8', 26);
+            hooks.burst(comet.x, comet.y, 12, (a.b.pal && a.b.pal.base) || '#a5d9fa', 26);
         } else {
             S.phase = 'flight'; // Fallback
         }
@@ -1069,7 +1069,7 @@ export function beginDescentFromOrbit() {
     b.tapped = true;
     if (!shownDescentHint) {
         shownDescentHint = true;
-        hooks.toast('🛬 Tap to land!');
+        hooks.toast('Tap to land!');
     }
     
     world.descent = { b, r0: world.orbit.radius, a0: world.orbit.ang, omega0: world.orbit.omega, t: 0 };

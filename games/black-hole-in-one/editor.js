@@ -239,7 +239,7 @@ export function pointerUp(wx, wy, id, cx, cy) {
         }
         if (selected === o) { selected = null; }
         hooks.sfx.pop();
-        hooks.toast('🗑️ Deleted');
+        hooks.toast('Deleted');
         hooks.bar();
     }
     return true;
@@ -267,8 +267,8 @@ export function toggleTestPlay() {
         S.totalDiff = 0;
         selected = null; // the size/refuel panel has nothing to do mid-test
         resetComet();
-        hooks.toast('▶ Test Play');
-        document.getElementById('ed-test').textContent = '⏹ Stop Test';
+        hooks.toast('Get it to the hole');
+        document.getElementById('ed-test').textContent = 'Stop';
         document.getElementById('ed-test').classList.add('active');
         // MM-15: the toolbar is now two `.ed-tools` rows (Add object / Overview+Maps),
         // not one — both must lock during Test Play, not just the first match.
@@ -294,8 +294,8 @@ export function stopTest() {
     S.phase = 'edit';
     selected = null;
     resetComet();
-    hooks.toast('🔨 Map Maker');
-    document.getElementById('ed-test').textContent = '▶ Test Play';
+    hooks.toast('Back to building');
+    document.getElementById('ed-test').textContent = 'Try it';
     document.getElementById('ed-test').classList.remove('active');
     document.querySelectorAll('.ed-tools').forEach(el => el.classList.remove('disabled'));
 }
@@ -348,7 +348,7 @@ export function saveCurrentMap() {
     };
     maps.push(mapData);
     saveMaps(maps);
-    hooks.toast('💾 Map saved');
+    hooks.toast('Map saved');
     renderMapsList();
 }
 
@@ -368,7 +368,7 @@ export function saveCustomMap() {
     };
     maps.push(mapData);
     saveMaps(maps);
-    hooks.toast('💾 Map saved to My Maps');
+    hooks.toast('Map saved to My Maps');
 }
 
 export function importFromUrl() {
@@ -384,12 +384,12 @@ export function importFromUrl() {
         }
         
         if (!hash) {
-            hooks.toast('❌ No map found in URL');
+            hooks.toast('No map found in URL');
             return;
         }
         const mapData = decodeMap(hash);
         if (!mapData) {
-            hooks.toast('❌ Invalid map data');
+            hooks.toast('Invalid map data');
             return;
         }
         const maps = getMaps();
@@ -399,10 +399,10 @@ export function importFromUrl() {
         mapData.name = name;
         maps.push(mapData);
         saveMaps(maps);
-        hooks.toast('💾 Map imported');
+        hooks.toast('Map imported');
         renderMapsList();
     } catch (e) {
-        hooks.toast('❌ Invalid URL');
+        hooks.toast('Invalid URL');
     }
 }
 
@@ -486,9 +486,9 @@ function shareMap(index) {
 function copyShareLink(hash) {
     const url = window.location.origin + window.location.pathname + '?map=' + hash;
     navigator.clipboard.writeText(url).then(() => {
-        hooks.toast('🔗 Link copied');
+        hooks.toast('Link copied');
     }).catch(() => {
-        hooks.toast('❌ Could not copy');
+        hooks.toast('Could not copy');
     });
 }
 
@@ -525,12 +525,12 @@ function loadMap(index) {
     document.getElementById('howto').classList.add('hidden');
     document.getElementById('scorecard').classList.add('hidden');
     document.getElementById('editorBar').classList.remove('hidden');
-    document.getElementById('ed-test').textContent = '▶ Test Play';
+    document.getElementById('ed-test').textContent = 'Try it';
     document.getElementById('ed-test').classList.remove('active');
     document.querySelectorAll('.ed-tools').forEach(el => el.classList.remove('disabled'));
 
     hooks.bar(); // refreshes editor chrome gated on mapSizeKey (e.g. MM-16's Overview button)
-    hooks.toast('📂 Map loaded');
+    hooks.toast('Map loaded');
     toggleMapsDrawer();
 }
 
@@ -577,7 +577,7 @@ function renderMapsList() {
     list.innerHTML = '';
     
     if (maps.length === 0) {
-        list.innerHTML = '<div style="opacity:0.6;font-size:0.9rem;">No saved maps yet.</div>';
+        list.innerHTML = '<p>No maps yet. Build one in the Map Maker, or add one from a link.</p>';
         return;
     }
     
@@ -590,33 +590,17 @@ function renderMapsList() {
         
         const actions = document.createElement('div');
         actions.className = 'mm-map-actions';
-        
-        const playBtn = document.createElement('button');
-        playBtn.textContent = '▶ Play';
-        playBtn.onclick = () => playMap(idx);
+        for (const [label, act, look] of [
+            ['Play', playMap, 'btn main'], ['Edit', loadMap, 'btn'], ['Share', shareMap, 'btn'],
+            ['Rename', renameMap, 'btn'], ['Delete', deleteMap, 'btn warn'],
+        ]) {
+            const button = document.createElement('button');
+            button.className = look;
+            button.textContent = label;
+            button.onclick = () => act(idx);
+            actions.appendChild(button);
+        }
 
-        const editBtn = document.createElement('button');
-        editBtn.textContent = '✎ Edit';
-        editBtn.onclick = () => loadMap(idx);
-
-        const renameBtn = document.createElement('button');
-        renameBtn.textContent = '✏️ Rename';
-        renameBtn.onclick = () => renameMap(idx);
-
-        const shareBtn = document.createElement('button');
-        shareBtn.textContent = '🔗 Share';
-        shareBtn.onclick = () => shareMap(idx);
-
-        const delBtn = document.createElement('button');
-        delBtn.textContent = '🗑';
-        delBtn.onclick = () => deleteMap(idx);
-
-        actions.appendChild(playBtn);
-        actions.appendChild(editBtn);
-        actions.appendChild(renameBtn);
-        actions.appendChild(shareBtn);
-        actions.appendChild(delBtn);
-        
         item.appendChild(nameSpan);
         item.appendChild(actions);
         list.appendChild(item);

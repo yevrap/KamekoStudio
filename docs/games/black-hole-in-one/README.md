@@ -80,6 +80,14 @@ Explore mode has a 🎒 Inventory tab in the in-game ☰ Menu, reachable mid-run
 
 Originally pause-proof **by construction** — between flicks the game was completely at rest (Q2=B). BH-4's live orbits knowingly relax that: an orbit is motion between flicks. OW-0's mid-flight pushes extend this further — flight is now continuous in Explore mode. **Yev's ruling (July 15): that's fine — auto-pause is enough, and live/complicated motion is the point.** The sim still auto-pauses on tab switch / window blur / drawer open and resumes cleanly (flight and orbit both freeze via the `S.paused` gate in the main loop), so being dropped mid-motion still costs nothing. **Decorative moons (OW-5, 2026-07-17)** are the first idle background motion in the game — safe because they're Explore-only render decoration with zero gravity/collision, so golf's "everything frozen at rest" pillar (where idle motion was originally cut for) never actually sees one.
 
+## The look (2026-12-27)
+
+Every picture is drawn in `art.js`: planets in flat colors with a dark outline, the black hole with its flag, pulsar, trap, mine, fuel, stardust, the sky and the comet's tail. The guide, the shop and the Map Maker show the same pictures as the game. They follow the [art direction](../../planning/art-direction.md) and are AI-made stand-ins until Yev draws them.
+
+- **Golf frames the shot.** The camera fits the comet and the hole, so you can see what you're aiming at; when the hole (or Town, in Explore) is out of view an arrow points to it. This replaces the view that stayed close to the comet.
+- **One menu button** in the top row opens Play, Settings and Guide. The gear button is gone. Restart is hidden in the Map Maker, where it would throw the map away.
+- **The Guide shows what you haven't met yet in gray**, with its text, instead of a row of locks.
+
 ## Design decisions and why
 
 - **Original hooks, not a Desert Golfing reskin (the Flow Glider lesson).** The design source cited Desert Golfing / Angry Birds for the *turn-based flick* feel only. Nothing else is lifted: radial-gravity planet-hopping, the black-hole cup with capture spiral, aim-with-gravity solutions, slingshot celebration, and pulsars are this game's own. There is no terrain scroll, no destruction, no slingshot-bird framing.

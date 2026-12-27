@@ -58,6 +58,7 @@ export const S = {
     inventory: defaultInventory(), // Item toggles (INV-1), Explore only
     glossarySeen: defaultGlossarySeen(), // Object glossary "seen" flags (MM-18)
     paused: false,
+    menuOpen: false,  // the ☰ menu is over a run in progress
     tFlight: 0,
     time: 0,          // cosmetic clock (twinkle, accretion spin)
     hopsThisHole: 0,  // distinct planets landed on during the current hole
