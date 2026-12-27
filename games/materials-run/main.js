@@ -1,11 +1,12 @@
 import { state, dom } from './state.js';
-import { handlePointerDown, handleResize, goToStartScreen, startGame, gameLoop, showTopScores, hideTopScores } from './gameplay.js';
+import { handlePointerDown, handleResize, fitBoard, goToStartScreen, startGame, gameLoop, showTopScores, hideTopScores } from './gameplay.js';
+import { isMuted, setMuted } from './sfx.js';
 
 // --- Initialization ---
 document.addEventListener('DOMContentLoaded', () => {
-    console.log("DOM Loaded. Initializing game...");
     // Assign DOM Elements
     dom.gridElement = document.getElementById('game-grid');
+    dom.gameContainer = document.getElementById('game-container');
     dom.playerElement = document.getElementById('player');
     dom.bodyElement = document.body;
     dom.scoreDisplay = document.getElementById('score-display');
@@ -70,8 +71,12 @@ document.addEventListener('DOMContentLoaded', () => {
     dom.topScoresButton.addEventListener('click', showTopScores);
     dom.closeTopScoresButton.addEventListener('click', hideTopScores);
 
+    const howto = document.getElementById('howto-overlay');
+    document.getElementById('howto-button').addEventListener('click', () => { howto.style.display = 'flex'; });
+    document.getElementById('close-howto-button').addEventListener('click', () => { howto.style.display = 'none'; });
+
+    fitBoard({ reshape: true });
     goToStartScreen(); // Show the initial menu
-    console.log("Initialization complete. Showing start screen.");
 });
 
 // --- Settings pause/resume ---
@@ -79,6 +84,7 @@ window.addEventListener('settingsOpened', () => {
     if (state.animationFrameId) cancelAnimationFrame(state.animationFrameId);
 });
 window.addEventListener('settingsClosed', () => {
+    state.lastTimestamp = 0;
     if (state.gameState === 'playing') state.animationFrameId = requestAnimationFrame(gameLoop);
 });
 
@@ -86,5 +92,14 @@ window.addEventListener('settingsClosed', () => {
 if (window.KamekoSettings) {
     window.KamekoSettings.registerWatchSection('materialsRun', {
         hasRevealHands: false
+    });
+    window.KamekoSettings.registerSection('mr-sound', {
+        title: 'Sound',
+        render: container => container.appendChild(window.KamekoSettings.ui.toggle({
+            id: 'mr-sound-toggle',
+            label: 'Sound effects',
+            checked: !isMuted(),
+            onChange: on => setMuted(!on)
+        }))
     });
 }

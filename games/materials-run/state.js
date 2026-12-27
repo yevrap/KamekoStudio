@@ -1,4 +1,4 @@
-import { DANGER_ZONE_SIZE } from './constants.js';
+import { DANGER_ZONE_SIZE, CELL_SIZE, PLAYER_SIZE, ENEMY_SIZE } from './constants.js';
 
 export const state = {
     gridData: [],
@@ -8,9 +8,17 @@ export const state = {
     activePins: [], // Array to store {id, x, y, creationTime, element}
     nextPinId: 0,
     targetPos: null, // Average of active pins
-    cellSize: 30,
-    playerSize: 0,
-    enemySize: 0,
+    cols: 20,
+    rows: 20,
+    scale: 1, // Screen pixels per board unit
+    clock: 0, // Milliseconds played; stands still while the game is paused
+    paused: false,
+    runId: 0, // Changes with every start and return to the menu
+    cellSize: CELL_SIZE,
+    playerSize: PLAYER_SIZE,
+    enemySize: ENEMY_SIZE,
+    material: null, // What the player is on
+    lastCrossingTime: 0,
     gridPixelWidth: 0,
     gridPixelHeight: 0,
     lastTimestamp: 0,
@@ -32,7 +40,7 @@ export const state = {
     nextEnemyId: 0,
     gameStartTime: 0, // For survival timer
     animationFrameId: null, // To control game loop
-    lastManualTakeoverTime: 0,
+    lastManualTakeoverTime: -Infinity,
     lastAutoPinTime: 0,
 };
 

@@ -1,6 +1,6 @@
         :root {
             /* Grid and Cell Dimensions */
-            --grid-size: 20; --cell-size: 30px; --zone-size: 5;
+            --cell-size: 24px;  /* CELL_SIZE in constants.js */
 
             /* --- Light Mode Colors (Default) --- */
             --bg-color: #f0f0f0; --text-color: #333; --grid-bg-color: #ffffff;
@@ -46,15 +46,19 @@
         }
 
 
-        body { font-family: var(--font-family); display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; min-height: 100dvh; background-color: var(--bg-color); color: var(--text-color); padding: 10px; box-sizing: border-box; overflow: hidden; position: relative; transition: background-color 0.3s ease, color 0.3s ease; user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+        body { font-family: var(--font-family); height: 100vh; height: 100dvh; margin: 0; background-color: var(--bg-color); color: var(--text-color); box-sizing: border-box; overflow: hidden; position: relative; transition: background-color 0.3s ease, color 0.3s ease; user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 /* The shared menu button owns the top-left 59px, so the score starts at 70px and the buttons sit top-right. */
         #score-display { position: fixed; top: 18px; left: 70px; font-size: 1em; color: var(--score-color); z-index: 100; transition: color 0.3s ease; }
         #timer-display { position: fixed; top: 43px; left: 70px; font-size: 0.8em; color: var(--timer-color); z-index: 100; transition: color 0.3s ease; display: none; }
         #ingame-buttons { position: fixed; top: 15px; right: 15px; z-index: 100; display: flex; gap: 5px; }
         #ingame-buttons button { font-family: var(--font-family); font-size: 0.6em; min-height: 44px; padding: 5px 8px; background-color: var(--button-bg); color: var(--button-text); border: 1px solid var(--border-color); border-radius: 4px; cursor: pointer; transition: background-color 0.3s ease; opacity: 0.8; }
         #ingame-buttons button:hover { background-color: var(--button-hover-bg); opacity: 1.0; }
-        #game-container { display: flex; justify-content: center; align-items: center; width: 100%; margin-top: 60px; }
-        #game-grid { --grid-width: calc(var(--grid-size) * var(--cell-size)); --grid-height: calc(var(--grid-size) * var(--cell-size)); display: grid; grid-template-columns: repeat(var(--grid-size), var(--cell-size)); grid-template-rows: repeat(var(--grid-size), var(--cell-size)); width: var(--grid-width); height: var(--grid-height); border: 2px solid var(--border-color); background-color: var(--grid-bg-color); position: relative; box-sizing: content-box; max-width: 95vw; flex-shrink: 0; touch-action: none; cursor: pointer; transition: border-color 0.3s ease, background-color 0.3s ease; overflow: hidden; }
+        /* fitBoard() in gameplay.js scales the board to this box. */
+        #game-container { position: absolute; inset: 68px 6px 8px; }
+        #game-grid { --cols: 20; --rows: 20; --scale: 1; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(var(--scale)); display: grid; grid-template-columns: repeat(var(--cols), var(--cell-size)); grid-template-rows: repeat(var(--rows), var(--cell-size)); border: 2px solid var(--border-color); background-color: var(--grid-bg-color); box-sizing: content-box; touch-action: none; cursor: pointer; transition: border-color 0.3s ease, background-color 0.3s ease; overflow: hidden; }
+        #game-grid::after { content: ''; position: absolute; inset: 0; z-index: 20; background: #ff3b30; opacity: 0; pointer-events: none; }
+        #game-grid.crashed::after { animation: crash-flash 0.4s ease-out; } @keyframes crash-flash { from { opacity: 0.65; } }
+        .spark { position: absolute; width: 6px; height: 6px; border-radius: 50%; pointer-events: none; z-index: 11; }
         .cell { width: var(--cell-size); height: var(--cell-size); border: 1px solid var(--border-color); box-sizing: border-box; display: flex; align-items: center; justify-content: center; transition: background-color 0.3s ease, border-color 0.3s ease, outline 0.1s linear; outline: 3px solid transparent; outline-offset: -3px; }
         .cell.blinking-target { animation: blink-target 1s infinite step-end; } @keyframes blink-target { 50% { outline-color: var(--target-blink-outline); } }
         .cell.danger-zone-blinking { animation: blink-danger 0.5s infinite step-end; } @keyframes blink-danger { 50% { outline-color: var(--danger-zone-outline); } }
@@ -71,6 +75,16 @@
         .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 200; text-align: center; font-size: 1.5em; line-height: 1.5; transition: background-color 0.3s ease, color 0.3s ease; }
         #start-screen-overlay { background-color: var(--game-over-bg); color: var(--overlay-text); }
         #game-over-overlay { background-color: var(--game-over-bg); color: var(--overlay-text); display: none; }
+        #howto-overlay { background-color: var(--info-overlay-bg); color: var(--info-overlay-text); display: none; z-index: 201; overflow-y: auto; justify-content: flex-start; padding: 60px 18px 24px; box-sizing: border-box; font-size: 1em; }
+        /* margin:auto centers the panel and still lets a tall one scroll from its top */
+        #howto-panel { max-width: 440px; margin: auto; text-align: left; font: 16px/1.45 system-ui, sans-serif; }
+        #howto-panel h2 { font: 1.25em var(--font-family); text-align: center; margin: 0 0 16px; }
+        #howto-panel p { margin: 0 0 10px; }
+        #howto-panel ul { list-style: none; margin: 0; padding: 0; }
+        #howto-panel li { display: flex; align-items: center; gap: 10px; margin: 5px 0; }
+        #howto-panel li i { width: 18px; height: 18px; border-radius: 3px; }
+        #howto-panel li .grass { background: var(--grass-color); } #howto-panel li .ice { background: var(--ice-color); } #howto-panel li .sand { background: var(--sand-color); } #howto-panel li .water { background: var(--water-color); }
+        #howto-panel button { display: block; margin: 18px auto 0; font-size: 13px; }
         #win-overlay { background-color: var(--win-bg); color: var(--overlay-text); display: none; }
         #top-scores-overlay { background-color: var(--info-overlay-bg); color: var(--info-overlay-text); display: none; z-index: 201; }
         .overlay h2 { margin-bottom: 20px; font-size: 2em; } .overlay p { margin: 5px 0; font-size: 1em;} .overlay .top-scores { margin-top: 15px; font-size: 0.8em; line-height: 1.3; }
@@ -80,7 +94,9 @@
         @keyframes record-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }
         .overlay button { font-family: var(--font-family); font-size: 0.8em; padding: 10px 20px; margin-top: 25px; min-height: 44px; background-color: var(--button-bg); color: var(--button-text); border: 1px solid var(--border-color); border-radius: 5px; cursor: pointer; transition: background-color 0.3s ease; margin-left: 10px; margin-right: 10px; } .overlay button:hover { background-color: var(--button-hover-bg); }
         #close-top-scores-button { font-size: 0.7em; padding: 8px 15px; }
-        @media (max-width: 700px) { :root { --cell-size: 25px; } #score-display { font-size: 0.9em;} #timer-display { font-size: 0.7em;} #ingame-buttons button { font-size: 0.55em; } .overlay { font-size: 1.3em;} .overlay h2 { font-size: 1.8em;} }
-        @media (max-width: 550px) { :root { --cell-size: 20px; } body { padding: 5px; } #score-display { font-size: 0.8em;} #timer-display { font-size: 0.65em;} #ingame-buttons { right: 8px;} .overlay { font-size: 1.1em;} .overlay h2 { font-size: 1.5em;} .overlay button{font-size: 0.7em; padding: 8px 15px;}}
-        @media (max-width: 420px) { :root { --cell-size: 18px; } #score-display { font-size: 0.7em;} #timer-display { font-size: 0.6em;} #ingame-buttons button { font-size: 0.5em; padding: 4px 6px;} .overlay { font-size: 1.0em;} .overlay h2 { font-size: 1.3em;} .overlay button{font-size: 0.6em;}}
+        @media (max-width: 700px) { #score-display { font-size: 0.9em;} #timer-display { font-size: 0.7em;} #ingame-buttons button { font-size: 0.55em; } .overlay { font-size: 1.3em;} .overlay h2 { font-size: 1.8em;} }
+        @media (max-width: 550px) { #score-display { font-size: 0.8em;} #timer-display { font-size: 0.65em;} #ingame-buttons { right: 8px;} .overlay { font-size: 1.1em;} .overlay h2 { font-size: 1.5em;} .overlay button{font-size: 0.7em; padding: 8px 15px;}}
+        @media (max-width: 420px) { #score-display { font-size: 0.7em;} #timer-display { font-size: 0.6em;} #ingame-buttons button { font-size: 0.5em; padding: 4px 6px;} .overlay { font-size: 1.0em;} .overlay h2 { font-size: 1.3em;} .overlay button{font-size: 0.6em;}}
         @media (max-width: 360px) { #ingame-buttons { flex-direction: column; } }
+        /* Sideways phones: the start screen's four buttons sit two by two */
+        @media (max-height: 480px) { #start-screen-overlay > div { display: grid !important; grid-template-columns: 1fr 1fr; max-width: 520px !important; } .overlay h2 { margin: 0 0 6px; } .overlay button { margin-top: 8px; } .overlay .top-scores { margin-top: 6px; } }

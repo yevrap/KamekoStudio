@@ -8,7 +8,7 @@ tags: [planning, arcade]
 
 # Publishing readiness
 
-**The arcade: 38 of 80 checks** (2026-12-27). Yev, 2026-12-27: "i want to have some gauge to know how ready the whole arcade and individual games are for being published."
+**The arcade: 42 of 80 checks** (2026-12-27). Yev, 2026-12-27: "i want to have some gauge to know how ready the whole arcade and individual games are for being published."
 
 A game is ready at 8 of 8. Every check is yes or no, so a half-done one counts as no. The last three need Yev's art, a decision to publish, and Yev's word, so 5 is as far as code alone goes.
 
@@ -18,12 +18,12 @@ A game is ready at 8 of 8. Every check is yes or no, so a half-done one counts a
 | Tysiacha | **5 of 8** | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | Yev's card back (p1-70) |
 | Pachinko Bazaar | **5 of 8** | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | Orb choices (p2-59) |
 | Keypad Quest | **5 of 8** | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | A choice in the tower half (p2-04) |
+| Materials Run | **5 of 8** | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | Four ground tiles from Yev, streaks (p2-37) |
 | Astro Salon | **4 of 8** | ✓ | – | ✓ | ✓ | ✓ | – | – | – | Sounds (p2-61) |
 | Black Hole in One | **4 of 8** | ✓ | ✓ | ✓ | ✓ | – | – | – | – | The reported mid-flight freeze (p1-77) |
 | Maze Warden | **4 of 8** | ✓ | ✓ | – | ✓ | ✓ | – | – | – | A calmer board (p1-74), best wave shown (p1-76) |
 | River Run | **3 of 8** | – | ✓ | ✓ | – | ✓ | – | – | – | Full-size river with the controls explained (p1-73) |
 | Hidden Object | **2 of 8** | ✓ | – | – | ✓ | – | – | – | – | Best round shown (p1-76), tests (p1-36) |
-| Materials Run | **1 of 8** | – | – | ✓ | – | – | – | – | – | Hits, sound and phone layout (p1-42, p1-72, p1-47), tests (p1-36) |
 
 ## What each check means
 

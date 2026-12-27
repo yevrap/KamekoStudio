@@ -1,4 +1,8 @@
-export const GRID_SIZE = 20;
+// The board is measured in its own units, 24 to a cell, and scaled to the screen,
+// so speeds and distances mean the same on every device.
+export const CELL_SIZE = 24;
+// Columns by rows. Whole zones only, and about as many cells each, so scores compare.
+export const BOARD_SHAPES = [[20, 20], [15, 25], [25, 15]];
 export const ZONE_SIZE = 5;
 export const MATERIALS = { GRASS: 'grass', WATER: 'water', ICE: 'ice', SAND: 'sand' };
 export const MATERIAL_TYPES = Object.values(MATERIALS);
@@ -14,6 +18,10 @@ export const PHYSICS_MODIFIERS = {
 };
 export const ACCELERATION_THRESHOLD = 2;
 export const ROTATION_FACTOR = 0.8;
+export const PLAYER_SIZE = CELL_SIZE * 0.7;
+export const ENEMY_SIZE = CELL_SIZE * 0.6;
+export const CROSSING_GAP = 250; // At most one material-crossing sound in this many milliseconds
+export const CRASH_PAUSE = 700; // How long the crash shows before the end screen
 export const PIN_LIFESPAN = 5000; // Lifespan of movement pins in milliseconds (5 seconds)
 
 export const SHOOTING_RANGE = 150;
@@ -32,8 +40,15 @@ export const SURVIVAL_DURATION = 180000; // 3 minutes in milliseconds
 export const TOP_SCORE_SCORE_KEY = 'gridGameTopScoreScore';
 export const TOP_SCORE_SURVIVAL_KEY = 'gridGameTopScoreSurvival';
 
-export function isInBounds(x, y) {
-    return x >= 0 && x < GRID_SIZE && y >= 0 && y < GRID_SIZE;
+// The shape that covers the most of a `width` by `height` space.
+export function pickBoardShape(width, height) {
+    let best = null, bestArea = -1;
+    for (const [cols, rows] of BOARD_SHAPES) {
+        const cell = Math.min(width / cols, height / rows);
+        const area = cell * cell * cols * rows;
+        if (area > bestArea) { best = { cols, rows }; bestArea = area; }
+    }
+    return best;
 }
 
 export function formatTime(ms) {

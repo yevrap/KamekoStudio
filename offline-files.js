@@ -87,12 +87,13 @@ self.OFFLINE_FILES = {
   "games/keypad-quest/sfx.js": "84d31c8750541b13",
   "games/keypad-quest/state.js": "9d0e69a21d61fd27",
   "games/keypad-quest/style.css": "238b22e83656082a",
-  "games/materials-run/constants.js": "4b6e317e7360da90",
-  "games/materials-run/gameplay.js": "9bb00f5080221297",
-  "games/materials-run/index.html": "b73692a39cb0973c",
-  "games/materials-run/main.js": "0738e5a3596cf145",
-  "games/materials-run/state.js": "45efd54e755e3b9b",
-  "games/materials-run/style.css": "d743f61a168df883",
+  "games/materials-run/constants.js": "2c295abcc0269de1",
+  "games/materials-run/gameplay.js": "825c0e0596b865fd",
+  "games/materials-run/index.html": "9c0d447a2f56efeb",
+  "games/materials-run/main.js": "c7f7bf1ccfd4f854",
+  "games/materials-run/sfx.js": "921d54f4faba9875",
+  "games/materials-run/state.js": "e815fc5d7686a581",
+  "games/materials-run/style.css": "ef6b7f1c2f313398",
   "games/maze-warden/constants.js": "16c377d5c23e4bf2",
   "games/maze-warden/gameplay.js": "550c2395e12c758c",
   "games/maze-warden/index.html": "c695dece6afc48f6",
@@ -152,5 +153,5 @@ self.OFFLINE_FILES = {
   "shared/vendor/three-r185/three.module.min.js": "86bcee248b64f44b",
   "shared/vendor/tone-14.8.49.js": "413f8625d42e68a9",
   "shared/vr/actions.js": "8ec5db56b6e7fa1f",
-  "version.json": "861e2b31c9a8401b"
+  "version.json": "853c7018721621af"
 };
