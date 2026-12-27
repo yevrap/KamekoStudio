@@ -1,0 +1,211 @@
+// What floats in VR: a row of buttons below your view, and a help board.
+// Point at a button and pull the trigger or pinch, or touch it with a finger.
+import * as THREE from '../../shared/vendor/three-r185/three.module.min.js';
+
+const PIXELS = 1000;          // per meter
+const FOLLOW_ANGLE = 0.9;     // radians you can look away before the buttons come along
+
+function board(w, h) {
+    const canvas = document.createElement('canvas');
+    canvas.width = w * PIXELS;
+    canvas.height = h * PIXELS;
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 4;
+    const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, h),
+        new THREE.MeshBasicMaterial({ map: texture, transparent: true, fog: false }));
+    mesh.userData = { w, h, g: canvas.getContext('2d'), texture };
+    return mesh;
+}
+
+function rounded(g, x, y, w, h, r, color) {
+    g.fillStyle = color;
+    g.beginPath();
+    g.roundRect(x, y, w, h, r);
+    g.fill();
+}
+
+const FONT = 'Inter, system-ui, sans-serif';
+
+const HELP = {
+    controller: [
+        ['Move', 'Push a thumbstick forward and aim at the ground. Let go to hop there.'],
+        ['Turn', 'Push a thumbstick left or right. Pull it back to step back.'],
+        ['Buttons', 'Point at one and pull the trigger.']
+    ],
+    hand: [
+        ['Move', 'Point at the ground and pinch. Let go to hop there.'],
+        ['Turn', 'Touch a Turn button below, or slide your thumb sideways along your curled index finger.'],
+        ['Buttons', 'Touch one, or point at it and pinch.']
+    ]
+};
+
+export function createPanel(rig, actions) {
+    const buttons = [
+        { id: 'turnLeft', text: () => '↶ Turn', w: 0.15 },
+        { id: 'help', text: () => 'Help', w: 0.12 },
+        { id: 'music', text: () => actions.musicOn() ? 'Music on' : 'Music off', w: 0.17 },
+        { id: 'leave', text: () => 'Leave VR', w: 0.17 },
+        { id: 'turnRight', text: () => 'Turn ↷', w: 0.15 }
+    ];
+    const GAP = 0.012, HEIGHT = 0.08;
+    const width = buttons.reduce((sum, b) => sum + b.w + GAP, GAP);
+    let left = GAP;
+    for (const b of buttons) {
+        b.x = left;
+        left += b.w + GAP;
+    }
+
+    const row = board(width, HEIGHT + GAP * 2);
+    const help = board(1.1, 0.82);
+    row.renderOrder = help.renderOrder = 10;
+    row.visible = help.visible = false;
+    rig.add(row, help);
+
+    let hovered = '';          // ids, joined
+    let kind = 'controller';
+    let settled = false;
+    const goal = new THREE.Vector3();
+    let yaw = 0, goalYaw = 0;
+
+    function drawRow() {
+        const { g, texture } = row.userData;
+        g.clearRect(0, 0, g.canvas.width, g.canvas.height);
+        rounded(g, 0, 0, g.canvas.width, g.canvas.height, 24, '#1d1f22cc');
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.font = `600 29px ${FONT}`;
+        for (const b of buttons) {
+            rounded(g, b.x * PIXELS, GAP * PIXELS, b.w * PIXELS, HEIGHT * PIXELS, 14, hovered.split(' ').includes(b.id) ? '#ffffff' : '#5c5f64');
+            g.fillStyle = hovered.split(' ').includes(b.id) ? '#1d1f22' : '#ffffff';
+            g.fillText(b.text(), (b.x + b.w / 2) * PIXELS, (GAP + HEIGHT / 2) * PIXELS);
+        }
+        texture.needsUpdate = true;
+    }
+
+    function drawHelp() {
+        const { g, texture } = help.userData;
+        const W = g.canvas.width;
+        g.clearRect(0, 0, W, g.canvas.height);
+        rounded(g, 0, 0, W, g.canvas.height, 36, '#1d1f22ee');
+        g.fillStyle = '#ffffff';
+        g.textAlign = 'left';
+        g.textBaseline = 'alphabetic';
+        let y = 86;
+        for (const [title, text] of HELP[kind]) {
+            g.font = `600 54px ${FONT}`;
+            g.fillText(title, 56, y);
+            g.font = `400 46px ${FONT}`;
+            let line = '';
+            for (const word of text.split(' ')) {
+                if (g.measureText(line + word).width > W - 112) {
+                    y += 58;
+                    g.fillText(line, 56, y);
+                    line = '';
+                }
+                line += word + ' ';
+            }
+            y += 58;
+            g.fillText(line, 56, y);
+            y += 76;
+        }
+        texture.needsUpdate = true;
+    }
+
+    // Where a pointing ray meets a board, in meters from its top left corner.
+    const inverse = new THREE.Matrix4(), from = new THREE.Vector3(), along = new THREE.Vector3();
+    function meets(mesh, origin, direction) {
+        if (!mesh.visible) return null;
+        mesh.updateWorldMatrix(true, false);
+        inverse.copy(mesh.matrixWorld).invert();
+        from.copy(origin).applyMatrix4(inverse);
+        along.copy(direction).transformDirection(inverse);
+        const t = -from.z / along.z;
+        if (!(t > 0)) return null;
+        const x = from.x + along.x * t + mesh.userData.w / 2;
+        const y = mesh.userData.h / 2 - (from.y + along.y * t);
+        if (x < 0 || y < 0 || x > mesh.userData.w || y > mesh.userData.h) return null;
+        return { x, y, distance: t };
+    }
+
+    return {
+        open() {
+            settled = false;
+            row.visible = help.visible = true;
+            drawRow();
+            drawHelp();
+        },
+        close() { row.visible = help.visible = false; },
+        hideHelp() { help.visible = false; },
+
+        // head: position and yaw inside the rig.
+        update(dt, position, headYaw, usingHands) {
+            const now = usingHands ? 'hand' : 'controller';
+            if (now !== kind) {
+                kind = now;
+                drawHelp();
+            }
+            const away = Math.abs(Math.atan2(Math.sin(headYaw - goalYaw), Math.cos(headYaw - goalYaw)));
+            const drifted = Math.hypot(goal.x - position.x, goal.z - position.z) > 0.4 || Math.abs(goal.y - position.y) > 0.25;
+            if (!settled || away > FOLLOW_ANGLE || drifted) {
+                goalYaw = headYaw;
+                goal.copy(position);
+            }
+            const ease = settled ? 1 - Math.exp(-dt * 6) : 1;
+            settled = true;
+            yaw += Math.atan2(Math.sin(goalYaw - yaw), Math.cos(goalYaw - yaw)) * ease;
+            const place = (mesh, turn, distance, y, tilt) => {
+                const a = yaw + turn;
+                from.set(goal.x - Math.sin(a) * distance, goal.y + y, goal.z - Math.cos(a) * distance);
+                mesh.position.lerp(from, ease);
+                mesh.rotation.set(tilt, a, 0, 'YXZ');
+            };
+            place(row, 0, 0.55, -0.42, -0.6);     // within arm's reach, to touch
+            place(help, -0.62, 1.6, -0.02, 0);
+        },
+
+        // What the ray points at: { id, distance }, or null. The help board only blocks it.
+        point(origin, direction) {
+            const at = meets(row, origin, direction);
+            if (at) {
+                const b = buttons.find(b => at.x >= b.x - GAP / 2 && at.x <= b.x + b.w + GAP / 2);
+                return { id: b ? b.id : null, distance: at.distance };
+            }
+            const onHelp = meets(help, origin, direction);
+            return onHelp && { id: null, distance: onHelp.distance };
+        },
+
+        // A fingertip pushed through a button presses it. Returns the button pushed this frame.
+        poke(tip, finger) {
+            if (!row.visible) return null;
+            row.updateWorldMatrix(true, false);
+            const p = row.worldToLocal(from.copy(tip));
+            const x = p.x + width / 2;
+            const inside = Math.abs(p.y) < HEIGHT / 2 + GAP && x > 0 && x < width;
+            const wasInFront = finger.depth > 0;
+            finger.depth = inside && Math.abs(p.z) < 0.08 ? p.z : null;
+            if (!wasInFront || finger.depth === null || finger.depth > 0) return null;
+            const b = buttons.find(b => x >= b.x && x <= b.x + b.w);
+            return b ? b.id : null;
+        },
+
+        hover(ids) {
+            if (ids.join(' ') === hovered) return;
+            hovered = ids.join(' ');
+            drawRow();
+        },
+
+        press(id) {
+            if (id === 'help') help.visible = !help.visible;
+            else if (id && actions[id]) actions[id]();
+            drawRow();
+        },
+
+        // For tests: a button's middle, in the world.
+        center(id) {
+            const b = buttons.find(b => b.id === id);
+            return row.localToWorld(new THREE.Vector3(b.x + b.w / 2 - width / 2, 0, 0));
+        }
+    };
+}

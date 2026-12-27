@@ -125,6 +125,25 @@
         }
         section { margin-bottom: 2.5rem; }
 
+        /* ── Play in VR (sized to point at in a headset) ── */
+        .vr-row {
+            display: flex;
+            align-items: center;
+            gap: 1.2rem;
+            min-height: 96px;
+            padding: 1rem 1.4rem;
+            background: var(--surface);
+            border: 2px solid #6644ff;
+            border-radius: 14px;
+            color: var(--text);
+            text-decoration: none;
+            line-height: 1.5;
+        }
+        .vr-row:hover { background: var(--surface-hover); }
+        .vr-row + .vr-row { margin-top: 0.85rem; }
+        .vr-row strong { font-size: 1.2rem; }
+        .vr-icon { font-size: 2.4rem; }
+
         /* ── Recently Played ──────────────────────────── */
         .recent-row {
             display: flex;
@@ -284,6 +303,15 @@
     </header>
 
     <main class="main">
+
+        <!-- Only shown in a browser that can open VR, such as the one in a Quest headset -->
+        <section id="vrSection" hidden>
+            <div class="section-label">Play in VR</div>
+            <a href="drafts/music-town/" class="vr-row">
+                <span class="vr-icon">🥽</span>
+                <span><strong>Gray Town</strong><br>Stand in a small town where Lava Music plays from a porch</span>
+            </a>
+        </section>
 
         <!-- Recently Played (hidden until JS finds data) -->
         <section id="recentSection" style="display:none">
@@ -552,6 +580,12 @@
                 }).join('');
                 document.getElementById('scoresSection').style.display = 'block';
             }
+        }
+
+        if (navigator.xr) {
+            navigator.xr.isSessionSupported('immersive-vr').then(function(yes) {
+                document.getElementById('vrSection').hidden = !yes;
+            }, function() { /* no VR here */ });
         }
 
         document.addEventListener('DOMContentLoaded', buildDashboard);

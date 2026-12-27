@@ -5,8 +5,9 @@
 - **`settings.js` / `settings.css`** — the ☰ drawer, theme and update check, on every page. A change here reaches every game: run `npm run smoke` and `npm run e2e`.
 - **`utils.js`** — pure utility functions, unit-tested in `tests/keypad-quest.test.js`.
 - **`install.js`** — the 📲 Install & back up panel, loaded only when opened.
-- **`vendor/`**, **`fonts/`** — three.js, Tone.js and the web fonts, kept here so pages work offline.
+- **`vendor/`**, **`fonts/`** — three.js, Tone.js and the web fonts, kept here so pages work offline. `three-r185/` is the ES-module build for `drafts/music-town/`, which needs a current release for VR; every other page uses r128.
 - **`icons/`** — the home-screen icon. To change it, replace `source.png` (square, 1024×1024), then run `node scripts/make-icons.mjs && node scripts/bump-version.js`. Yevster drew it; don't change the artwork.
+- **`vr/actions.js`** — the arcade's one set of VR controls, for controllers and hands. Trigger or pinch presses, grip or fist holds, thumbstick moves and turns, thumb swipes turn. A VR page follows this set even if it reads the inputs itself.
 - **`3d/`** — the code behind `3d.html`.
 
 ## `settings.js`
