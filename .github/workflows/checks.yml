@@ -9,7 +9,9 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest became 26.04, where Chrome can't create a WebGL context,
+    # so every three.js page fails its browser tests.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       CHROME_PATH: /usr/bin/google-chrome
