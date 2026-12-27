@@ -14,18 +14,20 @@ So the score counts what Yev has made, not what works. Shapes and sounds made in
 
 | Game | Yev's | Pieces to make | Code still owed |
 |---|---|---|---|
-| River Run | **0 of 5** | Cover · boat · rock and log · water, banks and sky · 2 sounds | – |
-| Materials Run | **0 of 5** | Cover · 4 grounds · player · enemy and target · 9 sounds | – |
-| Keypad Quest | **0 of 5** | Cover · 4 towers · enemy · track and backdrop · 6 sounds | – |
-| Maze Warden | **0 of 5** | Cover · 3 towers · enemies · board and core · 15 sounds | – |
-| Pachinko Bazaar | **0 of 5** | Cover · board · orb · 9 bazaar items · 5 sounds | – |
-| Durak | **0 of 6** | Cover · card back (p1-70) · jacks to kings · the other cards · table · 9 sounds | – |
-| Tysiacha | **0 of 6** | Cover · card back (p1-70) · jacks to kings · the other cards · table · 3 sounds | – |
-| Black Hole in One | **0 of 6** | Cover · comet and black hole · planets · map objects · sky · 8 sounds | The reported mid-flight freeze (p1-77) |
-| Astro Salon | **0 of 6** | Cover · 12 guests · sky wheel · the salon · the readings, in Yev's words · first sounds | A way to play sounds (p2-61) |
-| Hidden Object | **0 of 4** | Cover · 34 objects (p2-60) · backdrop · first sounds | Sounds, best round shown (p1-76), tests (p1-36) |
+| River Run | **0 of 5** | Cover ◐ · boat · rock, log, floe and snapper · water, banks and sky · 2 sounds | – |
+| Materials Run | **0 of 5** | Cover ◐ · 4 grounds · player · enemy and target · 9 sounds | – |
+| Keypad Quest | **0 of 5** | Cover ◐ · 4 towers · enemy · track and backdrop · 6 sounds | – |
+| Maze Warden | **0 of 5** | Cover ◐ · 3 towers · enemies · board and core · 15 sounds | – |
+| Pachinko Bazaar | **0 of 5** | Cover ◐ · board · orb · 9 bazaar items · 5 sounds | – |
+| Durak | **0 of 6** | Cover ◐ · card back (p1-70) · jacks to kings · the other cards · table · 9 sounds | – |
+| Tysiacha | **0 of 6** | Cover ◐ · card back (p1-70) · jacks to kings · the other cards · table · 3 sounds | – |
+| Black Hole in One | **0 of 6** | Cover ◐ · comet and black hole · planets · map objects · sky · 8 sounds | The reported mid-flight freeze (p1-77) |
+| Astro Salon | **0 of 6** | Cover ◐ · 12 guests · sky wheel · the salon · the readings, in Yev's words · first sounds | A way to play sounds (p2-61) |
+| Hidden Object | **0 of 4** | Cover ◐ · 34 objects (p2-60) · backdrop · first sounds | Sounds, best round shown (p1-76), tests (p1-36) |
 
-**Already Yev's, shared by the whole arcade:** the app icon (`shared/icons/`) and Lava Music (`shared/music/`). Lava Music stays in the ☰ music player. Durak and Tysiacha can share the three card pieces. The arcade town has its own [art list](../games/music-town/README.md) and isn't counted here.
+**◐ means a better AI-made version is in for now.** It follows the [art direction](art-direction.md), it's still a piece for Yev to make, and it doesn't count. So far: the ten covers (2026-12-27), used on the home page and in the ☰ menu.
+
+**Already Yev's, shared by the whole arcade:** the app icon (`shared/icons/`) and Lava Music (`shared/music/`). Lava Music stays in the ☰ music player. Durak and Tysiacha can share the three card pieces. The arcade town has its own [art list](../games/music-town/README.md) and isn't counted here. Neither are its cover (`shared/covers/town.svg`) and the home page's clouds (`shared/art/`), which are AI-made too.
 
 **Music isn't counted yet.** Yev, 2026-12-27, asked whether Lava Music could be River Run's song: "no, i'm not sure what to do with the music yet. i'm happy to have it be only in the player". So no song goes into a game, and none is on a list, until Yev decides. River Run still plays short AI-made tunes when its sound is on; they'd have to go, or be replaced, before it's published.
 
@@ -46,6 +48,7 @@ VR isn't scored, because a flat game can be published without it. A headset rele
 ## Keeping it honest
 
 - A piece counts when Yev made it and it is in the game on the live site. Mark it ✓ in its row, and update the game's count and the total, in the pull request that puts it in.
+- A new AI-made version of a piece gets ◐ in its row. When Yev's version replaces it, ◐ becomes ✓.
 - New code that adds a stand-in picture or sound adds a piece to that game's list.
 - The first list came from the code and the files in the repo on 2026-12-27. Only Yev knows for certain what they made, so their word changes it.
 - Code owed was read from the code, the tests and screenshots at 390 × 844 and 1280 × 720.

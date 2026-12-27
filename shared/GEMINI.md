@@ -8,6 +8,7 @@
 - **`hand-tap.js`** — taps on a hand of cards that survive a drifting pointer; Durak and Tysiacha use it. Hover may light a card or tile but never move it: things that shift under a headset pointer flicker and get missed.
 - **`install.js`** — the 📲 Install & back up panel, loaded only when opened.
 - **`vendor/`**, **`fonts/`** — three.js, Tone.js and the web fonts, kept here so pages work offline. `three-r185/` is the ES-module build for the town (`3d/`), which needs a current release for VR; every other page uses r128.
+- **`covers/`**, **`art/`** — one cover per game (`<slug>.svg`, 400 × 300) for the home page, the drawer and the town, and the home page's clouds. AI-made stand-ins; a picture by Yevster replaces the file. Style: `docs/planning/art-direction.md`.
 - **`icons/`** — the home-screen icon. To change it, replace `source.png` (square, 1024×1024), then run `node scripts/make-icons.mjs && node scripts/bump-version.js`. Yevster drew it; don't change the artwork.
 - **`vr/actions.js`** — the arcade's one set of VR controls, for controllers and hands. Trigger or pinch presses, grip or fist holds, thumbstick moves and turns, thumb swipes turn. A VR page follows this set even if it reads the inputs itself.
 - **`3d/`** — Arcade Town, the page behind `3d.html`, in a browser or in VR. `town.js` is the plan and rules (no drawing, unit-tested), `games.js` the list of doors; a new arcade game needs a named house in the first and a row in the second. Design: `docs/games/music-town/README.md`.
@@ -23,7 +24,7 @@ Every page includes this script before `</body>`:
 
 **What it provides:**
 - Hamburger button (`#settings-hamburger-btn`, ☰) injected fixed top-LEFT on every page; opens a slide-in drawer (`#settings-overlay` > `#settings-panel`)
-- Drawer contents, top to bottom: header with 🏠 Home (`#settings-home-link`, always visible, left out on the arcade home itself) and, in a game opened from the 3D town, 🏘️ Town (`#settings-town-link`; shown while `sessionStorage` has `arcadeTown_spot`, which visiting the home page clears) → game-specific sections (see the Drawer API below) → quick game switcher (emoji row, current game highlighted) → theme toggle → 📲 Install & back up → collapsed `⚙️ App` `<details>` (Developer Mode, Clear All Game Data, App Version, Check for Updates)
+- Drawer contents, top to bottom: header with 🏠 Home (`#settings-home-link`, always visible, left out on the arcade home itself) and, in a game opened from the 3D town, 🏘️ Town (`#settings-town-link`; shown while `sessionStorage` has `arcadeTown_spot`, which visiting the home page clears) → game-specific sections (see the Drawer API below) → quick game switcher (row of covers, current game ringed) → theme toggle → 📲 Install & back up → collapsed `⚙️ App` `<details>` (Developer Mode, Clear All Game Data, App Version, Check for Updates)
 - Dispatches `window` events: `settingsOpened` / `settingsClosed` — games listen to these to pause/resume ONLY (never to inject or remove sections; the drawer owns section lifecycle)
 - Dark mode: `localStorage` key `theme` = `'dark'` | `'light'`, applied as `body.dark-mode` class
 

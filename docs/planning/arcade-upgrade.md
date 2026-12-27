@@ -27,6 +27,8 @@ Every arcade game gets a round. The pace is slow on purpose: Yev has little time
 | 9 | Astro Salon | p2-61, then p2-35 | |
 | 10 | Black Hole in One | p1-77, then p3-16 | |
 
+**The new look (p1-78, p1-79):** Yev asked on 2026-12-27 for better AI-made art for now, so each round also redraws its game to the [art direction](art-direction.md). Those pieces are ◐, still Yev's to replace.
+
 **Any time:** a picture for a home page tile (p1-71). They can arrive one by one.
 
 **Its own track:** the arcade town, Gray Town and the 3D page merged into one place with doors to the games. See [Music Town](../games/music-town/README.md).

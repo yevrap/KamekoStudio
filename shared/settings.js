@@ -166,12 +166,12 @@
     const updateBtn = document.createElement('button');
     updateBtn.textContent = 'Update';
     updateBtn.style.cssText = [
-      'background:#4f46e5', 'color:white', 'border:none', 'border-radius:6px',
+      'background:#ff9a4d', 'color:#2a1238', 'border:none', 'border-radius:6px',
       'padding:8px 16px', 'font-weight:600', 'cursor:pointer',
       'transition:background 0.2s, transform 0.1s'
     ].join(';');
-    updateBtn.addEventListener('pointerover', function() { updateBtn.style.background = '#4338ca'; });
-    updateBtn.addEventListener('pointerout', function() { updateBtn.style.background = '#4f46e5'; });
+    updateBtn.addEventListener('pointerover', function() { updateBtn.style.background = '#ffb074'; });
+    updateBtn.addEventListener('pointerout', function() { updateBtn.style.background = '#ff9a4d'; });
     updateBtn.addEventListener('pointerdown', function() { updateBtn.style.transform = 'scale(0.95)'; });
     updateBtn.addEventListener('click', function() { runUpdate(updateBtn); });
 
@@ -770,16 +770,16 @@
     // ─── Quick game switcher ──────────────────────────────────────────────
     // One-tap jumps between games without going through the gallery.
     const GAMES = [
-      { slug: 'hidden-object',   emoji: '🔍', title: 'Hidden Object' },
-      { slug: 'keypad-quest',    emoji: '⌨️', title: 'Keypad Quest' },
-      { slug: 'river-run',       emoji: '🌊', title: 'River Run' },
-      { slug: 'materials-run',   emoji: '🏃', title: 'Materials Run' },
-      { slug: 'durak',           emoji: '🃏', title: 'Durak' },
-      { slug: 'tysiacha',        emoji: '🎴', title: 'Tysiacha' },
-      { slug: 'astro-salon',     emoji: '🔮', title: 'Astro Salon' },
-      { slug: 'pachinko-bazaar', emoji: '🧿', title: 'Pachinko Bazaar' },
-      { slug: 'black-hole-in-one', emoji: '⚫', title: 'Black Hole in One' },
-      { slug: 'maze-warden',     emoji: '🗼', title: 'Maze Warden' }
+      { slug: 'hidden-object',   title: 'Hidden Object' },
+      { slug: 'keypad-quest',    title: 'Keypad Quest' },
+      { slug: 'river-run',       title: 'River Run' },
+      { slug: 'materials-run',   title: 'Materials Run' },
+      { slug: 'durak',           title: 'Durak' },
+      { slug: 'tysiacha',        title: 'Tysiacha' },
+      { slug: 'astro-salon',     title: 'Astro Salon' },
+      { slug: 'pachinko-bazaar', title: 'Pachinko Bazaar' },
+      { slug: 'black-hole-in-one', title: 'Black Hole in One' },
+      { slug: 'maze-warden',     title: 'Maze Warden' }
     ];
     const currentGameMatch = location.pathname.match(/\/games\/([^/]+)/);
     const currentSlug = currentGameMatch ? currentGameMatch[1] : null;
@@ -792,7 +792,11 @@
       icon.href = basePath + 'games/' + g.slug + '/';
       icon.title = g.title;
       icon.setAttribute('aria-label', g.title);
-      icon.textContent = g.emoji;
+      const cover = document.createElement('img');
+      cover.src = basePath + 'shared/covers/' + g.slug + '.svg';
+      cover.alt = '';
+      cover.loading = 'lazy';
+      icon.appendChild(cover);
       switcher.appendChild(icon);
     });
     arcadeCluster.appendChild(switcher);

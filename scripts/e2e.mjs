@@ -2315,6 +2315,36 @@ await test('gallery: tiles hold still under the pointer, and a shaky press anywh
   }
 });
 
+await test('gallery: every game has a cover, the last game leads, and arrow keys walk the tiles (p1-78)', async page => {
+  await page.setViewport({ width: 1100, height: 800 });
+  await page.goto(base + '/', { waitUntil: 'load' });
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: 'load' });
+  const lead = () => page.$eval('#lastPlayed', a => a.getAttribute('href'));
+  assert(await lead() === 'games/durak/', 'a first visit should start with Durak');
+  await page.evaluate(() => {
+    localStorage.setItem('lastPlayed_mazeWarden', Date.now());
+    localStorage.setItem('lastPlayed_riverRun', Date.now() - 9e7);
+    localStorage.setItem('blackHoleInOne_bestRound', '0');
+  });
+  await page.reload({ waitUntil: 'load' });
+  assert(await lead() === 'games/maze-warden/', 'the last game played should lead');
+  assert((await page.$$('.recent-card')).length === 1, 'the game before it should be under Played lately');
+  assert(await page.$eval('#meta-blackHoleInOne', e => e.textContent) === 'Best round E', 'a round at par is a best round');
+  const blank = await page.$$eval('main img', all => all.filter(i => !i.naturalWidth && i.offsetParent).map(i => i.src));
+  assert(!blank.length, 'missing pictures: ' + blank);
+  const at = () => page.evaluate(() => document.activeElement.getAttribute('href'));
+  const walk = async key => { await page.keyboard.press(key); return at(); };
+  assert(await walk('ArrowDown') === 'games/maze-warden/', 'the first arrow key should pick the first tile');
+  assert(await walk('ArrowRight') === '3d.html', 'right should reach the town');
+  assert(await walk('ArrowLeft') === 'games/maze-warden/', 'left should come back');
+  await walk('ArrowDown');
+  assert(await walk('ArrowDown') === 'games/hidden-object/', 'down should reach the games');
+  assert(await walk('ArrowRight') === 'games/keypad-quest/', 'right should reach the next game');
+  await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
+  assert(new URL(page.url()).pathname === '/games/keypad-quest/', 'Enter should open the chosen game');
+});
+
 await test('durak: hot-seat skips the pass-device cover for a forced pass', async page => {
   // Seat 0 passes with a playable card in hand. Seat 2 can throw nothing, so
   // its pass is forced: no cover for it — the bout closes and the cover names
