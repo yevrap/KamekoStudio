@@ -133,7 +133,7 @@ self.OFFLINE_FILES = {
   "shared/3d/durak-game.js": "801b3f193a8d414f",
   "shared/3d/durak-table.js": "14543e810eba5299",
   "shared/3d/games.js": "b36027bbaed513a7",
-  "shared/3d/hall.js": "1f6708fb1272005e",
+  "shared/3d/hall.js": "087dbbf14b03d6e1",
   "shared/3d/look.js": "c5bc892d325748c1",
   "shared/3d/main.js": "3fa9ecce10ff0ec8",
   "shared/3d/paint.js": "143191c043ce758d",
@@ -179,5 +179,5 @@ self.OFFLINE_FILES = {
   "shared/vendor/three-r185/three.module.min.js": "86bcee248b64f44b",
   "shared/vendor/tone-14.8.49.js": "413f8625d42e68a9",
   "shared/vr/actions.js": "8ec5db56b6e7fa1f",
-  "version.json": "ba93cce395a8b3bb"
+  "version.json": "997dcf3a32d821f3"
 };

@@ -243,7 +243,7 @@ export function buildHall(scene) {
         else floor.material.needsUpdate = true;
         floor.material.map = carpet(style);
     }
-    return { lamplit, setStyle, materials: [...shell, name.material], glass: [shell[1]], bounds, opacity: 1 };
+    return { lamplit, setStyle, materials: [...shell, name.material], glass: [shell[1]], bounds, opacity: 1, hides: true };
 }
 
 function marquee() {
