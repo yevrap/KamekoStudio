@@ -139,7 +139,7 @@ self.OFFLINE_FILES = {
   "shared/3d/paint.js": "143191c043ce758d",
   "shared/3d/panel.js": "671c0cae9319b7f3",
   "shared/3d/people.js": "36941b2dbe355d09",
-  "shared/3d/style.css": "98c10b74561cdf8a",
+  "shared/3d/style.css": "b27bb5ae08ef1f2e",
   "shared/3d/style.js": "a4f5601dde5e03ee",
   "shared/3d/town.js": "71922b81c26b3a94",
   "shared/3d/vr.js": "1169222f2091bf75",
@@ -179,5 +179,5 @@ self.OFFLINE_FILES = {
   "shared/vendor/three-r185/three.module.min.js": "86bcee248b64f44b",
   "shared/vendor/tone-14.8.49.js": "413f8625d42e68a9",
   "shared/vr/actions.js": "8ec5db56b6e7fa1f",
-  "version.json": "997dcf3a32d821f3"
+  "version.json": "9b6485e9d2e53844"
 };

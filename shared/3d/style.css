@@ -139,7 +139,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
 #play strong { font-size: 20px; font-weight: 600; line-height: 1.3; }
 #play span { font-size: 14px; }
 #play span:empty { display: none; }
-#settings-hamburger-btn { top: calc(env(safe-area-inset-top) + 12px); left: calc(env(safe-area-inset-left) + 15px); }
 #rate {
     right: calc(env(safe-area-inset-right) + 14px);
     bottom: calc(env(safe-area-inset-bottom) + 6px);
