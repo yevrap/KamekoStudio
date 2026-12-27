@@ -8,8 +8,8 @@
 #      compares against older commits and the studio-iteration-* tags.
 #   2. node_modules — puppeteer-core, for smoke, e2e and the browser tests.
 # The container already provides Node 22, Chrome and CHROME_PATH.
-# River Run and the 3D page also need cdnjs.cloudflare.com in the environment's
-# allowed domains, because they load three.js and Tone.js from it.
+# The studio's River Run fork also needs cdnjs.cloudflare.com in the environment's
+# allowed domains, because it loads three.js and Tone.js from it.
 
 [ "$CLAUDE_CODE_REMOTE" = "true" ] || exit 0
 cd "$CLAUDE_PROJECT_DIR" || exit 0

@@ -32,20 +32,14 @@
   }
 
   function initVersioning() {
-    try {
-      const stored = sessionStorage.getItem('kameko_version');
-      if (stored) loadedVersion = JSON.parse(stored);
-    } catch (e) {}
-
-    if (!loadedVersion) {
-      fetchVersionInfo().then(data => {
-        if (data) {
-          loadedVersion = data;
-          sessionStorage.setItem('kameko_version', JSON.stringify(loadedVersion));
-          updateSettingsVersionDisplay();
-        }
-      });
-    }
+    // Offline support serves version.json from the same saved version as the
+    // rest of the page, so this is always the version that is running.
+    fetchVersionInfo().then(data => {
+      if (data) {
+        loadedVersion = data;
+        updateSettingsVersionDisplay();
+      }
+    });
 
     document.addEventListener('visibilitychange', function() {
       if (!document.hidden) checkForUpdates();
@@ -55,17 +49,96 @@
     });
   }
 
-  function checkForUpdates(isManual = false) {
+  // ─── Offline support (sw.js) ──────────────────────────────────────────────────
+  // sw.js saves the whole arcade on the device and serves it from there. It
+  // installs a new version in the background; the next page opened runs it.
+
+  // Off on localhost, where saved files would hide the edit you just made.
+  // Tests set KAMEKO_OFFLINE to turn it on.
+  function offlineSupported() {
+    return 'serviceWorker' in navigator && (location.protocol === 'https:' || window.KAMEKO_OFFLINE === true);
+  }
+
+  function initOffline() {
+    if (!offlineSupported()) return;
+    const hadVersion = !!navigator.serviceWorker.controller;
+    const url = new URL(getGalleryPath().replace('index.html', '') + 'sw.js', location.href);
+    navigator.serviceWorker.register(url, { updateViaCache: 'none' })
+      .catch(err => console.warn('Offline support is off:', err));
+
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadVersion || updating) return;
+      // Home has nothing to lose, so a page that just opened moves to the new
+      // version by itself. Anywhere else the player decides when.
+      if (isHome() && performance.now() < 10000 && !document.querySelector('#settings-overlay.open, dialog[open]')) {
+        location.reload();
+        return;
+      }
+      fetchVersionInfo().then(offerUpdate);
+    });
+  }
+
+  function isHome() {
+    return /(^|\/)(index(\.html)?)?$/.test(location.pathname) && getGalleryPath() === 'index.html';
+  }
+
+  let updating = false;
+
+  // Reloads into the newest version, once it is fully saved.
+  // Resolves false if that didn't happen in time.
+  async function applyUpdate() {
+    if (!offlineSupported() || !navigator.serviceWorker.controller) {
+      location.reload();
+      return true;
+    }
+    updating = true;
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (registration) await registration.update().catch(() => {});
+    for (let waited = 0; waited < 30000; waited += 500) {
+      const ready = await fetchVersionInfo();
+      if (ready && loadedVersion && ready.timestamp > loadedVersion.timestamp) {
+        location.reload();
+        return true;
+      }
+      await new Promise(done => setTimeout(done, 500));
+    }
+    updating = false;
+    return false;
+  }
+
+  function runUpdate(button) {
+    const label = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Updating…';
+    applyUpdate().then(function (done) {
+      if (done) return;
+      button.disabled = false;
+      button.textContent = label;
+      showSettingsToast('The update isn’t ready yet. Try again in a minute.');
+    });
+  }
+
+  function checkForUpdates() {
     if (!loadedVersion) return;
     fetchVersionInfo(true).then(newData => {
-      if (newData && newData.timestamp > loadedVersion.timestamp) {
-        if (isManual || getGalleryPath() === 'index.html' || (document.getElementById('settings-overlay') && document.getElementById('settings-overlay').classList.contains('open'))) {
-          showUpdateBanner(newData);
-        } else {
-          window.KamekoPendingUpdate = newData;
-        }
+      if (!newData || newData.timestamp <= loadedVersion.timestamp) return;
+      if (offlineSupported() && navigator.serviceWorker.controller) {
+        // The offer comes from controllerchange, when the new version is saved.
+        navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {});
+      } else {
+        offerUpdate(newData);
       }
     });
+  }
+
+  function offerUpdate(newData) {
+    if (!newData || !loadedVersion || newData.timestamp <= loadedVersion.timestamp) return;
+    const overlay = document.getElementById('settings-overlay');
+    if (getGalleryPath() === 'index.html' || (overlay && overlay.classList.contains('open'))) {
+      showUpdateBanner(newData);
+    } else {
+      window.KamekoPendingUpdate = newData;
+    }
   }
 
   function showUpdateBanner(newData) {
@@ -91,10 +164,7 @@
     updateBtn.addEventListener('pointerover', function() { updateBtn.style.background = '#4338ca'; });
     updateBtn.addEventListener('pointerout', function() { updateBtn.style.background = '#4f46e5'; });
     updateBtn.addEventListener('pointerdown', function() { updateBtn.style.transform = 'scale(0.95)'; });
-    updateBtn.addEventListener('click', function() {
-      sessionStorage.setItem('kameko_version', JSON.stringify(newData));
-      location.reload(true);
-    });
+    updateBtn.addEventListener('click', function() { runUpdate(updateBtn); });
 
     const dismissBtn = document.createElement('button');
     dismissBtn.innerHTML = '&times;';
@@ -267,6 +337,7 @@
 
   // Init versioning system (fetch initial version or hook into visibility change)
   initVersioning();
+  initOffline();
 
   // ─── Gallery path resolution ─────────────────────────────────────────────────
 
@@ -469,6 +540,7 @@
     ui: ui,
     openDrawer: openSettings,
     closeDrawer: closeSettings,
+    openInstall: openInstall,
     registerSection: function(id, options) {
       const existing = gameSectionRegistry.find(function (s) { return s.id === id; });
       if (existing) existing.options = options;
@@ -558,13 +630,38 @@
     link.href = basePath + 'shared/settings.css';
     document.head.appendChild(link);
 
-    if (!document.head.querySelector('link[rel="icon"], link[rel="apple-touch-icon"]')) {
-      const fav = document.createElement('link');
-      fav.rel = 'icon';
-      fav.href = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">🕹️</text></svg>';
-      document.head.appendChild(fav);
-    }
+    // Name, icon and full-screen launch, whichever page is added to the home screen.
+    [
+      ['link', 'rel', 'icon', 'href', basePath + 'shared/icons/icon-192.png'],
+      ['link', 'rel', 'apple-touch-icon', 'href', basePath + 'shared/icons/icon-180.png'],
+      ['link', 'rel', 'manifest', 'href', basePath + 'manifest.webmanifest'],
+      ['meta', 'name', 'apple-mobile-web-app-title', 'content', 'Kameko'],
+      ['meta', 'name', 'mobile-web-app-capable', 'content', 'yes'],
+      ['meta', 'name', 'apple-mobile-web-app-capable', 'content', 'yes']
+    ].forEach(function (t) {
+      if (document.head.querySelector(t[0] + '[' + t[1] + '="' + t[2] + '"]')) return;
+      const tag = document.createElement(t[0]);
+      tag.setAttribute(t[1], t[2]);
+      tag.setAttribute(t[3], t[4]);
+      document.head.appendChild(tag);
+    });
   }
+
+  // ─── Install panel (shared/install.js) ───────────────────────────────────────
+  // Chrome hands over its own install prompt once, early: keep it for the panel.
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    window.KamekoInstallPrompt = e;
+  });
+
+  function openInstall() {
+    return import('./install.js').then(function (m) { m.openInstall(); });
+  }
+
+  function openInstallFromLink() {
+    if (location.hash === '#install') openInstall();
+  }
+  window.addEventListener('hashchange', openInstallFromLink);
 
   function injectUI() {
     // Drawer Trigger Button (Hamburger)
@@ -674,6 +771,13 @@
     });
     arcadeCluster.appendChild(darkModeBtn);
 
+    const installBtn = document.createElement('button');
+    installBtn.id = 'settings-install-btn';
+    installBtn.className = 'settings-btn compact';
+    installBtn.textContent = '\uD83D\uDCF2 Install & back up';
+    installBtn.addEventListener('click', openInstall);
+    arcadeCluster.appendChild(installBtn);
+
     // ─── App section (collapsed by default) ───────────────────────────────
     // Dev mode, clear-data, and version/update controls are rarely needed —
     // they fold away behind a disclosure so the drawer stays short.
@@ -775,10 +879,7 @@
           const applyBtn = document.createElement('button');
           applyBtn.className = 'settings-primary-btn';
           applyBtn.textContent = 'Update Now';
-          applyBtn.addEventListener('click', function() {
-            sessionStorage.setItem('kameko_version', JSON.stringify(newData));
-            location.reload(true);
-          });
+          applyBtn.addEventListener('click', function() { runUpdate(applyBtn); });
           
           updateResultBox.appendChild(title);
           updateResultBox.appendChild(compareRow);
@@ -817,6 +918,7 @@
 
     updateDarkModeButton();
     updateDevModeUI();
+    openInstallFromLink();
   }
 
   if (document.readyState === 'loading') {

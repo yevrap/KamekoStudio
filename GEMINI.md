@@ -30,7 +30,7 @@ See `docs/mission.md` for the full studio philosophy.
 - **Vanilla JS only** — no React, Vue, or other frameworks unless complexity demands it
 - **No backend, no database** — all data lives in the browser (localStorage, IndexedDB)
 - **No build step** — source files are served directly; no bundlers or transpilers
-- **Three.js (CDN)** is acceptable for 3D games; currently loaded from cdnjs r128
+- **Three.js** (r128) is acceptable for 3D games. Libraries and fonts live in `shared/vendor/` and `shared/fonts/`, never on another site, so pages work offline
 - **No Tailwind** — `index.html` was redesigned with plain CSS custom properties; Tailwind is no longer used anywhere
 - **GitHub Pages hosting** — everything must work as static files
 
@@ -41,14 +41,15 @@ index.html          — Arcade home
 3d.html             — 3D landing page (Three.js) with a portal to each game
 shared/             — Drawer, theme and utilities used by every page (see shared/CLAUDE.md)
 games/              — One folder per game (see games/CLAUDE.md)
+sw.js, manifest.webmanifest, offline-files.js — The installable, offline app (see shared/CLAUDE.md)
 drafts/             — The Lab: prototypes, plus games taken off the main page (see drafts/CLAUDE.md)
 studio/             — Shadow Studio's games (tabled; handbook in docs/studio/)
 docs/               — Planning, decisions and design (see docs/CLAUDE.md)
 tests/              — Unit tests; tests/studio/ holds the studio's own checks
-scripts/            — smoke, e2e, version bump, GEMINI.md generator
+scripts/            — smoke, e2e, offline checks, version bump, home-screen icons, GEMINI.md generator
 .claude/            — Skills, the studio-sprint workflow, session hooks and settings
 .agents/skills      — Symlink to .claude/skills, for Antigravity
-.github/workflows/  — CI: npm test and smoke on every pull request and push to main
+.github/workflows/  — CI: npm test, smoke and the offline check on every pull request and push to main
 GEMINI.md           — This file
 ```
 
@@ -88,9 +89,11 @@ Every game works on phone, tablet and desktop. The basics: pointer events only, 
 ## Testing
 
 **Run:** `npm test` (`node --test`, which finds every `*.test.js` / `*.test.mjs` file) — requires Node.js 18+. Don't pass `tests/` as an argument: Node 22 reads it as a file and fails.
-**Cloud sessions:** `.claude/hooks/cloud-setup.sh` fetches the full git history and installs `node_modules` at session start. The environment also has to allow `cdnjs.cloudflare.com` (three.js and Tone.js); without it the River Run and 3D page checks fail.
+**Cloud sessions:** `.claude/hooks/cloud-setup.sh` fetches the full git history and installs `node_modules` at session start. Only the studio's River Run fork still loads from `cdnjs.cloudflare.com`; its checks need the environment to allow it.
 **Page-load smoke test:** `npm run smoke` (after a one-time `npm install`) — serves the repo locally and loads every page (gallery, 3d, Lab, all game dirs) in headless system Chrome via `puppeteer-core`, failing on any uncaught error at load. Run it before shipping anything that touches boot paths, `shared/settings.js`, or game `index.html` structure — the unit suite runs gameplay headless and cannot catch a page that crashes on load. Override the browser binary with `CHROME_PATH` if needed.
 **Browser e2e tests:** `npm run e2e` (`scripts/e2e.mjs`, same puppeteer-core setup as smoke) — drives real clicks in headless Chrome and asserts game behavior: Watch Mode start/stop/take-over (keypad-quest, river-run), Clear All Game Data, and Lab games starting free. Run it whenever touching Watch Mode, the settings drawer, or game start flows. Probing trick for module games: `page.evaluate(() => import('/games/<name>/state.js'))` returns the live state singleton (ES modules are cached by URL); for inline-script games, top-level `let` bindings are directly visible from `evaluate`.
+**Offline check:** `npm run offline` (`scripts/offline.mjs`) — opens every page with the server gone, runs an update and a half-finished deploy, and restores a backup. Run it when touching `sw.js`, the update check or the install panel. Offline support is off on localhost, so edits show up as usual there.
+**After any change to the arcade, run `node scripts/bump-version.js`.** It rewrites `offline-files.js`, the list installed copies update from; `npm test` fails while the list is out of date.
 **What `npm test` covers:** pure game logic for nine games, `shared/utils.js`, links and frontmatter in `docs/`, a hygiene scan of every tracked markdown file (secrets, contact details, personal paths; a line that must quote a pattern carries `studio-check:allow`), and Shadow Studio's own tests, some of which drive a browser. The file list is in `tests/README.md`.
 
 Browser-side logic (game loops, DOM state, T9 input state machine) is not unit-tested — verify by running the game in a browser.

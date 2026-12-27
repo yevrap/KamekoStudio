@@ -12,6 +12,10 @@ try {
   versionObj.timestamp = Date.now();
 
   fs.writeFileSync(versionPath, JSON.stringify(versionObj, null, 2) + '\n', 'utf8');
+  // The list hashes version.json too, so it has to come second.
+  const { build, OUT } = require('./build-offline-files.js');
+  fs.writeFileSync(OUT, build());
+
   console.log(`Bumped version to v${versionObj.version} (${versionObj.buildDate})`);
 } catch (error) {
   console.error('Error bumping version:', error);

@@ -7,7 +7,6 @@
 //
 // Run:  npm run e2e        (needs `npm install` once, and Google Chrome)
 // Override the browser binary with CHROME_PATH if Chrome lives elsewhere.
-// river-run loads three.js from a CDN, so network access is required.
 
 import http from 'node:http';
 import { promises as fs } from 'node:fs';

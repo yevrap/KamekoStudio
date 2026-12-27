@@ -72,6 +72,7 @@ phone and desktop widths, light and dark, with zero console errors. Say what you
 - `npm run smoke` — when the change touches boot paths, `shared/settings.js`, or any page's
   `index.html` structure.
 - `npm run e2e` — when it touches Watch Mode, the settings drawer, or a game's start flow.
+- `npm run offline` — when it touches `sw.js`, the update check or the install panel.
 - New pure logic gets unit tests in `tests/`, following the neighbors.
 
 All green before committing. Diagnose failures; never commit red.
@@ -102,7 +103,7 @@ look at. In a terminal use `gh pr create`; in a cloud session, `gh api repos/{ow
 Wait for the `checks` run (`gh pr checks --watch`; a cloud session subscribes to the pull
 request instead) and fix what fails.
 
-If `main` moved and the branch conflicts, merge `origin/main` in. For `version.json`, take
+If `main` moved, merge `origin/main` in. For `version.json` and `offline-files.js`, take
 `main`'s copy and run the bump again.
 
 Once the checks are green on the latest commit, merge it: `gh pr merge --merge --delete-branch`,
