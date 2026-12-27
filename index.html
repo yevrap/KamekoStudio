@@ -496,12 +496,14 @@
             if (here) {
                 const middle = t => { const r = t.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
                 const [x, y] = middle(here);
+                const over = (a, b) => { const r = a.getBoundingClientRect(), m = middle(b)[0]; return m >= r.left && m <= r.right; };
                 let nearest = Infinity;
                 next = null;
                 for (const t of tiles) {
                     const [tx, ty] = middle(t);
                     const ahead = (tx - x) * step[0] + (ty - y) * step[1];
-                    const aside = Math.abs((tx - x) * step[1]) + Math.abs((ty - y) * step[0]);
+                    // A wide tile, such as the season's, is straight above everything under it
+                    const aside = (over(here, t) || over(t, here) ? 0 : Math.abs((tx - x) * step[1])) + Math.abs((ty - y) * step[0]);
                     if (ahead < 8 || (step[0] && aside > 40)) continue;
                     if (ahead + aside * 2 < nearest) { nearest = ahead + aside * 2; next = t; }
                 }

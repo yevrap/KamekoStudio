@@ -126,7 +126,7 @@ self.OFFLINE_FILES = {
   "games/tysiacha/state.js": "c66ec92b62772db2",
   "games/tysiacha/style.css": "ea9877bf04033019",
   "games/tysiacha/ui.js": "c1d742805651e68a",
-  "index.html": "2d68c1957f322878",
+  "index.html": "a2aa3ed269bd51c5",
   "manifest.webmanifest": "74aa77e084df67f0",
   "season.html": "00cec3b15355392f",
   "shared/3d/durak-game.js": "801b3f193a8d414f",
@@ -177,5 +177,5 @@ self.OFFLINE_FILES = {
   "shared/vendor/three-r185/three.module.min.js": "86bcee248b64f44b",
   "shared/vendor/tone-14.8.49.js": "413f8625d42e68a9",
   "shared/vr/actions.js": "8ec5db56b6e7fa1f",
-  "version.json": "faf586e72ddaf6c4"
+  "version.json": "7669f5438a88e516"
 };
