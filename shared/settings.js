@@ -281,7 +281,7 @@
       // Durak
       'durak_mode', 'durak_playerCount', 'durak_difficulty',
       'durak_wins', 'durak_losses', 'durak_draws',
-      'durak_coach', 'durak_showPlayable', 'durak_perevodnoy', 'durak_first_transfer',
+      'durak_coach', 'durak_showPlayable', 'durak_muted', 'durak_perevodnoy', 'durak_first_transfer',
       'durak_sort', 'durak_autoPlay', 'durak_autoPlaySpeed', 'durak_revealHands', 'durak_autoRestart',
       'durak_lang',
       // Durak Dungeon / Tactics

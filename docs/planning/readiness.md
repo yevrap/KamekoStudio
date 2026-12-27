@@ -8,14 +8,14 @@ tags: [planning, arcade]
 
 # Publishing readiness
 
-**The arcade: 35 of 80 checks** (2026-12-27). Yev, 2026-12-27: "i want to have some gauge to know how ready the whole arcade and individual games are for being published."
+**The arcade: 36 of 80 checks** (2026-12-27). Yev, 2026-12-27: "i want to have some gauge to know how ready the whole arcade and individual games are for being published."
 
 A game is ready at 8 of 8. Every check is yes or no, so a half-done one counts as no. The last three need Yev's art, a decision to publish, and Yev's word, so 5 is as far as code alone goes.
 
 | Game | Ready | Explained | Sound | Ending | Fits | Solid | Yev's art | Package | Yev's OK | Next |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Durak | **4 of 8** | ✓ | – | ✓ | ✓ | ✓ | – | – | – | Sound (p1-75), your card back (p1-70) |
-| Tysiacha | **5 of 8** | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | Your card back (p1-70) |
+| Durak | **5 of 8** | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | Yev's card back (p1-70) |
+| Tysiacha | **5 of 8** | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | Yev's card back (p1-70) |
 | Pachinko Bazaar | **5 of 8** | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | Orb choices (p2-59) |
 | Astro Salon | **4 of 8** | ✓ | – | ✓ | ✓ | ✓ | – | – | – | Sounds (p2-61) |
 | Black Hole in One | **4 of 8** | ✓ | ✓ | ✓ | ✓ | – | – | – | – | The reported mid-flight freeze (p1-77) |

@@ -1751,6 +1751,33 @@ await test('durak: a shaky press plays the card that was pressed, even if it end
   assert(played === 0, 'pulling well away from a card should not play it');
 });
 
+await test('durak: moves make a sound, and the drawer switch turns it off for good (p1-75)', async page => {
+  await page.evaluateOnNewDocument(() => {
+    window.sounds = 0;
+    const start = AudioScheduledSourceNode.prototype.start;
+    AudioScheduledSourceNode.prototype.start = function (...args) { window.sounds++; return start.apply(this, args); };
+  });
+  await page.goto(base + '/games/durak/', { waitUntil: 'load' });
+  await sleep(500);
+  await page.click('#btn-watch');
+  await page.waitForFunction(() => window.sounds > 8, { timeout: 10000 });
+  await page.click('#settings-hamburger-btn');
+  await sleep(500);
+  const toggled = await page.evaluate(() => {
+    const box = document.getElementById('durak-sound');
+    if (!box || !box.checked) return false;
+    box.click();
+    return true;
+  });
+  assert(toggled, 'no sound switch, or it was off to begin with');
+  assert(await page.evaluate(() => localStorage.getItem('durak_muted')) === 'true', 'the switch was not saved');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => { window.KamekoSettings.closeDrawer(); window.sounds = 0; });
+  const moves = await page.evaluate(() => import('/games/durak/state.js').then(m => m.state.log.length));
+  await page.waitForFunction(n => import('/games/durak/state.js').then(m => m.state.log.length > n + 2), { timeout: 15000, polling: 300 }, moves);
+  assert(await page.evaluate(() => window.sounds) === 0, 'muted, but still making sounds');
+});
+
 await test('tysiacha: the hand holds still under the pointer, and a shaky press selects the card pressed (p1-66)', async page => {
   await page.goto(base + '/games/tysiacha/', { waitUntil: 'load' });
   await sleep(500);

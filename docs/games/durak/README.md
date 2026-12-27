@@ -70,6 +70,11 @@ Yev asked for Durak to feel more responsive and be easier to understand. An agen
 - **Waiting less:** on 4–6 seat tables the average wait between your turns was 3–5s (up to 15s). Much of it was the computer "thinking" 0.5–0.9s before a Pass, Done or Take it had no choice about — those now take 0.25s — and a real decision now takes 0.4–0.7s, still longer than the 0.3s card flight. Measured after: about 2s on average.
 - **Start-screen blurb fixed:** it said "Attack with pairs", which isn't the rule; it now says you attack with any card, others throw in matching ranks, and you beat each with a higher card of its suit or a trump, or take them all.
 
+## Decisions & Why (December 27, 2026 — p1-75)
+
+- **Sound effects, on by default, with a switch in the drawer** (`durak_muted`). Attacks, defenses, transfers, pickups and the end of a match each have their own sound, made in code by `shared/synth.js`, so there are no files to download.
+- **A nudge when it's your turn**, only against the computer with three or more players. With two, every other move is yours and it would nag.
+
 ## Known Simplifications
 - AI personalities are limited by difficulty (Easy, Normal, Hard) and do not have unique per-seat behaviors.
 - Same-bout eliminations tie in seat order on the placement list rather than being marked as explicit ties.

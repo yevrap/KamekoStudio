@@ -579,3 +579,33 @@ test('i18n: custom names override defaults and flip player 0 to third person', a
     assert.equal(playerName(0), 'You');
     assert.equal(eventText({ type: 'pass', p: 0 }), 'You pass');
 });
+
+// ─── ui.js: whose turn, doing what, against what number (p1-26) ──────────────
+
+test('turnLine and contractText name the turn, the action and the number in every phase', async () => {
+    const { turnLine, contractText } = await import('../games/tysiacha/ui.js');
+    const { setLang } = await import('../games/tysiacha/i18n.js');
+    const saved = { ...state };
+    setLang('en');
+    const at = over => {
+        Object.assign(state, { currentBid: 110, declarer: null, isRaspasy: false, trick: [], turn: 0, bidTurn: 0 }, over);
+        return [turnLine().text, turnLine().mine, contractText()];
+    };
+    const card = { p: 1, card: { s: 'H', r: 'A' } };
+    try {
+        assert.deepEqual(at({ phase: 'bidding' }), ['Your turn: bid 120 or pass', true, '']);
+        assert.deepEqual(at({ phase: 'bidding', bidTurn: 1 }), ['Vera is bidding', false, '']);
+        assert.deepEqual(at({ phase: 'talon', declarer: 0 }), ['You take the talon', false, '']);
+        assert.deepEqual(at({ phase: 'exchange', declarer: 0 }), ['Your turn: give one card to each', true, 'You need 110']);
+        assert.deepEqual(at({ phase: 'play', declarer: 1 }), ['Your lead', true, 'Vera needs 110']);
+        assert.deepEqual(at({ phase: 'play', declarer: 1, trick: [card] }), ['Your turn: play a card', true, 'Vera needs 110']);
+        assert.deepEqual(at({ phase: 'play', declarer: 1, trick: [card], turn: 2 }), ['Boris is playing', false, 'Vera needs 110']);
+        assert.deepEqual(at({ phase: 'play', isRaspasy: true, turn: 2 }), ['Boris leads', false, 'Avoid taking tricks']);
+        assert.deepEqual(at({ phase: 'dealEnd', declarer: 1 }), ['', false, '']);
+        setLang('ru');
+        assert.deepEqual(at({ phase: 'play', declarer: 1 }), ['Ваш заход', true, 'Вера: нужно 110']);
+    } finally {
+        setLang('en');
+        Object.assign(state, saved);
+    }
+});

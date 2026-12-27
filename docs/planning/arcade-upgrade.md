@@ -17,7 +17,7 @@ Every arcade game gets a round. The pace is slow on purpose: Yev has little time
 | Round | Game | Code | Yev's piece |
 |---|---|---|---|
 | 1 | River Run | p1-68 ✅ | |
-| 2 | Durak and Tysiacha | p1-70, p1-75, p1-26 | One card back |
+| 2 | Durak and Tysiacha | p1-75 ✅, p1-26 ✅, p1-70 | One card back |
 | 3 | Keypad Quest | p1-52, p2-48, p2-49 | |
 | 4 | Materials Run | p1-42, p1-72, p1-47 | Four ground tiles: grass, water, ice, sand |
 | 5 | Maze Warden | p1-74, p1-76 | |
