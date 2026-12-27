@@ -39,7 +39,7 @@ Work through the phases in order — each builds on the previous.
 
 - [ ] Game card on root `index.html` (games grid, `--card-accent` color, `href="games/<slug>/"` — trailing slash, never `/index.html`) + entry in the `GAMES_META` array (id, name, emoji, href).
 - [ ] Score entry in `SCORES_META` on root `index.html` if the game persists a best.
-- [ ] Portal link in `3d.html`.
+- [ ] A door in the 3D town: a named house in `shared/3d/town.js` and a row in `shared/3d/games.js`.
 - [ ] Rows in `games/CLAUDE.md`: Games table, ES Module Refactor Status table, localStorage Keys table.
 - [ ] Row in root `CLAUDE.md`: Games table.
 - [ ] Regenerate Gemini context files: `node scripts/generate-context-docs.js` (never hand-edit a `GEMINI.md`).

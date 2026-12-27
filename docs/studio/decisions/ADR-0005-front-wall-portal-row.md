@@ -1,6 +1,6 @@
 # ADR-0005 — `shared/3d/gameplay.js` gets one recorded exception for the front-wall portal row
 
-- **Status:** Accepted
+- **Status:** Retired 2026-12-27, with the portal room it was about (see ADR-0010)
 - **Date:** 2026-09-20
 - **Iteration:** 01
 

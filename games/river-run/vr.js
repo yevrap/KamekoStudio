@@ -14,7 +14,7 @@
 //                should go. A pinch shoots, with that hand or the other one.
 //   Menus:       either hand; point and select, or touch.
 //
-// These match the town (drafts/music-town). The palm pinch and the Meta button belong to the headset and are left alone.
+// These match the town (shared/3d). The palm pinch and the Meta button belong to the headset and are left alone.
 // Input is read from the WebXR session directly rather than through three.js
 // r128's controller objects, so swapping controllers for hands mid-game works.
 

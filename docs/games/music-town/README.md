@@ -1,23 +1,25 @@
 ---
-title: "Music Town"
+title: "Arcade Town"
 type: game
 slug: music-town
 tier: lab
 status: draft
-play_url: https://yevrap.github.io/KamekoStudio/drafts/music-town/
-code: drafts/music-town/
+play_url: https://yevrap.github.io/KamekoStudio/3d.html
+code: 3d.html
 tags: [game, 3d, vr, music]
 ---
 
-# Music Town
+# Arcade Town
 
 **Links:** [Studio Dashboard](../../README.md) · [Lineup](../README.md) · [Roadmap](../../roadmap.md) · [Playtest log](../../playtest-log.md)
 
-A small 3D town to walk around, where every place plays one of Yev's own recordings. Durak and 1000 will be playable at tables in it. It runs in a browser and in VR on a Quest 3, from the same link. "Music Town" is a placeholder name.
+The arcade's 3D page: a small town to walk around, with a door to every game, where places play Yev's own recordings. It runs in a browser and in VR on a Quest 3, from the same link. The design docs call it "Music Town"; both names are placeholders.
 
-## Where it is: step 1, the gray town
+## Where it is: a gray town with doors
 
-A plain gray test build, live in the Lab since 2026-12-27. It has three places (porch, square, courtyard) and one song, Lava Music, which plays from a chair on the porch. It has no cards, art, saves or second song yet.
+The gray test town went live on 2026-12-27. The same day Yev asked for it and the old 3D mode, a neon room of portals, to be merged into "like an arcade town". It has three places (porch, square, courtyard), ten games, the Lab, and one song, Lava Music, which plays from a chair on the porch. It has no art or second song yet.
+
+Yev may one day publish the town on its own, and expects the work to be slow. For now it grows inside the arcade.
 
 It is there to answer two questions:
 
@@ -28,21 +30,26 @@ If the headset can't hold 72 after tuning, the fallback is an installed app, mos
 
 ## How it plays
 
+- **Opening a game:** each game has a colored sign over its door. Stand there and a Play button appears, with your best score; the E and Enter keys work too. Tapping a sign opens its game from anywhere. Durak and 1000 are at the two card tables in the courtyard.
+- **Coming back:** a game opened from the town has 🏘️ Town in its ☰ menu, which puts you back at the same door. Going to the arcade's home page ends that.
 - **Browser:** drag anywhere to walk, or use the arrow keys or WASD. The camera follows from above at a fixed angle, and houses in the way turn see-through.
-- **Finding it:** first on the arcade's home page, on every device. In a browser that can open VR, that section is called "Play in VR" and leads to a page with one large Enter VR button.
+- **Finding it:** first on the arcade's home page, on every device, and behind the 3D button at the top. In a browser that can open VR, that section is called "Play in VR" and leads to a page with one large Enter VR button.
 - **VR with controllers:** push a thumbstick forward to aim and let go to hop, with a short blink. Left or right turns 45°, and back steps back. The trigger aims a hop too.
 - **VR with bare hands:** pinch to aim, let go to hop. A thumb swipe along the index finger turns.
+- **Games in VR:** point at a sign and pull the trigger or pinch to hop to its door. A Play button then floats above the row; point at it or touch it. This leaves VR and opens the game on the headset's flat screen, because a web page can't carry VR over to the next one. River Run then has its own VR button.
 - **VR help:** a board explains this on arrival, worded for controllers or hands, and goes away after three hops. A row of buttons below your view has Turn, Help, Music and Leave VR; point at one, or touch it.
 - You can only land on the lighter ground.
 - **Sound:** the song is at full volume on the porch, faint in the square and silent in the courtyard. It is heard from where it is played, and opens into its full stereo mix up close. It holds its place while you are out of earshot, and rests 15 seconds before it repeats.
 
 ## Decisions and why
 
-- **Gray on purpose.** Yev makes all the art. Boxes stand in until a handmade piece replaces them; nothing here is generated or bought.
+- **Gray on purpose.** Yev makes all the art. Only the game signs have color, taken from the home page, so that you can find them. Boxes stand in until a handmade piece replaces them; nothing here is generated or bought.
 - **Same town, two modes.** `town.js` holds the plan and rules with no drawing in it, so both modes and the tests share it. Only the camera and controls differ.
 - **One set of VR controls for the arcade.** `shared/vr/actions.js` follows Meta's input maps for controllers and hands. River Run agreed to the same set.
 - **Three.js r185, next to the arcade's r128.** VR needs a current release. r185 is the newest one that ships minified files.
-- **No ☰ menu yet.** The arcade's music player would play the same song over the town's. The town has its own sound button instead.
+- **No music player in the ☰ menu here.** It would play the same song over the town's. The town has its own sound button instead.
+- **It replaced the portal room.** Its portals are the doors now. Its trophy shelf is not carried over; best scores show on the Play button. Its River Run portal opened Shadow Studio's copy; the town opens the arcade's own, which has VR.
+- **Walking pace is 4.5 m a second in a browser**, up from 3, so the card tables are under 20 seconds from the start.
 - **One shadow, drawn once.** Nothing that casts a shadow moves, which keeps headset frames cheap.
 
 ## Next

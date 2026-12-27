@@ -1,17 +1,18 @@
 // VR mode: you stand in the town at life size, and hop to where you point.
 // The controls are the arcade's shared set: see shared/vr/actions.js.
-import * as THREE from '../../shared/vendor/three-r185/three.module.min.js';
-import { createActions } from '../../shared/vr/actions.js';
+import * as THREE from '../vendor/three-r185/three.module.min.js';
+import { createActions } from '../vr/actions.js';
 import { hopArc, walk } from './town.js';
 import { createPanel } from './panel.js';
 
 const TURN = Math.PI / 4;
 const STEP = 0.8;
+const SIGN_REACH = 14;          // meters you can point at a game's sign from
 const BLINK_OUT = 0.1;
 const BLINK_IN = 0.18;
 const HOPS_LEARNED = 3;       // the help board goes away once you have hopped this often
 
-export function createVR({ renderer, scene, camera, rig, music }) {
+export function createVR({ renderer, scene, camera, rig, music, signs, onPlay, onSign }) {
     const xr = renderer.xr;
     xr.enabled = true;
     xr.setReferenceSpaceType('local-floor');
@@ -30,6 +31,7 @@ export function createVR({ renderer, scene, camera, rig, music }) {
         turnRight: () => blinkThen(() => turn(-TURN)),
         musicOn: () => music.isOn(),
         music: () => music.setOn(!music.isOn()),
+        play: onPlay,
         leave: () => xr.getSession().end()
     });
 
@@ -60,12 +62,13 @@ export function createVR({ renderer, scene, camera, rig, music }) {
         const grip = xr.getControllerGrip(i);
         grip.add(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.12), new THREE.MeshLambertMaterial({ color: 0xf4f4f5 })));
         rig.add(pointer, grip);
-        const hand = { pointer, input: null, aim: null, landing: null, on: null, finger: { depth: null }, beam: line(2), origin: new THREE.Vector3(), direction: new THREE.Vector3() };
+        const hand = { pointer, input: null, aim: null, landing: null, on: null, finger: new Map(), beam: line(2), origin: new THREE.Vector3(), direction: new THREE.Vector3() };
         pointer.addEventListener('connected', e => { hand.input = e.data; });
         pointer.addEventListener('disconnected', () => { hand.input = null; hand.aim = null; });
         pointer.addEventListener('selectstart', () => {
             point(hand);
-            if (hand.on) panel.press(hand.on.id);
+            if (hand.on && hand.on.sign) onSign(hand.on.sign);
+            else if (hand.on) panel.press(hand.on.id);
             else startAim(hand, 'select');
         });
         pointer.addEventListener('selectend', () => release(hand, 'select'));
@@ -152,7 +155,15 @@ export function createVR({ renderer, scene, camera, rig, music }) {
         hand.pointer.updateWorldMatrix(true, false);
         hand.origin.setFromMatrixPosition(hand.pointer.matrixWorld);
         hand.direction.set(0, 0, -1).transformDirection(hand.pointer.matrixWorld);
-        hand.on = hand.input && !hand.aim ? panel.point(hand.origin, hand.direction) : null;
+        hand.on = hand.input && !hand.aim ? panel.point(hand.origin, hand.direction) || pointAtSign(hand) : null;
+    }
+
+    const ray = new THREE.Raycaster();
+    ray.far = SIGN_REACH;
+    function pointAtSign(hand) {
+        ray.set(hand.origin, hand.direction);
+        const hit = ray.intersectObjects(signs, false)[0];
+        return hit ? { id: null, sign: hit.object, distance: hit.distance } : null;
     }
 
     function touch(hand, frame) {
@@ -205,6 +216,8 @@ export function createVR({ renderer, scene, camera, rig, music }) {
     return {
         head,
         panel,
+        hopTo: ({ x, z }) => blinkThen(() => standAt(x, z)),
+        leave: () => xr.getSession().end(),
 
         // Call from a tap. heading is the way you face on arrival, in radians.
         async enter(x, z, heading, onEnd, onHidden) {

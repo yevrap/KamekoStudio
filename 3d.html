@@ -2,31 +2,42 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>3D Interactive Landing Page - Dynamic Mobile Controls</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#b9bcc0">
+    <title>Arcade Town — Vibe Arcade</title>
+    <link rel="stylesheet" href="shared/fonts/inter.css">
     <link rel="stylesheet" href="shared/3d/style.css">
-    <script src="shared/vendor/three-r128.min.js"></script>
 </head>
 <body>
-<div id="scene-container">
-    <div id="dynamic-joystick-base">
-        <div id="dynamic-joystick-handle"></div>
+    <canvas id="town"></canvas>
+    <div id="stick" hidden><div id="stick-knob"></div></div>
+
+    <div id="hud" hidden>
+        <button id="sound" class="round" type="button" aria-label="Music" aria-pressed="true">🔊</button>
+        <button class="vr-button" type="button" hidden>Enter VR</button>
+        <p id="place" role="status"></p>
+        <a id="play" hidden><strong id="play-name"></strong><span id="play-best"></span></a>
+        <p id="rate"></p>
     </div>
-</div>
 
+    <main id="start">
+        <h1>Arcade Town</h1>
+        <p>Every game has a door here. Walk up to one and press Play. Durak and 1000 are at the card tables, past the square.</p>
+        <button class="vr-button" type="button" hidden>Enter VR</button>
+        <button id="enter" type="button">Enter the town</button>
+        <p id="how"></p>
+        <p id="vr-result" hidden></p>
+        <p id="problem" role="alert" hidden></p>
+        <nav>
+            <a id="send" hidden>Send this page to a Quest</a>
+            <a href="./">Back to the arcade</a>
+        </nav>
+    </main>
 
-
-<div id="interaction-prompt"></div>
-<div id="controls-info">
-    <strong>Controls (Keyboard):</strong><br>
-    W/S or Up/Down: Move<br>
-    A/D or Left/Right: Strafe<br>
-    Mouse: Look Around<br>
-    E: Interact with Gateway
-</div>
-<div id="interact-button-touch">ACT</div>
-
-<script type="module" src="shared/3d/main.js"></script>
-<script src="shared/settings.js" data-gallery-depth="0"></script>
+    <script type="module" src="shared/3d/main.js"></script>
+    <!-- The town has its own music, so the drawer leaves its player out. -->
+    <script src="shared/settings.js" data-gallery-depth="0" data-own-music></script>
 </body>
 </html>

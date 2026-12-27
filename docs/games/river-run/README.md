@@ -13,7 +13,7 @@ tags: [game, action, vr]
 
 Steer a boat up a river, dodge rocks and logs, and shoot the ones in the way. The river speeds up every 25 points. Watch Mode plays it for you.
 
-There are two builds. This page is about the arcade one, where all new work goes since 2026-12-27 ([arcade upgrade](../../planning/arcade-upgrade.md)). The [Shadow Studio fork](../../studio/steering/backlog.md), which the 3D page's portal opens, has power-ups and no VR. Ideas: [idea inbox](ideas.md).
+There are two builds. This page is about the arcade one, where all new work goes since 2026-12-27 ([arcade upgrade](../../planning/arcade-upgrade.md)). The [Shadow Studio fork](../../studio/steering/backlog.md) has power-ups and no VR. Ideas: [idea inbox](ideas.md).
 
 ## In VR
 
