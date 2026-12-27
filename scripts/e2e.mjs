@@ -1662,7 +1662,34 @@ await test('town: in VR the stick walks, bare hands walk too, low motion hops, a
   await page.evaluate(() => { arcadeTown.vr.panel.press('lowMotion'); arcadeTown.vr.panel.press('close'); arcadeTown.vr.hopTo({ x: 0, z: 5 }); });
   await sleep(700);
 
-  // Bare hands: a pinch goes to the place pointed at; a held pinch pulls you along.
+  // Bare hands: point a little beside the Wardrobe, and one pinch puts you before it, facing it.
+  await page.evaluate(async () => {
+    const THREE = await import('/shared/vendor/three-r185/three.module.min.js');
+    quest.primaryInputMode = 'hand';
+    const from = new THREE.Vector3(0.2, 1.35, -0.3);
+    const to = arcadeTown.rig.worldToLocal(arcadeTown.doors.find(d => d.game.slug === 'wardrobe').sign.position.clone());
+    to.y = 1.2;
+    to.z += 0.9;
+    const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(from, to, new THREE.Vector3(0, 1, 0)));
+    quest.hands.right.position.set(from.x, from.y, from.z);
+    quest.hands.right.quaternion.set(q.x, q.y, q.z, q.w);
+  });
+  await page.waitForFunction(() => { const t = arcadeTown.vr.target('right'); return t && t.game && t.game.slug === 'wardrobe'; }, { timeout: 5000 });
+  await page.evaluate(() => quest.hands.right.updatePinchValue(1));
+  await sleep(200);
+  await page.evaluate(() => quest.hands.right.updatePinchValue(0));
+  await page.waitForFunction(() => arcadeTown.state().door === 'wardrobe', { timeout: 5000 });
+  assert(Math.abs(await page.evaluate(() => arcadeTown.state().heading) - Math.PI / 2) < 0.3, 'you do not face the Wardrobe');
+
+  // The other way: a pinch goes to the place pointed at; a held pinch pulls you along.
+  await page.evaluate(() => {
+    arcadeTown.vr.panel.press('moving');
+    arcadeTown.vr.panel.press('hands pull');
+    arcadeTown.vr.panel.press('close');
+    arcadeTown.rig.rotation.y = 0;
+    arcadeTown.vr.hopTo({ x: 0, z: 5 });
+  });
+  await sleep(700);
   await page.evaluate(() => {
     quest.primaryInputMode = 'hand';
     quest.hands.right.position.set(0.3, 1.35, -0.4);
@@ -1675,12 +1702,17 @@ await test('town: in VR the stick walks, bare hands walk too, low motion hops, a
   await sleep(200);
   await pinch(0);
   await page.waitForFunction(z => arcadeTown.spot.z < z - 1, { timeout: 6000 }, open.z);
-  await sleep(2500);
-  const pulled = await at();
+  let pulled = await at();
+  for (let moved = 1; moved > 0.01;) {      // until you have got there
+    await sleep(400);
+    const now = await at();
+    moved = Math.abs(now.z - pulled.z);
+    pulled = now;
+  }
   await pinch(1);
   await sleep(200);
   await page.evaluate(() => quest.hands.right.position.set(0.3, 1.35, -0.15));
-  await sleep(700);
+  await sleep(1200);
   await pinch(0);
   await sleep(150);
   assert((await at()).z > pulled.z + 0.3, 'pulling a pinched hand back did not walk you back');
@@ -1729,6 +1761,25 @@ await test('town: in VR the Wardrobe and the Workshop change things without leav
   await page.waitForFunction(() => !arcadeTown.state().inVR, { timeout: 5000 });
   await page.click('#enter');
   await page.waitForFunction(() => arcadeTown.state().door === 'wardrobe' && arcadeTown.me.position.y > -1, { timeout: 5000 });
+});
+
+await test('town: Durak’s own page offers VR in a headset only, and it leads straight to the table', async page => {
+  await page.goto(base + '/games/durak/', { waitUntil: 'load' });
+  await sleep(300);
+  assert(await page.$eval('#btn-vr', b => b.hidden), 'Play in VR shows without a headset');
+  await page.evaluateOnNewDocument(await fs.readFile(path.join(ROOT, 'node_modules/iwer/build/iwer.min.js'), 'utf8') + `
+    ;window.quest = new IWER.XRDevice(IWER.metaQuest3);
+    window.quest.installRuntime({ forceInstall: true });`);
+  await page.setViewport({ width: 1280, height: 670 });
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#btn-vr', { visible: true });
+  assert(await page.$eval('#btn-vr', b => b.getBoundingClientRect().bottom <= innerHeight), 'Play in VR is off the screen');
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#btn-vr')]);
+  await page.waitForSelector('#start .vr-button', { visible: true });
+  await page.click('#start .vr-button');
+  await page.waitForFunction(() => arcadeTown.vr.isSeated() && arcadeTown.table().game.inPlay(), { timeout: 8000 });
+  await page.goto(base + '/games/river-run/', { waitUntil: 'load' });
+  await page.waitForSelector('#start-vr-button', { visible: true });
 });
 
 await test('cards: the ones on the table are large in a headset’s browser window, in Durak and Tysiacha', async page => {
@@ -1818,6 +1869,21 @@ await test('town: in VR you sit down at the Durak table, put a card down, and st
   await sleep(200);
   assert(!await holds(), 'the card put on the table was not played');
   await page.waitForFunction(() => durak.state.prioritySeat === 0 && durak.state.phase !== 'start', { timeout: 8000 });
+
+  // The table fits your height by itself, also on a lower chair, and its buttons move it.
+  const eyes = () => page.evaluate(() => arcadeTown.vr.head.position.y);
+  const fitted = await eyes();
+  await page.evaluate(() => quest.position.set(0, 0.95, 0));
+  await page.waitForFunction(y => Math.abs(arcadeTown.vr.head.position.y - y) < 0.02, { timeout: 8000 }, fitted);
+  await page.evaluate(() => quest.position.set(0, 1.25, 0));
+  await page.waitForFunction(y => Math.abs(arcadeTown.vr.head.position.y - y) < 0.02, { timeout: 8000 }, fitted);
+  await page.evaluate(() => aimAt(arcadeTown.table().buttons.lower.getWorldPosition(new THREE.Vector3())));
+  await sleep(250);
+  await page.evaluate(() => trigger(1));
+  await sleep(200);
+  await page.evaluate(() => trigger(0));
+  await sleep(300);
+  assert(await eyes() > fitted + 0.03 && Number(await page.evaluate(() => localStorage.getItem('arcadeTown_tableHeight'))) < 0, 'Table down did not lower the table');
 
   await page.evaluate(() => aimAt(arcadeTown.table().buttons.stand.getWorldPosition(new THREE.Vector3())));
   await sleep(250);

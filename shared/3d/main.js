@@ -187,7 +187,10 @@ function run() {
 
     // Coming back from a game, you stand where you left the town.
     const saved = savedSpot();
-    const spot = saved ? nearestOpen(saved) : { x: START.x, z: START.z };
+    // Durak's own page sends a headset here: ?table=durak.
+    const straightToTable = new URLSearchParams(location.search).get('table') === 'durak' && inHeadset();
+    let sitNext = false;
+    const spot = straightToTable ? nearestOpen(doorOf('left table').stand) : saved ? nearestOpen(saved) : { x: START.x, z: START.z };
     let heading = saved ? saved.heading : 0;          // 0 faces north
     let door = null;          // the door you stand at
     let leaving = null;       // the game to open once VR has ended
@@ -208,8 +211,25 @@ function run() {
         hold: away => window.KamekoMusic && window.KamekoMusic.hold(away),
         setVR: value => window.KamekoMusic && window.KamekoMusic.setVR(value)
     };
+    // Where a bare hand in VR can go with one pinch: every game or shop on your side of the
+    // arcade's walls, and the way in or out.
+    const stops = doors.map(d => {
+        const table = TABLES.find(t => t.name === d.game.at);
+        return { ...nearestOpen(d.stand), game: d.game, inside: inHall(d.x, d.z), aim: { x: d.sign.position.x, y: table ? 1 : 1.35, z: d.sign.position.z } };
+    });
+    const front = HALL.z + HALL.d / 2;
+    const wayIn = { x: HALL.x, z: HALL.z + 3.6, aim: { x: HALL.x, y: 1.6, z: HALL.z }, inside: false };
+    const wayOut = { x: HALL.x, z: front + 3, aim: { x: HALL.x, y: 1.4, z: front + 8 }, inside: true };
+    function places({ x, z }) {
+        const inside = inHall(x, z);
+        for (const stop of stops) stop.here = Boolean(door && door.game === stop.game);
+        return [...stops, wayIn, wayOut].filter(p => p.inside === inside && Math.hypot(p.x - x, p.z - z) < 22);
+    }
     let durakTable = null;    // made when you first sit down at it
-    const vr = createVR({ renderer, scene, camera, rig, music, targets, outside, onPlay: () => door && openGame(door.game),
+    const vr = createVR({ renderer, scene, camera, rig, music, targets, outside, places, onPlay: () => door && openGame(door.game),
+        placeOf: object => stops.find(s => s.game === doorAt(object).game),
+        exact: object => board.targets.includes(object),
+        onPlace: at => openGame(at.game),
         onSign(sign, point) {
             if (board.targets.includes(sign)) {
                 // On the board, the place you point at is where you go.
@@ -279,7 +299,7 @@ function run() {
             const at = doors.find(d => d.game.slug === 'durak');
             durakTable = createDurakTable(scene, at, () => {
                 vr.stand(nearestOpen(at.stand));
-            });
+            }, vr.fitTable);
         }
         vr.sit(durakTable);
     }
@@ -765,6 +785,10 @@ function run() {
                 me.position.set(ROOM.x, ROOM.y, ROOM.z);
                 me.rotation.y = heading;
             } else if (tracked) {
+                if (sitNext) {
+                    sitNext = false;
+                    sitDown();
+                }
                 const { position, forward } = vr.head;
                 spot.x = position.x;
                 spot.z = position.z;
@@ -845,6 +869,7 @@ function run() {
         Object.assign(rate, { frames: 0, time: 0, late: 0, all: 0, total: 0 });
         if (reading) history.back();
         inVR = true;
+        sitNext = straightToTable;
         camera.clearViewOffset();
         me.visible = shade.visible = pointer.visible = false;
         fadeHouses(houses, null, null, 1);
@@ -886,6 +911,15 @@ function run() {
     // In a headset you choose between VR and the flat page. Anywhere else you are in the town
     // at once, and VR is a small button that says how.
     const headset = inHeadset();
+    if (straightToTable) {
+        const [title, text] = document.querySelectorAll('#start h1, #start p');
+        title.textContent = 'Durak in VR';
+        text.textContent = 'You sit down at the card table, ready to play. Stand up to see the rest of the town.';
+        $('start').querySelector('.vr-button').textContent = 'Play Durak in VR';
+        const back = $('start').querySelector('nav a');
+        back.href = 'games/durak/';
+        back.textContent = 'Back to Durak';
+    }
     if (!headset) {
         enterTown();
         $('vr-open').hidden = false;

@@ -264,6 +264,20 @@ export function groundAt(origin, direction) {
     return Math.hypot(open.x - p.x, open.z - p.z) < 0.8 ? { ok: true, ...open } : none;
 }
 
+// The same for a bare hand, which always finds somewhere: pointing at a wall or the horizon
+// goes as far that way as there is open ground in sight.
+export function groundToward(origin, direction) {
+    const there = groundAt(origin, direction);
+    if (there.ok || direction.y > 0.5) return there;
+    const flat = Math.hypot(direction.x, direction.z) || 1;
+    const meets = direction.y < -0.02 ? origin.y / -direction.y * flat : Infinity;
+    for (let far = Math.min(9, meets); far >= 1.5; far -= 0.5) {
+        const p = { x: origin.x + direction.x / flat * far, z: origin.z + direction.z / flat * far };
+        if (canStand(p.x, p.z) && inSight(origin, p)) return { ok: true, ...p };
+    }
+    return { ok: false, x: 0, z: 0 };
+}
+
 const THROW_SPEED = 7.5;
 const GRAVITY = 9.8;
 

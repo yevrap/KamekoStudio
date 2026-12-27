@@ -776,6 +776,8 @@ body:not(.dark-mode) .placement-row.is-durak .placement-rank { color: #d32f2f; }
 .start-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
 .start-buttons .mbtn { min-height: 44px; padding: 6px 12px; font-size: 1rem; }
 .start-buttons #btn-play { grid-column: 1 / -1; min-height: 54px; font-size: 1.2rem; }
+.start-buttons #btn-vr { grid-column: 1 / -1; display: grid; place-items: center; min-height: 54px; border: 2px solid var(--pick); font-size: 1.2rem; text-decoration: none; }
+.start-buttons #btn-vr[hidden] { display: none; }
 @media (max-height: 560px) { .g-cover { display: none; } }
 @media (max-height: 779px) { .start-about .g-rules { display: none; } }
 @media (min-height: 780px) { .g-cover { height: clamp(0px, calc(100dvh - 640px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)), 200px); } }

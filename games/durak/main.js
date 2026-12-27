@@ -15,6 +15,7 @@ import {
 import { scheduleAiAction, scheduleForcedAction, clearAiTimeout } from './ai.js';
 import { t, getLang, setLang, defaultPlayerName } from './i18n.js';
 import { isMuted, setMuted, yourTurn, matchOver } from './sfx.js';
+import { inHeadset, vrSupported } from '../../shared/vr/actions.js';
 import { wireHandTap, cardUnder, TAP_SLOP } from '../../shared/hand-tap.js';
 
 // ── Persisted setup ────────────────────────────────────────────────────────
@@ -28,6 +29,9 @@ var setupMode  = savedMode;
 var setupCount = savedCount;
 
 cacheDom();
+
+// In a headset, the way to the card table in the 3D town. Phones and computers don't show it.
+if (inHeadset()) vrSupported().then(yes => { document.getElementById('btn-vr').hidden = !yes; });
 localizeStatic();
 
 // Keep iOS PWA status-bar / Android theme-color in sync with the in-game
