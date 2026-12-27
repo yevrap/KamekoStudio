@@ -1196,6 +1196,34 @@ await test('town: Customize changes your look, saves it, and Back closes it', as
   await page.waitForSelector('#customize', { hidden: true });
 });
 
+await test('town: a theme sets the whole town, one part can be changed, and it is saved', async page => {
+  await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  const press = text => page.evaluate(t => [...document.querySelectorAll('#customize button')].find(b => b.textContent === t).click(), text);
+  const pick = value => page.evaluate(v => document.querySelector(`#customize input[value="${v}"]`).click(), value);
+  const chosen = () => page.evaluate(() => [...document.querySelectorAll('#customize :checked')].map(i => i.value));
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('arcadeTown_style')));
+  await page.click('#change');
+  await press('Town');
+  assert((await chosen()).includes('sunny'), 'the town does not start sunny');
+  await pick('snow');
+  assert((await saved()).trees === 'pine', 'the snow theme has no pines');
+  await press('Outdoors');
+  await pick('palm');
+  await press('Theme');
+  assert(!(await chosen()).includes('sunny') && (await saved()).trees === 'palm' && (await saved()).roofB === '#4a8df0', 'one change lost the theme');
+  await sleep(500);
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  assert((await saved()).trees === 'palm', 'the town is gone after a reload');
+  await page.click('#change');
+  await press('Town');
+  await press('Surprise me');
+  await press('Start over');
+  assert((await chosen()).includes('sunny'), 'Start over did not bring the sunny town back');
+});
+
 await test('town: Durak opens over the town, your music goes on, and Back or its links leave it', async page => {
   await page.setViewport({ width: 390, height: 844 });
   await page.goto(TOWN, { waitUntil: 'load' });

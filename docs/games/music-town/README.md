@@ -34,11 +34,13 @@ If the headset can't hold 72 after tuning, the fallback is an installed app, mos
 
 - **Choosing a game:** walk up to a cabinet or a table. Its screen lights up, its sign grows and one orange Play button appears, with your best score. Press it, tap the cabinet again, or press E, Enter or Space.
 - **Walking:** drag anywhere, or tap a spot and you walk there, round whatever is in the way. Tap a game to walk up to it, or the arcade from outside to go in. Arrow keys, WASD and a game controller work too; the controller's lower button plays. A short hint says so until you first move.
-- **Customize**, at the top right, changes how you look: body, height, head and skin; eleven hairstyles; eyes, cheeks and glasses; five kinds of clothes; and something for your head, neck and back. Every part has its own color, from swatches or the device's color picker. You see each change at once, and dragging turns you round. "Surprise me" mixes everything. It is saved on the device. In VR you don't see yourself, so the look shows only in a browser.
+- **Customize**, at the top right, has two parts, You and Town.
+- **You** changes how you look: body, height, head and skin; eleven hairstyles; eyes, cheeks and glasses; five kinds of clothes; and something for your head, neck and back. Every part has its own color, from swatches or the device's color picker. You see each change at once, and dragging turns you round. "Surprise me" mixes everything. It is saved on the device. In VR you don't see yourself, so the look shows only in a browser.
+- **Town** changes the place. Seven themes: Sunny, Blossom, Seaside, Autumn, Snow, Candy and Neon. Then every part by itself: time of day and what drifts through the air; roofs and walls; four kinds of trees, leaves, grass, what grows by the paths, paving and water; the arcade's front; and its walls and carpet inside. The camera shows the part you are changing. "Surprise me" takes each part from a different theme. VR shows the same town.
 - **Card games stay in the town:** Durak and 1000 open in a layer over it, and a song you started plays on. ← Town or the phone's back gesture closes the layer. The cards themselves are the arcade's own games, unchanged.
 - **Coming back:** a game opened from the town has 🏘️ Town in its ☰ menu, which puts you back at the same cabinet. Going to the arcade's home page ends that.
 - **The camera** follows from above, closer indoors. A house in the way goes away until you have passed, and so do the arcade's front and roof while you are in it.
-- **Day and night** follow the arcade's light and dark theme. The arcade is lit the same in both.
+- **Day and night** follow the arcade's light and dark mode, unless you choose day, sunset or night in Customize. The arcade is lit the same in both.
 - **Finding it:** first on the arcade's home page, on every device, and behind the 3D button at the top. A phone or computer is in the town at once. A browser that can open VR gets one large Enter VR button first. ☰ has "Send this page to a Quest".
 - **VR with controllers:** push a thumbstick forward to aim and let go to hop, with a short blink. Left or right turns 45°, and back steps back. The trigger aims a hop too.
 - **VR with bare hands:** pinch to aim, let go to hop. A thumb swipe along the index finger turns.
@@ -51,6 +53,7 @@ If the headset can't hold 72 after tuning, the fallback is an installed app, mos
 ## Decisions and why
 
 - **A look is a list of choices.** Yev, 2026-12-27: "i want to add some character customization options. shapes, colors, accessories, stuff like that". `shared/3d/look.js` holds the choices and `people.js` draws them, so a new hat is one line and one shape. Every combination has to work together; `npm test` draws them. All of it is free from the start, nothing to unlock.
+- **A theme is one full set of choices.** Yev, 2026-12-27: "i also want the town to be customizable. themes and individual options". Picking a theme sets everything, and any part can be changed after. `shared/3d/style.js` holds them; `world.js` and `hall.js` paint them onto the same models, so nothing moves and the paths stay the same.
 - **One Durak.** The VR table (`shared/3d/durak-game.js`, `durak-table.js`) uses the arcade game's rules, computer player, card drawings, words, settings and win record, all from `games/durak/`. Only the table around them is new.
 - **Table cards are larger than life and propped up a little.** Flat, real-size cards can't be read from a chair in a headset.
 - **AI-made art for now.** The town was gray on purpose, because Yev makes the art. On 2026-12-27 Yev chose to "make progress with ai for now too", as long as we "keep track of whats going on and what eventually needs to be replaced". The list is below; the look is the arcade's shared [art direction](../../planning/art-direction.md).
@@ -83,8 +86,11 @@ Everything you see is AI-made, drawn in code (◐). Nothing here is Yev's yet. M
 | ◐ Three neighbors | The same body in other colors | `NEIGHBORS` in `people.js` |
 | ◐ Houses | One shape, five roof colors | `buildHouse` in `world.js` |
 | ◐ Porch, fountain, garden pond, lamps, signposts | Simple solids | `buildPlaces` in `world.js` |
-| ◐ Trees, bushes, flowers, hills | Balls and stems | `buildGreen` in `world.js` |
-| ◐ Paving and grass | Rounded stones on flat green | `buildGround` in `world.js` |
+| ◐ Trees: round, pine, palm, lollipop | Balls, cones and stems | `drawGreen` in `world.js` |
+| ◐ Flowers, mushrooms, pumpkins, crystals, bushes, hills | Small solids | `drawGreen`, `buildHills` in `world.js` |
+| ◐ Petals, leaves, snow, bubbles, fireflies | Drawn by the graphics chip | `air.js` |
+| ◐ The seven themes' colors | Picked by Claude; Yev may want to choose their own | `THEMES` in `style.js` |
+| ◐ Paving and grass | Cobbles, tiles, planks or smooth, on flat ground | `buildGround` in `world.js` |
 | ◐ Sky, clouds, stars | Painted in code | `buildSky` in `world.js` |
 
 ## Next

@@ -104,6 +104,7 @@ The only full list. A new key gets a row here and an entry in `clearAllGameData`
 |-----|-------|------|-------|
 | `theme` | settings.js | `'dark'`\|`'light'` | Default `'dark'` |
 | `arcadeTown_look` | 3D town | JSON | How your character looks (`shared/3d/look.js`) |
+| `arcadeTown_style` | 3D town | JSON | How your town looks (`shared/3d/style.js`) |
 | `music_song` | music.js | string | File name of the chosen song |
 | `music_on` | music.js | `'true'`\|`'false'` | Whether music plays; the next page resumes it |
 | `music_position` | music.js | number string | Seconds into the song |

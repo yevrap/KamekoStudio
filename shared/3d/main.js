@@ -8,6 +8,7 @@ import { buildWorld, fadeHouses } from './world.js';
 import { makeCabinet, makeGameSign, makePointer } from './hall.js';
 import { makePerson, dress, stride } from './people.js';
 import { LOOK_GROUPS, DEFAULT_LOOK, loadLook, saveLook, shuffled } from './look.js';
+import { TOWN_GROUPS, THEMES, loadStyle, saveStyle, themeOf, mixed } from './style.js';
 import { createCustomize } from './customize.js';
 import { createVR } from './vr.js';
 import { createDurakTable } from './durak-table.js';
@@ -29,6 +30,15 @@ const VIEWS = {
     // While you change how you look: in front of you, from head to toe or close to the face.
     whole: { from: [0, 1.35, 4], at: [0, 0.95, 0] },
     face: { from: [0, 1.5, 2.3], at: [0, 1.32, 0] }
+};
+
+// While you change the town: the part you are changing, wherever you stand yourself.
+const SIGHTS = {
+    theme: { from: [0.3, 8, 17.5], at: [0, 1.5, -6] },
+    houses: { from: [-9.8, 6, 28.5], at: [-10.2, 2.4, 12] },
+    outdoors: { from: [15, 5, -16.5], at: [17, 1.3, -29] },
+    arcade: { from: [0, 4, 5.5], at: [0, 3.4, -8] },
+    inside: { from: [0, 6, -3.4], at: [0, 0.8, -14.5] }
 };
 
 const $ = id => document.getElementById(id);
@@ -59,16 +69,25 @@ function run() {
     renderer.shadowMap.autoUpdate = false;   // nothing that casts a shadow moves
     renderer.shadowMap.needsUpdate = true;
 
-    const { scene, houses, hallLight, setNight } = buildWorld();
+    const world = buildWorld();
+    const { scene, houses, hallLight, air } = world;
     const rig = new THREE.Group();
     const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 200);
     rig.add(camera);
     scene.add(rig);
 
-    // Day and night follow the arcade's theme.
-    const theme = () => setNight(document.body.classList.contains('dark-mode'));
-    new MutationObserver(theme).observe(document.body, { attributeFilter: ['class'] });
-    theme();
+    // Day and night follow the arcade's light or dark mode, unless you chose a time of day.
+    let style = loadStyle();
+    let dark = null;
+    function decorate(next = style) {
+        style = next;
+        dark = document.body.classList.contains('dark-mode');
+        if (world.setStyle(style, dark)) renderer.shadowMap.needsUpdate = true;
+    }
+    new MutationObserver(() => {
+        if (dark !== document.body.classList.contains('dark-mode')) decorate();
+    }).observe(document.body, { attributeFilter: ['class'] });
+    decorate();
 
     let look = loadLook();
     const me = makePerson();
@@ -81,12 +100,11 @@ function run() {
         new THREE.CircleGeometry(0.34, 24).rotateX(-Math.PI / 2),
         new THREE.MeshBasicMaterial({ color: 0x180f38, transparent: true, opacity: 0.3 }));
     scene.add(me, shade);
-    // Indoors you stand in the arcade's own light, which is the same day and night.
     // Indoors you take the hall's light. While you change your look at night you are lit up, to see the colors.
     const light = inside => {
         const { color } = me.userData.paint;
         color.copy(inside ? hallLight : WHITE);
-        if (changing && !inside && document.body.classList.contains('dark-mode')) color.setScalar(2.2);
+        if (changing && changing.view && !inside && world.dark) color.setScalar(2.2);
     };
     const pointer = makePointer();
     scene.add(pointer);
@@ -388,9 +406,19 @@ function run() {
         },
         shuffle() { this.set(shuffled(LOOK_GROUPS), 'all'); },
         reset() { this.set({ ...DEFAULT_LOOK }, 'all'); }
+    }, {
+        id: 'town', title: 'Town', groups: TOWN_GROUPS,
+        get: () => ({ ...style, theme: themeOf(style) }),
+        set({ theme, ...next }, key) {
+            decorate(key === 'theme' ? { ...THEMES[theme] } : next);
+            saveStyle(style);
+        },
+        shuffle() { this.set(mixed(), 'all'); },
+        reset() { this.set({ ...THEMES.sunny }, 'all'); }
     }], {
         onGroup(tab, group) {
-            changing.view = group === 'hair' || group === 'face' ? 'face' : 'whole';
+            changing.sight = tab === 'town' ? SIGHTS[group] : null;
+            changing.view = tab === 'town' ? null : group === 'hair' || group === 'face' ? 'face' : 'whole';
             changing.turn = 0;
         },
         onClose: () => history.back()
@@ -403,7 +431,7 @@ function run() {
         route = null;
         changing = { view: 'whole', turn: 0 };
         document.body.classList.add('changing');
-        customize.open('you');
+        customize.open();
         history.pushState({ customize: true }, '');       // the phone's back gesture closes it
     });
 
@@ -517,11 +545,14 @@ function run() {
             aim.fromArray(VIEWS.welcome.at);
         }
         if (changing) {
-            eye.fromArray(VIEWS[changing.view].from);
-            aim.fromArray(VIEWS[changing.view].at);
+            const view = changing.sight || VIEWS[changing.view];
+            eye.fromArray(view.from);
+            aim.fromArray(view.at);
         }
-        eye.x += spot.x; eye.z += spot.z;
-        aim.x += spot.x; aim.z += spot.z;
+        if (!changing || !changing.sight) {
+            eye.x += spot.x; eye.z += spot.z;
+            aim.x += spot.x; aim.z += spot.z;
+        }
         arriving = Math.max(0, arriving - (entered ? dt : 0));
         const ease = dt ? 1 - Math.exp(-dt * (arriving ? 2.4 : 7)) : 1;
         camera.position.lerp(eye, ease);
@@ -545,8 +576,9 @@ function run() {
                 heading = Math.atan2(-forward.x, -forward.z);
                 showDoor();
             }
+            air.update(dt, spot.x, spot.z, 1000, inHall(spot.x, spot.z));
         } else {
-            if (changing) pose(dt);
+            if (changing) changing.view && pose(dt);
             else if (entered) step(dt);
             me.position.x = shade.position.x = spot.x;
             me.position.z = shade.position.z = spot.z;
@@ -562,7 +594,11 @@ function run() {
                 pointer.position.z = end.z;
             }
             moveCamera(dt);
-            fadeHouses(houses, camera.position, chest.set(spot.x, 1, spot.z), dt);
+            const sight = changing && changing.sight;
+            if (sight) chest.fromArray(sight.at);
+            else chest.set(spot.x, 1, spot.z);
+            fadeHouses(houses, camera.position, chest, dt);
+            air.update(dt, chest.x, chest.z, canvas.height / 2, sight ? sight === SIGHTS.inside : inside);
             if (entered) {
                 showPlace(spot.x, spot.z);
                 showDoor();

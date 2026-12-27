@@ -8,7 +8,7 @@ function el(tag, cls, text) {
     return node;
 }
 
-// tabs: [{ id, title, groups, presets?, get, set(values, key), shuffle, reset }]
+// tabs: [{ id, title, groups, get, set(values, key), shuffle, reset }]
 // onGroup(tab, group) says what is on show; onClose() when the panel asks to be closed.
 export function createCustomize(root, tabs, { onGroup, onClose }) {
     let tab = tabs[0], group = tab.groups[0];
@@ -24,8 +24,8 @@ export function createCustomize(root, tabs, { onGroup, onClose }) {
     const footer = el('footer');
     const surprise = el('button', '', 'Surprise me'), reset = el('button', '', 'Start over');
     surprise.type = reset.type = 'button';
-    surprise.addEventListener('click', () => { tab.shuffle(); draw(); });
-    reset.addEventListener('click', () => { tab.reset(); draw(); });
+    surprise.addEventListener('click', () => { tab.shuffle(); sync(); });
+    reset.addEventListener('click', () => { tab.reset(); sync(); });
     footer.append(surprise, reset);
     root.append(header, groups, body, footer);
 
@@ -48,71 +48,64 @@ export function createCustomize(root, tabs, { onGroup, onClose }) {
         return holder;
     }
 
+    // Each field: a row of choices, and sync(), which makes it show what is chosen now.
     function drawField(field) {
-        const values = tab.get();
         const set = el('fieldset', field.colors ? 'colors' : 'chips');
         set.append(el('legend', '', field.label));
         const row = el('div', 'row');
+        set.append(row);
         const choose = value => {
             tab.set({ ...tab.get(), [field.key]: value }, field.key);
-            showWanted();
+            sync();
         };
-        if (field.colors) {
-            field.colors.forEach((color, i) => {
-                const holder = radio(field.key, color, values[field.key] === color, `${field.label} ${i + 1}`, () => choose(color));
-                holder.style.setProperty('--color', color);
-                row.append(holder);
-            });
-            // Any other color, from the device's own picker.
-            const own = !field.colors.includes(values[field.key]);
-            const holder = el('label', 'choice any' + (own ? ' own' : ''));
-            const input = el('input');
-            Object.assign(input, { type: 'color', value: values[field.key] });
-            input.setAttribute('aria-label', field.label + ': any color');
-            holder.style.setProperty('--color', values[field.key]);
-            input.addEventListener('input', () => {
-                for (const other of row.querySelectorAll('input[type=radio]')) other.checked = false;
-                holder.classList.add('own');
-                holder.style.setProperty('--color', input.value);
-                choose(input.value);
-            });
-            row.addEventListener('change', e => { if (e.target.type === 'radio') holder.classList.remove('own'); });
-            holder.append(input);
+        const radios = (field.options || field.colors.map((color, i) => [color, `${field.label} ${i + 1}`])).map(([value, name]) => {
+            const holder = radio(field.key, value, false, name, () => choose(value));
+            if (field.colors) holder.style.setProperty('--color', value);
+            else holder.append(el('span', '', name));
             row.append(holder);
-        } else {
-            for (const [value, name] of field.options) {
-                const holder = radio(field.key, value, values[field.key] === value, name, () => choose(value));
-                holder.append(el('span', '', name));
-                row.append(holder);
-            }
+            return holder.firstChild;
+        });
+        // Any other color, from the device's own picker.
+        const any = el('input'), holder = el('label', 'choice any');
+        if (field.colors) {
+            any.type = 'color';
+            any.setAttribute('aria-label', field.label + ': any color');
+            any.addEventListener('input', () => choose(any.value));
+            holder.append(any);
+            row.append(holder);
         }
-        set.append(row);
-        return set;
+        const show = values => {
+            const now = values[field.key];
+            for (const input of radios) input.checked = input.value === now;
+            // A color is only offered while the thing it paints is there.
+            set.hidden = Boolean(field.when) && !field.when(values);
+            if (!field.colors) return;
+            any.value = now;
+            holder.classList.toggle('own', !field.colors.includes(now));
+            holder.style.setProperty('--color', now);
+        };
+        return { set, show };
     }
 
-    // A color is only offered while the thing it paints is worn.
-    function showWanted() {
+    let shown = [];
+    function sync() {
         const values = tab.get();
-        [...body.children].forEach((set, i) => {
-            const { when } = group.fields[i];
-            set.hidden = Boolean(when) && !when(values);
-        });
+        for (const { show } of shown) show(values);
     }
 
     function draw() {
         switcher.replaceChildren(...tabs.map(t => chooser(t.title, t === tab, () => show(t.id))));
         groups.replaceChildren(...tab.groups.map(g => chooser(g.title, g === group, () => show(tab.id, g.id))));
-        const at = body.scrollTop;
-        body.replaceChildren(...group.fields.map(drawField));
-        body.scrollTop = at;
-        showWanted();
+        shown = group.fields.map(drawField);
+        body.replaceChildren(...shown.map(f => f.set));
+        sync();
     }
 
     function show(tabId, groupId) {
         tab = tabs.find(t => t.id === tabId) || tabs[0];
         group = tab.groups.find(g => g.id === groupId) || tab.groups[0];
-        body.scrollTop = 0;
         draw();
+        body.scrollTop = 0;
         onGroup(tab.id, group.id);
     }
 
