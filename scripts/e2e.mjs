@@ -315,6 +315,31 @@ await test('maze-warden: a board at rest is still, the best wave shows, and the 
   assert(await page.evaluate(() => localStorage.getItem('mazeWarden_muted')) === 'true', 'the switch was not saved');
 });
 
+await test('maze-warden: towers go up where you tap, between waves and during one', async page => {
+  await page.setViewport({ width: 402, height: 760, hasTouch: true, isMobile: true });
+  await page.goto(base + '/games/maze-warden/', { waitUntil: 'load' });
+  await page.tap('#howtoCloseBtn');
+  const tapCell = async (col, row) => {
+    const board = await page.$eval('#board', b => { const r = b.getBoundingClientRect(); return { x: r.x, y: r.y, cell: r.width / 8 }; });
+    await page.touchscreen.tap(board.x + (col + 0.5) * board.cell, board.y + (row + 0.5) * board.cell);
+    await sleep(300);
+  };
+  const towers = () => page.evaluate(async () =>
+    Object.keys((await import('/games/maze-warden/state.js')).state.towers).sort().join(' '));
+  const buildAt = async (col, row) => {
+    await tapCell(col, row);
+    await page.tap('.sheetBtn');
+    await sleep(300);
+  };
+  await buildAt(3, 4);
+  await buildAt(4, 9);
+  assert(await towers() === '3,4 4,9', 'towers before the wave: ' + await towers());
+  await page.tap('#startWaveBtn');
+  await sleep(300);
+  await buildAt(5, 6);
+  assert(await towers() === '3,4 4,9 5,6', 'towers during the wave: ' + await towers());
+});
+
 await test('materials-run: the board fills a phone, a tap lands where the finger is, and turning the phone keeps the run (p1-47)', async page => {
   await page.setViewport({ width: 390, height: 844 });
   await page.goto(MR, { waitUntil: 'load' });
