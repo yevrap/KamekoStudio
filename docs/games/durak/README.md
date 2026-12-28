@@ -83,6 +83,10 @@ Yev asked for Durak to feel more responsive and be easier to understand. An agen
 - **A picture card marks only its top corner.** That's the corner a fanned hand shows, and it leaves the figure room.
 - **Orange is the thing to press or the card you chose, mint is where a card can go**, as in the [art direction](../../planning/art-direction.md).
 
+## Decisions & Why (December 28, 2026 — p0-20)
+
+- **Installed on Android, the page takes the space it's given** (`height: 100%`), not the height Chrome reports. On Yev's Pixel the page was about 54px too tall and Pass sat below the screen. Browser tabs and iPhones keep `100dvh`.
+
 ## Known Simplifications
 - AI personalities are limited by difficulty (Easy, Normal, Hard) and do not have unique per-seat behaviors.
 - Same-bout eliminations tie in seat order on the placement list rather than being marked as explicit ties.

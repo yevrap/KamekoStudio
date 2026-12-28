@@ -103,6 +103,15 @@ body {
            env(safe-area-inset-bottom) max(4px, env(safe-area-inset-left));
 }
 
+/* In an app installed on Android, Chrome can report 100dvh taller than the
+   space the page gets, which pushed Pass off the bottom (p0-20). A percentage
+   follows the real space. iOS keeps dvh: its home-screen apps need it. */
+@supports not (-webkit-touch-callout: none) {
+  @media (display-mode: standalone), (display-mode: fullscreen) {
+    html, body, #app { height: 100%; }
+  }
+}
+
 /* --- Header --- */
 #header {
   display: flex;

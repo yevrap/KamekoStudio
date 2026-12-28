@@ -183,11 +183,21 @@ if (window.parent !== window) {
     }
   }
 
+  // In a game the offer belongs to the menu: left up, it covers the buttons at
+  // the bottom, such as Durak's Pass. It comes back the next time the menu opens.
+  function shelveUpdateOffer() {
+    const banner = document.getElementById('kameko-update-banner');
+    if (!banner || updating || getGalleryPath() === 'index.html') return;
+    window.KamekoPendingUpdate = banner.offer;
+    banner.remove();
+  }
+
   function showUpdateBanner(newData) {
     if (document.getElementById('kameko-update-banner')) return;
 
     const banner = document.createElement('div');
     banner.id = 'kameko-update-banner';
+    banner.offer = newData;
     banner.setAttribute('role', 'status');
     banner.setAttribute('aria-live', 'polite');
     
@@ -437,6 +447,7 @@ if (window.parent !== window) {
         else document.activeElement.blur();
       }
     }
+    shelveUpdateOffer();
     window.dispatchEvent(new CustomEvent('settingsClosed'));
   }
 
