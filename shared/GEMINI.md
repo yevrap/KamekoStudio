@@ -10,7 +10,9 @@
 - **`hand-tap.js`** — taps on a hand of cards that survive a drifting pointer; Durak and Tysiacha use it. Hover may light a card or tile but never move it: things that shift under a headset pointer flicker and get missed.
 - **`install.js`** — the Install the arcade panel, loaded only when opened.
 - **`saves.js`**, **`saves-panel.js`** — the list of every saved key, and the Export and import panel. See *Export and Import* below.
-- **`season.js`** — the arcade's four-week seasons: calendar, goals, medals, the "level cleared" note (`docs/planning/seasons.md`). `settings.js` loads it on every page. Games call `globalThis.KamekoSeason?.report(gameId, { stat: amount })` where something is won; keep that line.
+- **`season.js`** — the arcade's four-week seasons: calendar, goals, medals, the "level cleared" note (`docs/planning/seasons.md`). Games call `globalThis.KamekoSeason?.report(gameId, { stat: amount })` where something is won; keep that line.
+- **`medals.js`** — the medals you keep, one per game and two for the arcade, and `collection()`, which lists them with the seasons' coins for `medals.html`, the home page and the town's stand (`docs/planning/medals.md`). `settings.js` loads it on every page, and it loads `season.js`. A new arcade game needs an entry here and in `season.js`.
+- **`arcade-page.css`** — the colors, sky and header that `season.html` and `medals.html` share.
 - **`vendor/`**, **`fonts/`** — three.js, Tone.js, a QR code maker (qrcode-generator 2.0.4, MIT) and the web fonts, kept here so pages work offline. `three-r185/` is the ES-module build for the town (`3d/`), which needs a current release for VR; every other page uses r128.
 - **`puzzle/`** — what Line Up, Drop & Merge and Block Fall share: the page around a game (`page.js`, whose first lines list what a game must offer, and `page.css`), colors for light and dark (`palette.js`) and bursts and words (`effects.js`).
 - **`covers/`**, **`art/`** — one cover per game (`<slug>.svg`, 400 × 300) for the home page, the drawer and the town, and the home page's clouds. AI-made stand-ins; a picture by Yevster replaces the file. Style: `docs/planning/art-direction.md`.

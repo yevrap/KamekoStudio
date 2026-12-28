@@ -1789,6 +1789,65 @@ async function playInVR(page, slug) {
   };
 }
 
+// ── Medals: medals.html, the note in a game, and the stand in the town ─────────────────────
+
+await test('medals: earn one in a game, see it on the home page, and turn it over', async page => {
+  await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
+  await page.goto(base + '/games/durak/', { waitUntil: 'load' });
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('durak_wins', '1'); });
+  await page.waitForFunction(() => window.KamekoSeason);
+  await page.evaluate(() => KamekoSeason.report('durak', { win: 1 }));
+  await page.waitForSelector('#season-note');
+  const note = await page.$eval('#season-note', n => n.textContent);
+  assert(/Bronze medal: Never the Fool/.test(note), 'the note says ' + note);
+
+  await page.goto(base + '/', { waitUntil: 'load' });
+  await page.waitForSelector('#medalsTile .new');
+  assert(await page.$eval('#medalsTile .new', n => n.textContent) === '1 new', 'the tile does not count the new medal');
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#medalsTile')]);
+  await page.waitForSelector('#openNew:not([hidden])');
+  await page.click('#openNew');
+  await page.waitForFunction(() => document.getElementById('one').open);
+  assert(await page.$eval('#oneName', n => n.textContent) === 'Never the Fool', 'another medal opened');
+  const turned = () => page.$eval('#coin', c => Number(c.style.transform.match(/rotateY\((-?[\d.]+)/)[1]));
+  await sleep(2500);
+  assert(Math.abs(await turned() % 360) < 1, 'the medal does not come to rest on its face: ' + await turned());
+  await page.click('#space');
+  await sleep(1500);
+  assert(Math.abs(Math.abs(await turned() % 360) - 180) < 1, 'a tap does not turn it over: ' + await turned());
+  await page.click('#shut');
+  await page.waitForFunction(() => !document.getElementById('one').open);
+  assert(await page.$eval('#openNew', b => b.hidden), 'it is still new after you looked');
+  await page.click('[data-id="riverRun"]');
+  await page.waitForFunction(() => document.getElementById('one').open);
+  await page.goBack();
+  assert(await page.evaluate(() => !document.getElementById('one').open && location.pathname.startsWith('/medals')), 'the back gesture leaves the page');
+});
+
+await test('medals: the stand in the town opens them over it', async page => {
+  await page.setViewport({ width: 390, height: 844 });
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  await standAt(page, 'medals');
+  await page.waitForFunction(() => /See your medals/.test(document.getElementById('play').textContent), { timeout: 5000 });
+  await page.click('#play');
+  await page.waitForFunction(() => document.querySelector('#game-layer iframe')?.contentDocument?.querySelectorAll('.medal').length > 10, { timeout: 8000 });
+  const inside = await page.evaluate(() => {
+    const doc = document.querySelector('#game-layer iframe').contentDocument;
+    doc.querySelector('[data-id="durak"]').click();
+    return { open: doc.getElementById('one').open, wayOut: doc.querySelector('.site-header nav').checkVisibility() };
+  });
+  assert(inside.open && !inside.wayOut, 'medals in the town: ' + JSON.stringify(inside));
+});
+
+await test('medals: in VR they show on the big screen', async page => {
+  const { press } = await playInVR(page, 'medals');
+  await press('.medal', 'Never the Fool');
+  assert(await page.evaluate(() => gamePage().document.getElementById('one').open), 'pressing a medal does not open it');
+  await press('#shut');
+  await page.waitForFunction(() => !gamePage().document.getElementById('one').open, { timeout: 3000 });
+});
+
 const ON_SCREEN = [
   ['hidden-object', 'button', 'Play', () => /\d+s/.test(gamePage().document.body.innerText)],
   ['astro-salon', 'button', 'Open the salon', () => /Guest 1/.test(gamePage().document.body.innerText)],
@@ -2329,7 +2388,7 @@ await test('menu: settings are in view when it opens before a game or outside on
         settings: seen('#settings-settings-sections .ks-row'), games: !!games, sideways: !!games && games.scrollWidth > games.clientWidth };
     });
   };
-  for (const url of ['/', '/season.html', '/3d.html']) {
+  for (const url of ['/', '/season.html', '/medals.html', '/3d.html']) {
     const s = await open(url);
     assert(s.look && s.music && !s.sideways, url + ' opens on ' + JSON.stringify(s));
     assert(s.games === (url !== '/'), url + ' games: ' + s.games);

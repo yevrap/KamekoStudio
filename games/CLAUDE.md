@@ -117,6 +117,8 @@ A new key gets a row here and an entry in `SAVES` (`shared/saves.js`), under the
 | `arcade_seenVersion` | settings.js | number | The version last seen on Home or the Lab's list; a newer one says what's new |
 | `devMode` | settings.js | `'true'`\|`'false'` | Enables developer tools in settings panel |
 | `season_saves` | season.js | JSON `{[season]: {counts, cleared}}` | Season progress and medals; past seasons stay |
+| `medal_saves` | medals.js | JSON `{totals: {[game]: {[stat]: [sum, best]}}, got: {[medal]: {bronze: time, …}}, seen: {[medal]: grade}}` | The medals that stay. Several medals also read a game's own best score or wins |
+| `medal_muted` | medals.html | `'1'` when muted | Sound on the medals page |
 | `lastPlayed_hiddenObject` | hidden-object | timestamp (ms) | Set on session start |
 | `hiddenObject_best` | hidden-object | integer string | The furthest round reached |
 | `hiddenObject_muted` | hidden-object | `'true'`\|`'false'` | Sound effects off |

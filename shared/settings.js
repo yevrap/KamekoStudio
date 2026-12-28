@@ -1081,7 +1081,7 @@ if (window.parent !== window) {
 
     document.body.appendChild(overlay);
 
-    import('./season.js').catch(function () { /* no season here; the games don't mind */ });
+    import('./medals.js').catch(function () { /* no medals here; the games don't mind */ });
 
     // The Shadow Studio's games keep their own music. A game over the town leaves it to the town's player.
     if (!overTown && !location.pathname.includes('/studio/')) {

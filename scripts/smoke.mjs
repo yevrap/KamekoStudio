@@ -49,7 +49,7 @@ function findChrome() {
 }
 
 async function collectPages() {
-  const pages = ['/', '/season.html', '/3d.html', '/drafts/'];
+  const pages = ['/', '/season.html', '/medals.html', '/3d.html', '/drafts/'];
   for (const [dir, prefix] of [['games', '/games/'], ['drafts', '/drafts/']]) {
     const abs = path.join(ROOT, dir);
     for (const entry of await fs.readdir(abs, { withFileTypes: true })) {
