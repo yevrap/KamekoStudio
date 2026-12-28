@@ -211,7 +211,7 @@
         .season-bar { display: flex; align-items: center; gap: 0.7rem; margin-top: 0.3rem; font-size: 0.82rem; color: var(--text-muted); white-space: nowrap; }
         .season-bar i { flex: 1; max-width: 320px; height: 6px; border-radius: 3px; background: linear-gradient(var(--go), var(--go)) 0 / var(--have) 100% no-repeat, color-mix(in srgb, var(--text-muted) 32%, transparent); }
 
-        /* ── Played lately ────────────────────────────── */
+        /* ── Recently played ──────────────────────────── */
         .recent-row {
             display: flex;
             gap: 0.75rem;
@@ -291,7 +291,7 @@
 
         <!-- Hidden until there is more than one game to show -->
         <section id="recentSection" hidden>
-            <h2 class="section-label">Played lately</h2>
+            <h2 class="section-label">Recently played</h2>
             <div id="recentRow" class="recent-row"></div>
         </section>
 
@@ -463,7 +463,7 @@
                 .map(g => ({ ...g, ts: saved('lastPlayed_' + g.id) }))
                 .filter(g => g.ts > 0)
                 .sort((a, b) => b.ts - a.ts);
-            const [last, ...earlier] = played;
+            const last = played[0];
 
             document.getElementById('lastPlayed')?.remove();
             const lead = last || GAMES.find(g => g.id === 'durak');
@@ -475,13 +475,14 @@
                 '<em>' + (last ? timeAgo(last.ts) : 'A quick card game against the computer') + '</em></span>' +
                 '<span class="go"></span></span></a>');
 
-            document.getElementById('recentRow').innerHTML = earlier.map(g =>
+            // The whole list, the game in the big tile included: leaving it out made it look forgotten.
+            document.getElementById('recentRow').innerHTML = played.map(g =>
                 '<a href="games/' + g.slug + '/" class="tile recent-card">' +
                 '<img src="shared/covers/' + g.slug + '.svg" alt="">' +
                 '<span class="r-name">' + g.name + '</span>' +
                 '<span class="r-time">' + timeAgo(g.ts) + '</span></a>'
             ).join('');
-            document.getElementById('recentSection').hidden = earlier.length === 0;
+            document.getElementById('recentSection').hidden = played.length < 2;
         }
 
         // Arrow keys step from tile to tile, to the nearest one that way; Enter opens it.
