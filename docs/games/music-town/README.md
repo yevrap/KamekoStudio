@@ -53,7 +53,10 @@ If the headset can't hold 72 after tuning, the fallback is an installed app, mos
 - **The handheld menu in VR** has Go to, Settings and Help. B or Y opens and closes it, and so does the Menu button below your view, or on the card table. It opens by the hand that asked, within reach, then stays put, so one controller or one hand is enough; hold the grip, or pinch an empty part, to carry it.
   - **Go to** takes you at once to a place of the town or a game's cabinet, also from the card table or the Wardrobe.
   - **Settings:** music; low motion, which only hops, blinks when you turn and darkens the edges more; turning by 30°, 45° or 90° or smoothly; three speeds; how dark the edges get while you glide; whether forward is where you look or where you point; which stick walks; and sitting down, which lifts your eyes to a standing person's height. Start over brings back the defaults. Your choices are saved.
-- **Games in VR:** inside the arcade, point at a game and pull the trigger or pinch to go to it. A Play button then floats above the row; point at it or touch it. This leaves VR and opens the game on the headset's flat screen, because a web page can't carry VR over to the next one. River Run then has its own VR button. Durak is the exception: see the next line.
+- **Games in VR:** inside the arcade, point at a game and pull the trigger or pinch to go to it. A Play button then floats above the row; point at it or touch it. You stay in VR, whichever game it is:
+  - **River Run** takes over the headset with its own 3D view, and its menu has Back to town.
+  - **Durak** is played at its table: see below.
+  - **Every other game, 1000 and the Lab** open on a big screen in a quiet dark room. It is the real game, with your saves. Point and pull the trigger, or pinch, to tap; hold and move to drag. The thumbstick scrolls a list, or acts as the arrow keys. Back to the town is under the screen and in the menu, and puts you back at the cabinet.
 - **Durak in VR:** at the card table on the left as you come in, Play Durak sits you down across from one computer player. Your cards stand in front of you. Pinch or grab one, close by or by pointing, and let go of it over the table; a quick press plays it too. Cards you can't play are dimmed. Let go on top of an attack to beat that one, or beside it to transfer when transfers are on. Take, Pass and Stand up are buttons on the table. The table fits your height when you sit down, and again if you change chairs; Table up and Table down adjust it, and that is remembered. (Yev on a Quest 3, 2026-12-27: "the table seemed too high and i needed to sit up a bit".) Standing up, or leaving VR, keeps the game for when you sit down again; reloading the page does not.
 - **From Durak's own page:** in a headset's browser its start screen has Play in VR, which leads straight to the table. Yev, 2026-12-27: "when i go the game not from the town i don't see an option to play in vr". It takes two presses, because a new page needs one of its own to start VR.
 - **VR help:** the menu's Help tab is open on arrival, worded for controllers or hands, and goes away once you have got about a little, or with its X. The row below your view has only Turn, Menu and Turn.
@@ -118,12 +121,14 @@ Everything you see is AI-made, drawn in code (◐). Nothing here is Yev's yet. M
 
 ## Staying in VR
 
-Yev, 2026-12-27: "changing scenes pull you out of vr", "a fully imersive vr game as well as having it nice in web", and "i would also like all the games to be working in vr as well in the vr browser". The two shops and Durak stay in VR. What is known about the rest:
+Yev, 2026-12-27: "changing scenes pull you out of vr", "a fully imersive vr game as well as having it nice in web", and "i would also like all the games to be working in vr as well in the vr browser". Everything stays in VR since p3-38. How, for whoever changes it:
 
-- **A page can't hand VR to the next page.** Quest's browser has only had that behind a flag, so a game has to run inside the town's own page.
-- **River Run** has its own VR mode, renderer and three.js r128. To try first: open it in a same-origin frame and give that frame the town's VR session. Nobody has tried it on a real Quest.
-- **Flat games drawn on one canvas** could play on a big screen in the town: the frame's canvas becomes the picture, and pointing becomes taps. Check which games draw everything on a canvas before planning.
-- **Flat games made of page elements** can't be shown that way. HTML drawn into a canvas is still experimental in browsers, so each would need its own VR view, as Durak has.
+- **A page can't hand VR to the next page**, so every game opens in a frame inside the town's page (`shared/3d/game-screen.js`).
+- **The screen** (`page-picture.js`) copies the game's page into an SVG picture whenever it changes, and draws the game's large canvases live between what is behind and in front of them. It needs no change in a game. Taps and drags are made in `page-finger.js`; they look like a mouse to the game.
+- **The browser gives a page no frames while VR is on**, so the town runs the game's frames and moves its CSS animations on. `shared/settings.js` hooks each game up before its scripts start.
+- **What the screen can't do:** a video, typing a name, and the browser's own questions. A question is answered with no, and a name with its suggestion.
+- **A game with its own VR mode** offers `window.kamekoVR = { enter(session, back) }` and is lent the headset (`lend.js`); the town stops drawing meanwhile. If that fails, the game opens on the screen instead. River Run does this. It is the way in for the next game that gets a real 3D view.
+- **Tested only in Meta's emulator.** Lending the headset between two pages' 3D libraries, sound inside a frame, and the frame rate on the screen are the things to check on a Quest 3.
 
 **The menu in other games.** `shared/vr/handheld.js` works with either version of three.js: a game passes in its own tabs and buttons, and opens it with `action.menu`. How is at the top of that file.
 

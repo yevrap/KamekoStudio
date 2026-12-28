@@ -5,6 +5,7 @@ import { createActions } from '../vr/actions.js';
 import { hopArc, groundAt, groundToward, walk, inHall, canStand, nearestOpen, findPath } from './town.js';
 import { createHandheld } from '../vr/handheld.js';
 import { createPanel } from './panel.js';
+import { createLender } from './lend.js';
 import { townTabs } from './vr-menu.js';
 import { loadMoving, saveMoving, readSticks, snapTo, CLOSE_BY, PACE, RUN } from './moving.js';
 import { createHandSticks } from './hand-stick.js';
@@ -73,7 +74,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
         THREE, rig,
         tabs: townTabs({ places: shortcuts, moving: choices, music, kind: () => kind, go(id) { menu.close(); goThere(id); } }),
         footer: () => [
-            ...table ? [{ id: 'standUp', text: 'Stand up', act() { menu.close(); standUp(); } }] : [],
+            ...table ? [{ id: 'standUp', text: table.wayOut || 'Stand up', act() { menu.close(); standUp(); } }] : [],
             { id: 'leave', text: 'Leave VR', act: () => xr.getSession().end() }
         ]
     });
@@ -285,7 +286,8 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
     function fitTable() {
         seat.head = head.local.y;
         seat.moved = 0;
-        seat.lift = Math.min(0.9, Math.max(-0.5, TABLE_EYES - table.height() - head.local.y));
+        // A game's screen says how high your eyes should be, wherever it hangs.
+        seat.lift = table.eyes !== undefined ? table.eyes - head.local.y : Math.min(0.9, Math.max(-0.5, TABLE_EYES - table.height() - head.local.y));
         standAt(table.head.x, table.head.z);
     }
 
@@ -576,11 +578,18 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
                 rig.rotation.y = -head.yaw;
                 fitTable();
                 panel.stow(true);
+                menu.close();             // it would hang in front of the cards or the screen
                 at.sit();
             });
         },
         fitTable: () => { if (table) fitTable(); },
         isSeated: () => Boolean(table),
+        // Lends the headset to a game that has its own VR mode, until it gives it back.
+        async lend(guest) {
+            const session = xr.getSession();
+            if (!session.lender) session.lender = createLender(session);
+            await session.lender.lend(guest);
+        },
         // To a place at once, also from the table. aim: what to face there, if anything.
         hopTo(to) {
             halt();
@@ -676,7 +685,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
                 hand.fingers.update(hand.input, frame, xr.getReferenceSpace());
             }
             drawPointing(dt);
-            if (table) table.update(dt, hands);
+            if (table) table.update(dt, hands, actions.map(a => a.stick));
             runBlink(dt);
             return true;
         }

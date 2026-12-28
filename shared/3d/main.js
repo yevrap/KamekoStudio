@@ -14,6 +14,7 @@ import { ROOM } from './shops.js';
 import { createMaps, makeBoard } from './map.js';
 import { createVR } from './vr.js';
 import { createDurakTable } from './durak-table.js';
+import { createGameScreen } from './game-screen.js';
 import { vrSupported, inHeadset } from '../vr/actions.js';
 
 const SPEED = 4.5;             // meters a second
@@ -195,7 +196,6 @@ function run() {
     const spot = straightToTable ? nearestOpen(doorOf('left table').stand) : saved ? nearestOpen(saved) : { x: START.x, z: START.z };
     let heading = saved ? saved.heading : 0;          // 0 faces north
     let door = null;          // the door you stand at
-    let leaving = null;       // the game to open once VR has ended
     let playing = null;       // the game open over the town
     let entered = false;
     let inVR = false;
@@ -250,7 +250,7 @@ function run() {
 
     const vr = createVR({ renderer, scene, camera, rig, music, targets, outside, places, travel,
         shortcuts: () => shortcuts.map(s => ({ ...s, here: Boolean(door && !vr.isSeated() && door.game.slug === s.id) })),
-        standUp: () => vr.hopTo(nearestOpen(doorOf('left table').stand)),
+        standUp: () => gameScreen ? closeGame() : vr.hopTo(nearestOpen(doorOf('left table').stand)),
         onPlay: () => door && openGame(door.game),
         placeOf: object => stops.find(s => s.game === doorAt(object).game),
         exact: object => board.targets.includes(object),
@@ -310,13 +310,37 @@ function run() {
         if (inVR && game.slug === 'durak') {
             sitDown();
         } else if (inVR) {
-            leaving = game;
-            vr.leave();
+            playOnScreen(game);
         } else if (game.over) {
             openOver(game);
         } else {
             location.href = game.url;
         }
+    }
+
+    // Every other game: its page on a big screen, or its own VR mode if it has one.
+    let gameScreen = null;
+    function playOnScreen(game) {
+        if (gameScreen) return;
+        const here = nearestOpen(spot);
+        gameScreen = createGameScreen(scene, game, here, {
+            back: closeGame,
+            menu: () => vr.menu.toggle(),
+            left() {
+                gameScreen = null;
+                door = null;                             // shows the new best score
+            },
+            lend: async guest => {
+                await vr.lend(guest);
+                closeGame();
+            }
+        });
+        vr.sit(gameScreen);
+    }
+
+    // Back to where you stood in the town.
+    function closeGame() {
+        if (gameScreen) vr.hopTo(gameScreen.head);
     }
 
     function sitDown() {
@@ -368,7 +392,7 @@ function run() {
         const words = door && (door.game.shop || door.game.map ? door.game.verb : `▶ ${door.game.verb} ${door.game.name}`);
         vr.panel.offer(door && door.game.map ? 'Stand at the map' : words,
             door && { durak: 'Sit down at the table', map: 'Then point at a place to go there',
-                wardrobe: 'Your choices are on a board', workshop: 'Your choices are on a board' }[door.game.slug] || 'Leaves VR and opens on the screen');
+                wardrobe: 'Your choices are on a board', workshop: 'Your choices are on a board' }[door.game.slug] || 'You stay in VR');
         $('play').hidden = !door;
         if (!door) return;
         $('play').href = door.game.url || '#';
@@ -958,12 +982,6 @@ function run() {
             entered = false;
         }
         moveCamera(0);
-        if (leaving) {
-            const game = leaving;
-            leaving = null;
-            if (game.shop) enterTown();
-            openGame(game);
-        }
         if (rate.total > 5) {
             $('vr-result').textContent = `Your VR visit ran at ${(rate.all / rate.total).toFixed(1)} frames a second, ` +
                 `with ${(100 * rate.late / rate.all).toFixed(1)}% of them late. The goal is a steady 72.`;
@@ -1009,5 +1027,5 @@ function run() {
     });
 
     // For tests.
-    window.arcadeTown = { spot, me, board, doors, walkTo, tap, table: () => durakTable, vr, rig, camera, renderer, state: () => ({ entered, inVR, door: door && door.game.slug, heading, ...rate }) };
+    window.arcadeTown = { spot, me, board, doors, walkTo, tap, table: () => durakTable, screen: () => gameScreen, openGame, closeGame, vr, rig, camera, renderer, state: () => ({ entered, inVR, door: door && door.game.slug, heading, ...rate }) };
 }

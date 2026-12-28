@@ -31,6 +31,7 @@ Requires Node.js 18+. The browser tests also need `npm install` once, and Chrome
 | `arcade-town.test.mjs` | `shared/3d/`: the town's plan, doors and walking |
 | `durak-table.test.mjs` | `shared/3d/durak-game.js`: the VR table's Durak, played to the end many times. Sitting down and moving cards run in `npm run e2e` |
 | `town-look.test.mjs`, `town-style.test.mjs`, `town-moving.test.mjs` | `shared/3d/`: what the Wardrobe and the Workshop offer, ways of moving in VR, damaged saves |
+| `town-lend.test.mjs` | `shared/3d/lend.js`: a game borrows the headset and gives it back. Playing each game on the VR screen runs in `npm run e2e` |
 | `vr-actions.test.mjs` | `shared/vr/actions.js`: sticks, triggers, pinches and thumb swipes |
 | `season.test.mjs` | `shared/season.js`: when a season turns over, goals, medals |
 | `music.test.mjs` | `shared/music/`: every song has its file, small enough for a phone |

@@ -1,7 +1,7 @@
 # Kameko Studio — Roadmap
 
 Engineering director: Yevster  
-Last updated: 2026-12-27
+Last updated: 2026-12-28
 
 AI agents read this file to pick the next work item. It holds open work only: rows marked 🚧 are in progress, all others are open. Shipped and closed rows, and the dated session log, live in [`archive/roadmap-history.md`](archive/roadmap-history.md).
 
@@ -97,7 +97,6 @@ New mechanics that add replayability.
 | ID | Item | Effort | Status | Notes |
 |----|------|--------|--------|-------|
 | p3-43 | [Arcade Town](games/music-town/README.md) — walk into the Wardrobe and the Workshop | L | open | Yev, 2026-12-28: "i also want to be able to walk into the buildings to change the environment and player stuff. not just see the option and the door/color". Real rooms on every device: a mirror and outfits in one, small models of the themes in the other. Keep a quick way to change things from outside. |
-| p3-38 | [Arcade Town](games/music-town/README.md) — all games playable without leaving VR | L | open | Yev wants "all the games to be working in vr". Start with River Run: see *Staying in VR* in its README. |
 | p3-24 | [Arcade Town](games/music-town/README.md) step 2 — Yev's first pieces of art | L | open | Waits on Yev's verdict on p3-29 and their first pieces: see the art list. |
 | p3-44 | [Arcade Town](games/music-town/README.md) — things in the town that do something | M | open | Low priority. Yev, 2026-12-28: "add some whimsey to the game. the water features and others things could have actions that could trigger some cool effects". |
 | p3-08 | New game jam — One-tower roguelike with hero sortie (B1+) | M | open | Questionnaire 2026-07-14, Q4=B1+: single central tower, waves converge from all sides, draft 1-of-3 upgrades between waves — plus a tappable **hero-sortie ability** (the Kingdom Rush itch as an ability, not a repositionable unit; growing it into B2 is a post-verdict decision). Meta-progression: **light unlocks** — new upgrade cards join the draft pool after milestones (not pure Balatro-clean runs). Between-wave drafting is the natural pause point. Design source: [New Game Directions](planning/new-game-directions.md) note §B1. |

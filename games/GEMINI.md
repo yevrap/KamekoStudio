@@ -235,7 +235,7 @@ In Three.js games, obstacle arrays store objects of shape `{ mesh, boundingBox }
 
 1. Create `games/<game-name>/` with `index.html`, `style.css`, and ES module files (`main.js` + supporting modules)
 2. Add a card to root `index.html` with `href="games/<game-name>/"` (**trailing slash, not** `index.html`) and `id` matching `lastPlayed_<id>` key
-3. Add a cabinet in the 3D town: a place in `CABINETS` in `shared/3d/town.js` and a row in `shared/3d/games.js`. `npm test` fails while an arcade game has none
+3. Add a cabinet in the 3D town: a place in `CABINETS` in `shared/3d/town.js` and a row in `shared/3d/games.js`. `npm test` fails while an arcade game has none. It then also plays in VR, on the town's big screen: load `settings.js` before any classic script that asks for frames
 4. Include `shared/utils.js` (if needed) and `shared/settings.js` with `data-gallery-depth="2"`
 5. Add `localStorage.setItem('lastPlayed_<id>', Date.now())` at session start
 6. Add `settingsOpened` / `settingsClosed` pause/resume listeners

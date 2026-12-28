@@ -1031,7 +1031,17 @@ await test('river-run: the VR button is big in a headset and small on a phone or
 async function wearHeadset(page) {
   await page.evaluateOnNewDocument(await fs.readFile(path.join(ROOT, 'node_modules/iwer/build/iwer.min.js'), 'utf8') + `
     ;window.quest = new IWER.XRDevice(IWER.metaQuest3);
-    window.quest.installRuntime({ forceInstall: true });`);
+    if (parent === window) window.quest.installRuntime({ forceInstall: true });
+    else {
+      // A game in the town's frame draws for the town's headset, not one of its own. As on a
+      // Quest, its page gets no frames from the browser while VR is on.
+      window.XRWebGLLayer = parent.XRWebGLLayer;
+      for (const type of [WebGLRenderingContext, WebGL2RenderingContext]) type.prototype.makeXRCompatible = async () => {};
+      if (parent.arcadeTown) {
+        window.requestAnimationFrame = () => 0;
+        window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+      }
+    }`);
 }
 async function openInHeadset(page) {
   await wearHeadset(page);
@@ -1654,8 +1664,144 @@ await test('town: in VR, point at a far sign to go to its cabinet, then press Pl
   await page.waitForFunction(() => arcadeTown.state().door === 'river-run', { timeout: 10000 });
   await sleep(1000);
   await page.evaluate(() => aimAt(arcadeTown.vr.panel.center('play')));
-  await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 8000 }), pull().catch(() => {})]);
-  assert(new URL(page.url()).pathname === '/games/river-run/', 'opened ' + page.url());
+  await pull();
+  await page.waitForFunction(() => arcadeTown.screen(), { timeout: 5000 });
+  assert(await page.evaluate(() => arcadeTown.state().inVR), 'playing a game left VR');
+});
+
+// In the headset, at a game's cabinet, with its page on the big screen.
+async function playInVR(page, slug) {
+  await wearHeadset(page);
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.evaluate(() => localStorage.clear());     // an earlier test may have chosen Russian
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#start .vr-button', { visible: true });
+  await page.evaluate(() => quest.position.set(0, 1.6, 0));
+  await page.click('#start .vr-button');
+  await page.waitForFunction(() => arcadeTown.state().inVR, { timeout: 5000 });
+  await page.evaluate(async slug => {
+    const THREE = await import('/shared/vendor/three-r185/three.module.min.js');
+    const at = arcadeTown.doors.find(d => d.game.slug === slug);
+    window.townDraws = arcadeTown.renderer.render;
+    if (slug !== 'river-run') arcadeTown.renderer.render = () => {};     // drawing the town without a graphics card is slow
+    window.gamePage = () => arcadeTown.screen().frame.contentWindow;
+    window.aimIn = (input, from, to) => {
+      const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(...from), new THREE.Vector3(...to), new THREE.Vector3(0, 1, 0)));
+      input.position.set(...from);
+      input.quaternion.set(q.x, q.y, q.z, q.w);
+    };
+    window.aimMesh = (input, mesh, x = 0, y = 0) => {
+      arcadeTown.rig.updateMatrixWorld(true);
+      aimIn(input, [0.15, 1.2, -0.2], arcadeTown.rig.worldToLocal(mesh.localToWorld(new THREE.Vector3(x, y, 0))).toArray());
+    };
+    // Points at a place on the game's page, in its own pixels.
+    window.aimPage = (input, x, y) => {
+      const { screen } = arcadeTown.screen(), { width, height } = screen.geometry.parameters;
+      aimMesh(input, screen, (x / gamePage().innerWidth - 0.5) * width, (0.5 - y / gamePage().innerHeight) * height);
+    };
+    // The middle of the first thing you can see that fits, or null.
+    window.placeOf = (selector, text = '') => {
+      const e = [...gamePage().document.querySelectorAll(selector)].find(e => e.checkVisibility({ visibilityProperty: true }) && e.textContent.includes(text));
+      const box = e && e.getBoundingClientRect();
+      return box ? [box.x + box.width / 2, box.y + box.height / 2] : null;
+    };
+    arcadeTown.vr.hopTo(at.stand);
+    setTimeout(() => arcadeTown.openGame(at.game), 500);
+  }, slug);
+  const loaded = slug === 'river-run' ? () => document.querySelector('iframe')?.contentWindow.riverRunGame?.renderer?.xr.isPresenting
+    : () => arcadeTown.screen()?.page()?.cost.pictures > 0;
+  await page.waitForFunction(loaded, { timeout: 15000 });
+  await sleep(500);
+  const input = hand => hand ? 'quest.hands.right' : 'quest.controllers.right';
+  const hold = async (on, hand) => {
+    await page.evaluate(`${input(hand)}.${hand ? `updatePinchValue(${on})` : `updateButtonValue('trigger', ${on})`}`);
+    await sleep(150);
+  };
+  const aim = async (x, y, hand) => {
+    await page.evaluate(`aimPage(${input(hand)}, ${x}, ${y})`);
+    await sleep(hand ? 500 : 150);
+  };
+  return {
+    hold, aim,
+    async press(selector, text, hand) {
+      const place = await page.evaluate((s, t) => placeOf(s, t), selector, text);
+      assert(place, `${slug}: nothing to press at ${selector} ${text || ''}`);
+      await aim(...place, hand);
+      await hold(1, hand);
+      await hold(0, hand);
+      await sleep(300);
+    }
+  };
+}
+
+const ON_SCREEN = [
+  ['hidden-object', 'button', 'Play', () => /\d+s/.test(gamePage().document.body.innerText)],
+  ['astro-salon', 'button', 'Open the salon', () => /Guest 1/.test(gamePage().document.body.innerText)],
+  ['maze-warden', 'button', 'Play', () => Boolean(placeOf('button', 'Start wave 1'))],
+  ['keypad-quest', 'button', '▶ Play', () => Boolean(placeOf('button', 'Skip'))],
+  ['tysiacha', 'button', '▶ Play', () => Boolean(placeOf('#hand .card'))],
+  ['black-hole-in-one', 'button', 'Play golf', () => /Hole 1/.test(gamePage().document.body.innerText)]
+];
+for (const [slug, selector, text, begun] of ON_SCREEN) {
+  await test(`town: in VR ${slug} opens on the big screen, starts, and gives the town back`, async page => {
+    const { press, hold } = await playInVR(page, slug);
+    await press(selector, text);
+    await page.waitForFunction(begun, { timeout: 5000 });
+    const pictures = await page.evaluate(() => arcadeTown.screen().page().cost.pictures);
+    assert(pictures > 1, 'the screen still shows the first picture');
+    if (slug === 'tysiacha') {
+      // From the handheld menu instead of the button under the screen.
+      await page.evaluate(() => { arcadeTown.vr.menu.open(null); arcadeTown.vr.menu.press('standUp'); });
+    } else {
+      await page.evaluate(() => aimMesh(quest.controllers.right, arcadeTown.screen().out));
+      await sleep(200);
+      await hold(1);
+      await hold(0);
+    }
+    await page.waitForFunction(() => !arcadeTown.screen() && !arcadeTown.vr.isSeated(), { timeout: 5000 });
+    await sleep(300);
+    const left = await page.evaluate(slug => ({ frames: document.querySelectorAll('iframe').length, state: arcadeTown.state(), slug }), slug);
+    assert(left.frames === 0 && left.state.inVR, 'the game is still open, or VR ended');
+    assert(left.state.door === slug, 'you came back somewhere else: ' + left.state.door);
+  });
+}
+
+await test('town: in VR a bare hand aims and drops an orb in Pachinko Bazaar', async page => {
+  const { press, hold, aim } = await playInVR(page, 'pachinko-bazaar');
+  await page.evaluate(() => { quest.primaryInputMode = 'hand'; });
+  await sleep(300);
+  await press('button', 'Play', true);
+  await aim(520, 300, true);
+  await hold(1, true);
+  await aim(590, 300, true);
+  await hold(0, true);
+  const mode = await page.evaluate(async () => (await gamePage().eval("import('/games/pachinko-bazaar/state.js')")).state.mode);
+  assert(mode === 'drop', 'letting go did not drop an orb: ' + mode);
+});
+
+await test('town: in VR River Run gets the headset, plays, and gives it back without leaving VR', async page => {
+  const { hold } = await playInVR(page, 'river-run');
+  const river = expression => page.evaluate(`document.querySelector('iframe').contentWindow.eval(${JSON.stringify(expression)})`);
+  const session = await page.evaluateHandle(() => arcadeTown.renderer.xr.getSession());
+  const press = async place => {
+    await page.evaluate(to => aimIn(quest.controllers.right, [0.2, 1.3, -0.2], to), place);
+    await sleep(400);
+    await hold(1);
+    await hold(0);
+    await sleep(500);
+  };
+  const frames = () => page.evaluate(() => arcadeTown.state().all);
+  await press(START);
+  assert(await river('!isGameOver'), 'Start did not start a run');
+  const before = await frames();
+  await sleep(500);
+  assert(await frames() === before, 'the town still draws while River Run has the headset');
+  await river('riverRunGame.endRun()');
+  await sleep(1000);
+  await press([0.16, 1.262, -0.55]);
+  await page.waitForFunction(() => !arcadeTown.screen() && !arcadeTown.vr.isSeated(), { timeout: 5000 });
+  assert(await page.evaluate(s => s === arcadeTown.renderer.xr.getSession() && arcadeTown.state().inVR, session), 'VR ended');
+  assert(await frames() > before, 'the town does not draw again');
 });
 
 await test('town: in VR you walk and hop with controllers and with bare hands, low motion only hops, and the choice is saved', async page => {
