@@ -1,11 +1,15 @@
 {
-  "version": 137,
+  "version": 139,
   "buildDate": "2026-12-28",
-  "timestamp": 1798487296640,
+  "timestamp": 1798488393506,
   "news": [
     {
-      "version": 137,
+      "version": 139,
       "text": "Updates are easier to see, in the Lab too"
+    },
+    {
+      "version": 138,
+      "text": "Block Fall: place shapes anywhere"
     }
   ]
 }

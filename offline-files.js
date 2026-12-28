@@ -2,11 +2,11 @@
 self.OFFLINE_FILES = {
   "3d.html": "395cd624e9feb217",
   "drafts/bee-garden/index.html": "425ffaf0a6a0bc3e",
-  "drafts/block-fall/index.html": "45ba38068071b07a",
+  "drafts/block-fall/index.html": "78021ecca59904ff",
   "drafts/flow-glider/index.html": "9384d20c9ba4d8de",
-  "drafts/index.html": "06e1d22727dbd9b3",
+  "drafts/index.html": "4b9a3b487c3eb050",
   "drafts/music-town/index.html": "d48d6272589da2aa",
-  "drafts/rain-jar/index.html": "d0583fff77b95cea",
+  "drafts/rain-jar/index.html": "bf89d3a3aab0bf42",
   "drafts/skazka-trail/engine.js": "ba7e5ba5e55a74ef",
   "drafts/skazka-trail/index.html": "89a3dd33035e0ee2",
   "drafts/skazka-trail/tales/geese-swans.js": "15247b73d6547c62",
@@ -206,5 +206,5 @@ self.OFFLINE_FILES = {
   "shared/vr/game-tab.js": "5724ba4194f69427",
   "shared/vr/handheld.js": "a3ce3f76f7110ac3",
   "shared/vr/menu.js": "eb8e2693e1ad42bc",
-  "version.json": "28235aa875ab0dd5"
+  "version.json": "318529686c2cd719"
 };
