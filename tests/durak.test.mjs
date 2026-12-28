@@ -1008,7 +1008,7 @@ test('fieldLayout: no room at all falls back to the minimum width, never below',
   assert.equal(fieldLayout(0, 330, 320, PHONE).cardW, PHONE.maxW);
 });
 
-test('the turn line names the card to beat and the ranks that may be added (p1-87)', async () => {
+test('the turn line names the card to beat and the ranks that may be added (p1-88)', async () => {
   const { yourTurnText } = await import('../games/durak/log.js');
   const { state } = await import('../games/durak/state.js');
   const { Card } = await import('../games/durak/constants.js');

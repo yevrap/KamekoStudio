@@ -88,7 +88,7 @@ Classic tournament rules, toggled on the New Match screen:
 | Sound synthesized, not sampled | Keeps the repo asset-free (static-files constraint); each new sound is a few lines in `sfx.js`. |
 | Hints in the log are snapshots | The 📜 log records what the coach *said at that moment*, so hints logged before a language switch keep their original language — an accurate record, not a bug. |
 
-## Larger on a phone (December 28, 2026 — p1-87)
+## Larger on a phone (December 28, 2026 — p1-88)
 
 Yev found the card games hard to read on a phone. Tysiacha shares Durak's fix: large ranks and suits, gold trump cards and a gold trump sign, and a bigger hand that is always fully in view, in two rows when you hold ten in the exchange. Scores and the turn line are larger. The table stays empty during the exchange, and on a short phone the deal-and-trick line is hidden to leave room for the cards.
 

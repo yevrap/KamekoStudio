@@ -3341,7 +3341,7 @@ for (const [label, vp] of [
 }
 
 // Yev (2026-12-28), on a Pixel: "the cards and suits are too small … the highlight for the trump suits are also pretty hard to see".
-await test('cards on a phone: large, the whole hand in view, trumps gold, and each one answers a tap where it shows (p1-87)', async page => {
+await test('cards on a phone: large, the whole hand in view, trumps gold, and each one answers a tap where it shows (p1-88)', async page => {
   const ranks = [6, 7, 8, 9, 10, 11, 12, 13, 14];
   const full = [1, 2, 3, 4].flatMap(suit => ranks.map(rank => [rank, suit]));
   for (const [width, height] of [[412, 839], [360, 640]]) {
@@ -3495,7 +3495,7 @@ await test('tysiacha: the hand holds still under the pointer, and a shaky press 
   assert(await selected() === null, 'pressing where the raised card was did not put it back');
 });
 
-await test('tysiacha: on a phone, giving away two of ten cards works in two rows, and trumps are gold (p1-87)', async page => {
+await test('tysiacha: on a phone, giving away two of ten cards works in two rows, and trumps are gold (p1-88)', async page => {
   await page.setViewport({ width: 412, height: 839, isMobile: true, hasTouch: true });
   await page.goto(base + '/games/tysiacha/', { waitUntil: 'load' });
   await sleep(500);
