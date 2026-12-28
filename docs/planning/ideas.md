@@ -7,6 +7,13 @@
 
 - [ ] **Music visualizers.** Yev, 2026-12-28: "i like the idea of visualizers for the music but that's not the current state of things". Watching a game play itself isn't one, except River Run for now. Something made to be looked at that moves with the song: the river, the town's sky, or a page of its own. Not asked for yet.
 
+- [ ] **More small surprises in the games** (Claude's suggestions, after p1-98). Rules so far: never explained, never in the way, no tickets, one line in `shared/finds.js`.
+  - Drop & Merge: a long chain makes the whole jar hop once.
+  - Line Up: tap the same shape a few times and its twins wiggle back.
+  - Black Hole in One: a shooting star now and then; aim at it and it leaves a trail.
+  - Maze Warden: the core hums back when you tap it between waves.
+  - Tysiacha: opponents fidget with their cards, as in Durak.
+
 ## Backlog
 
 - [ ] **P2 · MENU-1 — Replace the quick game-switcher with three top-bar two-click icons + a footer version number.** Triaged 2026-07-24 from the raw inbox note: *"in the menu side bar, i don't want the quick switcher. i want the back to gallery, light/dark mode, and app refresh to be in the top next to the word menu as icons but two click. one click to enable and bring up a dialogue like help text and then the second to perform the action. show the version number at the bottom."*

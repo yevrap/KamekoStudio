@@ -7,6 +7,7 @@
 import { TAP_SLOP, fitTouchAction } from '../../shared/hand-tap.js';
 import { state, isTrump, adjacentContributors } from './state.js';
 import { suitName, cardStrength } from './constants.js';
+import { riffle } from './sfx.js';
 import { buildCardFaceSvg, buildCardBackSvg, suitSvgForWatermark } from './cards.js';
 import { getHardAiMove } from './ai.js';
 import { cardPlayable, forcedAction, shutOutOfThrowIn } from './gameplay.js';
@@ -200,6 +201,24 @@ function renderOpponents() {
   }
 }
 
+// A surprise nobody is told about: tap an opponent's cards and they fan them out for a
+// moment. Only backs, so nothing is given away.
+function fidget(cardWrap, cards) {
+  if (cards < 2 || cardWrap.querySelector('.fidget')) return;
+  riffle();
+  globalThis.KamekoFinds?.found('durak-fan');
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var front = cardWrap.querySelector('svg');
+  for (var i = 0; i < Math.min(cards, 5) - 1; i++) {
+    var side = (i % 2 ? 1 : -1) * Math.ceil((i + 1) / 2);
+    var back = front.cloneNode(true);
+    back.classList.add('fidget');
+    cardWrap.insertBefore(back, front);
+    back.animate({ transform: ['none', 'rotate(' + side * 17 + 'deg)', 'rotate(' + side * 13 + 'deg)', 'rotate(' + side * 17 + 'deg)', 'none'] },
+      { duration: 900, easing: 'ease-in-out' }).finished.then(function () { this.remove(); }.bind(back), function () {});
+  }
+}
+
 function buildOpponentTile(seat) {
   var p = state.players[seat];
   var tile = document.createElement('div');
@@ -218,6 +237,7 @@ function buildOpponentTile(seat) {
   countBadge.textContent = p.hand.length;
   cardWrap.appendChild(countBadge);
 
+  cardWrap.addEventListener('click', function () { fidget(cardWrap, p.hand.length); });
   tile.appendChild(cardWrap);
 
   var nameEl = document.createElement('div');

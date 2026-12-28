@@ -302,6 +302,41 @@ export function colorObstacles(dark) {
   for (const kind of Object.values(KINDS)) kind.material.color.set(dark ? kind.dark : kind.light);
 }
 
+// ── Visitors (bubbles.js). No plum line, because nothing here can sink the boat ─
+
+const ball = (r, x, y, z, sx = 1, sy = 1, sz = 1) => new THREE.IcosahedronGeometry(r, 1).scale(sx, sy, sz).translate(x, y, z);
+const beak = (r, l, y, z) => new THREE.ConeGeometry(r, l, 5).rotateX(Math.PI / 2).translate(0, y, z);
+const duck = (body, wing) => join([
+  [ball(0.3, 0, 0.12, 0, 0.8, 0.65, 1.15), body],
+  [new THREE.ConeGeometry(0.14, 0.24, 5).rotateX(-Math.PI / 2.6).translate(0, 0.22, -0.34), body],
+  [ball(0.18, 0, 0.18, -0.02, 1.45, 0.6, 1.1), wing],
+  [ball(0.17, 0, 0.46, 0.22), body],
+  [beak(0.07, 0.18, 0.44, 0.44), 0xff8a3d],
+  [ball(0.03, 0.12, 0.52, 0.32), PLUM], [ball(0.03, -0.12, 0.52, 0.32), PLUM]
+]);
+const fish = (body, fin) => join([
+  [ball(0.2, 0, 0, 0, 0.6, 0.9, 1.7), body],
+  [new THREE.ConeGeometry(0.2, 0.28, 4).scale(0.35, 1, 1).rotateX(Math.PI / 2).translate(0, 0, -0.4), fin],
+  [new THREE.ConeGeometry(0.12, 0.2, 4).scale(0.3, 1, 1).translate(0, 0.22, 0), fin],
+  [ball(0.03, 0.09, 0.05, 0.22), PLUM], [ball(0.03, -0.09, 0.05, 0.22), PLUM]
+]);
+const tail = () => join([
+  [new THREE.CylinderGeometry(0.13, 0.36, 1.2, 8).translate(0, 0.5, 0), 0x7a63c9],
+  ...[1, -1].map(side => [new THREE.IcosahedronGeometry(0.42, 1).scale(1.25, 0.3, 0.6).rotateZ(side * 0.45).translate(side * 0.45, 1.24, 0), 0x8f7ae0])
+]);
+const VISITOR_SHAPES = {
+  fish0: () => fish(0xff8570, GOLD), fish1: () => fish(GOLD, CORAL), fish2: () => fish(0x6ff5d0, 0x2a9d9a),
+  duck: () => duck(0xffffff, CREAM), duckling: () => duck(GOLD, 0xffb074), whale: tail
+};
+const visitorShapes = {};
+/** A visitor's mesh. Shapes are made once and kept. */
+export const buildVisitor = name => new THREE.Mesh(visitorShapes[name] ||= VISITOR_SHAPES[name](), paintedMaterial);
+export function buildBubble(r, color) {
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.4, depthWrite: false }));
+  mesh.add(new THREE.Mesh(new THREE.SphereGeometry(r * 0.18, 8, 6).translate(r * 0.4, r * 0.5, -r * 0.6), new THREE.MeshBasicMaterial({ color: 0xffffff })));
+  return mesh;
+}
+
 // ── The banks: one shape for each kind of place, tinted by the page ──────────
 
 const cone = (r, h, sides, y) => new THREE.ConeGeometry(r, h, sides).translate(0, y + h / 2, 0);
@@ -421,6 +456,14 @@ function dot(width, height) {
 }
 export const ripple = () => dot(31, 5);
 export const spark = () => dot(30, 30);
+
+/** A small bubble: a ring, a little light inside, and a glint. */
+export function bubble() {
+  const texture = dot(28, 28), ctx = texture.image.getContext('2d');
+  ctx.fillStyle = '#444'; ctx.beginPath(); ctx.arc(32, 32, 21, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(40, 24, 6, 0, 7); ctx.fill();
+  return texture;
+}
 
 const icon = path => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
 const SPEAKER = '<path fill="currentColor" d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/>';

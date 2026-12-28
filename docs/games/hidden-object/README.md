@@ -36,3 +36,7 @@ The furthest round is kept and shown on the first and last cards. A wrong tap co
 ## Next
 
 Yev, 2026-12-27, about this game and others: "i feel like i need a better game loop. not just playing an endless scene." The proposal is six rooms with a short list each and one clock (p2-63). It waits for a verdict on [River Run's trips](../river-run/README.md), which came first.
+
+## A small surprise
+
+A surprise nobody is told about (p1-98): poke the same wrong object three times and it turns a somersault. It costs nothing but the time.

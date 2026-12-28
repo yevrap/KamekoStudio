@@ -2,7 +2,7 @@ import {
     ROUND_DURATION, BASE_SPEED_MULTIPLIER, SPEED_INCREMENT_PER_ROUND, INITIAL_SPEED_FACTOR,
     MIN_SPEED_AFTER_COLLISION, BLINK_INTERVAL_VISIBLE_BASE, BLINK_INTERVAL_INVISIBLE_BASE, BLINK_INTERVAL_INVISIBLE_LONG,
     allPossibleItems, numItemsToDisplay, minRelativeSize, maxRelativeSize, MIN_ROOM, MAX_ROOM,
-    TAP_REACH, REVEAL_MS, FASTER_FROM, BLINK_FROM, BEST_KEY,
+    TAP_REACH, REVEAL_MS, TICKLISH, SPIN_MS, FASTER_FROM, BLINK_FROM, BEST_KEY,
 } from './constants.js';
 import { state, dom } from './state.js';
 import { sprite, forgetSprites, pictureUrl, paintRoom } from './art.js';
@@ -138,6 +138,8 @@ function makeObject(item, isTarget) {
         isVisible: true,
         opacity: 1,
         shake: 0,
+        pokes: 0,
+        spin: 0,
         blinkTimer: BLINK_INTERVAL_VISIBLE_BASE + Math.random() * 500,
         timeVisible: BLINK_INTERVAL_VISIBLE_BASE,
         timeInvisible: round >= 15 ? BLINK_INTERVAL_INVISIBLE_LONG : BLINK_INTERVAL_INVISIBLE_BASE,
@@ -223,7 +225,7 @@ export function animateScene(now) {
     } else {
         state.revealLeft -= ms;
     }
-    for (const obj of state.gameObjects) obj.shake = Math.max(0, obj.shake - ms);
+    for (const obj of state.gameObjects) { obj.shake = Math.max(0, obj.shake - ms); obj.spin = Math.max(0, obj.spin - ms); }
     for (const ripple of state.ripples) ripple.age += ms;
     state.ripples = state.ripples.filter(ripple => ripple.age < 450);
 
@@ -284,8 +286,9 @@ function drawObject(obj, opacity, grow) {
     if (opacity <= 0.01) return;
     const { ctx } = dom, wide = widthOf(obj), ratio = dom.canvas.width / state.width;
     ctx.save();
-    ctx.translate(obj.x * state.width + Math.sin(obj.shake / 22) * obj.shake / 45, obj.y * state.height);
-    ctx.rotate(obj.angle);
+    const hop = 1 - obj.spin / SPIN_MS;   // a somersault: up, once round, and down
+    ctx.translate(obj.x * state.width + Math.sin(obj.shake / 22) * obj.shake / 45, obj.y * state.height - Math.sin(hop * Math.PI) * wide * 0.7);
+    ctx.rotate(obj.angle + (obj.spin ? hop * hop * (3 - 2 * hop) * 2 * Math.PI : 0));
     ctx.scale(grow, grow);
     ctx.globalAlpha = opacity;
     ctx.drawImage(sprite(obj.name, wide * ratio), -wide / 2, -wide / 2, wide, wide);
@@ -307,6 +310,12 @@ export function handleTap(event) {
     state.ripples.push({ x, y, age: 0, right });
     if (right) return endRound(true);
     if (!nearest) return;
+    if (++nearest.pokes % TICKLISH === 0) {
+        nearest.spin = SPIN_MS;
+        sfx.giggle();
+        globalThis.KamekoFinds?.found('hidden-somersault');
+        return;
+    }
     nearest.shake = 320;
     sfx.wrong();
 }

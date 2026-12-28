@@ -10,6 +10,7 @@
 
 import { GAMES, note } from './season.js';
 import { counted, collection } from './medals.js';
+import './finds.js';
 
 export const SAVE_KEY = 'play_stats';       // { device: { since, games: { id: seconds }, days: { day: seconds } } }
 const DEVICE_KEY = 'play_device';           // which of those is this one
@@ -93,7 +94,7 @@ const ROWS = {
     ['Best score', d.saved('tysiachaHighScore')], ['Bids made', d.total('bid')], ['Marriages', d.total('marriage')]],
   keypadQuest: d => [['Best wave', d.saved('keypadQuestHighWave')], ['Waves cleared', d.total('wave')]],
   riverRun: d => [['Trips finished', d.total('trip')], ['Reached the sea', d.total('sea')], ['Hardest river', d.saved('riverRun_river')],
-    ['Endless runs', d.total('run')], ['Endless best', d.saved('riverRunHighScore')]],
+    ['Endless runs', d.total('run')], ['Endless best', d.saved('riverRunHighScore')], ['Bubbles ridden over', d.total('bubbles')]],
   materialsRun: d => [['Runs', d.total('run')], ['Survival won', d.total('survived')], ['Targets hit', d.total('targets')], ['Best score', d.saved('gridGameTopScoreScore')]],
   hiddenObject: d => [['Games', d.total('game')], ['Objects found', d.total('found')], ['Best round', d.saved('hiddenObject_best')]],
   astroSalon: d => [['Evenings', d.total('evening')], ['Stars', d.total('stars')], ['Best salon', d.saved('astroSalon_bestStars')], ['Best chart reading', d.saved('astroSalon_bestStarsChart')]],

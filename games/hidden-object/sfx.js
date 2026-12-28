@@ -11,3 +11,4 @@ export const found = () => synth.play(({ tone }) => { [659, 880, 1109, 1319].for
 export const wrong = () => synth.play(({ tone }) => tone({ freq: 210, sweepTo: 150, type: 'triangle', vol: 0.16, dur: 0.16 }));
 export const tick = () => synth.play(({ burst }) => burst({ freq: 2600, q: 4, vol: 0.3, dur: 0.04 }));
 export const timeUp = () => synth.play(({ tone }) => { [440, 370, 294].forEach((freq, i) => tone({ freq, type: 'triangle', vol: 0.15, at: i * 0.16, dur: 0.35 })); });
+export const giggle = () => synth.play(({ tone }) => { [784, 988, 880, 1175].forEach((freq, i) => tone({ freq, vol: 0.1, at: i * 0.075, dur: 0.09 })); });

@@ -127,3 +127,7 @@ Source: `games/durak/`
 - **It asks by changing under your finger**, not with a dialog: the row turns orange and says "Sure? Press again". One stray tap can't throw a match away, and two taps in the same place are quick.
 - **Watch Mode is gone.** Yev: "bunch of the games have watch options that don't make much sense". Seeing the computer play cards isn't something to look at. With it went Reveal all hands, its speeds and auto-restart.
 - **This replaces the October drawer order** (p1-54, above): play aids and settings now share one tab, and nothing folds.
+
+## A small surprise
+
+A surprise nobody is told about (p1-98): tap an opponent's cards and they fan them out for a moment, backs only.
