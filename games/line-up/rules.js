@@ -1,9 +1,12 @@
 // Line Up's rules, with nothing about the screen in them.
 
+import { dice } from '../../shared/puzzle/weeks.js';
+
 export const COLS = 7, ROWS = 8, KINDS = 5, FULL = 3;
 const at = (c, r) => r * COLS + c;
 
 // '#' is a square to light, '.' is empty floor. The board on top is always full.
+// These are the first week's; later weeks grow their own.
 export const LEVELS = [
     ['.......', '..###..', '.#####.', '.#####.', '.#####.', '.#####.', '..###..', '.......'],
     ['.......', '.##.##.', '#######', '#######', '.#####.', '..###..', '...#...', '.......'],
@@ -13,7 +16,28 @@ export const LEVELS = [
     ['#.#.#.#', '#######', '.#####.', '#######', '#######', '.#####.', '#######', '#.#.#.#'],
     ['#######', '#######', '#######', '#######', '#######', '#######', '#######', '#######']
 ];
-export const newSquares = n => [...LEVELS[n % LEVELS.length].join('')].map(ch => (ch === '#' ? 0 : -1));
+const SIZES = [16, 20, 24, 28, 32, 38, 44];
+
+// A level's squares, the same on every device: 0 to light, -1 for floor. A shape grows from the
+// middle, always the same left and right, and often top and bottom too.
+export function newSquares(week, n) {
+    if (week === 0 && n < LEVELS.length) return [...LEVELS[n].join('')].map(ch => (ch === '#' ? 0 : -1));
+    const random = dice(week, n), mirrored = random() < 0.6, size = n < SIZES.length ? SIZES[n] : SIZES[Math.floor(random() * SIZES.length)];
+    const squares = Array(COLS * ROWS).fill(-1), edge = [];
+    let count = 0;
+    const reach = (c, r) => { if (c >= 0 && c < COLS && r >= 0 && r < ROWS && squares[at(c, r)] < 0) edge.push([c, r]); };
+    const add = (c, r) => {
+        for (const [x, y] of [[c, r], [COLS - 1 - c, r], ...(mirrored ? [[c, ROWS - 1 - r], [COLS - 1 - c, ROWS - 1 - r]] : [])]) {
+            if (!squares[at(x, y)]) continue;
+            squares[at(x, y)] = 0;
+            count++;
+            reach(x + 1, y); reach(x - 1, y); reach(x, y + 1); reach(x, y - 1);
+        }
+    };
+    add(3, 3); add(3, 4);
+    while (count < size) add(...edge.splice(Math.floor(random() * edge.length), 1)[0]);
+    return squares;
+}
 
 // Every new tile is an even pick of the five. It never looks at the board.
 const pickKind = (random = Math.random) => Math.floor(random() * KINDS);

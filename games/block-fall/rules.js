@@ -1,5 +1,7 @@
 // Block Fall's rules, with nothing about the screen in them.
 
+import { dice } from '../../shared/puzzle/weeks.js';
+
 export const COLS = 8, ROWS = 10;
 // Each shape is a list of [column, row] blocks.
 export const SHAPES = [
@@ -173,4 +175,17 @@ export function settleBlocks(board, nextId, clearedRow = ROWS) {
     const next = newBoard(), falls = Array(board.length).fill(0);
     for (const k of chunks) for (const i of k.cells) { next[i + k.fall * COLS] = k.block; falls[i + k.fall * COLS] = k.fall; }
     return { board: next, falls, nextId };
+}
+
+// A week's levels: rows to clear, or two rows at once, which takes a little planning.
+const ROWS_TO_CLEAR = [8, 12, 14, 18, 20, 24, 30];
+export function goalFor(week, n) {
+    const random = dice(week, n);
+    // About two of the seven are pairs, never the first.
+    if (n && random() < 0.4) {
+        const need = 2 + Math.floor(random() * 3);
+        return { kind: 'pairs', need, text: `Clear two rows at once, ${need} times` };
+    }
+    const need = ROWS_TO_CLEAR[n < ROWS_TO_CLEAR.length ? n : Math.floor(random() * ROWS_TO_CLEAR.length)];
+    return { kind: 'rows', need, text: `Clear ${need} rows` };
 }

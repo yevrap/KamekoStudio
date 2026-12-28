@@ -8,10 +8,11 @@
 // vr.js treats it like the card table: see durak-table.js.
 import * as THREE from '../vendor/three-r185/three.module.min.js';
 import { buildDark, DEEP } from './game-screen.js';
-import { board, writeOn, pushedThrough, FONT } from '../vr/menu.js';
+import { board, rounded, writeOn, pushedThrough, FONT } from '../vr/menu.js';
 import { createEffects } from '../puzzle/effects.js';
 import { paletteFor, colorOf } from '../puzzle/palette.js';
 import { keep } from '../puzzle/saving.js';
+import { drawWeek, weekWidth, listWeeks, inAll } from '../puzzle/weeks.js';
 import { many } from './solids.js';
 
 export const PUZZLES = {
@@ -73,7 +74,47 @@ export function createPuzzleRoom(scene, puzzle, where, { back, menu, left }) {
     const more = label(0.13, 0.06, 0.15, -tall / 2 - 0.06 - front / 3, 28);
     const buttons = [next, out, more];
 
+    // This week's levels above the count, and the weeks before them on a board at your left.
+    const strip = board(THREE, 0.44, 0.06), wall = board(THREE, 0.42, 0.56);
+    strip.position.set(0, tall / 2 + 0.205, 0.03 + front);
+    wall.position.set(-wide / 2 - 0.3, 0.02, 0.1);
+    wall.rotation.y = 0.45;
+    stand.add(strip, wall);
+    let drawn = '';
+    function drawWeeks() {
+        const key = [game.week, game.doneIn(game.week)].join();
+        if (key === drawn) return;
+        drawn = key;
+        const g = strip.userData.g, box = 50;
+        g.clearRect(0, 0, 440, 60);
+        g.save();
+        g.translate((440 - weekWidth(game, game.week, box)) / 2, 5);
+        drawWeek(g, game, palette, game.week, box);
+        g.restore();
+        strip.userData.texture.needsUpdate = true;
+
+        const w = wall.userData.g;
+        w.clearRect(0, 0, 420, 560);
+        rounded(w, 0, 0, 420, 560, 18, '#180f38cc');
+        const text = (words, x, y, size, color) => {
+            Object.assign(w, { font: `600 ${size}px ${FONT}`, textAlign: 'left', textBaseline: 'middle', fillStyle: color });
+            w.fillText(words, x, y, 380);
+        };
+        text('Your weeks', 20, 36, 32, '#f1edff');
+        text(inAll(game) || 'Finish a level and it stays here', 20, 74, 21, '#c4badf');
+        listWeeks(game).slice(0, 4).forEach(({ week, name }, i) => {
+            const y = 124 + i * 110;
+            text(name, 20, y, 23, '#f1edff');
+            w.save();
+            w.translate(16, y + 20);
+            drawWeek(w, game, palette, week, 48);
+            w.restore();
+        });
+        wall.userData.texture.needsUpdate = true;
+    }
+
     function write(lit) {
+        drawWeeks();
         const line = (mesh, text, plain) => writeOn(mesh, text, { size: mesh.userData.size, lit: lit.includes(mesh), plain });
         line(status, game.status(), true);
         line(next, game.next());

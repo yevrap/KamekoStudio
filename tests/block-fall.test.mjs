@@ -88,7 +88,7 @@ test('letting go over the shapes on offer puts it back', () => {
 
 test('two hundred shapes in a row: rows clear, are counted and reported, and it never gets stuck', () => {
   let reported = 0;
-  globalThis.KamekoSeason = { report: (game, stats) => { assert.equal(game, 'blockFall'); assert.ok(stats.chain > 0); reported += stats.rows; } };
+  globalThis.KamekoSeason = { report: (game, stats) => { assert.equal(game, 'blockFall'); if (stats.level) return; assert.ok(stats.chain > 0); reported += stats.rows; } };
   try {
     const g = start();
     for (let i = 0; i < 200; i++) {

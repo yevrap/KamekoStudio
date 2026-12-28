@@ -2445,6 +2445,34 @@ for (const [slug, plan] of Object.entries(ROOMS)) {
   }
 }
 
+// ── The puzzles' weekly levels (shared/puzzle/weeks.js) ─────────────────────
+
+for (const [slug, id] of [['line-up', 'lineUp'], ['drop-merge', 'dropMerge'], ['block-fall', 'blockFall']]) {
+  await test(`${slug}: a finished weekly level shows under Your weeks, and is still there after a reload`, async page => {
+    await page.setViewport({ width: 320, height: 568, hasTouch: true });
+    await page.goto(`${base}/games/${slug}/`, { waitUntil: 'load' });
+    await page.waitForSelector('#week canvas');
+    const clear = await page.evaluate(() => document.querySelector('#week').getBoundingClientRect().left - document.querySelector('#settings-hamburger-btn').getBoundingClientRect().right);
+    assert(clear >= 0, 'the levels lie under the ☰ button by ' + -clear);
+    await page.evaluate(async () => {
+      const { game } = await import(location.pathname + 'main.js');
+      if (game.goal) game.count(game.goal.kind, game.goal.need);
+      else game.finishLevel();
+      game.onChange();
+    });
+    for (const again of [false, true]) {
+      if (again) await page.reload({ waitUntil: 'load' });
+      await page.tap('#week');
+      const words = await page.$eval('.over', e => e.textContent);
+      assert(/1 level finished since/.test(words) && /This week · 1 of 7/.test(words), words);
+      await page.tap('.over .main');
+      assert(!await page.$('.over'), 'Play should close it');
+    }
+    await page.goto(`${base}/season.html`, { waitUntil: 'load' });
+    assert((await page.$eval(`#levels a[href="games/${slug}/"]`, e => e.textContent)).includes('This week: 1 of 7'), 'the season page should know');
+  });
+}
+
 // ── The ☰ menu (shared/settings.js) ─────────────────────────────────────────
 
 const GAME_SLUGS = ['durak', 'tysiacha', 'keypad-quest', 'materials-run', 'hidden-object', 'river-run', 'astro-salon', 'pachinko-bazaar',

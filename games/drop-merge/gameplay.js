@@ -2,7 +2,9 @@
 // and no page here, so the tests, the flat page and VR all run the same game. Places are in
 // the jar's own units (rules.js), with y going down from the rim.
 
-import { JAR, RADII, BIGGEST, pickPiece, newJar, addPiece, dropPiece, stepJar } from './rules.js';
+import { addGoals } from '../../shared/puzzle/weeks.js';
+import { picture } from './picture.js';
+import { goalFor, JAR, RADII, BIGGEST, pickPiece, newJar, addPiece, dropPiece, stepJar } from './rules.js';
 
 export const HEADROOM = 96;      // above the rim, for the piece in hand
 const STEP = 1 / 60, READY = 0.4;
@@ -17,8 +19,13 @@ export function createGame(fx) {
         chain: 0, chainLeft: 0,
         leaving: [],             // pieces floating out of a full jar
         restartHint: 'A fresh jar. Your count stays',
+        picture,
         onChange() {}
     };
+    addGoals(g, goalFor, words => {
+        globalThis.KamekoSeason?.report('dropMerge', { level: 1 });
+        fx.word(words, JAR.w / 2, JAR.h * 0.3, 0.9);
+    });
     let spare = 0;
 
     function fresh() {
@@ -34,13 +41,14 @@ export function createGame(fx) {
             g.chainLeft = 1;
             globalThis.KamekoSeason?.report('dropMerge', { merges: 1, chain: g.chain });
             fx.burst(e.x, e.y, e.level, 5 + e.level);
+            g.count(e.level);
             if (g.chain > 2) fx.word(`Chain of ${g.chain}!`, e.x, e.y - 20);
         } else if (e.type === 'glow') {
             g.total++;
             globalThis.KamekoSeason?.report('dropMerge', { biggest: 1 });
             g.chainLeft = 1.4;
             fx.burst(e.x, e.y, 'bright', 16, 6);
-            for (const p of e.lit) fx.burst(p.x, p.y, 'bright', 5);
+            for (const p of e.lit) { fx.burst(p.x, p.y, 'bright', 5); g.count(p.level); }
         } else if (e.type === 'full') empty();
         g.onChange();
     }
@@ -103,18 +111,18 @@ export function createGame(fx) {
     };
     g.load = (saved, records) => {
         fresh();
+        g.startGoal(saved?.goal);
         g.total = Math.max(saved?.total || 0, records?.dropMerge_made || 0);
         const level = n => Number.isInteger(n) && n >= 0 && n <= BIGGEST;
         for (const [n, x, y] of saved?.pieces || []) if (level(n) && Number.isFinite(x + y)) addPiece(g.jar, n, x, y).age = 2;
         if (saved && level(saved.held) && saved.queue?.length === 2 && saved.queue.every(level)) { g.held = saved.held; g.queue = saved.queue; g.jar.drops = saved.drops || 0; }
     };
-    g.save = () => ({ pieces: g.jar.pieces.map(p => [p.level, Math.round(p.x), Math.round(p.y)]), held: g.held, queue: g.queue, drops: g.jar.drops, total: g.total });
+    g.save = () => ({ pieces: g.jar.pieces.map(p => [p.level, Math.round(p.x), Math.round(p.y)]), held: g.held, queue: g.queue, drops: g.jar.drops, total: g.total, goal: g.savedGoal() });
     g.records = () => ({ dropMerge_made: g.total });
     g.restart = () => { if (g.jar.pieces.length) { empty(); g.onChange(); } };
     g.status = () => `◯ ${g.total}`;
     g.next = () => '';
     g.goNext = () => {};
-    g.hint = () => (g.total > 0 ? '' : g.jar.drops < 4 ? 'Tap to drop. Two of the same join into a bigger one.'
-        : 'Make the biggest one: everything it touches grows too.');
+    g.hint = () => (!g.total && !g.doneIn(g.week) && g.jar.drops < 4 ? 'Tap to drop. Two of the same join into a bigger one.' : g.goalText());
     return g;
 }

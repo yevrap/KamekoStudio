@@ -90,11 +90,40 @@ test('any swaps that match finish a level, and the next one starts', () => {
   } finally { delete globalThis.KamekoSeason; }
 });
 
+test('every shape for months ahead is even left and right, in one piece, and the same each time', () => {
+  for (let week = 0; week < 26; week++) for (let n = 0; n < 9; n++) {
+    const squares = newSquares(week, n), open = squares.flatMap((s, i) => (s === 0 ? [i] : []));
+    assert.deepEqual(newSquares(week, n), squares);
+    assert.ok(open.length >= 14 && open.length <= COLS * ROWS);
+    assert.ok(open.every(i => squares[i - i % COLS + COLS - 1 - i % COLS] === 0));
+    if (!week) continue;
+    const seen = new Set([open[0]]);
+    for (const i of seen) for (const j of open) if (neighbors(i, j)) seen.add(j);
+    assert.equal(seen.size, open.length);
+  }
+  assert.notDeepEqual(newSquares(1, 0), newSquares(2, 0));
+});
+
+test('a new week brings a new shape under the same tiles, and never takes a level back', () => {
+  let today = 0;
+  const at = (saved, weeks) => { const g = createGame(createEffects()); g.today = () => today; g.weeks = weeks; g.load(saved, { lineUp_level: 5 }); run(g); return g; };
+  const g = at(null, { 0: 4 }), saved = g.save();
+  today = 1;
+  const next = at(saved, { 0: 4 });
+  assert.deepEqual([next.board, next.squares, next.level, next.doneIn(0)], [g.board, newSquares(1, 0), 4, 4]);
+  assert.match(next.hint(), /Last week you finished 4/);
+  // A level that was finished, with Next level never pressed.
+  assert.equal(at({ ...saved, squares: saved.squares.map(s => (s < 0 ? s : FULL)) }, { 0: 5 }).level, 5);
+  // Saves from before there were weeks go on as they were.
+  const { week, ...old } = saved;
+  assert.deepEqual(at(old, {}).squares, g.squares);
+});
+
 test('a saved game comes back as it was, and a broken or older save keeps the level', () => {
   const g = start(), saved = JSON.parse(JSON.stringify(g.save()));
   assert.deepEqual(start(saved).board, g.board);
   assert.equal(start({ level: 4, board: [1], squares: [] }).status(), 'Level 5');
   const ahead = start(saved, { lineUp_level: 6 });
   assert.equal(ahead.status(), 'Level 6');
-  assert.deepEqual(ahead.squares, newSquares(5));
+  assert.deepEqual(ahead.squares, newSquares(0, 0));
 });

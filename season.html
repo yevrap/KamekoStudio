@@ -83,7 +83,7 @@
     </main>
 
     <script type="module">
-        import { MEDALS, GAMES, seasonAt, startOf, timeLeft, themeOf, levels, medalFor, medalSvg } from './shared/season.js';
+        import { MEDALS, GAMES, seasonAt, startOf, timeLeft, themeOf, levels, medalFor, medalSvg, weekDone } from './shared/season.js';
 
         const day = date => date.toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
 
@@ -114,7 +114,7 @@
                     <img src="shared/covers/${l.slug}.svg" alt="">
                     <span class="level-words"><small>${l.name}</small><strong>${l.text}</strong>${l.cleared
                         ? '<span class="done">✓ Cleared</span>'
-                        : `<span class="bar"><i style="--have:${l.have / l.need * 100}%"></i>${l.have} of ${l.need}</span>`}</span>
+                        : `<span class="bar"><i style="--have:${l.have / l.need * 100}%"></i>${l.have} of ${l.need}</span>`}${weekDone(l.id) === null ? '' : `<small>This week: ${weekDone(l.id)} of 7 new levels</small>`}</span>
                 </a>`).join('');
 
             document.getElementById('next').textContent =

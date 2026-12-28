@@ -1,5 +1,7 @@
 // Drop & Merge's rules and physics, with nothing about the screen in them.
 
+import { dice } from '../../shared/puzzle/weeks.js';
+
 export const JAR = { w: 360, h: 500, line: 0 };
 export const RADII = [20, 28, 37, 47, 58, 70, 85];
 export const BIGGEST = RADII.length - 1;
@@ -111,7 +113,7 @@ export function stepJar(jar) {
         const lit = all.filter(p => p !== t && !gone.has(p) && p.level < BIGGEST &&
             Math.hypot(p.x - t.x, p.y - t.y) < p.r + t.r + GLOW_REACH);
         lit.forEach(grow);
-        events.push({ type: 'glow', x: t.x, y: t.y, lit: lit.map(p => ({ x: p.x, y: p.y })) });
+        events.push({ type: 'glow', x: t.x, y: t.y, lit: lit.map(p => ({ x: p.x, y: p.y, level: p.level })) });
     }
 
     if (gone.size) jar.pieces = all.filter(p => !gone.has(p));
@@ -128,4 +130,15 @@ export function stepJar(jar) {
 
     jar.still = fastest < 14 && !events.length && !fusing && !over ? jar.still + dt : 0;
     return events;
+}
+
+const NAMES = ['blue', 'pink', 'yellow', 'green', 'purple', 'orange'];
+// A week's levels, from small to big: how many to make of which size.
+const LADDER = [[[3, 4], [4, 1]], [[4, 2], [3, 6]], [[4, 3], [3, 8]], [[5, 1], [4, 3]], [[5, 2], [4, 4]], [[6, 1], [5, 3]], [[6, 2], [5, 4]]];
+export function goalFor(week, n) {
+    const random = dice(week, n), step = LADDER[n < LADDER.length ? n : Math.floor(random() * LADDER.length)];
+    // The first choice is as likely again as the second.
+    const [size, need] = step[random() < 0.66 ? 0 : 1];
+    const text = size === BIGGEST ? 'Make the biggest circle' + (need > 1 ? ` ${need} times` : '') : need === 1 ? `Make ${size === 5 ? 'an' : 'a'} ${NAMES[size]} circle` : `Make ${need} ${NAMES[size]} circles`;
+    return { kind: size, need, text };
 }

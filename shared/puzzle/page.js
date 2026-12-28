@@ -7,12 +7,14 @@
 //   update(dt), busy()   nothing is drawn while busy is false
 //   save(), load(data), restart()
 //   status(), hint(), next()   the words around the board; next is a button's words, or ''
+//   picture(ctx, palette, week, n, done)   a weekly level, drawn small (weeks.js)
 //   records()         { key: value } kept in localStorage besides the save
 //
 // A game calls its onChange() after anything worth saving or saying.
 
 import { paletteFor, colorOf } from './palette.js';
 import { keep } from './saving.js';
+import { drawWeek, weekWidth, listWeeks, inAll } from './weeks.js';
 import { inHeadset, vrSupported } from '../vr/actions.js';
 
 export function openPuzzle({ id, title, game, fx, draw, rules }) {
@@ -21,10 +23,30 @@ export function openPuzzle({ id, title, game, fx, draw, rules }) {
     const statusEl = document.getElementById('status');
     const hintEl = document.getElementById('hint');
     const nextEl = document.getElementById('next');
-    let view = null, dirty = true, paused = false, last = 0, finger = null;
+    let stripKey = '', view = null, dirty = true, paused = false, last = 0, finger = null;
 
     const isDark = () => document.body.classList.contains('dark-mode');
     let palette = paletteFor(isDark());
+
+    // This week's levels, under the count. A tap opens every week you played.
+    const weekEl = document.createElement('button');
+    weekEl.id = 'week';
+    weekEl.type = 'button';
+    weekEl.setAttribute('aria-label', 'Your weeks');
+    document.querySelector('header').append(weekEl);
+    statusEl.before(weekEl);
+    const strip = document.createElement('canvas');
+    weekEl.append(statusEl, strip);
+    function drawStrip(on, week, box) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 3), w = weekWidth(game, week, box);
+        on.width = Math.round(w * dpr);
+        on.height = Math.round(box * dpr);
+        on.style.width = w + 'px';
+        on.style.height = box + 'px';
+        const c = on.getContext('2d');
+        c.scale(dpr, dpr);
+        drawWeek(c, game, palette, week, box);
+    }
 
     // A headset's own browser can play it in VR, in the town: see shared/3d/puzzle-room.js.
     if (inHeadset()) vrSupported().then(yes => {
@@ -55,6 +77,8 @@ export function openPuzzle({ id, title, game, fx, draw, rules }) {
         nextEl.textContent = game.next();
         nextEl.hidden = !game.next();
         hintEl.textContent = game.next() ? '' : game.hint();
+        const key = [game.week, game.doneIn(game.week), isDark(), window.innerWidth < 360].join();
+        if (key !== stripKey) { stripKey = key; drawStrip(strip, game.week, window.innerWidth < 360 ? 28 : 32); }
         dirty = true;
     }
     const saves = keep(id, game);
@@ -136,7 +160,7 @@ export function openPuzzle({ id, title, game, fx, draw, rules }) {
         game.cancel();
     });
     window.addEventListener('keydown', e => {
-        if (paused || e.ctrlKey || e.metaKey || e.altKey || finger !== null || rulesEl.isConnected || e.target.closest?.('button, a, input')) return;
+        if (paused || e.ctrlKey || e.metaKey || e.altKey || finger !== null || rulesEl.isConnected || weeksEl.isConnected || e.target.closest?.('button, a, input')) return;
         if (!game.key(e.key.length === 1 ? e.key.toLowerCase() : e.key)) return;
         e.preventDefault();
         touched();
@@ -144,14 +168,29 @@ export function openPuzzle({ id, title, game, fx, draw, rules }) {
     nextEl.addEventListener('click', () => { touched(); nextEl.blur(); game.goNext(); });
 
     const rulesEl = document.createElement('div');
-    rulesEl.id = 'rules';
+    rulesEl.className = 'over';
     rulesEl.innerHTML = `<div role="dialog" aria-modal="true" aria-label="How to play"><h1>${title}</h1><ul>${rules.map(r => `<li>${r}</li>`).join('')}</ul><button class="main" type="button">Play</button></div>`;
     rulesEl.addEventListener('click', e => { if (e.target === rulesEl || e.target.closest('button')) rulesEl.remove(); });
-    window.addEventListener('keydown', e => { if (e.key === 'Escape') rulesEl.remove(); });
+    window.addEventListener('keydown', e => { if (e.key === 'Escape') { rulesEl.remove(); weeksEl.remove(); } });
+
+    const weeksEl = document.createElement('div');
+    weeksEl.className = 'over';
+    weeksEl.addEventListener('click', e => { if (e.target === weeksEl || e.target.closest('button')) { weeksEl.remove(); weekEl.focus({ preventScroll: true }); } });
+    function openWeeks() {
+        const total = inAll(game);
+        weeksEl.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Your weeks"><h1>Your weeks</h1>
+            <p>${total ? total + '. They stay here.' : 'Finish a level and it stays here.'} Seven new ones every Monday.</p>
+            <ol>${listWeeks(game).map(w => `<li><span>${w.name}</span><small>${w.week === game.week ? 'This week · ' : ''}${Math.min(w.done, 7)} of 7</small><canvas data-week="${w.week}"></canvas></li>`).join('')}</ol>
+            <button class="main" type="button">Play</button><a href="../../season.html" target="_top">This season’s levels in every game</a></div>`;
+        weeksEl.querySelectorAll('canvas').forEach(c => drawStrip(c, Number(c.dataset.week), 38));
+        document.body.append(weeksEl);
+        weeksEl.querySelector('button').focus({ preventScroll: true });
+    }
+    weekEl.addEventListener('click', openWeeks);
 
     window.addEventListener('settingsOpened', () => { paused = true; if (finger !== null) { finger = null; game.cancel(); } });
     window.addEventListener('settingsClosed', () => { paused = false; dirty = true; });
-    new MutationObserver(() => { palette = paletteFor(isDark()); dirty = true; }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(() => { palette = paletteFor(isDark()); weeksEl.remove(); show(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     new ResizeObserver(resize).observe(canvas);
 
     window.KamekoSettings?.registerGame({

@@ -48,6 +48,18 @@ Then, after playing it the same day: "the block game is a good start, i do want 
 - **In VR** the board hangs within reach in a quiet dark place, on the same save. Pick a shape up from beside the board and let go over an open space. A quick press turns it. It works right at the board or by pointing from your lap, with controllers or bare hands. Open it from its cabinet in the town, or with Play in VR on its page in a headset's browser. Tested only in Meta's emulator so far.
 - The three share their page, colors and effects (`shared/puzzle/`). The rules and the play itself know nothing about the page, so the tests play whole games and VR can run the same ones.
 
+## Weekly levels
+
+Yevster, 2026-12-28: "i like the cascade aspect, having a weekly reset working on the levels", and "have some reason to have played before in a way a player would notice and appreciate".
+
+- **What they are:** seven things to do each Monday: clear so many rows, or two rows at once. The board is never interrupted: a level finishes while you play, and the next one starts.
+- **Your weeks:** this week's seven are small pictures at the top. Tap them to see every week you played. In VR they hang on a board at your left. Back in a new week, the game says how many you finished last time.
+- **Part of the seasons, not a second system.** Weeks are the four weeks of a [season](../../planning/seasons.md) and carry its name. A finished level reports to the season like anything else, and there are no extra medals.
+- **Nothing runs out.** A missed week is only an empty place. A level begun on Sunday still counts for that week.
+- **Easy to change the look.** Only counts are saved. A picture is drawn from its week and number (`picture.js`), so a theme can replace it, past weeks included.
+
+The sizes come from a simulation, not from play. All of this but the weekly reset is Claude's proposal.
+
 ## Left out for now
 
-Weekly levels, more to show for having played before, and a theme. They are in [ideas](ideas.md).
+A theme, and more. They are in [ideas](ideas.md).

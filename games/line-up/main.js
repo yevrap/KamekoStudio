@@ -13,6 +13,7 @@ openPuzzle({
         'The squares under a match light up. A level is done when every square is lit.',
         'Four in a line clears the whole line. Five clears every shape of that kind.',
         'A match where nothing needs light sends a spark to a square that does.',
-        'There is no clock and no way to lose. Wait a little and a good swap wiggles.'
+        'There is no clock and no way to lose. Wait a little and a good swap wiggles.',
+        'Seven new levels come every Monday. Tap the small pictures at the top to see all you have finished.'
     ]
 });

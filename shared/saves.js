@@ -128,7 +128,7 @@ const SAVES = [
     lineUp_level dropMerge_made blockFall_rows
     studio_samovar_best studio_riverRun_highScore`],
   [lowest, 'blackHoleInOne_bestRound keypadQuestBestTime_*'], // golf, and seconds
-  [each, 'mazeWarden_meta blackHoleInOne_upgrades blackHoleInOne_glossarySeen'],
+  [each, 'lineUp_weeks dropMerge_weeks blockFall_weeks mazeWarden_meta blackHoleInOne_upgrades blackHoleInOne_glossarySeen'],
   [union, 'riverRun_routes blackHoleInOne_myMaps blackHoleInOne_discoveredChunks'],
   [decks, 'keypadQuest_decks'],
   [items, 'blackHoleInOne_inventory'],

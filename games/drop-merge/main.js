@@ -12,6 +12,7 @@ openPuzzle({
         'Drag to aim and let go, or just tap, to drop the circle. The next two are shown at the top.',
         'Two of the same join into the next size up. There are seven sizes.',
         'The biggest one makes everything it touches grow, then leaves the jar. The number at the top counts them.',
-        'A full jar is not a loss. It empties itself and you go on.'
+        'A full jar is not a loss. It empties itself and you go on.',
+        'Seven new levels come every Monday. Tap the small pictures at the top to see all you have finished.'
     ]
 });

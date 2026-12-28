@@ -2,6 +2,8 @@
 // here, so the tests, the flat page and VR all run the same game. Places are in tiles.
 
 import { COLS, ROWS, newSquares, newBoard, neighbors, swapped, findRuns, findMove, cellsToClear, lightSquares, allLit, refill } from './rules.js';
+import { addWeeks } from '../../shared/puzzle/weeks.js';
+import { picture } from './picture.js';
 
 const SWAP = 0.16, HINT_AFTER = 5, HINT_FOR = 8;
 export const CLEAR = 0.2;
@@ -17,16 +19,20 @@ export function createGame(fx) {
         sparks: [],           // light on its way to a square: { from, to, t, bend }
         picked: -1, cursor: -1, tip: null, idle: 0, moves: 0,
         restartHint: 'The same level, with new shapes',
+        picture,
         onChange() {}
     };
+    addWeeks(g);
     let press = null;
 
     const still = () => g.board.map(() => ({ dx: 0, dy: 0, v: 0, land: 0 }));
 
+    // level counts every one you ever reached; the week and what is done in it pick the shape.
     function begin(level, saved) {
         g.level = level;
+        if (!saved) g.startWeek();
         g.board = saved?.board || newBoard();
-        g.squares = saved?.squares || newSquares(level);
+        g.squares = saved?.squares || newSquares(g.week, g.doneIn(g.week));
         g.tiles = still();
         if (!saved) g.tiles.forEach((t, i) => { t.dy = -ROWS - 1 - (ROWS - Math.floor(i / COLS)) * 0.25; });
         g.glow = g.squares.map(b => Math.max(0, b));
@@ -66,6 +72,7 @@ export function createGame(fx) {
         g.chain = 0;
         if (allLit(g.squares)) {
             finish();
+            g.finishLevel();
             globalThis.KamekoSeason?.report('lineUp', { level: 1, reached: g.level + 1 });
         }
         else if (!findMove(g.board)) {
@@ -192,15 +199,22 @@ export function createGame(fx) {
         g.moves = saved?.moves || 0;
         const reached = (records?.lineUp_level || 1) - 1, level = Math.max(saved?.level || 0, reached);
         const good = saved?.level === level && saved?.board?.length === COLS * ROWS && saved.squares?.length === COLS * ROWS;
-        begin(level, good ? saved : null);
+        g.startWeek();
+        // A new week brings its own shape. What lay on the board stays, and saves from before weeks go on.
+        if (good && (saved.week ?? g.week) !== g.week) {
+            const squares = newSquares(g.week, g.doneIn(g.week));
+            begin(allLit(saved.squares) ? level + 1 : level, { ...saved, squares });
+        } else begin(level, good ? saved : null);
+        g.greet();
+        g.onChange();
     };
-    g.save = () => ({ level: g.level, board: g.board, squares: g.squares, moves: g.moves });
+    g.save = () => ({ level: g.level, board: g.board, squares: g.squares, moves: g.moves, week: g.week });
     g.records = () => ({ lineUp_level: g.level + 1 });
     g.restart = () => begin(g.level);
     g.goNext = () => { if (g.phase === 'done') begin(g.level + 1); };
     g.status = () => `Level ${g.level + 1}`;
     g.next = () => (g.phase === 'done' ? 'Next level' : '');
-    g.hint = () => (g.moves < 3 ? 'Swap two neighbors to line up three. The squares under them light up.'
+    g.hint = () => (g.greeting ? g.greeting : g.moves < 3 ? 'Swap two neighbors to line up three. The squares under them light up.'
         : g.moves < 7 ? 'Spare matches send a spark to a square that still needs it.' : '');
     return g;
 }
