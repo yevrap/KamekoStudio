@@ -1,0 +1,86 @@
+/* What season.html and medals.html share: the colors, sky and header of index.html.
+   docs/planning/art-direction.md */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+    --sky:         linear-gradient(#0e0b2b, #21164f 55%, #4a3390);
+    --clouds:      url(art/clouds-night.svg);
+    --panel:       rgba(30, 20, 72, 0.88);
+    --panel-hover: rgba(48, 34, 104, 0.95);
+    --edge:        rgba(190, 170, 255, 0.3);
+    --track:       rgba(190, 170, 255, 0.22);
+    --text:        #f1edff;
+    --text-muted:  #b9aee0;
+    --sky-text:    #f1edff;
+    --pick:        #ff9a4d;
+    --go:          #6ff5d0;
+    --shadow:      0 6px 20px rgba(5, 2, 25, 0.35);
+}
+body {
+    font-family: 'Inter', sans-serif;
+    background: #21164f;
+    color: var(--text);
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding-bottom: calc(3rem + env(safe-area-inset-bottom, 0px));
+}
+body:not(.dark-mode) {
+    --sky:         linear-gradient(#58b1f0, #a5d9fa 55%, #e4f5ff);
+    --clouds:      url(art/clouds-day.svg);
+    --panel:       rgba(255, 255, 255, 0.9);
+    --panel-hover: #ffffff;
+    --edge:        rgba(255, 255, 255, 0.95);
+    --track:       rgba(36, 48, 79, 0.14);
+    --text:        #24304f;
+    --text-muted:  #56617f;
+    --sky-text:    #14264a;
+    --go:          #0b7a68;
+    --shadow:      0 6px 20px rgba(38, 84, 140, 0.18);
+    background: #a5d9fa;
+}
+.sky { position: fixed; inset: 0; z-index: -1; background: var(--clouds) center bottom / auto min(58vh, 520px) repeat-x, var(--sky); }
+
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--panel-hover);
+    border-bottom: 1px solid var(--edge);
+    box-shadow: var(--shadow);
+}
+.header-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    min-height: 60px;
+    padding: 0 1.5rem;
+    /* Clears the menu button, as on the home page */
+    padding-left: max(1.5rem, calc(64px - max(0px, (100vw - 1100px) / 2)));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+h1 { font-size: 1.35rem; font-weight: 750; letter-spacing: -0.01em; }
+.home-link {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 0.95rem;
+    border: 1px solid color-mix(in srgb, var(--text-muted) 45%, transparent);
+    border-radius: 12px;
+    color: var(--text);
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+.home-link:focus-visible { outline: 3px solid var(--pick); outline-offset: 2px; }
+
+.main { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
+section { margin-bottom: 1.9rem; }
+h2 { font-size: 1.05rem; font-weight: 700; color: var(--sky-text); margin-bottom: 0.75rem; }
+.panel { background: var(--panel); border: 1px solid var(--edge); border-radius: 16px; box-shadow: var(--shadow); }
+nav { display: flex; gap: 0.4rem; }
+@media (max-width: 520px) {
+    .main { padding: 1rem; }
+    .header-inner { padding-right: 0.9rem; }
+    h1 { font-size: 1.12rem; }
+    .home-link { padding: 0 0.75rem; }
+}
