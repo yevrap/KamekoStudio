@@ -42,6 +42,7 @@ if (window.parent !== window) {
     saves: 'M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4',
     info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.5v.01',
     rules: 'M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13',
+    stats: 'M5 20v-7M12 20V4M19 20v-11',
     list: 'M9 6h11M9 12h11M9 18h11M4.5 6v.01M4.5 12v.01M4.5 18v.01',
     restart: 'M4 12a8 8 0 1 0 2.5-5.800M4 4v5h5',
     watch: 'M8 5.5l10 6.5-10 6.5z',
@@ -420,6 +421,7 @@ if (window.parent !== window) {
       renderLookRow();
       updateDevModeUI();
       renderAllGameSections();
+      renderStats();
       showTab(tab || (game && (!game.playing || game.playing()) ? 'game' : 'settings'));
 
       document.getElementById('settings-panel').focus({ preventScroll: true });
@@ -556,9 +558,11 @@ if (window.parent !== window) {
 
   const WORDS = {
     en: { game: 'Game', settings: 'Settings', music: 'Music', keep: 'Keep playing', restart: 'Restart',
-      sure: 'Sure? Press again', lost: 'You lose the game you are in', setup: 'Back to the start screen', help: 'How to play' },
+      sure: 'Sure? Press again', lost: 'You lose the game you are in', setup: 'Back to the start screen', help: 'How to play',
+      stats: 'Your stats', allStats: 'All your stats' },
     ru: { game: 'Игра', settings: 'Настройки', music: 'Музыка', keep: 'Продолжить', restart: 'Начать заново',
-      sure: 'Точно? Нажмите ещё раз', lost: 'Текущая игра пропадёт', setup: 'На начальный экран', help: 'Как играть' }
+      sure: 'Точно? Нажмите ещё раз', lost: 'Текущая игра пропадёт', setup: 'На начальный экран', help: 'Как играть',
+      stats: 'Ваша статистика', allStats: 'Вся статистика' }
   };
   let game = null;        // what registerGame was given
   let armed = null;       // { id, at }: a row pressed once, waiting for its second press
@@ -610,6 +614,39 @@ if (window.parent !== window) {
       if (row.armed) made.classList.add('ks-row-armed');
       return made;
     })));
+  }
+
+  // ─── Your stats (shared/stats.js) ────────────────────────────────────────────
+  // In a game, a row that unfolds into that game's numbers. Elsewhere it opens the page with all of them.
+  function openStats() {
+    const stats = window.KamekoStats;
+    closeSettings();
+    if (stats && stats.open) stats.open(); // the 3D town stays open under it
+    else location.href = getGalleryPath().replace('index.html', '') + 'stats.html';
+  }
+
+  function renderStats() {
+    const box = document.getElementById('settings-stats');
+    const stats = window.KamekoStats;
+    if (!box || !stats || !stats.here) return;
+    stats.save();
+    const lang = ask(game && game.lang);
+    const played = stats.timeText(stats.playTime().games[stats.here] || 0, lang);
+    const rows = stats.rowsOf(stats.here, localStorage, lang);
+    const more = el('div', 'ks-group-more');
+    more.hidden = true;
+    rows.forEach(function (row) { more.appendChild(ui.value({ label: row[0], value: row[1] })); });
+    const all = el('a', 'settings-btn compact', word('allStats'));
+    all.href = getGalleryPath().replace('index.html', '') + 'stats.html';
+    more.appendChild(all);
+    const open = ui.action({ id: 'settings-stats-btn', icon: 'stats', label: word('stats'), onClick: function () {
+      more.hidden = !more.hidden;
+      open.setAttribute('aria-expanded', String(!more.hidden));
+      document.getElementById('settings-drawer-body').dispatchEvent(new Event('scroll'));
+    } });
+    open.setAttribute('aria-expanded', 'false');
+    open.insertBefore(el('span', 'ks-row-value', played), open.lastChild);
+    box.replaceChildren(ui.group([open, more]));
   }
 
   // Everything a menu outside the page needs (shared/vr/game-tab.js): the actions, and the settings as choices.
@@ -994,6 +1031,11 @@ if (window.parent !== window) {
       tile.append(cover, el('span', null, g.title));
       switcher.appendChild(tile);
     });
+    if (inGame) {
+      const stats = el('div', 'ks-section'); // filled in each time the menu opens
+      stats.id = 'settings-stats';
+      pages.game.appendChild(stats);
+    }
     // The home page is the list of games.
     if (!isHome()) section('game', inGame ? 'Other games' : 'Games').appendChild(switcher);
 
@@ -1023,6 +1065,7 @@ if (window.parent !== window) {
 
     section('settings', 'Arcade').appendChild(ui.group([
       lookRow,
+      !inGame && !document.getElementById('stats-page') && ui.action({ id: 'settings-stats-btn', icon: 'stats', label: 'Your stats', onClick: openStats }),
       ui.action({ id: 'settings-install-btn', icon: 'install', label: 'Install the arcade', onClick: openInstall }),
       ui.action({ id: 'settings-saves-btn', icon: 'saves', label: 'Export and import', hint: 'Move your saves to another device', onClick: function () { openSaves(); } }),
       about,
@@ -1099,7 +1142,7 @@ if (window.parent !== window) {
 
     document.body.appendChild(overlay);
 
-    import('./medals.js').catch(function () { /* no medals here; the games don't mind */ });
+    import('./stats.js').catch(function () { /* no medals or stats here; the games don't mind */ });
 
     // The Shadow Studio's games keep their own music. A game over the town leaves it to the town's player.
     if (!overTown && !location.pathname.includes('/studio/')) {

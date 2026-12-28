@@ -1,8 +1,12 @@
 {
-  "version": 147,
+  "version": 148,
   "buildDate": "2026-12-28",
-  "timestamp": 1798492338121,
+  "timestamp": 1798493572954,
   "news": [
+    {
+      "version": 148,
+      "text": "Your stats: time played, wins and bests, and a picture to share"
+    },
     {
       "version": 147,
       "text": "Seven new levels every week in Line Up, Drop & Merge and Block Fall"

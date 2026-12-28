@@ -79,8 +79,10 @@ function keepAlive(win) {
     };
 }
 
-// Every page calls this from settings.js before its game starts: see there.
-window.townKeepAlive = keepAlive;
+// Every page over the town calls this from settings.js before its game starts: see there. Only the
+// one on the big screen needs it; a page over the flat town gets its frames from the browser.
+let onScreen = null;
+window.townKeepAlive = win => { if (onScreen && onScreen.contentWindow === win) keepAlive(win); };
 
 // where: { x, z } you stand at in the town. back(): the way out. menu(): opens the handheld
 // menu. lend: see lend.js. left(): you have gone, by whatever way.
@@ -194,6 +196,8 @@ export function createGameScreen(scene, game, where, { back, menu, lend, left })
         frame, group, screen: screen.mesh, out: buttons[0].mesh, page: () => picture, finger: () => finger,
 
         eyes: EYES,
+        plays: null,                    // the page counts its own time (shared/stats.js)
+        at: game.slug,
         wayOut: 'Back to the town',     // in the handheld menu, instead of Stand up
         head: where,
         // For the handheld menu: what the game's own ☰ menu offers.
@@ -209,12 +213,15 @@ export function createGameScreen(scene, game, where, { back, menu, lend, left })
             // It must be laid out like any page, but stays behind the town.
             frame.style.cssText = `position:fixed;left:0;top:0;width:${PAGE.w}px;height:${PAGE.h}px;border:0;z-index:-1;pointer-events:none`;
             frame.tabIndex = -1;
+            onScreen = frame;
             document.body.append(frame);
             open(game.url);
         },
 
         leave() {
             close();
+            onScreen = null;
+            if (frame.contentWindow.KamekoStats) frame.contentWindow.KamekoStats.save();
             frame.remove();
             scene.remove(group);
             left();
@@ -279,6 +286,7 @@ export function createGameScreen(scene, game, where, { back, menu, lend, left })
             const win = frame.contentWindow;
             if (!win) return;
             keepAlive(win).run();
+            if (win.KamekoStats) win.KamekoStats.beat();
             if (!picture || !finger) return;
             if (on && on.at) finger.move(on.x, on.y);
             const stick = sticks.reduce((most, s) => Math.hypot(s.x, s.y) > Math.hypot(most.x, most.y) ? s : most, { x: 0, y: 0 });

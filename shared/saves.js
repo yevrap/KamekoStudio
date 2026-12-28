@@ -128,6 +128,7 @@ const SAVES = [
     lineUp_level dropMerge_made blockFall_rows
     studio_samovar_best studio_riverRun_highScore`],
   [lowest, 'blackHoleInOne_bestRound keypadQuestBestTime_*'], // golf, and seconds
+  [each, 'play_stats'],     // every device has its own part, so its time is never counted twice
   [each, 'lineUp_weeks dropMerge_weeks blockFall_weeks mazeWarden_meta blackHoleInOne_upgrades blackHoleInOne_glossarySeen'],
   [union, 'riverRun_routes blackHoleInOne_myMaps blackHoleInOne_discoveredChunks'],
   [decks, 'keypadQuest_decks'],
@@ -139,7 +140,7 @@ const SAVES = [
   [playedLast('dropMerge'), 'dropMerge_save'],
   [playedLast('blockFall'), 'blockFall_save'],
   [playedLast('blackHoleInOne'), 'blackHoleInOne_exploreHome'],
-  [setting, `theme music_song music_volume medal_muted
+  [setting, `theme player_name play_reminder music_song music_volume medal_muted
     arcadeTown_look arcadeTown_style arcadeTown_moving arcadeTown_minimap arcadeTown_tableHeight
     hiddenObject_muted materialsRun_muted pachinkoBazaar_muted muted
     riverRun_invertDrag riverRun_autoFire riverRun_fireSide riverRun_aimCross riverRun_sawAim
@@ -150,7 +151,7 @@ const SAVES = [
     astroSalon_lang astroSalon_mySign astroSalon_muted
     blackHoleInOne_mode blackHoleInOne_muted blackHoleInOne_freezeAim mazeWarden_speed mazeWarden_muted`],
   [ours, 'studio_*'], // Shadow Studio's games. Clear all game data leaves them.
-  [here, `arcade_seenVersion arcade_undoImport devMode music_on music_position riverRun_autoPlay
+  [here, `play_device play_reminded arcade_seenVersion arcade_undoImport devMode music_on music_position riverRun_autoPlay
     tokens tokenHistory riverRun_autoShoot riverRun_autoAvoid riverRun_invertControls riverRun_autoPlaySpeed
     riverRun_autoRestart blobZapper_autoPlay blobZapper_autoRestart durak_autoPlay durak_autoPlaySpeed
     durak_revealHands durak_autoRestart keypadQuest_autoPlay keypadQuest_autoPlaySpeed keypadQuest_autoRestart

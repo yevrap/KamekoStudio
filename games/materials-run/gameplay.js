@@ -330,7 +330,7 @@ function showEndScreen(isWin, delay = 0) {
     const priorTop = getTopScore(state.currentGameMode);
     updateTopScore(state.currentGameMode, finalScore); // Update score for the mode played
     const isNewRecord = finalScore > priorTop;
-    globalThis.KamekoSeason?.report('materialsRun', { targets: finalScore, survived: isWin && state.currentGameMode === 'survival' ? 1 : 0 });
+    globalThis.KamekoSeason?.report('materialsRun', { run: 1, targets: finalScore, survived: isWin && state.currentGameMode === 'survival' ? 1 : 0 });
 
     const mode = state.currentGameMode, run = state.runId;
     if (!dom.gameOverOverlay) return; // no page: the unit tests run the rules alone

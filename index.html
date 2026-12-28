@@ -210,6 +210,9 @@
         .medals-tile .new { margin-top: 0.1rem; padding: 0 0.5rem; border-radius: 8px; background: var(--pick); color: var(--on-pick); font-weight: 700; }
         @media (max-width: 519px) { .season-coin { display: none; } .season-tile.season-tile { padding-left: 1.1rem; } }
         @media (min-width: 700px) { .season-row { grid-template-columns: 1fr 1fr; gap: 1.1rem; } .medals-tile { flex-direction: row; gap: 1rem; } .medals-tile svg { width: 68px; margin: 0; } .medals-tile span { text-align: left; } .medals-tile .new { width: max-content; } }
+        .stats-tile { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.8rem; min-height: 56px; padding: 0.5rem 1.1rem; font-size: 0.86rem; color: var(--text-muted); }
+        .stats-tile svg { width: 28px; flex: none; fill: var(--go); }
+        .stats-tile strong { flex: 1; font-size: 1rem; color: var(--text); }
         .season-tile { display: flex; align-items: center; gap: 1rem; min-height: 92px; padding: 0.75rem 1.1rem 0.75rem 0.9rem; }
         .season-coin { width: 68px; flex: none; }
         .season-coin svg { display: block; }
@@ -296,6 +299,7 @@
         <section id="seasonSection" class="season-row" hidden>
             <a href="season.html" class="tile season-tile" id="seasonTile"></a>
             <a href="medals.html" class="tile medals-tile" id="medalsTile"></a>
+            <a href="stats.html" class="tile stats-tile" id="statsTile"></a>
         </section>
 
         <!-- Hidden until there is more than one game to show -->
@@ -574,6 +578,7 @@
     <script type="module">
         import { GAMES as SEASON_GAMES, seasonAt, timeLeft, themeOf, levels, medalFor, medalSvg } from './shared/season.js';
         import { collection, faceSvg } from './shared/medals.js';
+        import { week, playTime, timeText } from './shared/stats.js';
 
         function drawSeason() {
             const season = seasonAt();
@@ -587,6 +592,8 @@
             const top = [...all].sort((a, b) => b.isNew - a.isNew || b.when - a.when)[0];
             document.getElementById('medalsTile').innerHTML = `${faceSvg(top)}<span><strong>Medals</strong><br>` +
                 (fresh ? `<b class="new">${fresh} new</b>` : `${all.filter(m => m.grade).length} earned`) + '</span>';
+            document.getElementById('statsTile').innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 40V27h8v13zM20 40V8h8v32zM32 40V18h8v22z"/></svg>' +
+                `<strong>Your stats</strong><span>${playTime().total ? timeText(week().today) + ' today' : 'Time played, wins and bests'}</span>`;
             document.getElementById('seasonSection').hidden = false;
         }
         drawSeason();

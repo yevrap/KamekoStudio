@@ -167,7 +167,7 @@ function gameOver() {
         best = state.runScore;
         try { localStorage.setItem('bestScore_pachinkoBazaar', best.toString()); } catch(e){}
     }
-    globalThis.KamekoSeason?.report('pachinkoBazaar', { score: state.runScore });
+    globalThis.KamekoSeason?.report('pachinkoBazaar', { run: 1, score: state.runScore });
 
     $('go-short').textContent = 'You were ' + fmt(state.quota - state.roundScore) + ' short of ' + fmt(state.quota) + '.';
     const row = (name, value) => '<div class="stat-row"><span>' + name + '</span><b>' + value + '</b></div>';

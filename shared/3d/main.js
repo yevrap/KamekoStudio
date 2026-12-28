@@ -17,6 +17,7 @@ import { createVR } from './vr.js';
 import { createDurakTable } from './durak-table.js';
 import { createGameScreen } from './game-screen.js';
 import { createPuzzleRoom, PUZZLES } from './puzzle-room.js';
+import { playedAt } from '../stats.js';
 import { vrSupported, inHeadset } from '../vr/actions.js';
 
 const SPEED = 4.5;             // meters a second
@@ -300,9 +301,30 @@ function run() {
         moveCamera(0);
     }
 
+    // Your stats, over the town or on the big screen. What time counts for: shared/stats.js.
+    const stats = window.KamekoStats;
+    const statsPage = { slug: 'stats', name: 'Your stats', url: 'stats.html', over: true };
+    stats.follow(() => {
+        if (playing) return null;                        // the page over the town counts its own
+        if (gameScreen) return gameScreen.plays;
+        return vr.isSeated() ? durakTable.plays : 'town';
+    }, () => openGame(statsPage));
+    let nextLook = 0;
+    function countTime(now) {
+        stats.beat();
+        if (now < nextLook) return;
+        nextLook = now + 5000;
+        const words = stats.reminder();
+        if (words) vr.tell(words);
+    }
+
     const vr = createVR({ renderer, scene, camera, rig, music, inView, places, travel,
         shortcuts: () => shortcuts.map(s => ({ ...s, here: areaAt(spot.x, spot.z) === s.id && s.id !== 'arcade' || Boolean(door && !vr.isSeated() && door.game.slug === s.id) })),
         standUp: () => gameScreen ? closeGame() : vr.hopTo(nearestOpen(doorOf('left table').stand)),
+        stats: {
+            text: () => stats.shortStats(gameScreen ? gameScreen.plays || playedAt(`/games/${gameScreen.at}/`) : vr.isSeated() ? 'durak' : null),
+            open: () => openGame(statsPage)
+        },
         onPlay: () => door && openGame(door.game),
         placeOf: object => stops.find(s => s.game === doorAt(object).game),
         exact: object => board.targets.includes(object),
@@ -456,6 +478,8 @@ function run() {
 
     function closeOver() {
         if (!playing) return;
+        const { KamekoStats } = playing.frame.contentWindow || {};
+        if (KamekoStats) KamekoStats.save();
         playing.frame.remove();
         playing = null;
         $('game-layer').hidden = true;
@@ -692,6 +716,7 @@ function run() {
         const held = button => pad.buttons[button].pressed ? 1 : 0;
         if (held(0) && !padHeld && door && !menuOpen) openGame(door.game);
         padHeld = Boolean(held(0));
+        if (pad.axes.some(a => Math.abs(a) > 0.2)) stats.touched();
         turnView(Math.abs(pad.axes[2]) > 0.2 ? -pad.axes[2] * 0.035 : 0, Math.abs(pad.axes[3]) > 0.2 ? pad.axes[3] * 0.02 : 0);
         const x = pad.axes[0] + held(15) - held(14), y = pad.axes[1] + held(13) - held(12);
         return Math.hypot(x, y) < 0.2 ? { x: 0, y: 0 } : { x, y };
@@ -972,6 +997,7 @@ function run() {
 
         if (inVR) {
             if (vr.update(dt, xrFrame)) {
+                countTime(now);
                 if (sitNext) {
                     sitNext = false;
                     openGame(straightTo.game);
