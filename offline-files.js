@@ -133,7 +133,7 @@ self.OFFLINE_FILES = {
   "games/tysiacha/state.js": "026264c739ec151a",
   "games/tysiacha/style.css": "11a94a849d8afe9f",
   "games/tysiacha/ui.js": "f6190ffd750af600",
-  "index.html": "3b498f9d704993f0",
+  "index.html": "fa61ae9d316afd6c",
   "manifest.webmanifest": "74aa77e084df67f0",
   "season.html": "00cec3b15355392f",
   "shared/3d/air.js": "604a93dde8caba28",
@@ -201,5 +201,5 @@ self.OFFLINE_FILES = {
   "shared/vr/actions.js": "6c685edc4590d384",
   "shared/vr/handheld.js": "4f75087873d4754b",
   "shared/vr/menu.js": "6e1408fff16bec30",
-  "version.json": "56923f9469553fd8"
+  "version.json": "00851c37cf9bab0e"
 };
