@@ -420,7 +420,7 @@ if (window.parent !== window) {
       renderLookRow();
       updateDevModeUI();
       renderAllGameSections();
-      showTab(tab || 'game');
+      showTab(tab || (game && (!game.playing || game.playing()) ? 'game' : 'settings'));
 
       if (window.KamekoPendingUpdate) {
         showUpdateBanner(window.KamekoPendingUpdate);
@@ -451,7 +451,11 @@ if (window.parent !== window) {
 
   // ─── Tabs ────────────────────────────────────────────────────────────────────
 
+  // In a game it opens on that game while there is one to go back to, and on the settings
+  // before that. The other pages have too little for tabs, so there it is all one page.
+
   const TABS = ['game', 'settings', 'music'];
+  const inGame = /\/(games|drafts)\//.test(location.pathname);
 
   // A tab with nothing on it isn't offered: the town plays the music for the games inside it.
   function showTab(name) {
@@ -459,7 +463,7 @@ if (window.parent !== window) {
     TABS.forEach(function (id) {
       const button = document.getElementById('settings-tab-' + id);
       const page = document.getElementById('settings-page-' + id);
-      button.lastChild.textContent = tabName(id);
+      button.lastChild.textContent = word(id);
       button.hidden = ![...page.querySelectorAll('.ks-section')].some(n => n.childElementCount);
       if (id === name && !button.hidden) shown = id;
     });
@@ -467,7 +471,7 @@ if (window.parent !== window) {
       const on = id === shown;
       document.getElementById('settings-tab-' + id).setAttribute('aria-selected', String(on));
       document.getElementById('settings-tab-' + id).tabIndex = on ? 0 : -1;
-      document.getElementById('settings-page-' + id).hidden = !on;
+      document.getElementById('settings-page-' + id).hidden = inGame && !on;
     });
     const body = document.getElementById('settings-drawer-body');
     body.scrollTop = 0;
@@ -557,9 +561,9 @@ if (window.parent !== window) {
   // start screen, How to play, then whatever else the game has.
 
   const WORDS = {
-    en: { game: 'Game', games: 'Games', settings: 'Settings', music: 'Music', keep: 'Keep playing', restart: 'Restart',
+    en: { game: 'Game', settings: 'Settings', music: 'Music', keep: 'Keep playing', restart: 'Restart',
       sure: 'Sure? Press again', lost: 'You lose the game you are in', setup: 'Back to the start screen', help: 'How to play' },
-    ru: { game: 'Игра', games: 'Игры', settings: 'Настройки', music: 'Музыка', keep: 'Продолжить', restart: 'Начать заново',
+    ru: { game: 'Игра', settings: 'Настройки', music: 'Музыка', keep: 'Продолжить', restart: 'Начать заново',
       sure: 'Точно? Нажмите ещё раз', lost: 'Текущая игра пропадёт', setup: 'На начальный экран', help: 'Как играть' }
   };
   let game = null;        // what registerGame was given
@@ -567,7 +571,6 @@ if (window.parent !== window) {
 
   const ask = value => typeof value === 'function' ? value() : value;
   const word = key => (WORDS[game && ask(game.lang)] || WORDS.en)[key];
-  const tabName = id => word(id === 'game' && !/\/(games|drafts)\//.test(location.pathname) ? 'games' : id);
   const isArmed = id => armed !== null && armed.id === id && performance.now() - armed.at < 5000;
   function disarm() { armed = null; }
 
@@ -911,7 +914,7 @@ if (window.parent !== window) {
       tab.type = 'button';
       tab.setAttribute('role', 'tab');
       tab.setAttribute('aria-controls', 'settings-page-' + id);
-      tab.append(icon(id), el('span', null, tabName(id)));
+      tab.append(icon(id), el('span', null, word(id)));
       tab.addEventListener('click', function () { showTab(id); });
       tabs.appendChild(tab);
     });
@@ -923,6 +926,7 @@ if (window.parent !== window) {
       next.click();
       next.focus();
     });
+    tabs.hidden = !inGame;
     panel.appendChild(tabs);
 
     // Body (scrollable)
@@ -943,13 +947,20 @@ if (window.parent !== window) {
     TABS.forEach(function (id) {
       const page = pages[id] = el('div', 'ks-page');
       page.id = 'settings-page-' + id;
-      page.setAttribute('role', 'tabpanel');
-      page.setAttribute('aria-labelledby', 'settings-tab-' + id);
+      if (inGame) {
+        page.setAttribute('role', 'tabpanel');
+        page.setAttribute('aria-labelledby', 'settings-tab-' + id);
+      }
       const sections = el('div', 'ks-sections');
       sections.id = 'settings-' + id + '-sections';
       page.appendChild(sections);
       body.appendChild(page);
     });
+    if (!inGame) {
+      panel.classList.add('ks-one-page');
+      pages.settings.prepend(pages.game.firstChild);      // the town's own rows come first
+      body.append(pages.game);                             // and the games last
+    }
 
     // ─── Quick game switcher ──────────────────────────────────────────────
     // One-tap jumps between games without going through the gallery.
@@ -972,7 +983,8 @@ if (window.parent !== window) {
       tile.append(cover, el('span', null, g.title));
       switcher.appendChild(tile);
     });
-    section('game', currentSlug ? 'Other games' : 'Games').appendChild(switcher);
+    // The home page is the list of games.
+    if (!isHome()) section('game', inGame ? 'Other games' : 'Games').appendChild(switcher);
 
     const musicSection = document.createElement('div');
     musicSection.id = 'settings-music-section';
@@ -1066,7 +1078,7 @@ if (window.parent !== window) {
     });
     let swipe = null;
     panel.addEventListener('touchstart', function (e) {
-      const busy = e.touches.length > 1 || e.target.closest('input[type=range], #settings-game-switcher');
+      const busy = e.touches.length > 1 || e.target.closest('input[type=range]');
       swipe = busy ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
     }, { passive: true });
     panel.addEventListener('touchend', function (e) {
