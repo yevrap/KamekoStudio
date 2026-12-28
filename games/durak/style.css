@@ -122,7 +122,7 @@ body {
   gap: 8px;
   height: 48px;
   padding: 0 12px;
-  padding-left: 62px;
+  padding-left: calc(62px + var(--back-space, 0px));
   background: var(--header-bg);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);

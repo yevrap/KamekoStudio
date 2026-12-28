@@ -161,7 +161,7 @@ export function createDurakTable(scene, spot, on) {
             : game.status();
         write(status, text, false, true);
         write(choice, game.isOver() ? t('gameover.playAgain').replace('▶ ', '') : game.choiceText(), lit.includes(choice));
-        write(stand, 'Stand up', lit.includes(stand));
+        write(stand, '← Town', lit.includes(stand));
         write(menu, 'Menu', lit.includes(menu));
         write(higher, 'Table up', lit.includes(higher));
         write(lower, 'Table down', lit.includes(lower));

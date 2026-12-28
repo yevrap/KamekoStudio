@@ -38,6 +38,10 @@
         }
         .title-overlay {
             top: 15px;
+            left: 152px;     /* beside ☰ and Back */
+            right: 10px;
+            width: auto;
+            transform: none;
             font-size: calc(0.8rem + 0.5vmin);
         }
         /* Style for the push button */

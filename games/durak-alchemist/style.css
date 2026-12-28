@@ -59,7 +59,7 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 15px 15px 15px 70px; /* clears the menu button */
+    padding: 15px 15px 15px calc(70px + var(--back-space, 0px)); /* clears the menu and Back buttons */
     height: 74px;
     background: var(--surface);
     font-weight: bold;

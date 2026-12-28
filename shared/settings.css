@@ -31,6 +31,46 @@
 @media (hover: hover) { #settings-hamburger-btn:hover { background: #3a2a80; } }
 #settings-hamburger-btn:active { background: #ff9a4d; color: #2a1238; }
 #settings-hamburger-btn.dev-mode-active { border-color: #6ff5d0; }
+/* ─── Back ───
+   Beside ☰. A crowded page sets --back-text: none for the arrow alone, and its top bar makes
+   room with --back-space, which settings.js sets to 0 while the button is away. */
+html.ks-has-back { --back-space: var(--back-width, 92px); }
+#ks-back {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + var(--menu-top, 8px));
+  left: calc(env(safe-area-inset-left, 0px) + var(--menu-left, 8px) + var(--menu-size, 44px) + 8px);
+  z-index: 9998;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: calc(var(--back-width, 92px) - 8px);
+  height: var(--menu-size, 44px);
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  border: 1px solid rgba(255,255,255,0.28);
+  border-radius: 12px;
+  background: #241858;
+  color: #f1edff;
+  box-shadow: none;
+  font: 700 15px/1 system-ui, -apple-system, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+#ks-back[hidden] { display: none; }
+#ks-back span { display: var(--back-text, inline); }
+#ks-back .ks-icon { width: 20px; height: 20px; margin-left: -4px; }
+#ks-back.ks-alone { left: calc(env(safe-area-inset-left, 0px) + 8px); }
+@media (hover: hover) { #ks-back:hover { background: #3a2a80; } }
+#ks-back:active { background: #ff9a4d; color: #2a1238; }
+#ks-back:focus-visible { outline: 3px solid #ff9a4d; outline-offset: 2px; }
+
 /* A new version is ready: the menu has the button for it. */
 #settings-hamburger-btn.has-update::after {
   content: '';

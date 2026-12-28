@@ -145,9 +145,11 @@ export function createGameScreen(scene, game, where, { back, menu, lend, left })
     const frame = document.createElement('iframe');
     let picture = null, finger = null;
     let since = 0;
+    const trail = [];              // the pages opened on the screen, the one you see last
 
     function open(address) {
         close();
+        trail.push(address);
         say(`Opening ${game.name} …`);
         frame.src = address;
     }
@@ -162,6 +164,12 @@ export function createGameScreen(scene, game, where, { back, menu, lend, left })
         const win = frame.contentWindow;
         if (!frame.isConnected || win.location.href === 'about:blank') return;
         keepAlive(win);
+        // The page's own ‹ Back (shared/settings.js): to the page before on this screen, or the town.
+        win.townBack = () => {
+            trail.pop();
+            if (trail.length) open(trail.pop());
+            else back();
+        };
         if (win.kamekoVR && lend) {
             lend(win.kamekoVR).catch(err => {
                 console.warn(`${game.name} could not take over the headset, so it plays on the screen`, err);
@@ -198,7 +206,7 @@ export function createGameScreen(scene, game, where, { back, menu, lend, left })
         eyes: EYES,
         plays: null,                    // the page counts its own time (shared/stats.js)
         at: game.slug,
-        wayOut: 'Back to the town',     // in the handheld menu, instead of Stand up
+        wayOut: 'Back to the town',     // in the handheld menu
         head: where,
         // For the handheld menu: what the game's own ☰ menu offers.
         describe() {

@@ -63,7 +63,7 @@ small { font-size: 0.875rem; font-weight: 500; }
   align-items: center;
   gap: 12px;
   min-height: 60px;
-  padding: env(safe-area-inset-top, 0px) calc(8px + env(safe-area-inset-right, 0px)) 0 calc(64px + env(safe-area-inset-left, 0px));
+  padding: env(safe-area-inset-top, 0px) calc(8px + env(safe-area-inset-right, 0px)) 0 calc(64px + var(--back-space, 0px) + env(safe-area-inset-left, 0px));
   background: var(--bar);
 }
 .stat { display: flex; align-items: center; gap: 5px; font-size: 1.15rem; font-variant-numeric: tabular-nums; }

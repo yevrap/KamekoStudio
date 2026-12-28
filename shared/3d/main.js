@@ -284,6 +284,24 @@ function run() {
         vr.hopTo(to);
     }
 
+    // Out of the building you are in, to the square. False when you are outside already.
+    function goOutside() {
+        const area = areaAt(spot.x, spot.z);
+        if (area in ROOMS) goThrough({ slug: area, into: false });
+        else if (area !== 'town') {
+            if (inVR) vr.hopTo(wayOut);
+            else {
+                route = null;
+                Object.assign(spot, { x: wayOut.x, z: wayOut.z });
+                heading = Math.PI;
+                indoors = 0;
+                showArea();
+                cut();
+            }
+        } else return false;
+        return true;
+    }
+
     // In at a shop's door, or out of it.
     function goThrough({ slug, into }) {
         const to = into ? insideOf(slug) : outsideOf(slug);
@@ -326,6 +344,7 @@ function run() {
             open: () => openGame(statsPage)
         },
         onPlay: () => door && openGame(door.game),
+        onOutside: goOutside,
         placeOf: object => stops.find(s => s.game === doorAt(object).game),
         exact: object => board.targets.includes(object),
         onPlace: at => openGame(at.game),
@@ -783,6 +802,22 @@ function run() {
         }
     });
 
+    // ‹ Back closes what is open, then takes you out to the square, then leaves the town.
+    window.KamekoSettings.registerBack({
+        when: () => !playing,
+        steps: [() => {
+            if (!entered) {
+                if (straightTo) location.href = straightTo.game.url;
+                return Boolean(straightTo);
+            }
+            if (reading || changing) {
+                history.back();
+                return true;
+            }
+            return goOutside();
+        }]
+    });
+
     // Going through a door: the picture changes at once and fades in.
     function cut() {
         moveCamera(0);
@@ -1009,6 +1044,7 @@ function run() {
                 const through = !vr.isSeated() && throughDoor(spot.x, spot.z);
                 if (through) goThrough(through);
                 showDoor();
+                vr.panel.inside(areaAt(spot.x, spot.z) !== 'town');
                 if (vr.panel.showing() && vr.panel.showing() !== areaAt(spot.x, spot.z)) vr.panel.setHome(null);
             }
             light(1);
@@ -1133,7 +1169,7 @@ function run() {
         const [title, text] = document.querySelectorAll('#start h1, #start p');
         const { name, slug } = straightTo.game;
         title.textContent = name + ' in VR';
-        text.textContent = slug === 'durak' ? 'You sit down at the card table, ready to play. Stand up to see the rest of the town.'
+        text.textContent = slug === 'durak' ? 'You sit down at the card table, ready to play. ← Town on the table takes you to the rest of the town.'
             : 'The board is right in front of you. Pick things up with your hands or controllers, close by or by pointing.';
         $('start').querySelector('.vr-button').textContent = `Play ${name} in VR`;
         const back = $('start').querySelector('nav a');

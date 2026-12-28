@@ -323,11 +323,14 @@ body.dark-mode .fuel-fill { background: #6ff5d0; }
     width: 100%;
     max-width: 600px;
     height: 60px;
-    padding: 0 8px 0 62px;   /* clears the menu button */
+    padding: 0 8px 0 calc(62px + var(--back-space, 0px));   /* clears the menu and Back buttons */
     flex: 0 0 auto;
 }
+/* On a phone Back is the arrow alone: the tabs need the room */
+@media (max-width: 480px) { :root { --back-text: none; --back-width: 52px; } }
 #howtoTabs { display: flex; flex: 1; max-width: 340px; margin: 0 auto; padding: 3px; border-radius: 12px; background: var(--inset); }
 .howto-tab { flex: 1; min-height: 44px; margin: -3px 0; border: 0; background: none; font-weight: 700; color: var(--muted); position: relative; z-index: 0; }
+@media (max-width: 360px) { .howto-tab { padding: 0; font-size: 0.85rem; } }
 .howto-tab.active { color: var(--on-pick); }
 .howto-tab.active::before { content: ''; position: absolute; inset: 3px 0; border-radius: 10px; background: var(--pick); z-index: -1; }
 #howto-body { width: 100%; flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; }

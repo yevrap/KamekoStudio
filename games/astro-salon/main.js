@@ -104,6 +104,7 @@ function registerSettingsSection() {
         playing: () => Boolean(G) && !isUp('ov-start') && !isUp('ov-end'),
         restart: () => play(currentMode())(),
         setup: home,
+        back: { steps: ['#btn-learn-close', '#btn-daily-close'] },
         help: () => show('ov-learn'),
         helpLabel: () => t('learnBtn')
     });

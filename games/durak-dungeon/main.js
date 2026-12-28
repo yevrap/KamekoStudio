@@ -189,3 +189,6 @@ window.addEventListener('pageshow', function (e) {
 });
 
 injectDungeonSettings();
+
+// Back is there before and after a run (shared/settings.js).
+window.KamekoSettings?.registerBack({ when: () => ['title-overlay', 'gameover-overlay'].some(id => document.getElementById(id).checkVisibility()) });

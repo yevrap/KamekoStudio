@@ -1,8 +1,12 @@
 {
-  "version": 148,
+  "version": 149,
   "buildDate": "2026-12-28",
-  "timestamp": 1798493572954,
+  "timestamp": 1798495737136,
   "news": [
+    {
+      "version": 149,
+      "text": "a Back button on every page, and a way out everywhere in VR"
+    },
     {
       "version": 148,
       "text": "Your stats: time played, wins and bests, and a picture to share"
@@ -38,10 +42,6 @@
     {
       "version": 139,
       "text": "Updates are easier to see, in the Lab too"
-    },
-    {
-      "version": 138,
-      "text": "Block Fall: place shapes anywhere"
     }
   ]
 }

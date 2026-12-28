@@ -143,16 +143,16 @@ const CHROME_PAGES = {
   '/games/block-fall/': null
 };
 
-// Text and controls under the ☰ button. `bare` also hides the opening cards,
+// Text and controls under the ☰ button, or under Back while it is there. `bare` also hides the opening cards,
 // to reach the top bar behind them.
 const underMenuButton = (page, bare) => page.evaluate(hideCards => {
   const style = document.createElement('style');
   if (hideCards) style.textContent = '.overlay, #howto { display: none !important; }';
   document.head.appendChild(style);
-  const menu = document.getElementById('settings-hamburger-btn');
-  const m = menu.getBoundingClientRect();
   const hits = new Set();
-  const check = (r, el, name) => {
+  const buttons = ['settings-hamburger-btn', 'ks-back'].map(id => document.getElementById(id)).filter(b => b && b.checkVisibility());
+  const check = (r, el, name) => { for (const b of buttons) checkOne(b, b.getBoundingClientRect(), r, el, name); };
+  const checkOne = (menu, m, r, el, name) => {
     const left = Math.max(r.left, m.left), right = Math.min(r.right, m.right);
     const top = Math.max(r.top, m.top), bottom = Math.min(r.bottom, m.bottom);
     if (right - left < 1 || bottom - top < 1) return;
@@ -164,7 +164,7 @@ const underMenuButton = (page, bare) => page.evaluate(hideCards => {
     const ignoresTaps = getComputedStyle(el).pointerEvents === 'none';
     if (ignoresTaps || (front && (el.contains(front) || front.contains(el)))) hits.add(name);
   };
-  const skip = 'script, style, #settings-overlay, #settings-hamburger-btn';
+  const skip = 'script, style, #settings-overlay, #settings-hamburger-btn, #ks-back';
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
     const node = walker.currentNode;
@@ -1848,6 +1848,135 @@ await test('medals: in VR they show on the big screen', async page => {
   await page.waitForFunction(() => !gamePage().document.getElementById('one').open, { timeout: 3000 });
 });
 
+// ── Back: beside ☰ on every page but Home, and out of every place in VR ─────────────────────
+
+const pressBack = async page => { await page.waitForSelector('#ks-back', { visible: true }); await page.click('#ks-back'); };
+const pathIs = (page, path) => page.waitForFunction(p => location.pathname === p, { timeout: 5000 }, path);
+const follow = (page, path) => Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.evaluate(p => { const a = document.createElement('a'); a.href = p; document.body.append(a); a.click(); }, path)]);
+
+await test('back: on every page but Home, big enough to tap, and it leads up when you came from nowhere', async page => {
+  await page.setViewport({ width: 390, height: 844 });
+  await page.goto(base + '/', { waitUntil: 'load' });
+  await sleep(300);
+  assert(await page.$('#ks-back') === null, 'Home has a Back');
+  for (const [path, up] of [['/medals.html', '/'], ['/season.html', '/'], ['/stats.html', '/'], ['/3d.html', '/'], ['/drafts/', '/'], ['/games/durak/', '/'], ['/games/line-up/', '/'], ['/drafts/flow-glider/', '/drafts/'], ['/drafts/skazka-trail/', '/drafts/']]) {
+    await page.goto(base + path, { waitUntil: 'load' });
+    await page.waitForSelector('#ks-back', { visible: true });
+    const size = await page.$eval('#ks-back', b => b.getBoundingClientRect().toJSON());
+    assert(size.width >= 44 && size.height >= 44, path + ': ' + JSON.stringify(size));
+    await page.click('#ks-back');
+    await pathIs(page, up).catch(() => assert(false, `${path} led to ${page.url()}`));
+  }
+});
+
+await test('back: it goes to the page you came from, and never round in circles', async page => {
+  await page.setViewport({ width: 390, height: 844 });
+  await page.goto(base + '/games/durak/', { waitUntil: 'load' });
+  await follow(page, '/stats.html');
+  await follow(page, '/medals.html');
+  // Cards opened and closed on the way are not pages.
+  await page.waitForSelector('[data-id="durak"]');
+  await page.click('[data-id="durak"]');
+  await page.click('#toList');
+  await page.waitForFunction(() => !document.getElementById('one').open);
+  await page.evaluate(() => { location.hash = 'x'; });
+  await pressBack(page);
+  await pathIs(page, '/stats.html');
+  await pressBack(page);
+  await pathIs(page, '/games/durak/');
+  await follow(page, '/games/tysiacha/');
+  await pressBack(page);
+  await pathIs(page, '/');
+  await follow(page, '/season.html');
+  await follow(page, '/games/hidden-object/');
+  await pressBack(page);
+  await pathIs(page, '/season.html');
+  await pressBack(page);
+  await pathIs(page, '/');
+});
+
+await test('back: in a game it closes what is open, goes away while you play, and comes back', async page => {
+  await page.setViewport({ width: 390, height: 844 });
+  await page.goto(base + '/games/materials-run/', { waitUntil: 'load' });
+  await page.click('#howto-button');
+  await pressBack(page);
+  await sleep(300);
+  assert(await page.evaluate(() => location.pathname === '/games/materials-run/' && !document.getElementById('close-howto-button').checkVisibility({ opacityProperty: true, visibilityProperty: true })), 'Back did not just close the help');
+  await page.click('#start-score-button');
+  await page.waitForSelector('#ks-back', { hidden: true, timeout: 3000 });
+  await page.evaluate(() => document.getElementById('settings-hamburger-btn').click());
+  await sleep(300);
+  assert(await page.$eval('#settings-home-link', a => a.checkVisibility()), 'no way home while playing');
+  await page.goto(base + '/games/maze-warden/', { waitUntil: 'load' });
+  await page.waitForSelector('#ks-back', { visible: true });
+  await page.click('#howtoCloseBtn');
+  await page.waitForSelector('#ks-back', { hidden: true, timeout: 3000 });
+  await page.evaluate(() => document.getElementById('helpBtn').click());
+  await pressBack(page);
+  await page.waitForSelector('#ks-back', { hidden: true, timeout: 3000 });
+  assert(new URL(page.url()).pathname === '/games/maze-warden/', 'Back from the help lost the run');
+});
+
+await test('back: in the town it closes the map, takes you out of a building, then leaves', async page => {
+  await page.setViewport({ width: 390, height: 844 });
+  await page.goto(base + '/', { waitUntil: 'load' });
+  await follow(page, '/3d.html');
+  await page.waitForSelector('#hud:not([hidden])');
+  await page.click('#mini');
+  await page.waitForSelector('#map', { visible: true });
+  await pressBack(page);
+  await page.waitForSelector('#map', { hidden: true });
+  await standAt(page, 'maze-warden');
+  await sleep(300);
+  await pressBack(page);
+  await sleep(500);
+  const { areaAt } = await import('../shared/3d/town.js');
+  const out = await page.evaluate(() => ({ ...arcadeTown.spot }));
+  assert(new URL(page.url()).pathname === '/3d.html' && areaAt(out.x, out.z) === 'town', 'not on the square: ' + JSON.stringify(out));
+  await standAt(page, 'medals');
+  await page.waitForSelector('#play', { visible: true });
+  await page.click('#play');
+  await page.waitForSelector('#game-layer iframe', { visible: true });
+  await page.waitForSelector('#ks-back', { hidden: true, timeout: 3000 });
+  await page.click('#game-close');
+  await pressBack(page);
+  await sleep(500);
+  await pressBack(page);
+  await pathIs(page, '/');
+});
+
+await test('back: in VR the page on the screen has one, and in a building there is a way outside', async page => {
+  const { press } = await playInVR(page, 'medals');
+  await press('.medal', 'Never the Fool');
+  await press('#toList');
+  await page.waitForFunction(() => !gamePage().document.getElementById('one').open, { timeout: 3000 });
+  await press('#ks-back');
+  await page.waitForFunction(() => !arcadeTown.screen() && !arcadeTown.vr.isSeated(), { timeout: 5000 });
+  await sleep(800);
+  assert(await page.evaluate(() => arcadeTown.state().inVR), 'VR ended');
+  await page.evaluate(() => aimIn(quest.controllers.right, [0.15, 1.2, -0.2], arcadeTown.rig.worldToLocal(arcadeTown.vr.panel.center('outside')).toArray()));
+  await sleep(300);
+  await page.evaluate(() => quest.controllers.right.updateButtonValue('trigger', 1));
+  await sleep(200);
+  await page.evaluate(() => quest.controllers.right.updateButtonValue('trigger', 0));
+  await sleep(1000);
+  const { areaAt } = await import('../shared/3d/town.js');
+  const at = await page.evaluate(() => ({ ...arcadeTown.spot }));
+  assert(areaAt(at.x, at.z) === 'town', 'still inside: ' + JSON.stringify(at));
+});
+
+await test('back: in VR a Lab game goes back to the Lab, and the Lab to the town', async page => {
+  const { press } = await playInVR(page, 'lab');
+  await press('a', 'Flow Glider');
+  await page.waitForFunction(() => gamePage().location.pathname.includes('flow-glider') && arcadeTown.screen().page(), { timeout: 8000 });
+  await sleep(500);
+  await press('#ks-back');
+  await page.waitForFunction(() => /drafts\/$/.test(gamePage().location.pathname) && arcadeTown.screen().page(), { timeout: 8000 });
+  await sleep(500);
+  await press('#ks-back');
+  await page.waitForFunction(() => !arcadeTown.screen(), { timeout: 5000 });
+});
+
 // ── Your stats: stats.html, the ☰ menu, and the handheld menu in VR ─────────────────────
 
 const statsWith = seconds => page => page.evaluateOnNewDocument(seconds => {
@@ -1857,7 +1986,7 @@ const statsWith = seconds => page => page.evaluateOnNewDocument(seconds => {
   localStorage.setItem('play_stats', JSON.stringify({ here: { since: Date.now(), games: { durak: seconds }, days: { [today]: seconds } } }));
   localStorage.setItem('play_reminder', '30');
 }, seconds);
-const secondsOf = (page, id) => page.evaluate(id => KamekoStats.playTime().games[id] || 0, id);
+const secondsOf = (page, id) => page.waitForFunction(() => window.KamekoStats).then(() => page.evaluate(id => KamekoStats.playTime().games[id] || 0, id));
 
 await test('stats: time counts in a game and not on Home, the note comes once, and the menu and the page show it', async page => {
   await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });

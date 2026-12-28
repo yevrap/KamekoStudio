@@ -29,7 +29,7 @@
 
     #header {
       height: 60px; display: flex; align-items: center;
-      justify-content: space-between; padding: 0 12px 0 62px;
+      justify-content: space-between; padding: 0 12px 0 calc(62px + var(--back-space, 0px));
       background: #241858;
       border-bottom: 1px solid rgba(111,245,208,0.15); flex-shrink: 0; gap: 8px;
     }

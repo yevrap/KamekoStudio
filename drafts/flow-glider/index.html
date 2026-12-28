@@ -1197,6 +1197,8 @@
         }
 
         /* ================= Boot ================= */
+        // Back is there while you don't fly (shared/settings.js loads after this).
+        addEventListener('DOMContentLoaded', () => window.KamekoSettings?.registerBack({ when: () => game.state !== 'playing' }));
         terrainReset(20260714);
         resizeCanvas();
         if (W === 0) { requestAnimationFrame(() => resizeCanvas()); }
