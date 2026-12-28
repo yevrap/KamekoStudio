@@ -144,6 +144,18 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
 #hint .x { border: 0; background: none; pointer-events: auto; }
 #play:not([hidden]) ~ #hint { display: none; }
 
+/* A headset's browser window: large, because a pointing hand shakes. */
+#pad:not([hidden]) { left: 20px; bottom: 20px; display: grid; grid-template-columns: 190px 60px; align-content: center; gap: 10px 14px; }
+#hud:has(#pad:not([hidden])) #hint { left: 300px; transform: none; max-width: calc(100% - 320px); }
+#pad-left { align-self: end; }
+#pad button { width: 60px; height: 60px; border: 1px solid var(--edge); background: var(--glass); color: var(--ink); font-size: 28px; }
+#pad-stick { grid-row: span 2; position: relative; width: 190px; height: 190px; border: 3px solid #ffffffcc; border-radius: 50%; background: #180f3866; touch-action: none; cursor: pointer; }
+#pad-stick b { position: absolute; inset: 58px; border-radius: 50%; background: #ffffffee; pointer-events: none; }
+#pad-stick i { position: absolute; left: 50%; top: 12px; margin-left: -13px; border: 13px solid transparent; border-top: 0; border-bottom: 18px solid #fff; transform-origin: 13px 80px; pointer-events: none; }
+#pad-stick i:nth-child(2) { transform: rotate(90deg); }
+#pad-stick i:nth-child(3) { transform: rotate(180deg); }
+#pad-stick i:nth-child(4) { transform: rotate(270deg); }
+
 /* The one prompt: what you stand at, and one press to play it. */
 #play {
     left: 50%;
