@@ -129,6 +129,12 @@ function countOf(medal, saves, storage) {
   }));
 }
 
+/** What a game reported so far: total(stat), and best(stat) in one go. */
+export function counted(game, storage = localStorage) {
+  const stats = read(storage).totals[game] || {};
+  return { total: stat => stats[stat]?.[0] || 0, best: stat => stats[stat]?.[1] || 0 };
+}
+
 // Writes down every grade reached since last time. Returns them: [{ medal, grade }].
 function settle(saves, storage, now) {
   const fresh = [];

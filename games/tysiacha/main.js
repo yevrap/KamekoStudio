@@ -221,7 +221,8 @@ state.onDealEnd = (result) => {
     const { rows, champion } = result;
     globalThis.KamekoSeason?.report('tysiacha', {
         bid: state.declarer === 0 && !state.isRaspasy && rows[0].got >= state.currentBid ? 1 : 0,
-        match: champion === state.players[0] ? 1 : 0
+        match: champion === state.players[0] ? 1 : 0,
+        lost: champion && champion !== state.players[0] ? 1 : 0
     });
 
     const headers = t('sum.headers');

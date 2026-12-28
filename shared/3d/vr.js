@@ -4,6 +4,7 @@ import * as THREE from '../vendor/three-r185/three.module.min.js';
 import { createActions } from '../vr/actions.js';
 import { hopArc, groundAt, groundToward, walk, canStand, nearestOpen, findPath } from './town.js';
 import { createHandheld } from '../vr/handheld.js';
+import { board, writeOn } from '../vr/menu.js';
 import { createPanel } from './panel.js';
 import { createLender } from './lend.js';
 import { gameTabs } from '../vr/game-tab.js';
@@ -29,7 +30,7 @@ const EYES = 1.55;            // how high your eyes are lifted when you play sit
 const EDGES = { some: [0.62, 0.95], strong: [0.36, 0.62] };
 
 // inView(from): what you can point at from there. shortcuts: () => the places on the menu, and travel(id) takes you to one. standUp leaves the table.
-export function createVR({ renderer, scene, camera, rig, music, inView, places, placeOf, exact, shortcuts, travel: goThere, standUp, onPlay, onSign, onPlace }) {
+export function createVR({ renderer, scene, camera, rig, music, stats, inView, places, placeOf, exact, shortcuts, travel: goThere, standUp, onPlay, onSign, onPlace }) {
     const xr = renderer.xr;
     xr.enabled = true;
     xr.setReferenceSpaceType('local-floor');
@@ -70,7 +71,7 @@ export function createVR({ renderer, scene, camera, rig, music, inView, places, 
         }
     };
     // At a table or a game's screen, the menu is about that game first. describe: see game-tab.js.
-    const ofTown = townTabs({ places: shortcuts, moving: choices, music, kind: () => kind, go(id) { menu.close(); goThere(id); }, seated: () => Boolean(table) });
+    const ofTown = townTabs({ stats: { text: stats.text, open() { menu.close(); stats.open(); } }, places: shortcuts, moving: choices, music, kind: () => kind, go(id) { menu.close(); goThere(id); }, seated: () => Boolean(table) });
     const ofGame = () => table && table.describe && table.describe() ? gameTabs({ describe: table.describe, close: () => menu.close(), redraw: () => menu.redraw() }) : [];
     const menu = createHandheld({
         THREE, rig,
@@ -98,6 +99,15 @@ export function createVR({ renderer, scene, camera, rig, music, inView, places, 
     lid.renderOrder = 999;
     lid.visible = false;
     camera.add(lid);
+
+    // A line in front of your eyes for a moment, for what a page would show as a note.
+    const words = board(THREE, 0.62, 0.08);
+    words.position.set(0, 0.17, -0.95);
+    words.material.depthTest = false;
+    words.renderOrder = 15;
+    words.visible = false;
+    camera.add(words);
+    let wordsLeft = 0;
 
     // Dark edges while you glide keep most people well: a shell round your eyes, clear in front.
     const edges = new THREE.Mesh(new THREE.SphereGeometry(0.5, 32, 24), new THREE.ShaderMaterial({
@@ -582,6 +592,10 @@ export function createVR({ renderer, scene, camera, rig, music, inView, places, 
                 at.sit();
             });
         },
+        tell(text) {
+            writeOn(words, text, { size: 36, plain: true });
+            wordsLeft = 8;
+        },
         fitTable: () => { if (table) fitTable(); },
         isSeated: () => Boolean(table),
         // Lends the headset to a game that has its own VR mode, until it gives it back.
@@ -669,6 +683,8 @@ export function createVR({ renderer, scene, camera, rig, music, inView, places, 
             drawPointing(dt);
             if (table) table.update(dt, hands, actions.map(a => a.stick));
             runBlink(dt);
+            wordsLeft = Math.max(0, wordsLeft - dt);
+            words.visible = wordsLeft > 0;
             return true;
         }
     };

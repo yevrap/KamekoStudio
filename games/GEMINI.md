@@ -120,6 +120,11 @@ A new key gets a row here and an entry in `SAVES` (`shared/saves.js`), under the
 | `devMode` | settings.js | `'true'`\|`'false'` | Enables developer tools in settings panel |
 | `season_saves` | season.js | JSON `{[season]: {counts, cleared}}` | Season progress and medals; past seasons stay |
 | `medal_saves` | medals.js | JSON `{totals: {[game]: {[stat]: [sum, best]}}, got: {[medal]: {bronze: time, …}}, seen: {[medal]: grade}}` | The medals that stay. Several medals also read a game's own best score or wins |
+| `play_stats` | stats.js | JSON `{[device]: {since, games: {[game]: seconds}, days: {[day]: seconds}}}` | Time played, a part for each device; days go back two weeks |
+| `play_device` | stats.js | string | Which part is this device's. Random, made here, never exported |
+| `play_reminder` | stats.js | `0`\|`30`\|`60`\|`120` | Minutes a day until the reminder; off until chosen |
+| `play_reminded` | stats.js | string | The day the reminder last showed |
+| `player_name` | stats.html | string | The name on Your stats and the shared picture |
 | `medal_muted` | medals.html | `'1'` when muted | Sound on the medals page |
 | `lastPlayed_hiddenObject` | hidden-object | timestamp (ms) | Set on session start |
 | `hiddenObject_best` | hidden-object | integer string | The furthest round reached |

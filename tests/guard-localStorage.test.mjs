@@ -7,7 +7,7 @@ const root = new URL('../', import.meta.url).pathname;
 // shared/ holds classic scripts, so Node needs telling that this one is a module.
 const { ruleFor } = await import('data:text/javascript;base64,' + fs.readFileSync(root + 'shared/saves.js').toString('base64'));
 
-const files = ['index.html', '3d.html', 'season.html'];
+const files = ['index.html', '3d.html', 'season.html', 'medals.html', 'stats.html'];
 for (const dir of ['shared', 'games', 'drafts']) {
   for (const file of fs.readdirSync(root + dir, { recursive: true })) {
     if (/\.(js|html)$/.test(file) && !file.startsWith('vendor')) files.push(path.join(dir, file));

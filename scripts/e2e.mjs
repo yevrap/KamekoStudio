@@ -1848,6 +1848,93 @@ await test('medals: in VR they show on the big screen', async page => {
   await page.waitForFunction(() => !gamePage().document.getElementById('one').open, { timeout: 3000 });
 });
 
+// ── Your stats: stats.html, the ☰ menu, and the handheld menu in VR ─────────────────────
+
+const statsWith = seconds => page => page.evaluateOnNewDocument(seconds => {
+  if (localStorage.getItem('play_stats')) return;
+  const now = new Date(), today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000;
+  localStorage.setItem('play_device', 'here');
+  localStorage.setItem('play_stats', JSON.stringify({ here: { since: Date.now(), games: { durak: seconds }, days: { [today]: seconds } } }));
+  localStorage.setItem('play_reminder', '30');
+}, seconds);
+const secondsOf = (page, id) => page.evaluate(id => KamekoStats.playTime().games[id] || 0, id);
+
+await test('stats: time counts in a game and not on Home, the note comes once, and the menu and the page show it', async page => {
+  await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
+  await statsWith(1799)(page);
+  await page.goto(base + '/', { waitUntil: 'load' });
+  await page.waitForFunction(() => window.KamekoStats);
+  await sleep(2500);
+  await page.goto(base + '/games/durak/', { waitUntil: 'load' });
+  assert(await secondsOf(page, 'durak') === 1799, 'time on the home page counted');
+  await sleep(3200);
+  await page.evaluate(() => { localStorage.setItem('durak_wins', '3'); KamekoSettings.openDrawer('game'); });
+  await page.waitForFunction(() => /You’ve played 30 min today/.test(document.getElementById('season-note')?.textContent), { timeout: 5000 });
+  await page.click('#settings-stats-btn');
+  const menu = await page.$eval('#settings-stats', n => n.textContent);
+  assert(/30 min/.test(menu) && /Won3/.test(menu), 'the menu says ' + menu);
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#settings-stats a')]);
+  await page.waitForSelector('details');
+  const seconds = await secondsOf(page, 'durak');
+  assert(seconds > 1800 && seconds < 1815, 'counted ' + seconds);
+  await page.click('#rename');
+  await page.type('#newName', '<b>Ace');
+  await page.keyboard.press('Enter');
+  assert(await page.$eval('#name', n => n.textContent) === '<b>Ace', 'the name is not shown as typed');
+  await page.click('summary');
+  const text = await page.evaluate(() => document.querySelector('main').innerText);
+  assert(/Won\s+3/.test(text) && /1 of 13/.test(text), text);
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page scrolls sideways');
+  const size = await page.evaluate(async () => {
+    const [{ drawCard }, { profile }] = await Promise.all([import('/shared/stats-card.js'), import('/shared/stats.js')]);
+    return (await drawCard(profile())).size;
+  });
+  assert(size > 20000, 'the picture to share is empty');
+});
+
+await test('stats: in the town they open over it from the menu, and a page there gets its frames', async page => {
+  await page.setViewport({ width: 390, height: 844 });
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  await sleep(2500);
+  await page.evaluate(() => KamekoSettings.openDrawer());
+  await page.click('#settings-stats-btn');
+  await page.waitForFunction(() => document.querySelector('#game-layer iframe')?.contentDocument?.querySelector('#tiles strong'), { timeout: 8000 });
+  await sleep(1200);           // it is written down once the page is over the town
+  assert(await secondsOf(page, 'town') >= 1, 'time in the town does not count');
+  const drew = await page.evaluate(() => new Promise(done => {
+    document.querySelector('#game-layer iframe').contentWindow.requestAnimationFrame(() => done(true));
+    setTimeout(() => done(false), 2000);
+  }));
+  assert(drew, 'nothing moves on a page over the town');
+});
+
+await test('stats: in VR a tab of the handheld menu has them, the page opens on the big screen, and time there counts', async page => {
+  await statsWith(1799)(page);
+  await playInVR(page, 'maze-warden');
+  await sleep(1500);
+  const { said, tabs } = await page.evaluate(() => {
+    const { menu } = arcadeTown.vr, { g } = menu.mesh.userData, words = [];
+    g.fillText = (text, ...at) => { words.push(text); CanvasRenderingContext2D.prototype.fillText.call(g, text, ...at); };
+    menu.open(null, 'stats');
+    menu.press('reminder');
+    delete g.fillText;
+    const reminder = localStorage.getItem('play_reminder');
+    localStorage.setItem('play_reminder', '30');
+    return { said: words.join('|') + '|' + reminder, tabs: ['tab game', 'tab stats', 'tab help'].map(id => Boolean(menu.center(id))) };
+  });
+  assert(/Maze Warden.*Time played/.test(said) && /after 1 hour.*\|60$/.test(said) && tabs.every(Boolean), 'the tab says ' + said);
+  await page.waitForFunction(() => localStorage.getItem('play_reminded'), { timeout: 15000 });
+  await page.evaluate(() => { arcadeTown.vr.menu.press('standUp'); });
+  await page.waitForFunction(() => !arcadeTown.screen(), { timeout: 5000 });
+  assert(await secondsOf(page, 'mazeWarden') >= 1, 'time on the big screen does not count');
+  await sleep(1500);
+  await page.evaluate(() => { arcadeTown.vr.menu.open(null, 'stats'); arcadeTown.vr.menu.press('allStats'); });
+  await page.waitForFunction(() => arcadeTown.screen()?.page()?.cost.pictures > 0, { timeout: 15000 });
+  const shown = await page.evaluate(() => ({ text: gamePage().document.querySelector('main').innerText, share: gamePage().document.getElementById('share').checkVisibility() }));
+  assert(/Maze Warden/.test(shown.text) && !shown.share, JSON.stringify(shown));
+});
+
 const ON_SCREEN = [
   ['hidden-object', 'button', 'Play', () => /\d+s/.test(gamePage().document.body.innerText)],
   ['astro-salon', 'button', 'Open the salon', () => /Guest 1/.test(gamePage().document.body.innerText)],
@@ -3899,6 +3986,7 @@ await test('gallery: every game has a cover, the last game leads, and arrow keys
   assert(await walk('ArrowRight') === '3d.html', 'right should reach the town');
   assert(await walk('ArrowLeft') === 'games/maze-warden/', 'left should come back');
   assert(await walk('ArrowDown') === 'season.html', 'down should reach the season');
+  assert(await walk('ArrowDown') === 'stats.html', 'down should reach your stats');
   await walk('ArrowDown');
   assert(await walk('ArrowDown') === 'games/hidden-object/', 'down should reach the games');
   assert(await walk('ArrowRight') === 'games/keypad-quest/', 'right should reach the next game');

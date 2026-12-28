@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Your stats · Vibe Arcade</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="shared/icons/icon-192.png">
+    <link rel="apple-touch-icon" href="shared/icons/icon-180.png">
+    <meta name="apple-mobile-web-app-title" content="Vibe Arcade">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link href="shared/fonts/inter.css" rel="stylesheet">
+    <link href="shared/arcade-page.css" rel="stylesheet">
+    <script>if (window.top !== window) document.documentElement.classList.add('in-town');</script>
+    <style>
+        /* Opened from the 3D town, which has its own way back. In VR there is nothing to type or share with. */
+        .in-town .site-header nav, .in-vr #rename, .in-vr #share { display: none; }
+        .button {
+            min-height: 48px;
+            padding: 0 1.2rem;
+            border: 1px solid color-mix(in srgb, var(--text-muted) 45%, transparent);
+            border-radius: 14px;
+            background: none;
+            color: var(--text);
+            font: 700 0.95rem 'Inter', sans-serif;
+            cursor: pointer;
+        }
+        .button.main-one { border: none; background: var(--pick); color: #2a1238; }
+        :is(.button, summary, input):focus-visible { outline: 3px solid var(--pick); outline-offset: 2px; }
+        [hidden] { display: none !important; }
+
+        .top { display: grid; gap: 1rem; }
+        @media (min-width: 800px) { .top { grid-template-columns: 1fr 1fr; align-items: start; } }
+        .box { padding: 1.1rem 1.2rem; }
+
+        /* ── Who you are ──────────────────────────────── */
+        .who { display: flex; align-items: center; gap: 1rem; }
+        .who img { width: 76px; height: 76px; border-radius: 50%; object-fit: cover; border: 3px solid var(--pick); }
+        .who div { flex: 1; min-width: 0; }
+        .who strong { display: block; font-size: 1.35rem; line-height: 1.25; overflow-wrap: anywhere; }
+        .who span { font-size: 0.9rem; color: var(--text-muted); }
+        #naming { display: flex; gap: 0.6rem; margin-top: 0.9rem; }
+        #naming input { flex: 1; min-width: 0; min-height: 48px; padding: 0 0.9rem; border: 1px solid var(--text-muted); border-radius: 14px; background: none; color: var(--text); font: 600 1rem 'Inter', sans-serif; }
+        .tiles { display: grid; grid-template-columns: auto auto auto; justify-content: space-between; gap: 0.6rem; margin: 1.1rem 0; }
+        .tiles div { font-size: 0.8rem; color: var(--text-muted); }
+        .tiles strong { display: block; font-size: 1.25rem; line-height: 1.3; color: var(--text); }
+        .buttons { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        #said { margin-top: 0.7rem; font-size: 0.86rem; color: var(--text-muted); }
+        #said:empty { display: none; }
+
+        /* ── Time ─────────────────────────────────────── */
+        .box h2 { color: var(--text); margin-bottom: 0.2rem; }
+        .sums { font-size: 0.9rem; line-height: 1.5; color: var(--text-muted); }
+        .sums b { color: var(--text); }
+        .chart { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; height: 148px; margin: 0.8rem 0 0; list-style: none; }
+        .chart li { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0; font-size: 0.74rem; color: var(--text-muted); white-space: nowrap; }
+        .chart i { width: min(24px, 100%); height: calc(var(--high) * 98px); margin: 3px 0 0; border-radius: 4px 4px 0 0; background: var(--go); }
+        .chart span { width: 100%; padding-top: 5px; border-top: 1px solid var(--track); text-align: center; }
+        .chart li:last-child span { font-weight: 700; color: var(--text); }
+        fieldset { margin-top: 1.1rem; border: none; }
+        legend { font-size: 0.92rem; font-weight: 650; }
+        .choices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 0.5rem 0; padding: 4px; border-radius: 14px; background: var(--track); }
+        .choices label { position: relative; }
+        .choices input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+        .choices span { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 11px; font-size: 0.86rem; font-weight: 650; }
+        .choices :checked + span { background: var(--pick); color: #2a1238; }
+        .choices :focus-visible + span { outline: 3px solid var(--text); }
+
+        /* ── Each game ────────────────────────────────── */
+        .games { display: grid; gap: 0.7rem; }
+        @media (min-width: 800px) { .games { grid-template-columns: 1fr 1fr; align-items: start; gap: 1rem; } }
+        details { overflow: hidden; }
+        summary { display: flex; align-items: center; gap: 0.9rem; min-height: 72px; padding-right: 1rem; cursor: pointer; list-style: none; -webkit-tap-highlight-color: transparent; }
+        summary::-webkit-details-marker { display: none; }
+        summary img { width: 96px; height: 72px; object-fit: cover; }
+        summary div { flex: 1; min-width: 0; }
+        summary strong { display: block; font-size: 1rem; }
+        summary span { font-size: 0.84rem; color: var(--text-muted); }
+        summary svg { width: 20px; flex: none; fill: none; stroke: var(--text-muted); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+        details[open] summary svg { transform: rotate(180deg); }
+        dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)); gap: 0.8rem; padding: 0.9rem 1.1rem 1.1rem; }
+        dt { font-size: 0.8rem; color: var(--text-muted); }
+        dd { font-size: 1.1rem; font-weight: 700; }
+        .small { margin-top: 0.8rem; font-size: 0.86rem; line-height: 1.5; color: var(--sky-text); }
+    </style>
+</head>
+
+<body id="stats-page">
+    <div class="sky" aria-hidden="true"></div>
+    <header class="site-header">
+        <div class="header-inner">
+            <h1>Your stats</h1>
+            <nav><a href="medals.html" class="home-link">Medals</a><a href="./" class="home-link">All games</a></nav>
+        </div>
+    </header>
+
+    <main class="main">
+        <section class="top">
+            <div class="panel box">
+                <div class="who"><img id="face" alt=""><div><strong id="name"></strong><span id="most"></span></div></div>
+                <form id="naming" hidden>
+                    <input id="newName" maxlength="24" autocomplete="off" aria-label="Your name" placeholder="Any name you like">
+                    <button class="button main-one">Save</button>
+                </form>
+                <div class="tiles" id="tiles"></div>
+                <div class="buttons">
+                    <button class="button main-one" id="share">Share a picture</button>
+                    <button class="button" id="rename"></button>
+                </div>
+                <p id="said" role="status"></p>
+            </div>
+            <div class="panel box">
+                <h2>Time played</h2>
+                <p class="sums" id="sums"></p>
+                <ol class="chart" id="chart" aria-label="Time played on each of the last seven days"></ol>
+                <fieldset>
+                    <legend>Remind me when I’ve played this long in a day</legend>
+                    <div class="choices" id="choices"></div>
+                    <p class="sums">A short note, once a day. It never stops a game.</p>
+                </fieldset>
+            </div>
+        </section>
+        <section id="gamesSection">
+            <h2>Games</h2>
+            <div class="games" id="games"></div>
+        </section>
+        <p class="small" id="since"></p>
+    </main>
+
+    <script type="module">
+        import { NAME_KEY, REMINDER_KEY, REMINDERS, profile, week, timeText } from './shared/stats.js';
+        import { drawCard } from './shared/stats-card.js';
+
+        const $ = id => document.getElementById(id);
+        if (window.townFrames) document.documentElement.classList.add('in-vr');
+        const day = (date, how) => new Date(date).toLocaleDateString(undefined, how);
+        // Short enough to stand over a bar
+        const brief = s => s < 60 ? '' : s < 3600 ? Math.floor(s / 60) + 'm' : Math.floor(s / 3600) + 'h' + (s % 3600 >= 60 ? ' ' + Math.floor(s % 3600 / 60) : '');
+
+        function draw() {
+            const me = profile(), w = week();
+            $('name').textContent = me.name || 'Player';
+            $('rename').textContent = me.name ? 'Change name' : 'Add your name';
+            $('face').src = me.favorite ? `shared/covers/${me.favorite.slug}.svg` : 'shared/covers/town.svg';
+            $('most').textContent = me.favorite ? `Plays ${me.favorite.name} most` : 'No games played yet';
+            $('share').hidden = !me.games.length;
+            $('tiles').innerHTML = [[timeText(me.total), 'played'], [`${me.games.length} of ${me.ofGames}`, 'games played'], [me.medals, me.medals === 1 ? 'medal' : 'medals']]
+                .map(([big, small]) => `<div><strong>${big}</strong>${small}</div>`).join('');
+
+            $('sums').innerHTML = `Today <b>${timeText(w.today)}</b> · last 7 days <b>${timeText(w.total)}</b><br>The 7 days before: ${timeText(w.before)}`;
+            const most = Math.max(...w.days.map(d => d.seconds), 1);
+            $('chart').innerHTML = w.days.map((d, i) => `<li title="${day(d.date, { weekday: 'long' })}: ${timeText(d.seconds)}">${brief(d.seconds)}
+                <i style="--high:${d.seconds / most}"></i><span>${i === 6 ? 'Today' : day(d.date, { weekday: 'short' })}</span></li>`).join('');
+
+            const now = Number(localStorage.getItem(REMINDER_KEY)) || 0;
+            $('choices').innerHTML = REMINDERS.map(([value, text]) =>
+                `<label><input type="radio" name="reminder" value="${value}"${value === now ? ' checked' : ''}><span>${text}</span></label>`).join('');
+
+            const open = new Set([...document.querySelectorAll('details[open]')].map(d => d.dataset.id));
+            $('gamesSection').hidden = !me.games.length;
+            $('games').innerHTML = me.games.map(g => `<details class="panel" data-id="${g.id}"${open.has(g.id) ? ' open' : ''}>
+                <summary><img src="shared/covers/${g.slug}.svg" alt=""><div><strong>${g.name}</strong>
+                <span>${[g.seconds ? timeText(g.seconds) : '', g.last ? 'last on ' + day(g.last, { month: 'short', day: 'numeric' }) : ''].filter(Boolean).join(' · ')}</span></div>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+                <dl>${(g.rows.length ? g.rows : [['Nothing to count yet', '–']]).map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl></details>`).join('');
+            $('since').textContent = (Number.isFinite(me.since) ? `Time counts from ${day(me.since, { month: 'long', day: 'numeric', year: 'numeric' })}. ` : 'Time counts from your next game. ') +
+                'All of this stays on this device, unless you share it or move it with Export and import.';
+        }
+
+        $('choices').addEventListener('change', e => localStorage.setItem(REMINDER_KEY, e.target.value));
+        $('rename').addEventListener('click', () => {
+            $('naming').hidden = false;
+            $('newName').value = localStorage.getItem(NAME_KEY) || '';
+            $('newName').focus();
+        });
+        $('naming').addEventListener('submit', e => {
+            e.preventDefault();
+            const name = $('newName').value.trim();
+            if (name) localStorage.setItem(NAME_KEY, name);
+            else localStorage.removeItem(NAME_KEY);
+            $('naming').hidden = true;
+            draw();
+        });
+
+        /* ── A picture to share ───────────────────────── */
+
+        const say = text => { $('said').textContent = text; };
+        $('share').addEventListener('click', async () => {
+            $('share').disabled = true;
+            say('');
+            try {
+                const blob = await drawCard(profile());
+                const file = new File([blob], 'my-arcade-stats.png', { type: 'image/png' });
+                // Phones have a share sheet; a computer saves the picture.
+                if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] });
+                else {
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = file.name;
+                    link.click();
+                    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+                    say('The picture is saved with your downloads.');
+                }
+            } catch (err) {
+                if (err.name !== 'AbortError') say('The picture couldn’t be shared. Try again.');      // Abort: the share sheet was closed
+            } finally { $('share').disabled = false; }
+        });
+
+        draw();
+        addEventListener('pageshow', e => { if (e.persisted) draw(); });
+        document.addEventListener('visibilitychange', () => { if (!document.hidden && $('naming').hidden) draw(); });
+    </script>
+    <script src="shared/settings.js" data-gallery-depth="0"></script>
+</body>
+
+</html>

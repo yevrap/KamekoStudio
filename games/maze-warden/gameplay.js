@@ -1037,6 +1037,7 @@ var bestBeforeRun = 0;
 
 export function triggerGameOver() {
   state.phase = 'gameover';
+  globalThis.KamekoSeason?.report('mazeWarden', { run: 1 });
   audio.gameover();
   var earned = essenceReward(state.wave, state.killedThisRun);
   meta.essence += earned;

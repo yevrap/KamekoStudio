@@ -535,6 +535,7 @@ function onFrame(time, frame) {
   const space = game.renderer.xr.getReferenceSpace();
   const pose = space && frame.getViewerPose(space);
   if (!pose) return;
+  if (!paused) window.KamekoStats?.beat();
   if (needsRecentre) recentre(pose);
   if (!pointsScaled) scalePoints(pose.views[0]);
 

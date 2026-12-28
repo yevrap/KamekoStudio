@@ -278,6 +278,7 @@ export function createDurakTable(scene, spot, on) {
         // For tests.
         game, cards, group, buttons: { choice, stand, menu, higher, lower },
 
+        plays: 'durak',
         height: () => height,
 
         head: { x: spot.x, z: spot.z + SEAT },

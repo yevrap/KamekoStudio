@@ -104,6 +104,7 @@ function showResult() {
         dom.foundNext.textContent = NEXT[state.currentRoundNumber] || '';
         showCard(dom.foundCard);
     } else {
+        globalThis.KamekoSeason?.report('hiddenObject', { game: 1 });
         keepBest();
         dom.overPicture.src = pictureUrl(name);
         dom.overRound.textContent = `You got to round ${state.currentRoundNumber}, looking for the ${name.toLowerCase()}.`;

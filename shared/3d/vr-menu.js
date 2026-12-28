@@ -1,4 +1,5 @@
 // What is on the town's handheld menu: places to go, settings and help. handheld.js draws it.
+import { REMINDERS, REMINDER_KEY } from '../stats.js';
 import { MOVING, DEFAULT_MOVING, isLowMotion, lowMotion } from './moving.js';
 
 const GAMES_HELP = {
@@ -34,10 +35,13 @@ const MENU_HELP = {
 
 // places: [{ id, text, group, here }]. go(id) takes you to one. moving: { get, set }.
 // music: { isOn, toggle }. kind(): 'hand' or 'controller'. seated(): a game's tabs are there too,
-// and one of them is called Settings.
-export function townTabs({ places, go, moving, music, kind, seated = () => false }) {
+// and one of them is called Settings. stats: { text, open }: your numbers, and the page with all of them.
+export function townTabs({ stats, places, go, moving, music, kind, seated = () => false }) {
     const onOff = (key, label, isOn, set) => ({ key, label, options: [['off', 'Off', false], ['on', 'On', true]]
         .map(([value, text, on]) => ({ value, text, on: isOn() === on, act: () => { if (isOn() !== on) set(on); } })) });
+
+    // A number of minutes nobody offers counts as off.
+    const minutes = () => (REMINDERS.find(r => r[0] === Number(localStorage.getItem(REMINDER_KEY))) || REMINDERS[0])[0];
 
     return () => [
         { id: 'go', text: 'Go to', make() {
@@ -58,6 +62,16 @@ export function townTabs({ places, go, moving, music, kind, seated = () => false
                 buttons: [{ id: 'defaults', text: 'Start over', act: () => moving.set({ ...DEFAULT_MOVING }) }]
             };
         } },
+        { id: 'stats', text: 'Stats', make: () => ({
+            text: stats.text(),
+            buttons: [
+                ...seated() ? [] : [{ id: 'allStats', text: 'See everything', act: stats.open }],
+                { id: 'reminder', text: 'Remind me: ' + (minutes() ? 'after ' + REMINDERS.find(r => r[0] === minutes())[1] : 'off'), act() {
+                    const at = REMINDERS.findIndex(r => r[0] === minutes());
+                    localStorage.setItem(REMINDER_KEY, REMINDERS[(at + 1) % REMINDERS.length][0]);
+                } }
+            ]
+        }) },
         { id: 'help', text: 'Help', make() {
             const now = moving.get(), hand = kind() === 'hand', walks = now.move === 'walk';
             const [title, text] = MOVE_HELP[kind()][now.move];

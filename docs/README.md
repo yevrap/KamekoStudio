@@ -99,7 +99,7 @@ game's design doc; rows gated on a decision link the questionnaire.
 
 Arcade-wide ideas that haven't become rows yet: [arcade idea inbox](planning/ideas.md).
 
-**In progress:** [the arcade upgrade](planning/arcade-upgrade.md), a round for every game, with the art Yev is making. **[Publishing readiness](planning/readiness.md)** counts what Yev has made in each and lists what is left. The shared look is in [art direction](planning/art-direction.md). **[Seasons](planning/seasons.md)**: ten timed levels every four weeks. **[Medals](planning/medals.md)**: one for each game, to earn, pick up and turn over.
+**In progress:** [the arcade upgrade](planning/arcade-upgrade.md), a round for every game, with the art Yev is making. **[Publishing readiness](planning/readiness.md)** counts what Yev has made in each and lists what is left. The shared look is in [art direction](planning/art-direction.md). **[Seasons](planning/seasons.md)**: ten timed levels every four weeks. **[Medals](planning/medals.md)**: one for each game, to earn, pick up and turn over. **[Your stats](planning/stats.md)**: time played, wins and bests, with a picture to share.
 
 ## Steering
 
