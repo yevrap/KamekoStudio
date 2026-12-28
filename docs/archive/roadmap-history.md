@@ -130,6 +130,7 @@ The rule and speed work on Durak in the autumn, then the arcade upgrade, the new
 | p3-40 | [Arcade Town](../games/music-town/README.md) — the VR card table fits your height | S | ✅ 2026-12-27 | Yev on a Quest 3: "the table seemed too high and i needed to sit up a bit". It fits by itself when you sit down; Table up and Table down adjust it, remembered. |
 | p3-41 | [Durak](../games/durak/README.md) — Play in VR on its own page | S | ✅ 2026-12-27 | Yev saw no way into VR outside the town. Only in a headset's browser; leads straight to the VR table. |
 | p3-42 | [Arcade Town](../games/music-town/README.md) — an easier way to move with bare hands | S | ✅ 2026-12-27 | Yev found moving by hand "very hard". Point roughly, a ring jumps to the nearest place, one pinch takes you there. |
+| p3-45 | [Arcade Town](../games/music-town/README.md) — walk and hop with bare hands, both at once | M | ✅ 2026-12-28 | Yev: "i feel stuck and could use some real controls". A held pinch is a walking stick, a quick pinch hops, and the button row no longer catches pinches. Controllers hop with the trigger. |
 
 ### Backlog — Tech Debt
 

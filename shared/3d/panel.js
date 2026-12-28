@@ -22,28 +22,31 @@ export function pushedThrough(mesh, tip, finger) {
 }
 
 const GAMES_HELP = {
-    controller: ['Games', 'Point at a game and pull the trigger to go to it. Then press Play the same way.'],
-    hand: ['Games', 'Point at a game and pinch to go to it. Then touch Play, or point at it and pinch.']
+    controller: ['Games', 'Point at a game and pull the trigger. Then press Play the same way.'],
+    hand: ['Games', 'Hop to a game. Then touch Play, or point at it and pinch.']
+};
+const HOP_HELP = {
+    controller: ['Hop', 'Point at the ground and pull the trigger.'],
+    hand: ['Hop', 'Point at a place and pinch quickly. The ring shows where you land.']
 };
 const TURN_HELP = {
     controller: 'Push a thumbstick left or right.',
+    stick: 'Push the stick sideways, or touch a Turn button below.',
     hand: 'Touch a Turn button below, or slide your thumb sideways along your curled index finger.'
 };
 // How to move, for each way of moving. {stick} and {other} are left and right.
 const MOVE_HELP = {
     controller: {
-        walk: ['Walk', 'Push the {stick} thumbstick, and press it in to run. Or point at the ground and pull the trigger to walk there.'],
+        walk: ['Walk', 'Push the {stick} thumbstick. Press it in to run.'],
         point: ['Move', 'Point at the ground. A ring shows where you would go: pull the trigger to walk there.'],
         hop: ['Hop', 'Push a thumbstick forward and aim at the ground. Let go to hop there. Pull it back to step back.']
     },
     hand: {
-        walk: ['Walk', 'Point at the ground and pinch to walk there. Or hold the pinch and move your hand: you walk that way until you let go.'],
-        point: ['Move', 'Point at the ground. A ring shows where you would go: pinch to walk there.'],
-        hop: ['Hop', 'Point at the ground and pinch. Let go to hop there.']
+        walk: ['Walk', 'Pinch and hold: a stick is in your hand. Push it forward to walk. Let go to stop.'],
+        point: ['Move', 'Point at a game, a door or the ground. A ring shows where you would go: pinch to walk there.'],
+        hop: ['Hop', 'Point at a game, a door or the ground. A ring shows where you would go: pinch to hop there.']
     }
 };
-
-const EASY_HELP = ['Go somewhere', 'Point at a game, a door or the ground. The ring jumps to the nearest place. Pinch once and you are there.'];
 
 // actions: what the buttons do. moving: { get, set } for how you move.
 export function createPanel(rig, actions, moving) {
@@ -123,10 +126,11 @@ export function createPanel(rig, actions, moving) {
     const BOARDS = {
         help() {
             const now = moving.get();
-            const [title, text] = kind === 'hand' && now.hands === 'easy' ? EASY_HELP : MOVE_HELP[kind][now.move];
+            const stick = kind === 'hand' && now.move === 'walk';
+            const [title, text] = MOVE_HELP[kind][now.move], [hop, how] = HOP_HELP[kind];
             return {
                 title: 'How to play', close: hide,
-                text: [[title, text.replace('{stick}', now.stick)], ['Turn', TURN_HELP[kind]], GAMES_HELP[kind], ['Feeling unwell?', 'Low motion hops instead of walking. More choices are under Moving.']],
+                text: [[title, text.replace('{stick}', now.stick)], ...now.move === 'walk' ? [[hop, how]] : [], ['Turn', TURN_HELP[stick ? 'stick' : kind]], GAMES_HELP[kind]],
                 buttons: [lowMotionButton(), { id: 'toMoving', text: 'Moving', act: () => open('moving') }]
             };
         },
@@ -162,7 +166,10 @@ export function createPanel(rig, actions, moving) {
         return { x, y, distance: t };
     }
 
+    const followers = [];
     return {
+        // Keeps something else floating where the buttons are: turn is to the left, in radians.
+        follow(mesh, turn, distance, y, tilt) { followers.push({ mesh, turn, distance, y, tilt }); },
         showing: () => showing,
         // Another board, open until it is taken away with null. make() says what is on it, as in menu.js.
         setHome(name, make) {
@@ -225,17 +232,20 @@ export function createPanel(rig, actions, moving) {
             };
             place(row, 0, 0.55, -0.42, -0.6);     // within arm's reach, to touch
             place(play, 0, 0.6, -0.27, -0.45);
-            place(menu.mesh, -0.66, 1.3, -0.02, 0);
+            place(menu.mesh, 0.66, 1.3, -0.02, 0);
+            for (const f of followers) place(f.mesh, f.turn, f.distance, f.y, f.tilt);
         },
 
         // What the ray points at: { id, distance }, or null. A bare part of a board only blocks it.
-        point(origin, direction) {
+        // A bare hand's ray goes past the row, which it touches instead: hands hang low, and the
+        // row would catch pinches that are meant for the ground.
+        point(origin, direction, bare = false) {
             const onPlay = meets(play, origin, direction);
             if (onPlay) return { id: 'play', distance: onPlay.distance };
-            const at = meets(row, origin, direction);
+            const at = !bare && meets(row, origin, direction);
             if (at) {
-                const b = buttons.find(b => at.x >= b.x - GAP / 2 && at.x <= b.x + b.w + GAP / 2);
-                return { id: b ? b.id : null, distance: at.distance };
+                const off = b => Math.abs(at.x - b.x - b.w / 2) - b.w / 2;
+                return { id: buttons.reduce((a, b) => off(b) < off(a) ? b : a).id, distance: at.distance };
             }
             const onMenu = meets(menu.mesh, origin, direction);
             return onMenu && { id: menu.at(onMenu.x, onMenu.y), distance: onMenu.distance };

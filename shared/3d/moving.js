@@ -8,8 +8,7 @@ const SAVED = 'arcadeTown_moving';
 const pick = (key, label, options, when = null) => ({ key, label, options, when });
 
 export const MOVING = [
-    pick('move', 'Move by', [['walk', 'Walking'], ['point', 'Pointing'], ['hop', 'Hopping']]),
-    pick('hands', 'Bare hands', [['easy', 'Point and pinch'], ['pull', 'Pinch and pull']]),
+    pick('move', 'Move by', [['walk', 'Walking and hopping'], ['hop', 'Only hopping'], ['point', 'Only pointing']]),
     pick('turn', 'Turn', [['30', '30°'], ['45', '45°'], ['90', '90°'], ['smooth', 'Smoothly']]),
     pick('speed', 'Speed', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']], m => m.move !== 'hop'),
     pick('edges', 'Dark edges', [['off', 'Off'], ['some', 'Some'], ['strong', 'Strong']]),
@@ -18,7 +17,7 @@ export const MOVING = [
     pick('height', 'I play', [['standing', 'Standing'], ['seated', 'Sitting down']])
 ];
 
-export const DEFAULT_MOVING = { move: 'walk', hands: 'easy', turn: '45', speed: 'normal', edges: 'some', toward: 'look', stick: 'left', height: 'standing' };
+export const DEFAULT_MOVING = { move: 'walk', turn: '45', speed: 'normal', edges: 'some', toward: 'look', stick: 'left', height: 'standing' };
 
 // Nothing slides past you: you hop with a blink, and turn in steps.
 const LOW_MOTION = { move: 'hop', turn: '45', edges: 'strong' };
@@ -37,8 +36,9 @@ export const saveMoving = moving => localStorage.setItem(SAVED, JSON.stringify(m
 // the line will do, and the place you are already on holds on a little.
 // places: [{ aim: {x, y, z}, … }]. Returns the best one, or null.
 const NEAR_LINE = 0.22, HOLDS_ON = 0.1;      // radians
+export const CLOSE_BY = 0.11;                // when you clearly point at the ground, only this near
 const PER_METER = 0.008;                     // of two in line, the nearer one
-export function snapTo(places, origin, direction, held = null) {
+export function snapTo(places, origin, direction, held = null, near = NEAR_LINE) {
     let best = null, least = Infinity;
     for (const place of places) {
         const dx = place.aim.x - origin.x, dy = place.aim.y - origin.y, dz = place.aim.z - origin.z;
@@ -46,7 +46,7 @@ export function snapTo(places, origin, direction, held = null) {
         const along = (dx * direction.x + dy * direction.y + dz * direction.z) / far;
         const off = Math.acos(Math.min(1, Math.max(-1, along))) - (place === held ? HOLDS_ON : 0);
         const score = off + far * PER_METER;
-        if (off < NEAR_LINE && score < least) [best, least] = [place, score];
+        if (off < near && score < least) [best, least] = [place, score];
     }
     return best;
 }
