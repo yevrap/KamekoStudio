@@ -31,6 +31,18 @@
 @media (hover: hover) { #settings-hamburger-btn:hover { background: #3a2a80; } }
 #settings-hamburger-btn:active { background: #ff9a4d; color: #2a1238; }
 #settings-hamburger-btn.dev-mode-active { border-color: #6ff5d0; }
+/* A new version is ready: the menu has the button for it. */
+#settings-hamburger-btn.has-update::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #ff9a4d;
+}
 
 .ks-icon {
   display: block;
@@ -484,13 +496,34 @@
   animation: ks-rise 0.24s ease-out;
 }
 #kameko-update-banner { display: flex; align-items: center; gap: 12px; width: max-content; padding: 10px 8px 10px 16px; }
+#kameko-update-banner.at-top { top: calc(env(safe-area-inset-top, 0px) + 8px); bottom: auto; }
+#settings-overlay.open ~ #kameko-update-banner { display: none; } /* the menu has its own */
+#settings-update {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 2px 14px 12px;
+  padding: 10px 10px 10px 14px;
+  border: 2px solid var(--ks-accent);
+  border-radius: 16px;
+  background: var(--ks-card);
+}
 @keyframes ks-rise { from { opacity: 0; transform: translate(-50%, 16px); } }
-.ks-update-text { display: flex; flex-direction: column; }
+.ks-update-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .ks-update-text strong { font-weight: 750; }
-.ks-update-text span { font-size: 14px; font-weight: 500; color: var(--ks-muted); }
-#kameko-update-banner button { margin: 0; min-height: 44px; border: none; border-radius: 12px; font: 750 16px system-ui, sans-serif; cursor: pointer; }
-.ks-update-go { padding: 0 16px; background: var(--ks-accent); color: var(--ks-on-accent); }
-.ks-update-close { display: grid; place-items: center; width: 44px; padding: 0; background: none; color: var(--ks-muted); }
+.ks-update-text span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ks-muted);
+}
+:is(#kameko-update-banner, #settings-update) button { margin: 0; min-height: 44px; border: none; border-radius: 12px; font: 750 16px system-ui, sans-serif; cursor: pointer; }
+:is(#kameko-update-banner, #settings-update) .ks-update-go { flex: none; padding: 0 16px; background: var(--ks-accent); color: var(--ks-on-accent); }
+.ks-update-close { display: grid; place-items: center; flex: none; width: 44px; padding: 0; background: none; color: var(--ks-muted); }
 
 /* ─── Install and back up (install.js) ─── */
 #ks-install {

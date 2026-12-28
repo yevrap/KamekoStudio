@@ -1,10 +1,12 @@
 # drafts/ — The Lab (Prototypes & WIP)
 
-Game prototypes from `new-game` jam sessions, plus non-game experiments. Nothing here is production. Prototypes are single-file (`<slug>/index.html`, inline CSS+JS), have no tests or settings.js integration, and graduate to `games/` only after a **keep** verdict in `docs/playtest-log.md` — see `docs/promotion-checklist.md` for what promotion requires. Each prototype's design notes live in `docs/games/<slug>/`.
+Game prototypes from `new-game` jam sessions, plus non-game experiments. Nothing here is production. Prototypes are single-file (`<slug>/index.html`, inline CSS+JS), have no tests and no ☰ menu, and graduate to `games/` only after a **keep** verdict in `docs/playtest-log.md` — see `docs/promotion-checklist.md` for what promotion requires. Each prototype's design notes live in `docs/games/<slug>/`.
 
 ## Files
 
 - **`index.html`** — The Lab index: lists every prototype (name, one-liner, link, date, newest first), plus a "Shelved from the arcade" section for full games demoted out of the root gallery (p1-29: durak-dungeon, durak-tactics, durak-alchemist). Shelved games keep their `games/<name>/` URLs and code — shelving is a listing move, not a code move. Linked from the arcade root header ("Lab 🧪"). Register every new prototype here.
+
+Every prototype ends with `<script src="../../shared/settings.js" data-gallery-depth="2" data-menu="none"></script>` before `</body>`. Without it the page never notices a new version; `npm test` checks.
 
 <!-- GEMINI-OVERRIDE:notes-heading -->
 ## Notes for Claude

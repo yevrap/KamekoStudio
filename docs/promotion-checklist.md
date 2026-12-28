@@ -50,5 +50,5 @@ Work through the phases in order — each builds on the previous.
 
 - [ ] Full manual pass in browser via `npx serve .`: start → play → game over → restart; settings open/close pauses; zero console errors.
 - [ ] `npm test` green, `node scripts/generate-context-docs.js --check` clean.
-- [ ] `node scripts/bump-version.js`, commit (`feat: promote <slug> from drafts to arcade`), open a pull request, merge it when its checks pass, watch the Pages deploy and confirm the live URL serves the game.
+- [ ] `node scripts/bump-version.js "<Title> is now in the arcade"`, commit (`feat: promote <slug> from drafts to arcade`), open a pull request, merge it when its checks pass, watch the Pages deploy and confirm the live URL serves the game.
 - [ ] Docs close-loop: `docs/games/<slug>/README.md` updated to production status; the playtest-log line that triggered the promotion annotated.

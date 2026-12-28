@@ -39,6 +39,15 @@ test('arcade pages load nothing from other sites', () => {
   }
 });
 
+test('every Lab page notices a new version', () => {
+  const pages = ['index.html', ...fs.readdirSync(new URL('drafts/', root)).map(d => d + '/index.html')]
+    .map(p => 'drafts/' + p).filter(p => fs.existsSync(new URL(p, root)));
+  for (const page of pages) {
+    if (/http-equiv="refresh"/.test(read(page))) continue; // only forwards to another page
+    assert.match(read(page), /<script src="[./]+shared\/settings\.js" data-gallery-depth="[12]"/, page);
+  }
+});
+
 test('the installed app is called Vibe Arcade everywhere, and its icons exist', () => {
   const manifest = JSON.parse(read('manifest.webmanifest'));
   assert.equal(manifest.display, 'standalone');

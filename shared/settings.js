@@ -6,7 +6,11 @@
  *
  * data-gallery-depth: how many directory levels deep the page is relative to the root.
  *   0 = root (index.html, 3d.html)
+ *   1 = drafts/index.html, the Lab's list
  *   2 = games/<name>/index.html
+ *
+ * data-menu="none" leaves out the ☰ menu and keeps the rest: offline support and
+ * the update notice. The Lab's prototypes use it.
  *
  * Dispatches window events:
  *   'settingsOpened' — game should pause
@@ -24,6 +28,8 @@ if (window.parent !== window) {
 }
 
 (function () {
+  const hasMenu = document.currentScript.dataset.menu !== 'none';
+
   // ─── Icons ───────────────────────────────────────────────────────────────────
   // Drawn, not typed: ☰, × and emoji sit wherever each page's font puts them.
   const ICONS = {
@@ -56,7 +62,7 @@ if (window.parent !== window) {
 
   // ─── Versioning System ────────────────────────────────────────────────────────
 
-  let loadedVersion = null; // Object: {version, buildDate, timestamp}
+  let loadedVersion = null; // Object: {version, buildDate, timestamp, news}
 
   function fetchVersionInfo(forceBypassCache = false) {
     const basePath = getGalleryPath().replace('index.html', '');
@@ -74,15 +80,42 @@ if (window.parent !== window) {
       if (data) {
         loadedVersion = data;
         updateSettingsVersionDisplay();
+        sayUpdated();
       }
     });
 
     document.addEventListener('visibilitychange', function() {
-      if (!document.hidden) checkForUpdates();
+      if (!document.hidden) cameBack();
     });
     window.addEventListener('pageshow', function(e) {
-      if (e.persisted) checkForUpdates();
+      if (e.persisted) cameBack();
     });
+    // A page can stay open and in front for hours.
+    setInterval(function() { if (!document.hidden) checkForUpdates(); }, 10 * 60 * 1000);
+  }
+
+  // When this page was last opened or brought back to the front.
+  let shownAt = 0;
+  function cameBack() {
+    shownAt = performance.now();
+    checkForUpdates();
+  }
+
+  const isNewer = version => !!version && !!loadedVersion && version.timestamp > loadedVersion.timestamp;
+
+  // What changed after version number `since`, newest first.
+  function newsSince(version, since) {
+    return (version.news || []).filter(n => n.version > since).slice(0, 3).map(n => n.text).join(' · ');
+  }
+
+  // Home and the Lab's list move to a new version by themselves, so they say so.
+  function sayUpdated() {
+    if (!isFrontPage()) return;
+    const before = Number(localStorage.getItem('arcade_seenVersion'));
+    localStorage.setItem('arcade_seenVersion', loadedVersion.version);
+    if (!before || before >= loadedVersion.version) return;
+    const news = newsSince(loadedVersion, before);
+    showSettingsToast(news ? 'Updated. New: ' + news : 'Updated to version ' + loadedVersion.version, 7000);
   }
 
   // ─── Offline support (sw.js) ──────────────────────────────────────────────────
@@ -102,29 +135,32 @@ if (window.parent !== window) {
     navigator.serviceWorker.register(url, { updateViaCache: 'none' })
       .catch(err => console.warn('Offline support is off:', err));
 
-    // When this page was last opened or brought back to the front.
-    let shownAt = 0;
-    document.addEventListener('visibilitychange', function () {
-      if (!document.hidden) shownAt = performance.now();
-    });
-
     navigator.serviceWorker.addEventListener('controllerchange', function () {
       if (!hadVersion || updating) return;
-      // Home has nothing to lose, so when it was just opened or brought back to
-      // the front it moves to the new version by itself. Anywhere else the
-      // player decides when.
-      if (isHome() && performance.now() - shownAt < 10000 &&
-          !document.querySelector('#settings-overlay.open, dialog[open]') &&
-          !(window.KamekoMusic && window.KamekoMusic.isPlaying())) {
-        location.reload();
-        return;
-      }
-      fetchVersionInfo().then(offerUpdate);
+      if (canMoveNow()) location.reload();
+      else fetchVersionInfo().then(offerUpdate);
     });
+  }
+
+  // Home and the Lab's list have nothing to lose, so when one was just opened or
+  // brought back to the front it moves to the new version by itself. Anywhere else
+  // the player decides when.
+  function canMoveNow() {
+    return isFrontPage() && performance.now() - shownAt < 10000 &&
+      !document.querySelector('#settings-overlay.open, dialog[open]') &&
+      !(window.KamekoMusic && window.KamekoMusic.isPlaying());
   }
 
   function isHome() {
     return /(^|\/)(index(\.html)?)?$/.test(location.pathname) && getGalleryPath() === 'index.html';
+  }
+
+  function isLabList() {
+    return /\/drafts\/(index(\.html)?)?$/.test(location.pathname);
+  }
+
+  function isFrontPage() {
+    return isHome() || isLabList();
   }
 
   let updating = false;
@@ -141,7 +177,7 @@ if (window.parent !== window) {
     if (registration) await registration.update().catch(() => {});
     for (let waited = 0; waited < 30000; waited += 500) {
       const ready = await fetchVersionInfo();
-      if (ready && loadedVersion && ready.timestamp > loadedVersion.timestamp) {
+      if (isNewer(ready)) {
         location.reload();
         return true;
       }
@@ -163,63 +199,69 @@ if (window.parent !== window) {
     });
   }
 
-  function checkForUpdates() {
-    if (!loadedVersion) return;
-    fetchVersionInfo(true).then(newData => {
-      if (!newData || newData.timestamp <= loadedVersion.timestamp) return;
-      if (offlineSupported() && navigator.serviceWorker.controller) {
-        // The offer comes from controllerchange, when the new version is saved.
-        navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {});
-      } else {
-        offerUpdate(newData);
-      }
-    });
-  }
-
-  function offerUpdate(newData) {
-    if (!newData || !loadedVersion || newData.timestamp <= loadedVersion.timestamp) return;
-    const overlay = document.getElementById('settings-overlay');
-    if (getGalleryPath() === 'index.html' || (overlay && overlay.classList.contains('open'))) {
-      showUpdateBanner(newData);
-    } else {
-      window.KamekoPendingUpdate = newData;
+  async function checkForUpdates() {
+    if (!loadedVersion || updating) return;
+    if (!offlineSupported() || !navigator.serviceWorker.controller) {
+      offerUpdate(await fetchVersionInfo(true));
+      return;
+    }
+    // Another page may have saved the new version while this one was away.
+    const saved = await fetchVersionInfo();
+    if (isNewer(saved)) {
+      if (canMoveNow()) location.reload();
+      else offerUpdate(saved);
+    } else if (isNewer(await fetchVersionInfo(true))) {
+      // The offer comes from controllerchange, when the new version is saved.
+      navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {});
     }
   }
 
-  // In a game the offer belongs to the menu: left up, it covers the buttons at
-  // the bottom, such as Durak's Pass. It comes back the next time the menu opens.
-  function shelveUpdateOffer() {
-    const banner = document.getElementById('kameko-update-banner');
-    if (!banner || updating || getGalleryPath() === 'index.html') return;
-    window.KamekoPendingUpdate = banner.offer;
-    banner.remove();
+  // The newer version on offer: a dot on ☰ and a card at the top of the menu, on
+  // every page. Outside the games there is a notice on the page too. In a game it
+  // would cover the buttons at the bottom, such as Durak's Pass.
+  let offer = null;
+  let dismissed = 0; // the version whose notice was closed
+
+  function offerUpdate(newData) {
+    if (!isNewer(newData)) return;
+    offer = newData;
+    const menuBtn = document.getElementById('settings-hamburger-btn');
+    if (menuBtn) {
+      menuBtn.classList.add('has-update');
+      menuBtn.setAttribute('aria-label', 'Menu, update ready');
+      const card = document.getElementById('settings-update');
+      card.replaceChildren(...updateNotice());
+      card.hidden = false;
+    }
+    if (!hasMenu || !inGame) showUpdateBanner();
   }
 
-  function showUpdateBanner(newData) {
-    if (document.getElementById('kameko-update-banner')) return;
-
-    const banner = document.createElement('div');
-    banner.id = 'kameko-update-banner';
-    banner.offer = newData;
-    banner.setAttribute('role', 'status');
-    banner.setAttribute('aria-live', 'polite');
-    
+  function updateNotice() {
     const text = el('div', 'ks-update-text');
-    text.appendChild(el('strong', null, 'New version ready'));
-    text.appendChild(el('span', null, 'Version ' + newData.version));
-
+    text.appendChild(el('strong', null, 'Update ready'));
+    const news = newsSince(offer, loadedVersion.version);
+    text.appendChild(el('span', null, news ? 'New: ' + news : 'Version ' + offer.version));
     const updateBtn = el('button', 'ks-update-go', 'Update');
     updateBtn.addEventListener('click', function() { runUpdate(updateBtn); });
+    return [text, updateBtn];
+  }
 
+  function showUpdateBanner() {
+    const old = document.getElementById('kameko-update-banner');
+    if (dismissed === offer.version || updating) return;
+    if (old) old.remove();
+
+    const banner = el('div');
+    banner.id = 'kameko-update-banner';
+    // A prototype's controls are at the bottom.
+    if (!hasMenu) banner.className = 'at-top';
+    banner.setAttribute('role', 'status');
     const dismissBtn = el('button', 'ks-update-close');
     dismissBtn.setAttribute('aria-label', 'Not now');
     dismissBtn.appendChild(icon('close'));
-    dismissBtn.addEventListener('click', function() { banner.remove(); });
-
-    banner.appendChild(text);
-    banner.appendChild(updateBtn);
-    banner.appendChild(dismissBtn);
-    
+    const version = offer.version;
+    dismissBtn.addEventListener('click', function() { dismissed = version; banner.remove(); });
+    banner.append(...updateNotice(), dismissBtn);
     document.body.appendChild(banner);
   }
 
@@ -292,7 +334,7 @@ if (window.parent !== window) {
     }
 
     const keysToRemove = [
-      'theme', 'tokens', 'tokenHistory', 'devMode',
+      'theme', 'tokens', 'tokenHistory', 'devMode', 'arcade_seenVersion',
       // High scores / progress
       'gridGameTopScoreScore', 'gridGameTopScoreSurvival',
       'riverRunHighScore', 'keypadQuestHighWave', 'blobZapperHighScore',
@@ -363,13 +405,13 @@ if (window.parent !== window) {
   }
 
   // Minimal transient toast (the old one belonged to the removed token system).
-  function showSettingsToast(msg) {
+  function showSettingsToast(msg, ms = 1400) {
     const el = document.createElement('div');
     el.textContent = msg;
     el.className = 'ks-toast';
     el.setAttribute('role', 'status');
     document.body.appendChild(el);
-    setTimeout(() => el.remove(), 1400);
+    setTimeout(() => el.remove(), ms);
   }
 
   // Apply saved theme immediately (body is available since script is before </body>)
@@ -422,11 +464,6 @@ if (window.parent !== window) {
       renderAllGameSections();
       showTab(tab || (game && (!game.playing || game.playing()) ? 'game' : 'settings'));
 
-      if (window.KamekoPendingUpdate) {
-        showUpdateBanner(window.KamekoPendingUpdate);
-        window.KamekoPendingUpdate = null;
-      }
-
       document.getElementById('settings-panel').focus({ preventScroll: true });
     }
     window.dispatchEvent(new CustomEvent('settingsOpened'));
@@ -445,7 +482,6 @@ if (window.parent !== window) {
         else document.activeElement.blur();
       }
     }
-    shelveUpdateOffer();
     window.dispatchEvent(new CustomEvent('settingsClosed'));
   }
 
@@ -455,7 +491,7 @@ if (window.parent !== window) {
   // before that. The other pages have too little for tabs, so there it is all one page.
 
   const TABS = ['game', 'settings', 'music'];
-  const inGame = /\/(games|drafts)\//.test(location.pathname);
+  const inGame = /\/(games|drafts)\//.test(location.pathname) && !isLabList();
 
   // A tab with nothing on it isn't offered: the town plays the music for the games inside it.
   function showTab(name) {
@@ -878,6 +914,11 @@ if (window.parent !== window) {
     header.append(closeBtn, heading);
     panel.appendChild(header);
 
+    const updateCard = el('div'); // filled in by offerUpdate
+    updateCard.id = 'settings-update';
+    updateCard.hidden = true;
+    panel.appendChild(updateCard);
+
     if (isHome()) sessionStorage.removeItem('arcadeTown_spot');
     // Opened over the 3D town: links leave the town's page, not just the game's frame.
     const overTown = window.parent !== window;
@@ -1031,15 +1072,13 @@ if (window.parent !== window) {
     checkUpdatesBtn.addEventListener('click', function() {
       checkUpdatesBtn.textContent = 'Checking…';
       fetchVersionInfo(true).then(function(newData) {
-        if (newData && loadedVersion && newData.timestamp > loadedVersion.timestamp) {
+        if (isNewer(newData)) {
           checkUpdatesBtn.hidden = true;
           updateResultBox.hidden = false;
           const applyBtn = el('button', 'settings-primary-btn', 'Update to version ' + newData.version);
           applyBtn.addEventListener('click', function() { runUpdate(applyBtn); });
           updateResultBox.replaceChildren(applyBtn);
-
-          showUpdateBanner(newData); // Also spawn the toast in case they leave settings
-          
+          offerUpdate(newData);
         } else {
           checkUpdatesBtn.textContent = 'You have the latest version';
           setTimeout(function() { checkUpdatesBtn.textContent = 'Check for updates'; }, 2500);
@@ -1109,6 +1148,7 @@ if (window.parent !== window) {
     if (e.target.closest && e.target.closest('a, img')) e.preventDefault();
   });
 
+  if (!hasMenu) return;
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', injectUI);
   } else {
