@@ -35,8 +35,8 @@ const MENU_HELP = {
 
 // places: [{ id, text, group, here }]. go(id) takes you to one. moving: { get, set }.
 // music: { isOn, toggle }. effects: { isOn, set }. kind(): 'hand' or 'controller'. seated(): a game's tabs are there too,
-// and one of them is called Settings. stats: { text, open }: your numbers, and the page with all of them.
-export function townTabs({ stats, places, go, moving, music, effects, kind, seated = () => false }) {
+// and one of them is called Settings. arranged: { isUsual, reset }: where the games stand. stats: { text, open }: your numbers, and the page with all of them.
+export function townTabs({ stats, arranged, places, go, moving, music, effects, kind, seated = () => false }) {
     const onOff = (key, label, isOn, set) => ({ key, label, options: [['off', 'Off', false], ['on', 'On', true]]
         .map(([value, text, on]) => ({ value, text, on: isOn() === on, act: () => { if (isOn() !== on) set(on); } })) });
 
@@ -60,7 +60,8 @@ export function townTabs({ stats, places, go, moving, music, effects, kind, seat
                         ...f, options: f.options.map(([value, text]) => ({ value, text, on: now[f.key] === value, act: () => moving.set({ ...moving.get(), [f.key]: value }) }))
                     }))
                 ],
-                buttons: [{ id: 'defaults', text: 'Start over', act: () => moving.set({ ...DEFAULT_MOVING }) }]
+                buttons: [{ id: 'defaults', text: 'Start over', act: () => moving.set({ ...DEFAULT_MOVING }) },
+                    ...arranged.isUsual() ? [] : [{ id: 'gamesBack', text: 'Put all games back', act: arranged.reset }]]
             };
         } },
         { id: 'stats', text: 'Stats', make: () => ({

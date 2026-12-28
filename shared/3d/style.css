@@ -142,7 +142,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
 }
 #hint { bottom: calc(env(safe-area-inset-bottom) + 28px); display: flex; align-items: center; gap: 8px; padding-right: 6px; }
 #hint .x { border: 0; background: none; pointer-events: auto; }
-#play:not([hidden]) ~ #hint { display: none; }
+#play:not([hidden]) ~ #hint, #shift:not([hidden]) ~ #hint { display: none; }
 
 /* A headset's browser window: large, because a pointing hand shakes. */
 #pad:not([hidden]) { left: 20px; bottom: 20px; display: grid; grid-template-columns: 190px 60px; align-content: center; gap: 10px 14px; }
@@ -200,6 +200,21 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
 #play strong { font-size: 20px; font-weight: 600; line-height: 1.3; }
 #play span { font-size: 14px; }
 #play span:empty { display: none; }
+/* Moving a game to another spot: over the prompt, and quieter. */
+#shift:not([hidden]) {
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(env(safe-area-inset-bottom) + 104px);
+    width: min(calc(100% - 32px), 360px);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    pointer-events: none;
+}
+#shift p { flex-basis: 100%; margin: 0; padding: 8px 14px; border: 1px solid var(--edge); border-radius: 14px; background: var(--glass); text-align: center; }
+#shift p:empty { display: none; }
+#shift button { min-height: 44px; padding: 0 16px; border: 1px solid var(--edge); background: var(--glass); color: var(--ink); pointer-events: auto; }
 #rate {
     right: calc(env(safe-area-inset-right) + 14px);
     bottom: calc(env(safe-area-inset-bottom) + 6px);

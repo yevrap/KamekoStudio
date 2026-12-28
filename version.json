@@ -1,8 +1,12 @@
 {
-  "version": 154,
+  "version": 155,
   "buildDate": "2026-12-28",
-  "timestamp": 1798501079299,
+  "timestamp": 1798501750025,
   "news": [
+    {
+      "version": 155,
+      "text": "Move the games in Arcade Town: pick up a cabinet and swap it with another"
+    },
     {
       "version": 154,
       "text": "Jump in Arcade Town: climb to the arcade's roof and look for seven golden guitar picks"
@@ -38,10 +42,6 @@
     {
       "version": 146,
       "text": "Play Line Up, Drop & Merge and Block Fall in VR, on a board in front of you"
-    },
-    {
-      "version": 145,
-      "text": "Updates reach installed apps more reliably"
     }
   ]
 }

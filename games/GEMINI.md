@@ -109,6 +109,7 @@ A new key gets a row here and an entry in `SAVES` (`shared/saves.js`), under the
 | `theme` | settings.js | `'dark'`\|`'light'` | Default `'dark'` |
 | `arcadeTown_look` | 3D town | JSON | How your character looks (`shared/3d/look.js`) |
 | `arcadeTown_style` | 3D town | JSON | How your town looks (`shared/3d/style.js`) |
+| `arcadeTown_games` | 3D town | JSON `{[slug]: cabinet spot}` | Where you put the games in the arcade (`shared/3d/arrange.js`) |
 | `arcadeTown_moving` | 3D town | JSON | How you move in VR: walking and hopping, or one of them, and comfort (`shared/3d/moving.js`) |
 | `arcadeTown_tableHeight` | 3D town | number | Meters you moved the VR card table up or down |
 | `arcadeTown_picks` | 3D town | JSON `{[pick]: time}` | The golden guitar picks you have found (`PICKS` in `shared/3d/town.js`) |

@@ -34,9 +34,11 @@ export function createPanel(rig, actions) {
     const menu = createMenu(THREE);
     let showing = '';          // the name of the shop whose board is up
     const play = board(THREE, 0.52, 0.12);
-    row.renderOrder = menu.mesh.renderOrder = play.renderOrder = 10;
-    row.visible = play.visible = false;
-    rig.add(row, menu.mesh, play);
+    const more = board(THREE, 0.3, 0.07);         // a second, smaller button above Play
+    row.renderOrder = menu.mesh.renderOrder = play.renderOrder = more.renderOrder = 10;
+    row.visible = play.visible = more.visible = false;
+    rig.add(row, menu.mesh, play, more);
+    let moreText = '';
     let playText = '', playHint = '', offered = false, stowed = false;
 
     let hovered = '';          // ids, joined
@@ -76,6 +78,19 @@ export function createPanel(rig, actions) {
         texture.needsUpdate = true;
     }
 
+    function drawMore() {
+        const { g, texture } = more.userData, { width: w, height: h } = g.canvas;
+        const lit = hovered.split(' ').includes('more');
+        g.clearRect(0, 0, w, h);
+        rounded(g, 0, 0, w, h, 20, lit ? '#ffffff' : '#4a3390');
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillStyle = lit ? '#24304f' : '#f1edff';
+        g.font = `600 30px ${FONT}`;
+        g.fillText(moreText, w / 2, h / 2);
+        texture.needsUpdate = true;
+    }
+
     const followers = [];
     return {
         // Keeps something else floating where the buttons are: turn is to the left, in radians.
@@ -93,7 +108,7 @@ export function createPanel(rig, actions) {
             drawRow();
         },
         close() {
-            row.visible = play.visible = menu.mesh.visible = false;
+            row.visible = play.visible = more.visible = menu.mesh.visible = false;
             showing = '';
         },
 
@@ -105,8 +120,13 @@ export function createPanel(rig, actions) {
             drawRow();
         },
 
-        // The Play button, or null to put it away.
-        offer(text, hint) {
+        // The Play button, or null to put it away. second: the words on the smaller one, or none.
+        offer(text, hint, second = '') {
+            more.visible = Boolean(second) && !stowed;
+            if (second && second !== moreText) {
+                moreText = second;
+                drawMore();
+            } else if (!second) moreText = '';
             offered = Boolean(text);
             play.visible = offered && !stowed;
             if (!text || text + hint === playText + playHint) return;
@@ -119,6 +139,7 @@ export function createPanel(rig, actions) {
             stowed = away;
             row.visible = !away;
             play.visible = offered && !away;
+            more.visible = Boolean(moreText) && !away;
         },
 
         // head: position and yaw inside the rig.
@@ -140,6 +161,7 @@ export function createPanel(rig, actions) {
             };
             place(row, 0, 0.55, -0.42, -0.6);     // within arm's reach, to touch
             place(play, 0, 0.6, -0.27, -0.45);
+            place(more, 0, 0.62, -0.165, -0.35);
             place(menu.mesh, 0.66, 1.3, -0.02, 0);
             for (const f of followers) place(f.mesh, f.turn, f.distance, f.y, f.tilt);
         },
@@ -150,6 +172,8 @@ export function createPanel(rig, actions) {
         point(origin, direction, bare = false) {
             const onPlay = meets(THREE, play, origin, direction);
             if (onPlay) return { id: 'play', distance: onPlay.distance };
+            const onMore = meets(THREE, more, origin, direction);
+            if (onMore) return { id: 'more', distance: onMore.distance };
             const at = !bare && meets(THREE, row, origin, direction);
             if (at && at.x >= span[0] && at.x <= span[1]) {
                 const off = b => Math.abs(at.x - b.x - b.w / 2) - b.w / 2;
@@ -163,6 +187,7 @@ export function createPanel(rig, actions) {
         poke(tip, finger) {
             if (!row.visible) return null;
             if (pushedThrough(THREE, play, tip, finger)) return 'play';
+            if (pushedThrough(THREE, more, tip, finger)) return 'more';
             const onMenu = pushedThrough(THREE, menu.mesh, tip, finger);
             if (onMenu) return menu.at(onMenu.x, onMenu.y);
             const at = pushedThrough(THREE, row, tip, finger);
@@ -175,6 +200,7 @@ export function createPanel(rig, actions) {
             hovered = ids.join(' ');
             drawRow();
             if (play.visible) drawPlay();
+            if (more.visible) drawMore();
             menu.light(ids);
         },
 
@@ -187,6 +213,7 @@ export function createPanel(rig, actions) {
         center(id) {
             const inMenu = menu.shown() && menu.center(id);
             if (inMenu) return inMenu;
+            if (id === 'more') return more.localToWorld(new THREE.Vector3());
             if (id === 'play') return play.localToWorld(new THREE.Vector3());
             const b = shown.find(b => b.id === id);
             return row.localToWorld(new THREE.Vector3(b.x + b.w / 2 - width / 2, 0, 0));

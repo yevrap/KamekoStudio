@@ -1862,6 +1862,88 @@ await test('town: you jump up the steps to the arcade’s roof, find golden pick
   await page.evaluate(() => { localStorage.removeItem('arcadeTown_picks'); localStorage.removeItem('small_finds'); });
 });
 
+await test('town: pick up a cabinet, swap it with another, and put all of them back', async page => {
+  await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.evaluate(() => localStorage.removeItem('arcadeTown_games'));
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  const says = (id, text) => page.waitForFunction((id, text) => { const e = document.getElementById(id); return !e.hidden && e.textContent.includes(text); }, { timeout: 5000 }, id, text)
+    .catch(async () => { throw new Error(`#${id} does not say ${text}, but ${await page.$eval('#' + id, e => e.hidden + ' ' + e.textContent)}`); });
+  const at = slug => page.evaluate(slug => { const d = arcadeTown.doors.find(d => d.game.slug === slug); return { x: d.cabinet.position.x, z: d.cabinet.position.z, size: d.cabinet.scale.x, sign: d.sign.position.x }; }, slug);
+  const river = await at('river-run'), maze = await at('maze-warden');
+  await standAt(page, 'river-run');
+  await says('shift', 'Move this game');
+  const fits = await page.evaluate(() => {
+    const box = id => document.getElementById(id).getBoundingClientRect();
+    return box('shift-move').height >= 44 && box('shift').bottom <= box('play').top;
+  });
+  assert(fits, 'Move this game is too small or on top of Play');
+  await page.tap('#shift-move');
+  await says('shift', 'Take River Run to another game');
+  await says('play', 'Put it back here');
+  // Cancel, and pick it up again.
+  await page.tap('#shift-move');
+  await says('play', 'Play River Run');
+  await page.tap('#shift-move');
+  await standAt(page, 'maze-warden');
+  await says('play', 'Swap with Maze Warden');
+  await page.waitForFunction(() => arcadeTown.doors.find(d => d.game.slug === 'river-run').cabinet.scale.x < 0.4, { timeout: 5000 });
+  await page.tap('#play');
+  await says('play', 'Play River Run');
+  await sleep(2500);
+  const now = await at('river-run'), other = await at('maze-warden');
+  assert(Math.abs(now.x - maze.x) < 0.05 && Math.abs(now.size - 1) < 0.02 && now.sign === maze.x, 'River Run is not in its new place: ' + JSON.stringify(now));
+  assert(Math.abs(other.x - river.x) < 0.05 && other.sign === river.x, 'Maze Warden did not take the old place');
+  // It stays that way, and a backup carries it.
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  assert(Math.abs((await at('river-run')).x - maze.x) < 0.05, 'the new place was forgotten');
+  // Walking out with a game puts it back.
+  await standAt(page, 'river-run');
+  await says('shift', 'Put all back');
+  await page.tap('#shift-move');
+  await page.evaluate(() => Object.assign(arcadeTown.spot, { x: 0, z: 0 }));
+  await page.waitForFunction(() => document.getElementById('shift').hidden, { timeout: 5000 });
+  await standAt(page, 'river-run');
+  await says('shift', 'Put all back');
+  await page.tap('#shift-reset');
+  await sleep(2500);
+  assert(Math.abs((await at('river-run')).x - river.x) < 0.05 && Math.abs((await at('maze-warden')).x - maze.x) < 0.05, 'the games did not go back');
+  await page.evaluate(() => localStorage.removeItem('arcadeTown_games'));
+});
+
+await test('town: in VR you swap two games, the menu finds them, and puts them back', async page => {
+  await wearHeadset(page);
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#start .vr-button', { visible: true });
+  await page.evaluate(() => quest.position.set(0, 1.6, 0));
+  await page.click('#start .vr-button');
+  await page.waitForFunction(() => arcadeTown.state().inVR, { timeout: 5000 });
+  await sleep(500);
+  const go = async slug => {
+    await page.evaluate(slug => { arcadeTown.vr.menu.open(null, 'go'); arcadeTown.vr.menu.press('go ' + slug); }, slug);
+    await page.waitForFunction(slug => arcadeTown.state().door === slug, { timeout: 5000 }, slug);
+    await sleep(500);
+  };
+  const press = id => page.evaluate(id => arcadeTown.vr.panel.press(id), id);
+  const x = slug => page.evaluate(slug => arcadeTown.doors.find(d => d.game.slug === slug).x, slug);
+  const [line, block] = [await x('line-up'), await x('block-fall')];
+  await go('line-up');
+  await press('more');
+  await go('block-fall');
+  await press('play');
+  await page.waitForFunction(() => arcadeTown.state().door === 'line-up', { timeout: 5000 });
+  assert(await page.evaluate(() => arcadeTown.screen() === null), 'swapping opened a game');
+  assert(await x('line-up') === block && await x('block-fall') === line, 'they did not swap');
+  await go('block-fall');
+  assert(Math.abs(await page.evaluate(() => arcadeTown.spot.x) - line) < 1, 'the menu took you to where the game used to be');
+  await page.evaluate(() => { arcadeTown.vr.menu.open(null, 'settings'); arcadeTown.vr.menu.press('gamesBack'); });
+  await sleep(300);
+  assert(await x('line-up') === line && await x('block-fall') === block, 'the menu did not put them back');
+  await page.evaluate(() => localStorage.removeItem('arcadeTown_games'));
+});
+
 await test('town: in VR you hop up the steps by pointing, with a controller or a bare hand, and walking never drops you', async page => {
   await wearHeadset(page);
   await page.goto(TOWN, { waitUntil: 'load' });

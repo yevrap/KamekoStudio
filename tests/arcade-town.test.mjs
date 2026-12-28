@@ -201,3 +201,21 @@ test('in VR an arc or a line lands on top of a step, and goes no further', () =>
   assert.equal(arc.points.length, 24);
   assert.equal(hopArc({ x: 0, y: 1.4, z: -12 }, { x: 0, y: 0.7, z: -0.7 }).up, undefined, 'from inside the arcade you hopped on its roof');
 });
+
+test('every game keeps a cabinet of its own, whatever was saved about where they stand', async () => {
+  const { cleanSpots, usual, isUsual, swapped, canMove } = await import('../shared/3d/arrange.js');
+  const all = town.CABINETS.map(c => c.name).sort();
+  const full = spots => assert.deepEqual(Object.values(spots).sort(), all);
+  full(usual());
+  assert.ok(isUsual(cleanSpots(null)));
+  const moved = swapped(usual(), 'river-run', 'lab');
+  full(moved);
+  assert.ok(!isUsual(moved));
+  assert.deepEqual(cleanSpots(moved), moved);
+  assert.ok(isUsual(swapped(moved, 'river-run', 'lab')));
+  // A game that is new since you saved, two on one spot, and nonsense.
+  const { 'line-up': gone, ...older } = moved;
+  assert.equal(cleanSpots(older)['line-up'], gone);
+  for (const bad of [{ 'river-run': 'back 4' }, { 'river-run': 'back 4', lab: 'back 4' }, { lab: 'left table', durak: 'front 1' }, { lab: 7 }, [], 'x', 3]) full(cleanSpots(bad));
+  assert.ok(!canMove('durak') && !('durak' in cleanSpots({ durak: 'front 1' })));
+});
