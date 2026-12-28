@@ -12,7 +12,14 @@ export const FINDS = [
   { id: 'river-ducks', name: 'A family of ducks', where: 'River Run' },
   { id: 'river-whale', name: 'A tail in the river', where: 'River Run' },
   { id: 'durak-fan', name: 'Somebody’s nervous cards', where: 'Durak' },
-  { id: 'hidden-somersault', name: 'A ticklish object', where: 'Hidden Object' }
+  { id: 'hidden-somersault', name: 'A ticklish object', where: 'Hidden Object' },
+  { id: 'town-fountain', name: 'A dancing fountain', where: 'Arcade Town' },
+  { id: 'town-fireworks', name: 'Fireworks', where: 'Arcade Town' },
+  { id: 'town-pond', name: 'A fish in the pond', where: 'Arcade Town' },
+  { id: 'town-neighbor', name: 'A friendly neighbor', where: 'Arcade Town' },
+  { id: 'town-lamp', name: 'Fireflies in a lamp', where: 'Arcade Town' },
+  { id: 'town-tree', name: 'A bird in a tree', where: 'Arcade Town' },
+  { id: 'town-stand', name: 'A jumping decoration', where: 'Arcade Town' }
 ];
 
 function read(storage) {

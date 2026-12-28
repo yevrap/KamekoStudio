@@ -44,6 +44,12 @@ If the headset can't hold 72 after tuning, the fallback is an installed app, mos
 - **Coming back:** a game opened from the town has 🏘️ Town in its ☰ menu, which puts you back at the same cabinet. Going to the arcade's home page ends that.
 - **The camera** follows from above, closer indoors. A house in the way goes away until you have passed, and so do the arcade's front and roof while you are in it.
 - **A prize stall** stands on the square, with your tickets' worth of things to choose. Two spots beside the paths hold the decorations you picked, such as a giant duck or a sign with your name. How it works and why: [tickets and prizes](../../planning/prizes.md).
+- **Little surprises.** Yev, 2026-12-28: "add some whimsey to the game. the water features and others things could have actions that could trigger some cool effects". The code is `shared/3d/wonders.js`.
+  - **With a button when you walk up:** a coin in the fountain makes it dance in colors, and every third coin sets off fireworks. A fish leaps out of the garden's pond. The neighbor on the porch waves back.
+  - **Without one, to be found:** tap a lamp for fireflies, a tree for falling leaves and a bird, or your own decoration by the arcade's door and it jumps. Now and then something near you glitters, as a hint.
+  - **How:** tap or click it, from afar too. In VR point and pull the trigger or pinch, or put your hand to it: the water splashes where your hand is.
+  - Low motion, in VR's settings or the device's own, keeps the effects small and slow. Nothing is lost by missing one. The ones you have found are listed quietly in Your stats (`shared/finds.js`). The fireworks, bird, neighbor and hint are Claude's ideas.
+- **Sounds:** only what you touch makes one, and a switch in the ☰ menu or VR's settings turns them off. No music.
 - **Day and night** follow the arcade's light and dark mode, unless you choose day, sunset or night in the Workshop. The arcade is lit the same in both.
 - **Finding it:** first on the arcade's home page, on every device, and behind the 3D button at the top. A phone or computer is in the town at once, with a small VR button beside ☰. It opens a card that says how to play in VR, with "Send this page to a Quest". Only a headset's own browser gets the large Enter VR button first.
 - **The flat page in a headset's browser window:** point at the ground and pull the trigger or pinch to walk there, or hold the large stick at the bottom left. Quest's browser passes a thumbstick on as scrolling, so there scrolling walks you; ↶ and ↷ beside the stick turn the view. Yev, 2026-12-28: "when not in vr and doing the flat browser i have no way of moving. i can use the thumb controllers to look around but cannot move. let alone with just hands".
@@ -117,6 +123,8 @@ Everything you see is AI-made, drawn in code (◐). Nothing here is Yev's yet. M
 | ◐ Both shops' emblems | A coat and a paint roller | `makeEmblem` in `shops.js` |
 | ◐ Houses | One shape, two chosen roof colors | `buildHouse` in `world.js` |
 | ◐ Porch, fountain, garden pond, lamps, signposts | Simple solids | `buildPlaces` in `world.js` |
+| ◐ The fish, the birds, the coin, and the drops, sparks and leaves | Small solids and dots of light | `wonders.js` |
+| ◐ The town's sounds | Made in code; a good piece for Yev to record | `sfx.js` |
 | ◐ Trees: round, pine, palm, lollipop | Balls, cones and stems | `drawGreen` in `world.js` |
 | ◐ Flowers, mushrooms, pumpkins, crystals, bushes, hills | Small solids | `drawGreen`, `buildHills` in `world.js` |
 | ◐ Petals, leaves, snow, bubbles, fireflies | Drawn by the graphics chip | `air.js` |

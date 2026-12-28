@@ -2,7 +2,7 @@
 // cabinet or a table. In a browser or in VR.
 // Design: docs/games/music-town/README.md
 import * as THREE from '../vendor/three-r185/three.module.min.js';
-import { START, PLACES, HALL, TABLES, CABINETS, walk, findPath, placeAt, inHall, doorOf, doorNear, nearestOpen, landing, SHOPS, ROOMS, STATIONS, areaAt, insideOf, outsideOf, throughDoor } from './town.js';
+import { START, PLACES, HALL, TABLES, CABINETS, walk, findPath, placeAt, inHall, doorOf, doorNear, nearestOpen, landing, SHOPS, ROOMS, STATIONS, areaAt, insideOf, outsideOf, throughDoor, TOUCHABLE } from './town.js';
 import { GAMES } from './games.js';
 import { makeMedalStand } from './medal-stand.js';
 import { makeStall } from './pieces.js';
@@ -15,6 +15,9 @@ import { LOOK_GROUPS, DEFAULT_LOOK, OUTFITS, wears, loadLook, saveLook, shuffled
 import { TOWN_GROUPS, THEMES, DEFAULT_STYLE, loadStyle, saveStyle, themeOf, mixed } from './style.js';
 import { createCustomize } from './customize.js';
 import { ROOM, mirrored } from './shops.js';
+import { makeWonders } from './wonders.js';
+import { isMuted, setMuted } from './sfx.js';
+import { isLowMotion } from './moving.js';
 import { createMaps, makeBoard } from './map.js';
 import { createVR } from './vr.js';
 import { createDurakTable } from './durak-table.js';
@@ -191,8 +194,22 @@ function run() {
         const shop = SHOPS.find(s => s.slug === room);
         return { ...use, name: kind === 'mirror' ? 'Mirror' : 'Your town', verb: shop.verb, hint: 'Your choices are on a board', act: () => inVR ? visitInVR(shop) : visit(shop) };
     });
-    const doors = [...GAMES, medals, prizes, ...shops, mapBoard, ...inside].map(game => {
+    // The little surprises. Those you can walk up to have the button too.
+    const stillPlease = matchMedia('(prefers-reduced-motion: reduce)');
+    const wonders = makeWonders(scene, { sitter: world.sitter, pieceAt: world.pieceAt, style: () => style,
+        calm: () => stillPlease.matches || inVR && isLowMotion(vr.moving()) });
+    const wonderful = TOUCHABLE.map(at => ({ slug: at, at, wonder: true, best: () => '', ...{
+        fountain: { name: 'Fountain', verb: 'Toss a coin', hint: 'Make a wish' },
+        pond: { name: 'Pond', verb: 'Wake the fish', hint: 'Or put your hand in the water' },
+        neighbor: { name: 'Neighbor', verb: 'Say hello', hint: 'They like visitors' }
+    }[at], act: () => wonders.play(at, new THREE.Vector3(spot.x, inVR ? vr.head.position.y - 0.4 : 1.1, spot.z)) }));
+    const doors = [...GAMES, medals, prizes, ...shops, mapBoard, ...inside, ...wonderful].map(game => {
         const place = doorOf(game.at);
+        if (game.wonder) {
+            const sign = new THREE.Object3D();         // nothing to read, only where to look
+            sign.position.set(place.sign.x, place.sign.y, place.sign.z);
+            return { ...place, game, sign, targets: [] };
+        }
         const sign = makeGameSign(game, place.sign);
         scene.add(sign);
         if (game.map) return { ...place, game, sign, targets: [sign, ...board.targets] };
@@ -230,6 +247,7 @@ function run() {
     // What you can point at or tap from here: only what is on your side of the walls.
     const inAreas = {};
     for (const d of doors) (inAreas[areaAt(d.x, d.z)] ||= []).push(...d.targets);
+    inAreas.town.push(...wonders.targets);
     const inView = ({ x, z }) => inAreas[areaAt(x, z)];
     const doorAt = object => doors.find(d => d.targets.includes(object));
 
@@ -261,9 +279,9 @@ function run() {
     };
     // Where a bare hand in VR can go with one pinch: every game or shop on your side of the
     // arcade's walls, and the way in or out.
-    const stops = doors.map(d => {
+    const stops = doors.filter(d => !d.game.wonder).map(d => {
         const table = TABLES.find(t => t.name === d.game.at);
-        return { ...nearestOpen(d.stand), game: d.game, area: areaAt(d.x, d.z), aim: { x: d.sign.position.x, y: table ? 1 : d.game.room ? 1.1 : 1.35, z: d.sign.position.z } };
+        return { ...nearestOpen(d.stand), game: d.game, targets: d.targets, area: areaAt(d.x, d.z), aim: { x: d.sign.position.x, y: table ? 1 : d.game.room ? 1.1 : 1.35, z: d.sign.position.z } };
     });
     const front = HALL.z + HALL.d / 2;
     const wayIn = { x: HALL.x, z: HALL.z + 3.6, aim: { x: HALL.x, y: 1.6, z: HALL.z }, area: 'town' };
@@ -354,10 +372,13 @@ function run() {
         },
         onPlay: () => door && openGame(door.game),
         onOutside: goOutside,
-        placeOf: object => stops.find(s => s.game === doorAt(object).game),
-        exact: object => board.targets.includes(object),
+        placeOf: object => stops.find(s => s.targets.includes(object)),
+        exact: object => board.targets.includes(object) || Boolean(wonders.nameOf(object)),
+        onTouch: (hand, tip) => wonders.touch(hand, tip),
         onPlace: at => openGame(at.game),
-        onSign(sign, point) {
+        onSign(sign, point, from) {
+            const wonder = wonders.nameOf(sign);
+            if (wonder) return wonders.play(wonder, from, point);
             if (board.targets.includes(sign)) {
                 // On the board, the place you point at is where you go.
                 const there = landing(board.spotAt(point));
@@ -536,7 +557,7 @@ function run() {
     // What you can do here, on the one button there is for it.
     function showPrompt() {
         const { game } = door || {};
-        const words = game && (game.isOn && game.isOn() ? game.done : game.shop ? `Go into the ${game.name}` : game.map || game.room ? game.verb : game.says ? game.says : `▶ ${game.verb} ${game.name}`);
+        const words = game && (game.isOn && game.isOn() ? game.done : game.shop ? `Go into the ${game.name}` : game.map || game.room || game.wonder ? game.verb : game.says ? game.says : `▶ ${game.verb} ${game.name}`);
         vr.panel.offer(game && game.map ? 'Stand at the map' : words,
             game && (game.hint || { durak: 'Sit down at the table', map: 'Then point at a place to go there',
                 wardrobe: 'Or walk through the door', workshop: 'Or walk through the door' }[game.slug] || 'You stay in VR'));
@@ -570,11 +591,14 @@ function run() {
     function gameAt(x, y) {
         ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), camera);
         const hit = ray.intersectObjects(inView(spot), false)[0];
-        return hit && doorAt(hit.object) || null;
+        if (!hit) return null;
+        const wonder = wonders.nameOf(hit.object);
+        return wonder ? { wonder, point: hit.point } : doorAt(hit.object) || null;
     }
 
     function tap(x, y) {
         const chosen = gameAt(x, y);
+        if (chosen && chosen.wonder) return wonders.play(chosen.wonder, new THREE.Vector3(spot.x, 1.1, spot.z), chosen.point);
         if (chosen && (chosen === door || chosen.game.map)) return openGame(chosen.game);     // the map opens from afar too
         if (chosen && chosen.game.shop) return walkTo({ x: chosen.game.x, z: chosen.game.z }, chosen);     // in at the door
         if (chosen) return walkTo(chosen.stand, chosen);
@@ -845,7 +869,7 @@ function run() {
             container.append(ui.group(SHOPS.map(shop => ui.action({ label: shop.verb, icon: 'list', id: 'town-' + shop.slug, onClick() {
                 closeDrawer();
                 visit(shop);
-            } }))));
+            } }))), ui.group([ui.toggle({ id: 'town-sounds', label: 'Sound effects', checked: !isMuted(), onChange: on => setMuted(!on) })]));
         }
     });
 
@@ -1142,6 +1166,8 @@ function run() {
                 showDoor();
             }
         }
+        const outside = areaAt(spot.x, spot.z) === 'town';
+        wonders.update(dt, spot, inVR ? 1000 : canvas.height / 2, { inVR, outside: outside && entered && !vr.isSeated() });
         // Signs turn to face you, so they read from every side.
         const viewer = inVR ? vr.head.position : camera.position;
         for (const { sign } of doors) {
@@ -1255,5 +1281,5 @@ function run() {
     setTimeout(() => inVR || keepPortrait(look), 2500);
 
     // For tests.
-    window.arcadeTown = { spot, me, board, doors, walkTo, tap, table: () => durakTable, screen: () => gameScreen, openGame, closeGame, vr, rig, camera, renderer, state: () => ({ entered, inVR, door: door && door.game.slug, heading, ...rate }) };
+    window.arcadeTown = { spot, me, wonders, board, doors, walkTo, tap, table: () => durakTable, screen: () => gameScreen, openGame, closeGame, vr, rig, camera, renderer, state: () => ({ entered, inVR, door: door && door.game.slug, heading, ...rate }) };
 }

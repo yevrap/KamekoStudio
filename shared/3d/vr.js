@@ -12,6 +12,7 @@ import { townTabs } from './vr-menu.js';
 import { loadMoving, saveMoving, readSticks, snapTo, CLOSE_BY, PACE, RUN } from './moving.js';
 import { createHandSticks } from './hand-stick.js';
 import { reach } from './reach.js';
+import { isMuted, setMuted } from './sfx.js';
 import { createHandModel, createControllerModel } from './hands.js';
 
 const STEP = 0.8;
@@ -29,8 +30,8 @@ const EYES = 1.55;            // how high your eyes are lifted when you play sit
 // Dark edges: how far from the middle of your view they begin and are black, in radians.
 const EDGES = { some: [0.62, 0.95], strong: [0.36, 0.62] };
 
-// inView(from): what you can point at from there. shortcuts: () => the places on the menu, and travel(id) takes you to one. standUp leaves the table. onOutside: out of the building, to the square.
-export function createVR({ renderer, scene, camera, rig, music, stats, inView, places, placeOf, exact, shortcuts, travel: goThere, standUp, onPlay, onOutside, onSign, onPlace }) {
+// inView(from): what you can point at from there. shortcuts: () => the places on the menu, and travel(id) takes you to one. standUp leaves the table. onOutside: out of the building, to the square. onTouch(hand, tip): true when that hand has just touched something.
+export function createVR({ renderer, scene, camera, rig, music, stats, inView, places, placeOf, exact, shortcuts, travel: goThere, standUp, onPlay, onOutside, onSign, onPlace, onTouch }) {
     const xr = renderer.xr;
     xr.enabled = true;
     xr.setReferenceSpaceType('local-floor');
@@ -72,7 +73,7 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
         }
     };
     // At a table or a game's screen, the menu is about that game first. describe: see game-tab.js.
-    const ofTown = townTabs({ stats: { text: stats.text, open() { menu.close(); stats.open(); } }, places: shortcuts, moving: choices, music, kind: () => kind, go(id) { menu.close(); goThere(id); }, seated: () => Boolean(table) });
+    const ofTown = townTabs({ stats: { text: stats.text, open() { menu.close(); stats.open(); } }, places: shortcuts, moving: choices, music, effects: { isOn: () => !isMuted(), set: on => setMuted(!on) }, kind: () => kind, go(id) { menu.close(); goThere(id); }, seated: () => Boolean(table) });
     const ofGame = () => table && table.describe && table.describe() ? gameTabs({ describe: table.describe, close: () => menu.close(), redraw: () => menu.redraw() }) : [];
     const menu = createHandheld({
         THREE, rig,
@@ -162,7 +163,7 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
             if (hand.on) buzz(hand, 0.5, 20);
             if (steers(hand) && !(hand.on && hand.on.id && hand.on.id !== 'play')) return takeStick(hand);
             if (!hand.on && bare(hand)) return go(hand.target);
-            if (hand.on && hand.on.sign) onSign(hand.on.sign, hand.on.point);
+            if (hand.on && hand.on.sign) onSign(hand.on.sign, hand.on.point, hand.origin);
             else if (hand.on) panel.press(hand.on.id);
             else startAim(hand, 'select');
         });
@@ -191,7 +192,7 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
         const { on, to, since, pushed } = hand.stick;
         hand.stick = null;
         if (pushed || performance.now() - since > QUICK) return;
-        if (on && on.sign) onSign(on.sign, on.point);
+        if (on && on.sign) onSign(on.sign, on.point, hand.origin);
         else if (on) panel.press(on.id);
         else go(to);
     }
@@ -673,6 +674,7 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
             }
             for (const hand of hands) {
                 touch(hand, frame);
+                if (hand.input && !table && !hand.stick && onTouch(hand, hand.tip)) buzz(hand, 0.4, 30);
                 pushStick(hand);
             }
             if (table) watchSeat(dt);

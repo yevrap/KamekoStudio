@@ -136,6 +136,7 @@ The rule and speed work on Durak in the autumn, then the arcade upgrade, the new
 | p3-39 | [Arcade Town](../games/music-town/README.md) — a handheld menu in VR | M | ✅ 2026-12-28 | Go to, Settings and Help, with B or Y or a Menu button. Shared code that every VR game can use (`shared/vr/handheld.js`). |
 | p3-38 | [Arcade Town](../games/music-town/README.md) — every game without leaving VR | L | ✅ 2026-12-28 | Yev: "i would also like all the games to be working in vr as well in the vr browser", and "vr menu and every game in vr". River Run keeps its own 3D view; the others play on a big screen in the town. |
 | p3-43 | [Arcade Town](../games/music-town/README.md) — walk into the Wardrobe and the Workshop | L | ✅ 2026-12-28 | Real rooms on every device: six outfits and a mirror in one, a small model per theme in the other. The ☰ menu still opens the choices from anywhere. |
+| p3-44 | [Arcade Town](../games/music-town/README.md) — little surprises when you touch things | M | ✅ 2026-12-28 | A coin in the fountain, a fish in the pond, fireflies, birds, fireworks and more, by tap, click, controller or hand (`shared/3d/wonders.js`). |
 
 ### Backlog — Tech Debt
 
