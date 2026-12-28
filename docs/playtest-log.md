@@ -8,15 +8,15 @@
 
 ## Log
 
-2026-12-28 — [Line Up](games/bee-garden/README.md), [Drop & Merge](games/rain-jar/README.md) and [Block Fall](games/block-fall/README.md) (drafts) — **keep** — **Yev's own read:** "line up pieces look somewhat fuzzy and hard to look at. i want it easier on the eyes but in general i like the three games. lets add them to the main arcade. optimized for phones, laptops, vr browser and immersion." The shapes were sharpened the same day; all three are being promoted (p3-47).
+2026-12-28 — [Line Up](games/line-up/README.md), [Drop & Merge](games/drop-merge/README.md) and [Block Fall](games/block-fall/README.md) (drafts) — **keep** — **Yev's own read:** "line up pieces look somewhat fuzzy and hard to look at. i want it easier on the eyes but in general i like the three games. lets add them to the main arcade. optimized for phones, laptops, vr browser and immersion." The shapes were sharpened the same day; all three moved into the arcade (p3-47).
 
 2026-12-28 — [Block Fall](games/block-fall/README.md) (draft) — meh, a good start — **Yev's own read:** "the block game is a good start, i do want it to be easier to place and see the preview the blocks. for me to be able to place the blocks anywhere, not just on top. for the game to offer prices that could fit so there are wrong and right choices in a sense. more animations and movment". Became iteration 2 the same day (p3-47).
 
-2026-12-28 — [Drop & Merge](games/rain-jar/README.md) and [Line Up](games/bee-garden/README.md) (drafts) — keep going — **Yev's own read:** "i like the games but want another one with geometric shapes like tetris". Became [Block Fall](games/block-fall/README.md) (p3-47).
+2026-12-28 — [Drop & Merge](games/drop-merge/README.md) and [Line Up](games/line-up/README.md) (drafts) — keep going — **Yev's own read:** "i like the games but want another one with geometric shapes like tetris". Became [Block Fall](games/block-fall/README.md) (p3-47).
 
 2026-12-28 — the ☰ menu (arcade, on a phone) — iterate — **Yev's own read** on p1-89: "on the phone, the settings open to the games which scrolls sideways and wastes all of the vertical space and doesn't offer any settings. in durak for example i like the new restart option". Fixed the same day (p1-90).
 
-2026-12-28 — [Drop & Merge](games/rain-jar/README.md) and [Line Up](games/bee-garden/README.md) (drafts, then named Rain Jar and Bee Garden) — meh — **Yev's own read:** "the bee garden icons are too complex and hard to look at. i want it to be simple and not overwhelming to look at. I don't love the garden theme in both games but they play okay". Both got plain shapes and lost the theme the same day (p3-47).
+2026-12-28 — [Drop & Merge](games/drop-merge/README.md) and [Line Up](games/line-up/README.md) (drafts, then named Rain Jar and Bee Garden) — meh — **Yev's own read:** "the bee garden icons are too complex and hard to look at. i want it to be simple and not overwhelming to look at. I don't love the garden theme in both games but they play okay". Both got plain shapes and lost the theme the same day (p3-47).
 
 2026-12-28 — the ☰ menu (arcade) — iterate — **Yev's own read:** "the menu system seems clunky. it's hard to know what the features do and bunch of the games have watch options that don't make much sense", and "restarting a game of durak is somewhat hard and the options are crowded and hard to discover or find useful". Became p1-89.
 

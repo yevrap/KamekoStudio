@@ -1,11 +1,11 @@
 ---
 title: "Line Up"
 type: game
-slug: bee-garden
-tier: lab
-status: draft
-play_url: https://yevrap.github.io/KamekoStudio/drafts/bee-garden/
-code: drafts/bee-garden/
+slug: line-up
+tier: invest
+status: arcade
+play_url: https://yevrap.github.io/KamekoStudio/games/line-up/
+code: games/line-up/
 tags: [game, puzzle, match-3]
 ---
 
@@ -13,9 +13,9 @@ tags: [game, puzzle, match-3]
 
 **Links:** [Studio Dashboard](../../README.md) · [Lineup](../README.md) · [Roadmap](../../roadmap.md) · [Playtest log](../../playtest-log.md) · [Ideas](ideas.md) · [Which one to keep](../../questionnaires/relaxing-puzzle-verdict.md)
 
-Swap two neighbours to line up three. The squares under a match light up, and a level is finished when every square is lit. Seven level shapes, then they repeat.
+Swap two neighbors to line up three. The squares under a match light up, and a level is finished when every square is lit. Seven level shapes, then they repeat.
 
-**Where it stands:** a rough Lab prototype from 2026-12-28 (p3-47), one of three made to compare, beside [Drop & Merge](../rain-jar/README.md) and [Block Fall](../block-fall/README.md). Waiting on Yevster's verdict. [Play it](https://yevrap.github.io/KamekoStudio/drafts/bee-garden/).
+**Where it stands:** in the arcade since 2026-12-28, for phones, laptops and a headset's own browser. It started as one of three Lab prototypes the same day, beside [Drop & Merge](../drop-merge/README.md) and [Block Fall](../block-fall/README.md); Yevster liked all three. Playing it in immersive VR comes next (p3-47). [Play it](https://yevrap.github.io/KamekoStudio/games/line-up/). "Line Up" is still a working title.
 
 ## What was asked for
 
@@ -23,7 +23,7 @@ Yevster, 2026-12-28: "i'm looking for a game i can play while listening to an au
 
 ## The look
 
-Yevster on the first version, 2026-12-28: "the bee garden icons are too complex and hard to look at. i want it to be simple and not overwhelming to look at. I don't love the garden theme in both games but they play okay". So the pictures and the garden are gone from both. The name is a plain working title until a theme is picked; the folder keeps its first name so links still work.
+Yevster on the first version, 2026-12-28: "the bee garden icons are too complex and hard to look at. i want it to be simple and not overwhelming to look at. I don't love the garden theme in both games but they play okay". So the pictures and the garden are gone from both. The names are plain working titles until a theme is picked.
 
 The pieces are five flat shapes, each with its own color and outline, on a plain dark background, with few sparkles.
 
@@ -31,7 +31,7 @@ After playing all three, the same day: "line up pieces look somewhat fuzzy and h
 
 ## How it plays
 
-- Swipe a tile, or tap it and then its neighbour. A swap that matches nothing slides back.
+- Swipe a tile, or tap it and then its neighbor. A swap that matches nothing slides back.
 - Four in a line clears the whole line. Five clears every tile of that kind.
 - **Sparks.** A match over empty floor or a finished square sends a spark to a square that still needs light.
 - After five seconds the best swap wiggles. If no swap is left, fresh tiles fall in and the squares stay as they were.
@@ -42,10 +42,16 @@ After playing all three, the same day: "line up pieces look somewhat fuzzy and h
 - **Always winnable, never a trick.** No move limit, no timer, and new tiles are an even pick of five that never looks at the board. In a simulation, any legal swaps finished a level in 2 to 32 moves, with a middle of 10 to 24 depending on its shape, and about four swaps in ten set off a chain.
 - **No sound, on purpose.** Sound from a page can interrupt an audiobook on some phones, and this game is meant to sit beside one.
 - **It draws nothing while nothing moves,** to go easy on the battery.
-- **Leaving is safe.** The page keeps its place if the phone reloads it, until the tab is closed. There is no permanent save yet.
-
+- **Leaving is safe.** The board, and what you have made so far, are saved on the device.
 - **Theme undecided.** A night sky, where each cleared level lights a star and a week of levels completes a constellation, is Claude's suggestion, not an answer.
+
+## In the arcade
+
+- **Season goals:** finish 5 levels, make a chain of 4, or make 120 matches. The home page shows the level you are on.
+- **On a computer:** the arrow keys move a frame, space picks a shape up, and an arrow then swaps it. In a headset's browser, point and press; a press may drift about half a tile before it counts as a swipe.
+- **The hint rests.** A swap wiggles for eight seconds, then the board is still for a while.
+- The three share their page, colors and effects (`shared/puzzle/`). The rules and the play itself know nothing about the page, so the tests play whole games and VR can run the same ones.
 
 ## Left out for now
 
-Weekly levels, anything kept between visits, VR and finished art wait until one of the two is picked. They are in [ideas](ideas.md).
+Weekly levels, more to show for having played before, and a theme. They are in [ideas](ideas.md).

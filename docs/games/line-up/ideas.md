@@ -1,6 +1,6 @@
 # Line Up — Ideas
 
-Idea inbox for [Line Up](README.md). Left out of the first prototype:
+Idea inbox for [Line Up](README.md). Not in the game yet:
 
 - [ ] Weekly levels: seven new shapes each week, which could fit the [seasons](../../planning/seasons.md).
 - [ ] Something that keeps the levels you finished, perhaps stars over the town (Claude's idea, not confirmed).

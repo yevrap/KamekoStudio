@@ -843,7 +843,10 @@ if (window.parent !== window) {
       { slug: 'astro-salon',     title: 'Astro Salon' },
       { slug: 'pachinko-bazaar', title: 'Pachinko Bazaar' },
       { slug: 'black-hole-in-one', title: 'Black Hole in One' },
-      { slug: 'maze-warden',     title: 'Maze Warden' }
+      { slug: 'maze-warden',     title: 'Maze Warden' },
+      { slug: 'line-up',         title: 'Line Up' },
+      { slug: 'drop-merge',      title: 'Drop & Merge' },
+      { slug: 'block-fall',      title: 'Block Fall' }
     ];
     const currentGameMatch = location.pathname.match(/\/games\/([^/]+)/);
     const currentSlug = currentGameMatch ? currentGameMatch[1] : null;
