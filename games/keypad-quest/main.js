@@ -2,6 +2,7 @@
 
 import { state } from './state.js';
 import { TR, TTYPES } from './constants.js';
+import { unpackDeck } from './deck-link.js';
 import { loadDecks, buildActiveDeck, showDeckSelector, hideDeckSelector, showDeckManager, hideDeckManager, showNewDeckForm, showImportTextarea, doImport, showImportPrompt, hideImportPrompt } from './deck-manager.js';
 import { resizeCanvas, startLoop } from './rendering.js';
 import { startWave, showMenu, clearCP, loadCP, makeTower, getBT } from './gameplay.js';
@@ -285,7 +286,7 @@ function init() {
   const raw = new URLSearchParams(location.search).get('import');
   if (raw) {
     try {
-      const data = JSON.parse(atob(raw));
+      const data = unpackDeck(raw);
       if (data.name && Array.isArray(data.pairs) && data.pairs.length > 0) {
         state.pendingImport = data;
       }

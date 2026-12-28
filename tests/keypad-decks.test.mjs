@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BUILTIN_DECKS, DEFAULT_DECK_IDS } from '../games/keypad-quest/constants.js';
+import { packDeck, unpackDeck } from '../games/keypad-quest/deck-link.js';
 
 const deck = id => BUILTIN_DECKS.find(d => d.id === id);
 const answer = (id, k) => deck(id).pairs.find(p => p.k === k)?.v;
@@ -35,4 +36,11 @@ test('US state decks: all 50, abbreviations asked both ways', () => {
   assert.equal(answer('b-state-codes', 'California in two letters'), 'CA');
   assert.equal(answer('b-state-codes', 'Which state is NH?'), 'New Hampshire');
   assert.equal(answer('b-state-capitals', 'Capital of Minnesota'), 'Saint Paul');
+});
+
+test('a deck in any alphabet survives being shared as a link, and old links still open', () => {
+  const shared = { name: 'Столицы ü', pairs: [{ k: 'Франция?', v: 'paris' }] };
+  assert.deepEqual(unpackDeck(new URLSearchParams('import=' + packDeck(shared)).get('import')), shared);
+  const old = { name: 'Café >>>???', pairs: [{ k: 'a?>', v: 'b' }] };
+  assert.deepEqual(unpackDeck(new URLSearchParams('import=' + btoa(JSON.stringify(old))).get('import')), old);
 });

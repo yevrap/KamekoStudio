@@ -1789,6 +1789,65 @@ async function playInVR(page, slug) {
   };
 }
 
+// ── Medals: medals.html, the note in a game, and the stand in the town ─────────────────────
+
+await test('medals: earn one in a game, see it on the home page, and turn it over', async page => {
+  await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
+  await page.goto(base + '/games/durak/', { waitUntil: 'load' });
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('durak_wins', '1'); });
+  await page.waitForFunction(() => window.KamekoSeason);
+  await page.evaluate(() => KamekoSeason.report('durak', { win: 1 }));
+  await page.waitForSelector('#season-note');
+  const note = await page.$eval('#season-note', n => n.textContent);
+  assert(/Bronze medal: Never the Fool/.test(note), 'the note says ' + note);
+
+  await page.goto(base + '/', { waitUntil: 'load' });
+  await page.waitForSelector('#medalsTile .new');
+  assert(await page.$eval('#medalsTile .new', n => n.textContent) === '1 new', 'the tile does not count the new medal');
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#medalsTile')]);
+  await page.waitForSelector('#openNew:not([hidden])');
+  await page.click('#openNew');
+  await page.waitForFunction(() => document.getElementById('one').open);
+  assert(await page.$eval('#oneName', n => n.textContent) === 'Never the Fool', 'another medal opened');
+  const turned = () => page.$eval('#coin', c => Number(c.style.transform.match(/rotateY\((-?[\d.]+)/)[1]));
+  await sleep(2500);
+  assert(Math.abs(await turned() % 360) < 1, 'the medal does not come to rest on its face: ' + await turned());
+  await page.click('#space');
+  await sleep(1500);
+  assert(Math.abs(Math.abs(await turned() % 360) - 180) < 1, 'a tap does not turn it over: ' + await turned());
+  await page.click('#shut');
+  await page.waitForFunction(() => !document.getElementById('one').open);
+  assert(await page.$eval('#openNew', b => b.hidden), 'it is still new after you looked');
+  await page.click('[data-id="riverRun"]');
+  await page.waitForFunction(() => document.getElementById('one').open);
+  await page.goBack();
+  assert(await page.evaluate(() => !document.getElementById('one').open && location.pathname.startsWith('/medals')), 'the back gesture leaves the page');
+});
+
+await test('medals: the stand in the town opens them over it', async page => {
+  await page.setViewport({ width: 390, height: 844 });
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  await standAt(page, 'medals');
+  await page.waitForFunction(() => /See your medals/.test(document.getElementById('play').textContent), { timeout: 5000 });
+  await page.click('#play');
+  await page.waitForFunction(() => document.querySelector('#game-layer iframe')?.contentDocument?.querySelectorAll('.medal').length > 10, { timeout: 8000 });
+  const inside = await page.evaluate(() => {
+    const doc = document.querySelector('#game-layer iframe').contentDocument;
+    doc.querySelector('[data-id="durak"]').click();
+    return { open: doc.getElementById('one').open, wayOut: doc.querySelector('.site-header nav').checkVisibility() };
+  });
+  assert(inside.open && !inside.wayOut, 'medals in the town: ' + JSON.stringify(inside));
+});
+
+await test('medals: in VR they show on the big screen', async page => {
+  const { press } = await playInVR(page, 'medals');
+  await press('.medal', 'Never the Fool');
+  assert(await page.evaluate(() => gamePage().document.getElementById('one').open), 'pressing a medal does not open it');
+  await press('#shut');
+  await page.waitForFunction(() => !gamePage().document.getElementById('one').open, { timeout: 3000 });
+});
+
 const ON_SCREEN = [
   ['hidden-object', 'button', 'Play', () => /\d+s/.test(gamePage().document.body.innerText)],
   ['astro-salon', 'button', 'Open the salon', () => /Guest 1/.test(gamePage().document.body.innerText)],
@@ -2329,7 +2388,7 @@ await test('menu: settings are in view when it opens before a game or outside on
         settings: seen('#settings-settings-sections .ks-row'), games: !!games, sideways: !!games && games.scrollWidth > games.clientWidth };
     });
   };
-  for (const url of ['/', '/season.html', '/3d.html']) {
+  for (const url of ['/', '/season.html', '/medals.html', '/3d.html']) {
     const s = await open(url);
     assert(s.look && s.music && !s.sideways, url + ' opens on ' + JSON.stringify(s));
     assert(s.games === (url !== '/'), url + ' games: ' + s.games);
@@ -2395,6 +2454,53 @@ await test('gallery: Clear All Game Data completes without throwing', async page
   const toastShown = await page.evaluate(() =>
     [...document.querySelectorAll('div')].some(d => /Cleared \d+ item/.test(d.textContent)));
   assert(toastShown, 'clear-data toast never appeared (KamekoTokens.toast regression?)');
+});
+
+// ── Export and import (shared/saves-panel.js) ──────────────────────────────
+
+await test('saves: a link from another device is combined here, can be undone, and the panel fits a phone', async page => {
+  await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+  await page.goto(base + '/games/durak/', { waitUntil: 'load' });
+  const link = await page.evaluate(async () => {
+    const { pack } = await import('/shared/saves.js');
+    const saves = { durak_wins: '9', hiddenObject_best: '4', lastPlayed_durak: '1798400000000', durak_name_ai_1: '<b>Боря</b>' };
+    localStorage.setItem('durak_wins', '3');
+    localStorage.setItem('riverRunHighScore', '50');
+    localStorage.setItem('lastPlayed_riverRun', '1798300000000');
+    return (await pack({ app: 'kameko-arcade', format: 2, savedAt: new Date().toISOString(), from: 'Quest', saves })).link;
+  });
+  const saved = () => page.evaluate(() => ['durak_wins', 'hiddenObject_best', 'riverRunHighScore'].map(k => localStorage.getItem(k)).join());
+
+  // Opening the link asks first.
+  await page.goto('about:blank');
+  await page.goto(base + '/#saves=' + link, { waitUntil: 'load' });
+  await page.waitForSelector('.ks-saves-review:not([hidden])');
+  assert(/from Quest.*1 game played/.test(await page.$eval('.ks-saves-theirs', n => n.textContent)), 'the review should say what is coming');
+  assert(await saved() === '3,,50', 'nothing should change before the press');
+  await Promise.all([page.waitForNavigation(), page.tap('.ks-saves-combine')]);
+  await page.waitForSelector('.ks-saves-undo:not([hidden])');
+  assert(await saved() === '9,4,50', 'the best of both should be here, not ' + await saved());
+
+  page.on('dialog', d => d.accept());
+  await Promise.all([page.waitForNavigation(), page.tap('.ks-saves-undo button')]);
+  await page.waitForSelector('#ks-saves[open]');
+  assert(await saved() === '3,,50' && await page.$('.ks-saves-undo[hidden]'), 'undo should bring the old saves back');
+
+  await page.tap('.ks-saves-qr');
+  await page.waitForSelector('.ks-saves-square svg');
+  assert(await page.$eval('#ks-saves', d => d.scrollWidth <= d.clientWidth && d.getBoundingClientRect().right <= innerWidth), 'the panel runs off the side');
+  await page.tap('.ks-install-close');
+  await page.waitForFunction(() => !document.querySelector('#ks-saves[open]') && !location.hash, { timeout: 3000 }); // the address is cleared
+
+  // The way there from a game's menu, and a link that isn't one.
+  await page.goto(base + '/games/durak/', { waitUntil: 'load' });
+  await page.tap('#settings-hamburger-btn');
+  await sleep(400);
+  await menuTab(page, 'settings');
+  await page.tap('#settings-saves-btn');
+  await page.waitForSelector('#ks-saves[open]');
+  await page.type('.ks-saves-paste', 'x');
+  await page.waitForFunction(() => /isn’t complete/.test(document.querySelector('.ks-saves-result').textContent));
 });
 
 // ── Seasons (shared/season.js) ─────────────────────────────────────────────

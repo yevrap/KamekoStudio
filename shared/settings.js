@@ -39,6 +39,7 @@ if (window.parent !== window) {
     town: 'M3 20V10l5-4 5 4v10M13 20h8v-9l-4-3-4 3M7 20v-5h2v5M17 13v2',
     look: 'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z',
     install: 'M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14',
+    saves: 'M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4',
     info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.5v.01',
     rules: 'M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13',
     list: 'M9 6h11M9 12h11M9 18h11M4.5 6v.01M4.5 12v.01M4.5 18v.01',
@@ -351,78 +352,14 @@ if (window.parent !== window) {
       return;
     }
 
-    const keysToRemove = [
-      'theme', 'tokens', 'tokenHistory', 'devMode', 'arcade_seenVersion',
-      // High scores / progress
-      'gridGameTopScoreScore', 'gridGameTopScoreSurvival',
-      'riverRunHighScore', 'keypadQuestHighWave', 'blobZapperHighScore',
-      'alchemistHighScore', 'tysiachaHighScore', 'astroSalon_bestStars', 'astroSalon_bestStarsChart', 'bestScore_pachinkoBazaar', 'pachinkoBazaar_muted',
-      'blackHoleInOne_bestRound',
-      // Last played timestamps
-      'lastPlayed_hiddenObject', 'hiddenObject_best', 'hiddenObject_muted', 'lastPlayed_materialsRun',
-      'lastPlayed_keypadQuest', 'lastPlayed_riverRun',
-      'lastPlayed_blobZapper', 'lastPlayed_durak',
-      'lastPlayed_durakDungeon', 'lastPlayed_durakTactics',
-      'lastPlayed_durakAlchemist', 'lastPlayed_tysiacha', 'lastPlayed_astroSalon', 'lastPlayed_pachinkoBazaar',
-      'lastPlayed_blackHoleInOne', 'lastPlayed_mazeWarden',
-      'lastPlayed_lineUp', 'lastPlayed_dropMerge', 'lastPlayed_blockFall',
-      // Line Up, Drop & Merge, Block Fall
-      'lineUp_save', 'lineUp_level', 'dropMerge_save', 'dropMerge_made', 'blockFall_save', 'blockFall_rows',
-      // River Run
-      'riverRun_autoShoot', 'riverRun_autoAvoid',
-      'riverRun_invertControls', 'riverRun_invertDrag', 'riverRun_autoFire', 'riverRun_fireSide', 'riverRun_aimCross', 'riverRun_sawAim', 'muted',
-      'riverRun_river', 'riverRun_routes', 'riverRun_autoPlay', 'riverRun_autoPlaySpeed', 'riverRun_autoRestart',
-      // Blob Zapper
-      'blobZapper_autoPlay', 'blobZapper_autoRestart',
-      // Durak
-      'durak_mode', 'durak_playerCount', 'durak_difficulty',
-      'durak_wins', 'durak_losses', 'durak_draws',
-      'durak_coach', 'durak_showPlayable', 'durak_muted', 'durak_perevodnoy', 'durak_first_transfer',
-      'durak_sort', 'durak_autoPlay', 'durak_autoPlaySpeed', 'durak_revealHands', 'durak_autoRestart',
-      'durak_lang',
-      // Durak Dungeon / Tactics
-      'durakDungeon_bestFloor', 'durakDungeon_victories',
-      'durakDungeon_lastSeed', 'durakTactics_victories',
-      // Keypad Quest
-      'keypadQuestCheckpoint', 'keypadQuest_decks', 'keypadQuest_customDeck',
-      'keypadQuest_activeDeckIds', 'keypadQuest_inputMode', 'keypadQuest_muted',
-      'keypadQuest_autoPlay', 'keypadQuest_autoPlaySpeed', 'keypadQuest_autoRestart',
-      // Tysiacha
-      'tysiacha_lang', 'tysiacha_difficulty', 'tysiacha_muted',
-      'tysiacha_settings', 'tysiacha_autoPlay', 'tysiacha_autoPlaySpeed', 'tysiacha_revealHands', 'tysiacha_autoRestart',
-      // Astro Salon
-      'astroSalon_lang', 'astroSalon_mySign', 'astroSalon_muted',
-      // Black Hole in One
-      'blackHoleInOne_mode', 'blackHoleInOne_muted', 'blackHoleInOne_myMaps',
-      'blackHoleInOne_freezeAim', 'blackHoleInOne_stardust', 'blackHoleInOne_upgrades', 'blackHoleInOne_inventory',
-      'blackHoleInOne_exploreHome', 'blackHoleInOne_discoveredChunks'
-    ];
-    // Per-seat / per-wave keys have dynamic suffixes — clear by prefix.
-    const prefixesToRemove = [
-      'tysiacha_name_', 'durak_name_ai_', 'durak_name_hotseat_',
-      'keypadQuestBestTime_', 'materialsRun_', 'mazeWarden_', 'music_', 'arcadeTown_', 'season_'
-    ];
-
     // A playing song would save itself back while the page reloads.
     if (window.KamekoMusic) window.KamekoMusic.pause();
 
-    let clearedCount = 0;
-    keysToRemove.forEach(key => {
-      if (localStorage.getItem(key) !== null) {
-        localStorage.removeItem(key);
-        clearedCount++;
-      }
+    import('./saves.js').then(function (m) {
+      const clearedCount = m.clearSaves(localStorage);
+      showSettingsToast(`Cleared ${clearedCount} item(s). Page will reload.`);
+      setTimeout(() => location.reload(), 1500);
     });
-    for (let i = localStorage.length - 1; i >= 0; i--) {
-      const key = localStorage.key(i);
-      if (prefixesToRemove.some(p => key.indexOf(p) === 0)) {
-        localStorage.removeItem(key);
-        clearedCount++;
-      }
-    }
-
-    showSettingsToast(`Cleared ${clearedCount} item(s). Page will reload.`);
-    setTimeout(() => location.reload(), 1500);
   }
 
   // Minimal transient toast (the old one belonged to the removed token system).
@@ -787,6 +724,7 @@ if (window.parent !== window) {
     openDrawer: openSettings,
     closeDrawer: closeSettings,
     openInstall: openInstall,
+    openSaves: openSaves,
     registerSection: function(id, options) {
       const existing = gameSectionRegistry.find(function (s) { return s.id === id; });
       if (existing) existing.options = options;
@@ -875,10 +813,18 @@ if (window.parent !== window) {
     return import('./install.js').then(function (m) { m.openInstall(); });
   }
 
-  function openInstallFromLink() {
-    if (location.hash === '#install') openInstall();
+  // ─── Export and import (shared/saves-panel.js) ───────────────────────────────
+  function openSaves(code) {
+    return import('./saves-panel.js').then(function (m) { return m.openSaves(code); });
   }
-  window.addEventListener('hashchange', openInstallFromLink);
+
+  // #install, #saves, or #saves=… from an exported link or QR code.
+  function openFromLink() {
+    if (location.hash === '#install') openInstall();
+    const saves = /^#saves(?:=(.+))?$/.exec(location.hash);
+    if (saves) openSaves(saves[1]);
+  }
+  window.addEventListener('hashchange', openFromLink);
 
   function injectUI() {
     // Drawer Trigger Button (Hamburger)
@@ -1077,7 +1023,8 @@ if (window.parent !== window) {
 
     section('settings', 'Arcade').appendChild(ui.group([
       lookRow,
-      ui.action({ id: 'settings-install-btn', icon: 'install', label: 'Install and back up', onClick: openInstall }),
+      ui.action({ id: 'settings-install-btn', icon: 'install', label: 'Install the arcade', onClick: openInstall }),
+      ui.action({ id: 'settings-saves-btn', icon: 'saves', label: 'Export and import', hint: 'Move your saves to another device', onClick: function () { openSaves(); } }),
       about,
       appDetails
     ]));
@@ -1152,7 +1099,7 @@ if (window.parent !== window) {
 
     document.body.appendChild(overlay);
 
-    import('./season.js').catch(function () { /* no season here; the games don't mind */ });
+    import('./medals.js').catch(function () { /* no medals here; the games don't mind */ });
 
     // The Shadow Studio's games keep their own music. A game over the town leaves it to the town's player.
     if (!overTown && !location.pathname.includes('/studio/')) {
@@ -1163,7 +1110,7 @@ if (window.parent !== window) {
 
     updateSettingsVersionDisplay();
     updateDevModeUI();
-    openInstallFromLink();
+    openFromLink();
   }
 
   // Pressing a link or picture and drifting a little starts the browser's own

@@ -3,6 +3,8 @@
 
 ## Inbox
 
+- [ ] **Multiplayer.** Yev, 2026-12-28: "i have some desire to add multiplayer but don't know how that can work without paying for a backend. maybe having a computer run a server and coordinate what is going on. this is for another time but seems like a cool addition".
+
 - [ ] **Music visualizers.** Yev, 2026-12-28: "i like the idea of visualizers for the music but that's not the current state of things". Watching a game play itself isn't one, except River Run for now. Something made to be looked at that moves with the song: the river, the town's sky, or a page of its own. Not asked for yet.
 
 ## Backlog

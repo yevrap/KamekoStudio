@@ -34,11 +34,13 @@ Requires Node.js 18+. The browser tests also need `npm install` once, and Chrome
 | `town-look.test.mjs`, `town-style.test.mjs`, `town-moving.test.mjs` | `shared/3d/`: what the Wardrobe and the Workshop offer, ways of moving in VR, damaged saves |
 | `town-lend.test.mjs` | `shared/3d/lend.js`: a game borrows the headset and gives it back. Playing each game on the VR screen runs in `npm run e2e` |
 | `vr-actions.test.mjs` | `shared/vr/actions.js`: sticks, triggers, pinches and thumb swipes |
+| `medals.test.mjs` | `shared/medals.js`: what earns each medal, old saves, what is new |
 | `season.test.mjs` | `shared/season.js`: when a season turns over, goals, medals |
 | `music.test.mjs` | `shared/music/`: every song has its file, small enough for a phone |
 | `pachinko-bazaar.test.mjs` | `games/pachinko-bazaar/`: quotas, pegs, scoring |
-| `guard-localStorage.test.mjs` | `clearAllGameData` in `shared/settings.js` covers the keys games save |
-| `offline.test.mjs` | `offline-files.js` is up to date, pages load nothing from other sites, backup and restore in `shared/install.js` |
+| `guard-localStorage.test.mjs` | every key a page saves is listed in `shared/saves.js` |
+| `offline.test.mjs` | `offline-files.js` is up to date, pages load nothing from other sites |
+| `saves.test.mjs` | `shared/saves.js`: combining two devices, undo, old files, links and QR digits, Clear all game data |
 | `repo-hygiene.test.mjs` | Tracked markdown holds no secrets, contact details or personal paths |
 | `studio/` | Shadow Studio's checks and games; some drive a browser (see `studio/README.md`) |
 

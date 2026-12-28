@@ -38,7 +38,8 @@ See `docs/mission.md` for the full studio philosophy.
 
 ```
 index.html          — Arcade home
-season.html         — The current season's levels and the medals (code in shared/season.js)
+season.html         — The current season's levels (code in shared/season.js)
+medals.html         — Every medal you can earn, to pick up and turn over (code in shared/medals.js)
 3d.html             — Arcade Town: a 3D town with an arcade you walk into, a cabinet per game (code in shared/3d/)
 shared/             — Drawer, theme and utilities used by every page (see shared/CLAUDE.md)
 games/              — One folder per game (see games/CLAUDE.md)
@@ -84,7 +85,7 @@ Modern games are **native ES modules** split by concern (`constants.js`, `state.
 
 Every page loads `shared/settings.js` before `</body>`, with `data-gallery-depth="0"` on root pages and `"2"` in games. It owns the ☰ drawer, the theme and the update check, and fires `settingsOpened` / `settingsClosed`, which games use only to pause and resume. Games add their own drawer sections through `window.KamekoSettings`. **Before changing the drawer or a game's settings, read `shared/CLAUDE.md`.**
 
-All saves are `localStorage` keys, listed in `games/CLAUDE.md` → *localStorage Keys*. Players' saves must survive every change. A new key also goes in `clearAllGameData` (`shared/settings.js`).
+All saves are `localStorage` keys, listed in `games/CLAUDE.md` → *localStorage Keys*. Players' saves must survive every change. Every key is also listed once in `shared/saves.js`, with how two devices combine; export, import and Clear all game data read that list, and `npm test` fails for a key that isn't in it.
 
 ## Mobile-First
 
