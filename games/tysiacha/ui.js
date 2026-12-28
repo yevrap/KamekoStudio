@@ -13,7 +13,8 @@ import {
     state, legalMoves, wouldWinNow, trickPts, canDeclare, trickWinnerSlot
 } from './state.js';
 import { eventText } from './log.js';
-import { faceSvg, backSvg } from '../../shared/deck.js';
+import { faceSvg, backSvg, PIPS } from '../../shared/deck.js';
+import { fitHand } from '../../shared/hand-fit.js';
 import { t, playerName, rankText, cardText } from './i18n.js';
 
 // ── DOM ref cache ────────────────────────────────────────────────────────
@@ -73,7 +74,7 @@ const SUIT_ART = { H: 'hearts', D: 'diamonds', C: 'clubs', S: 'spades' };
 const PICTURES = { J: 'jack', Q: 'queen', K: 'king', A: 'ace' };
 
 export function cardHTML(c, extra = '', give = '') {
-    return `<div class="card ${SUIT_IS_RED[c.s] ? 'red' : ''} ${extra}" data-k="${key(c)}">
+    return `<div class="card ${SUIT_IS_RED[c.s] ? 'red' : ''} ${c.s === state.trump ? 'trump' : ''} ${extra}" data-k="${key(c)}">
         ${give ? `<span class="c-give">${give}</span>` : ''}
         ${faceSvg(SUIT_ART[c.s], PICTURES[c.r] || Number(c.r), rankText(c.r))}
         ${PTS[c.r] ? `<div class="c-pts">${PTS[c.r]}</div>` : ''}
@@ -81,6 +82,17 @@ export function cardHTML(c, extra = '', give = '') {
 }
 
 function cardBackHTML() { return '<div class="card back">' + backSvg('teal') + '</div>'; }
+
+// ── Hand size ────────────────────────────────────────────────────────────
+
+/** On a phone held upright, the whole hand in view at the largest size that fits. */
+function layHand() {
+    const hand = $('hand');
+    if (hand) fitHand(hand, '.card', Math.min(108, window.innerWidth * 0.26, $('app').clientHeight * 0.13));
+}
+if (typeof window !== 'undefined') window.addEventListener('resize', layHand);
+
+const chipSuit = s => `<svg class="t-suit ${SUIT_IS_RED[s] ? 'red' : ''}" viewBox="-24 -24 48 48" role="img" aria-label="${SUIT_ART[s]}"><path d="${PIPS[SUIT_ART[s]]}"/></svg>`;
 
 // ── Slot order (visual: Vera left, You center, Boris right) ─────────────
 
@@ -296,8 +308,8 @@ export function render() {
         }
 
         return `<div class="opp ${active ? 'active' : ''}">
-            <div class="o-name">${playerName(p)}${boltText}${barrelStr}</div>
-            <div class="o-info">🂠 ${pl.hand.length} · ${t('info.opp', pl.tricks, pl.trickPts + pl.marriagePts)}<br>${t('info.score')} <strong>${scoreStr}</strong></div>
+            <div class="o-head"><span class="o-name">${playerName(p)}${boltText}${barrelStr}</span><span class="o-score">${t('info.score')} <strong>${scoreStr}</strong></span></div>
+            <div class="o-info">🂠 ${pl.hand.length} · ${t('info.opp', pl.tricks, pl.trickPts + pl.marriagePts)}</div>
             <div class="o-bid">${bidNote}</div>
             ${revealHtml}
         </div>`;
@@ -320,11 +332,11 @@ export function render() {
     // trump chip — during a trick it gains a second column naming the led suit
     const ledSuit = state.phase === 'play' && state.trick.length ? state.trick[0].card.s : null;
     const ledPart = ledSuit
-        ? `<span class="t-part"><span class="t-suit ${SUIT_IS_RED[ledSuit] ? 'suit-red' : ''}">${SUIT_CHAR[ledSuit]}</span>${t('chip.led')}</span>`
+        ? `<span class="t-part is-led">${chipSuit(ledSuit)}${t('chip.led')}</span>`
         : '';
     const trumpPart = state.trump
-        ? `<span class="t-part"><span class="t-suit ${SUIT_IS_RED[state.trump] ? 'suit-red' : ''}">${SUIT_CHAR[state.trump]}</span>${t('chip.trump')}</span>`
-        : `<span class="t-part"><span class="t-suit" style="color:var(--muted)">—</span>${t('chip.noTrump')}</span>`;
+        ? `<span class="t-part is-trump">${chipSuit(state.trump)}${t('chip.trump')}</span>`
+        : `<span class="t-part"><span class="t-suit">—</span>${t('chip.noTrump')}</span>`;
     $('trump-chip').innerHTML = ledPart + trumpPart;
 
     // table center: talon during bidding/talon, trick during play
@@ -333,6 +345,8 @@ export function render() {
             <div style="display:flex;gap:0.5rem;align-items:center">
                 ${state.talonUp ? state.talon.map(c => cardHTML(c)).join('') : state.talon.map(() => cardBackHTML()).join('')}
             </div>`;
+    } else if (state.phase === 'exchange') {
+        $('trick-area').innerHTML = '';   // nothing is on the table yet
     } else {
         // Lead marker on the leader's slot; winner pulse once the trick is full
         const ledP = state.trick.length ? state.trick[0].p : null;
@@ -420,6 +434,7 @@ export function render() {
         }
         return cardHTML(c, cls, give);
     }).join('');
+    layHand();
 
     // --- FLIP Last & Invert Phase ---
     const animatingEls = [];

@@ -80,12 +80,22 @@ Yev asked for Durak to feel more responsive and be easier to understand. An agen
 - **A drawn deck, the same one in Tysiacha and the town** (`shared/deck.js`). Yev asked for better AI-made art for now; the deck, table and start screen are stand-ins until Yev draws them.
 - **Cards are cream in both themes.** The old dark-mode cards were dark too, which made black suits white. A paper card reads the same everywhere.
 - **The start screen never scrolls** (p1-83): cover and rules on the left in a wide window; on a phone the cover shrinks and the rules text shows only when there's room. It is always under ☰ → Rules.
-- **A picture card marks only its top corner.** That's the corner a fanned hand shows, and it leaves the figure room.
+- **A picture card marks only its top corner.** That's the corner a fanned hand shows, and it leaves the figure room. (Every card since p1-87.)
 - **Orange is the thing to press or the card you chose, mint is where a card can go**, as in the [art direction](../../planning/art-direction.md).
 
 ## Decisions & Why (December 28, 2026 — p0-20)
 
 - **Installed on Android, the page takes the space it's given** (`height: 100%`), not the height Chrome reports. On Yev's Pixel the page was about 54px too tall and Pass sat below the screen. Browser tabs and iPhones keep `100dvh`.
+
+## Decisions & Why (December 28, 2026 — p1-87)
+
+Yev, on a Pixel: "the cards and suits are too small. i want it easier to play and see and know what's going on", and the trump highlight was "pretty hard to see".
+- **One large rank and suit in the corner**, about twice the old size, and one large suit instead of rows of small ones. The corner is what a fanned hand and a beaten attack show, so it's sized to that strip. This replaces the pip patterns of p1-79 on every screen, and in Tysiacha and the town.
+- **A trump is a gold card.** A thin gold edge disappeared in a fan. The sign at the top is the same gold.
+- **The whole hand is always in view on an upright phone.** Cards are about a quarter of the screen wide, and a long hand takes two rows instead of scrolling (`shared/hand-fit.js`).
+- **The room came from the seats and piles:** computer players are one low row of tiles, with the attacker's edge orange and the defender's blue.
+- **The line above the hand says what to do:** "Defend — beat 9♣ or Take", "Add another 9 or Q, or Pass". On your defense, beaten attacks dim and the open slot is mint.
+- **Russian roles are verbs** (Атакует, Отбивается, Подкидывает), because the nouns didn't fit a phone.
 
 ## Known Simplifications
 - AI personalities are limited by difficulty (Easy, Normal, Hard) and do not have unique per-seat behaviors.

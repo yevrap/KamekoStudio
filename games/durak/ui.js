@@ -6,13 +6,14 @@
 
 import { TAP_SLOP, fitTouchAction } from '../../shared/hand-tap.js';
 import { state, isTrump, adjacentContributors } from './state.js';
-import { suitEmoji, suitName, cardStrength } from './constants.js';
+import { suitName, cardStrength } from './constants.js';
 import { buildCardFaceSvg, buildCardBackSvg, suitSvgForWatermark } from './cards.js';
 import { getHardAiMove } from './ai.js';
 import { cardPlayable, forcedAction, shutOutOfThrowIn } from './gameplay.js';
-import { logEvent, leadText } from './log.js';
+import { logEvent, leadText, yourTurnText } from './log.js';
 import { t, cardText } from './i18n.js';
 import { fieldLayout } from './layout.js';
+import { fitHand } from '../../shared/hand-fit.js';
 
 var $app, $opponents, $field, $humanHand, $humanOptions,
     $statusDisplay, $trumpDisplay, $deckCount, $discardZone, $discardStack, $discardCount,
@@ -69,7 +70,7 @@ export function cacheDom() {
 
   wireHandScroll($humanHand);
   // Turning the phone or resizing the window re-fits the cards on the table.
-  window.addEventListener('resize', function () { fitField(); fitTouchAction($humanHand); });
+  window.addEventListener('resize', function () { layHand(); fitField(); });
 }
 
 function wireHandScroll(el) {
@@ -190,6 +191,9 @@ function renderOpponents() {
   $opponents.innerHTML = '';
   var viewer = currentViewerSeat();
   var n = state.players.length;
+  // A name too long to sit beside its cards goes under them, as at a full table.
+  var longName = state.players.some(function (p) { return p.name.length > 7; });
+  $opponents.classList.toggle('many', n > 4 || (n > 3 && longName));
   for (var step = 1; step < n; step++) {
     var seat = (viewer + step) % n;
     $opponents.appendChild(buildOpponentTile(seat));
@@ -231,16 +235,17 @@ function buildOpponentTile(seat) {
 
   var nameEl = document.createElement('div');
   nameEl.className = 'seat-name';
-  nameEl.textContent = p.name;
+  var tight = state.players.length >= 5 && window.innerWidth < 420;
+  nameEl.textContent = tight ? p.name.replace(/^Компьютер /, 'Комп ') : p.name;
   tile.appendChild(nameEl);
 
   var roleKey = roleFor(seat);
   if (roleKey) {
+    tile.classList.add('is-' + roleKey);
     var chip = document.createElement('div');
     chip.className = 'seat-role role-' + roleKey;
     var roleLabel = t('role.' + roleKey);
-    var abbreviate = state.players.length >= 5 && window.innerWidth < 420;
-    chip.textContent = abbreviate ? roleLabel.slice(0, 3).toUpperCase() : roleLabel;
+    chip.textContent = tight ? roleLabel.slice(0, 3).toUpperCase() : roleLabel;
     tile.appendChild(chip);
   }
   return tile;
@@ -308,9 +313,13 @@ function renderField() {
     }
   }
   var sel = activeSelection();
+  var viewer = currentViewerSeat();
+  // On your defense, what still needs beating stands out from what's done.
+  $field.classList.toggle('defending', state.phase === 'playing' &&
+    state.prioritySeat === viewer && state.defenderSeat === viewer);
   for (var i = 0; i < n; i++) {
     var pair = document.createElement('div');
-    pair.className = 'field-pair';
+    pair.className = 'field-pair' + (defenses[i] ? ' is-beaten' : '');
     var atkEl = createCardEl(attacks[i], 'field');
     atkEl.classList.add('field-card');
     if (sel && sel.targets.length > 1 && sel.targets.indexOf(i) !== -1) {
@@ -334,7 +343,6 @@ function renderField() {
     }
     $field.appendChild(pair);
   }
-  fitField();
 }
 
 // Size the field cards so every pair fits the table with no overlap: the
@@ -396,11 +404,20 @@ function renderHumanHand() {
     if (sel && hand[i].id === sel.cardId) el.classList.add('selected');
     $humanHand.appendChild(el);
   }
+  layHand();
+}
+
+// Size and fan the hand. On a phone held upright every card stays in view
+// (shared/hand-fit.js); elsewhere style.css sets the size and a long hand scrolls.
+function layHand() {
+  if (!$humanHand) return;
+  var maxW = Math.min(108, window.innerWidth * 0.26, $app.clientHeight * 0.14);
+  var rows = fitHand($humanHand, '.card-btn', maxW);
   var cards = $humanHand.querySelectorAll('.card-btn');
   var N = cards.length;
   for (var j = 0; j < N; j++) {
     var offset = j - (N - 1) / 2;
-    var spread = 6 / Math.max(N, 1);
+    var spread = rows > 1 ? 0 : 6 / Math.max(N, 1);
     var angle = offset * spread;
     var lift = -Math.abs(offset) * spread;
     cards[j].style.setProperty('--fan-angle', angle.toFixed(2) + 'deg');
@@ -540,9 +557,7 @@ function getStatusText() {
 
   // 'playing'
   if (state.prioritySeat === viewer) {
-    if (viewer === state.defenderSeat) return t('status.defend');
-    if (state.field.attacks.length === 0) return t('status.yourAttack');
-    return t('status.throwOrPass');
+    return yourTurnText(viewer);
   }
   if (!priorityP) return '';
   if (state.prioritySeat === state.defenderSeat) return t('status.defending', pName);
@@ -586,7 +601,9 @@ function updateHeader() {
       // deck in #trump-slot, so the header chip needn't repeat its value.
       $trumpDisplay.innerHTML = '<span class="trump-label"></span><span class="trump-suit"></span>';
       $trumpDisplay.firstChild.textContent = t('hud.trump');
-      $trumpDisplay.lastChild.textContent = suitEmoji(state.trumpSuit);
+      $trumpDisplay.lastChild.innerHTML = suitSvgForWatermark(state.trumpSuit);
+      $trumpDisplay.lastChild.setAttribute('role', 'img');
+      $trumpDisplay.lastChild.setAttribute('aria-label', suitName(state.trumpSuit));
     } else {
       $trumpDisplay.textContent = '';
       $trumpDisplay.className = '';
@@ -655,6 +672,7 @@ export function renderAll() {
   renderHumanHand();
   renderChoiceBar();
   updateActionButtons();
+  fitField();   // last: a taller hand leaves the table less room
 
   // FLIP Last & Invert — write delta to CSS vars so it composes with fan + scale
   for (var i = 0; i < flippedEls.length; i++) {
@@ -794,7 +812,8 @@ function renderPlacements() {
     if (isDurak) row.classList.add('is-durak');
 
     var nameEl = document.createElement('span');
-    nameEl.textContent = p.name;
+    var tight = state.players.length >= 5 && window.innerWidth < 420;
+  nameEl.textContent = tight ? p.name.replace(/^Компьютер /, 'Комп ') : p.name;
     var rankEl = document.createElement('span');
     rankEl.className = 'placement-rank';
     rankEl.textContent = isDurak ? t('gameover.durak') : t('gameover.place', i + 1);

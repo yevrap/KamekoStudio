@@ -5,7 +5,7 @@
 // stay visible. Pairs sit side by side with no overlap and wrap into rows.
 
 export var CARD_ASPECT = 1.4;   // card height / width
-export var DEF_OFFSET = 0.45;   // defense card's drop, in card heights
+export var DEF_OFFSET = 0.5;    // defense card's drop, in card heights
 
 // Height of one pair (attack + dropped defense) for a card width.
 export function pairHeight(cardW) {

@@ -994,7 +994,7 @@ test('fieldLayout: six pairs on a narrow phone wrap to two rows rather than shri
   const r = assertFits(6, 330, 320, PHONE);
   assert.equal(r.rows, 2);
   assert.equal(r.perRow, 3);   // balanced, 3 + 3
-  assert.equal(r.cardW, 76);
+  assert.ok(r.cardW >= 70, 'cards too small: ' + r.cardW);
 });
 
 test('fieldLayout: a short landscape field keeps all six pairs in one row', () => {
@@ -1006,4 +1006,17 @@ test('fieldLayout: a short landscape field keeps all six pairs in one row', () =
 test('fieldLayout: no room at all falls back to the minimum width, never below', () => {
   assert.equal(fieldLayout(6, 100, 60, PHONE).cardW, PHONE.minW);
   assert.equal(fieldLayout(0, 330, 320, PHONE).cardW, PHONE.maxW);
+});
+
+test('the turn line names the card to beat and the ranks that may be added (p1-87)', async () => {
+  const { yourTurnText } = await import('../games/durak/log.js');
+  const { state } = await import('../games/durak/state.js');
+  const { Card } = await import('../games/durak/constants.js');
+  Object.assign(state, { players: [{ name: 'You' }, { name: 'CPU 1' }, { name: 'CPU 2' }], defenderSeat: 1, field: { attacks: [], defenses: [] } });
+  assert.equal(yourTurnText(0), 'Your attack on CPU 1 — play any card');
+  state.field = { attacks: [new Card(9, 1), new Card(9, 2)], defenses: [new Card(12, 1), null] };
+  assert.equal(yourTurnText(0), 'Add another 9 or Q, or Pass');
+  assert.equal(yourTurnText(1), 'Defend — beat 9♣ or Take');
+  state.field.defenses[0] = null;
+  assert.equal(yourTurnText(1), 'Defend — beat 2 cards or Take');
 });

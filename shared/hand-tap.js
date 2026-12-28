@@ -14,15 +14,18 @@ const LIFT = 20;
 
 /**
  * The card under a pointer event. A selected card (`.sel`, `.selected`) rides
- * up, and a press on the strip it left at its lower edge still means it.
+ * up, and a press on the strip it left at its lower edge still means it,
+ * unless a card in the row below lies there.
  */
 export function cardUnder(e, hand, cardSelector) {
   if (!hand.contains(e.target)) return null;
+  const pressed = e.target.closest(cardSelector);
   for (const card of hand.querySelectorAll('.sel, .selected')) {
     const r = card.getBoundingClientRect();
+    if (pressed && pressed.getBoundingClientRect().top > r.top + r.height * 0.4) continue;
     if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.bottom && e.clientY <= r.bottom + LIFT) return card;
   }
-  return e.target.closest(cardSelector);
+  return pressed;
 }
 
 /**

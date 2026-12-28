@@ -1,5 +1,5 @@
 import { state, getPlayer } from './state.js';
-import { t, cardText } from './i18n.js';
+import { t, cardText, rankText } from './i18n.js';
 import { playEvent } from './sfx.js';
 
 export function logEvent(type, data = {}) {
@@ -50,4 +50,17 @@ export function eventText(e) {
         default:
             return '';
     }
+}
+
+// What the seat to move can do: the card to beat, or the ranks it may add.
+// Used by the line above the hand and by the town's card table.
+export function yourTurnText(seat) {
+  var attacks = state.field.attacks, defenses = state.field.defenses;
+  if (seat === state.defenderSeat) {
+    return t('status.defend', attacks.filter(function (c, i) { return !defenses[i]; }).map(cardText));
+  }
+  if (attacks.length === 0) return t('status.yourAttack', state.players.length > 2 && state.players[state.defenderSeat].name);
+  var ranks = attacks.concat(defenses.filter(Boolean)).map(function (c) { return Number(c.value); });
+  ranks = ranks.filter(function (v, i) { return ranks.indexOf(v) === i; }).sort(function (a, b) { return a - b; });
+  return t('status.throwOrPass', ranks.map(rankText));
 }
