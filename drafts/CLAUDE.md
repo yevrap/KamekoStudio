@@ -5,11 +5,9 @@ Game prototypes from `new-game` jam sessions, plus non-game experiments. Nothing
 ## Files
 
 - **`index.html`** — The Lab index: lists every prototype (name, one-liner, link, date, newest first), plus a "Shelved from the arcade" section for full games demoted out of the root gallery (p1-29: durak-dungeon, durak-tactics, durak-alchemist). Shelved games keep their `games/<name>/` URLs and code — shelving is a listing move, not a code move. Linked from the arcade root header ("Lab 🧪"). Register every new prototype here.
-- **`arcadeHome.html`** — An alternate, simpler arcade home page. Generates game cards dynamically from a JS array. Not currently linked from anywhere. Candidate to replace or supplement `index.html` once it's further developed.
 
 <!-- GEMINI-OVERRIDE:notes-heading -->
 ## Notes for Claude
 <!-- /GEMINI-OVERRIDE -->
 
 - Nothing in `drafts/` is production. Don't treat these files as reference implementations.
-- Links in `arcadeHome.html` use `../games/<game-name>/` paths (relative to this subdirectory).
