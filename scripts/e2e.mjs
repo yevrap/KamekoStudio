@@ -3557,7 +3557,8 @@ await test('gallery: every game has a cover, the last game leads, and arrow keys
   });
   await page.reload({ waitUntil: 'load' });
   assert(await lead() === 'games/maze-warden/', 'the last game played should lead');
-  assert((await page.$$('.recent-card')).length === 1, 'the game before it should be under Played lately');
+  const recent = await page.$$eval('.recent-card', all => all.map(a => a.getAttribute('href')));
+  assert(recent.join() === 'games/maze-warden/,games/river-run/', 'Recently played should list every game, the last one first: ' + recent);
   assert(await page.$eval('#meta-blackHoleInOne', e => e.textContent) === 'Best round E', 'a round at par is a best round');
   const blank = await page.$$eval('main img', all => all.filter(i => !i.naturalWidth && i.offsetParent).map(i => i.src));
   assert(!blank.length, 'missing pictures: ' + blank);
