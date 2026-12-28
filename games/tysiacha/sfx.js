@@ -16,6 +16,11 @@ export function snap() {
     });
 }
 
+// Somebody running a thumb over their cards.
+export function riffle() {
+    synth.play(({ burst }) => { for (let i = 0; i < 6; i++) burst({ freq: 2600 - i * 120, vol: 0.16, at: i * 0.055, dur: 0.035 }); });
+}
+
 // Marriage declared: two rising bell notes with a quiet overtone each.
 export function chime() {
     synth.play(({ tone }) => {

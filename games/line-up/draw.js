@@ -27,7 +27,7 @@ export function tileLook(g, i, clearing) {
     const hinted = g.tip && (i === g.tip.a || i === g.tip.b);
     return {
         x: i % COLS + 0.5 + t.dx, y: Math.floor(i / COLS) + 0.5 + t.dy + squash * 0.4,
-        k: k * (i === g.picked ? 1.12 : 1), squash, turn: hinted ? Math.sin(g.clock * 7) * 0.1 : 0
+        k: k * (i === g.picked ? 1.12 : 1), squash, turn: hinted ? Math.sin(g.clock * 7) * 0.1 : g.waving(i)
     };
 }
 export function sparkAt(s) {

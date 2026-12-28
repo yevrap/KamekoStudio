@@ -182,3 +182,7 @@ Full item specs and the Wave 1/Wave 2 split live in [Black Hole in One — Open 
 **Paused behind the now-complete Map Maker Sprint, next candidates:** the rest of Golf Mode Catch-Up (BH-1 style stars → BH-2 session dashboard → GOLF-3 orbit-on-scorecard → BH-3 pulsar hint → GOLF-4 defensive fuel-guard → GOLF-5 restart animation), MAP-3 (pan/zoom), Open World Sprint 3/4, and MM-12/MM-7 (map playlists, map merging — P3). Also newly logged: the asteroid dead-mode-gate bug and moon/ring/stardust-ring authoring, both in Improvements.
 
 The jam queue itself moved on to p3-08 (one-tower roguelike) back at promotion.
+
+## A small surprise
+
+Nobody is told about it (p1-99): every minute or so a star falls across the sky, and a tap near it catches it. That press aims nothing. It is listed on Your stats once found.

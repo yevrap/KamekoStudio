@@ -1,6 +1,6 @@
 import { state } from './state.js';
 import { newMatch, summaryNext, humanBid, confirmExchange, playCard, onCardTap, announce } from './gameplay.js';
-import { render, renderLog, localizeStatic, banner } from './ui.js';
+import { render, renderLog, localizeStatic, banner, fidget } from './ui.js';
 import { t, getLang, setLang, playerName, customName, setCustomName, suitHTML } from './i18n.js';
 import { isMuted, setMuted } from './sfx.js';
 import { wireHandTap } from '../../shared/hand-tap.js';
@@ -174,6 +174,7 @@ $('sum-next').onclick = () => {
     summaryNext();
 };
 
+document.getElementById('opponents').addEventListener('click', fidget);
 document.addEventListener('click', (e) => {
     // Overlay outside click or X button
     if (e.target.classList.contains('overlay') || e.target.classList.contains('close-btn')) {

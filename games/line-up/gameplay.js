@@ -6,6 +6,7 @@ import { addWeeks } from '../../shared/puzzle/weeks.js';
 import { picture } from './picture.js';
 
 const SWAP = 0.16, HINT_AFTER = 5, HINT_FOR = 8;
+const POKES = 3, WAVE = 1.4;
 export const CLEAR = 0.2;
 const at = i => ({ x: i % COLS + 0.5, y: Math.floor(i / COLS) + 0.5 });
 
@@ -17,13 +18,14 @@ export function createGame(fx) {
         phase: 'idle',        // idle, swap, back, clear, fall, done
         clock: 0, swap: null, clearing: [], chain: 0,
         sparks: [],           // light on its way to a square: { from, to, t, bend }
+        wave: null,           // the shapes waving back: { kind, from, left }
         picked: -1, cursor: -1, tip: null, idle: 0, moves: 0,
         restartHint: 'The same level, with new shapes',
         picture,
         onChange() {}
     };
     addWeeks(g);
-    let press = null;
+    let press = null, poked = { i: -1, times: 0 };
 
     const still = () => g.board.map(() => ({ dx: 0, dy: 0, v: 0, land: 0 }));
 
@@ -45,7 +47,8 @@ export function createGame(fx) {
     }
 
     function trySwap(a, b) {
-        g.picked = -1; g.idle = 0; g.tip = null;
+        g.picked = -1; g.idle = 0; g.tip = null; g.wave = null;
+        poked.i = -1;
         g.swap = { a, b, good: findRuns(swapped(g.board, a, b)).length > 0 };
         g.phase = 'swap'; g.clock = 0;
     }
@@ -91,6 +94,7 @@ export function createGame(fx) {
 
     g.update = dt => {
         g.clock += dt;
+        if (g.wave && (g.wave.left -= dt) <= 0) g.wave = null;
         const { tiles } = g;
         if (g.phase === 'swap' || g.phase === 'back') {
             const { a, b, good } = g.swap;
@@ -141,7 +145,7 @@ export function createGame(fx) {
         g.glow = g.glow.map((v, i) => (g.squares[i] < 0 ? 0 : v + (shown[i] - v) * Math.min(1, dt * 9)));
     };
     // Whether anything on the board is moving.
-    g.busy = () => (g.phase === 'done' ? g.clock < 3 : g.phase !== 'idle' || Math.abs(g.idle) < 1 || !!g.tip) || g.sparks.length > 0;
+    g.busy = () => (g.phase === 'done' ? g.clock < 3 : g.phase !== 'idle' || Math.abs(g.idle) < 1 || !!g.tip) || g.sparks.length > 0 || !!g.wave;
 
     const placeOf = p => {
         const c = Math.floor(p.x), r = Math.floor(p.y);
@@ -154,11 +158,25 @@ export function createGame(fx) {
         g.picked = i;
         return 'picked';
     }
+    // A surprise nobody is told about: tap one shape three times and all its twins wave.
+    function poke(i) {
+        poked = { i, times: poked.i === i ? poked.times + 1 : 1 };
+        if (poked.times % POKES) return;
+        g.wave = { kind: g.board[i], from: i, left: WAVE };
+        globalThis.KamekoFinds?.found('lineUp-twins');
+    }
+    // How far a shape is tilted by that. The nearest ones start first.
+    g.waving = i => {
+        if (g.wave?.kind !== g.board[i]) return 0;
+        const a = at(i), b = at(g.wave.from), t = WAVE - g.wave.left - Math.hypot(a.x - b.x, a.y - b.y) * 0.06;
+        return t > 0 && t < 0.8 ? Math.sin(t / 0.8 * 4 * Math.PI) * 0.4 * (1 - t / 0.8) : 0;
+    };
     g.press = p => {
         const i = placeOf(p);
         if (g.phase !== 'idle' || i < 0) return;
         g.cursor = -1;
         press = { i, x: p.x, y: p.y, did: pick(i) };
+        poke(i);
     };
     g.move = p => {
         if (!press || press.did === 'swapped' || g.phase !== 'idle') return;

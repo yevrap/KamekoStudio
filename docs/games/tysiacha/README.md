@@ -100,3 +100,7 @@ Full browser playthroughs at phone size: a deal as declarer (♣ marriage declar
 2. **Next up on the roadmap:** more sounds (p1-27), free match-end restart (p1-28), relaxed bidding (p2-30), scripted first deal + tutorial (p2-15), AI personalities (p2-31). Idea inbox: [Improvements](ideas.md).
 
 *Related: [Kameko Arcade](../README.md) hub · [Kameko Studio — Agent Game Loop Roadmap](../../planning/agent-game-loop.md) · ship details in [Dev Log](../../archive/dev-logs/arcade.md).*
+
+## A small surprise
+
+Nobody is told about it (p1-99): tap an opponent and they fan out their cards for a moment, backs only. It is listed on Your stats once found.

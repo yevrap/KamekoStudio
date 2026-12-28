@@ -89,3 +89,20 @@ test('a saved jar comes back, and the count is the higher of the save and the re
   assert.equal(again.total, 7);
   assert.equal(start({ pieces: [[99, 1, 1], [1, 'x', 2]], held: 50, total: 3 }).jar.pieces.length, 0);
 });
+
+test('a long chain makes the jar hop, and hopping moves nothing for real', () => {
+  const fx = { burst() {}, word() {} }, g = createGame(fx);
+  g.load(null, {});
+  addPiece(g.jar, 0, 100, 480); addPiece(g.jar, 0, 141, 480);
+  g.chain = 3; g.chainLeft = 1;
+  let top = 0;
+  for (let i = 0; i < 90; i++) {
+    g.update(1 / 60);
+    for (const p of g.jar.pieces) {
+      top = Math.max(top, g.lifted(p));
+      assert.ok(p.y > 400, 'the pile itself should stay');
+    }
+  }
+  assert.ok(top > 15);
+  assert.equal(g.hop, 0);
+});
