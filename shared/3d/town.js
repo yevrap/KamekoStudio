@@ -120,6 +120,9 @@ export const CABINETS = [
     ...row('back', -20, [-7, -4.2, -1.4, 1.4, 4.2, 7])
 ];
 
+// The stand with your medals, in the middle of the hall. It is low, so you see over it.
+export const MEDAL_STAND = { x: 0, z: -15.4, r: 1.25 };
+
 // Center, width (x), depth (z), wall height, roof height, and the side its front is on. Only a
 // shop has a door; the others are there to look at.
 export const HOUSES = [
@@ -140,7 +143,7 @@ export const HOUSES = [
     { x: 26.5, z: -28.5, w: 7, d: 10, h: 3.8, roof: 2, door: 'w' }
 ];
 
-const ROUND_THINGS = [BOARD, FOUNTAIN, POND, ...TABLES, ...TREES, ...STATIONS.filter(s => s.r)];
+const ROUND_THINGS = [BOARD, FOUNTAIN, POND, MEDAL_STAND, ...TABLES, ...TREES, ...STATIONS.filter(s => s.r)];
 // Each shop's doorstep, then the rooms.
 const OPEN_GROUND = [...GROUND, ...SHOPS.map(s => ({ x0: s.x - 0.8, x1: s.x + 0.8, z0: s.z - 0.8, z1: s.z + 0.8 })), ...ROOM_GROUND];
 
@@ -248,6 +251,10 @@ export function doorOf(at) {
     if (at === 'map') {
         const stand = { x: BOARD.x + Math.sin(BOARD.turn) * 1.7, z: BOARD.z + Math.cos(BOARD.turn) * 1.7 };
         return { ...stand, reach: 1.5, stand, sign: { x: BOARD.x, y: 3.7, z: BOARD.z } };
+    }
+    if (at === 'medals') {
+        const { x, z, r } = MEDAL_STAND, stand = { x, z: z + r + 0.5 };
+        return { ...stand, reach: 1.4, stand, sign: { x, y: 2.15, z: z - 0.6 } };
     }
     const station = STATIONS.find(s => s.name === at);
     if (station) {
