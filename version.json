@@ -1,8 +1,12 @@
 {
-  "version": 140,
+  "version": 141,
   "buildDate": "2026-12-28",
-  "timestamp": 1798488961907,
+  "timestamp": 1798489776509,
   "news": [
+    {
+      "version": 141,
+      "text": "Three calm puzzles are in the arcade: Line Up, Drop & Merge and Block Fall"
+    },
     {
       "version": 140,
       "text": "Line Up has sharper, calmer shapes"

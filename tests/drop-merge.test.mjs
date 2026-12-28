@@ -1,0 +1,91 @@
+// Drop & Merge (games/drop-merge): joining, the biggest piece, a full jar, and saving.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { JAR, RADII, BIGGEST, newJar, addPiece, stepJar, pickPiece } from '../games/drop-merge/rules.js';
+import { createGame } from '../games/drop-merge/gameplay.js';
+import { createEffects } from '../shared/puzzle/effects.js';
+
+const start = (saved = null, records) => { const g = createGame(createEffects(45)); g.load(saved, records); return g; };
+const step = (jar, seconds) => { const all = []; for (let t = 0; t < seconds; t += 1 / 60) all.push(...stepJar(jar)); return all; };
+const play = (g, seconds) => { for (let t = 0; t < seconds; t += 1 / 60) g.update(1 / 60); };
+
+test('two of the same join into one of the next size', () => {
+  const jar = newJar();
+  addPiece(jar, 1, 150, 470);
+  addPiece(jar, 1, 160, 300);
+  const events = step(jar, 1.5);
+  assert.deepEqual(events.filter(e => e.type === 'merge').map(e => e.level), [2]);
+  assert.deepEqual(jar.pieces.map(p => p.level), [2]);
+});
+
+test('two different ones stay apart, inside the jar and not in each other', () => {
+  const jar = newJar();
+  addPiece(jar, 0, 180, 100);
+  addPiece(jar, 2, 185, 300);
+  step(jar, 3);
+  assert.equal(jar.pieces.length, 2);
+  const [a, b] = jar.pieces;
+  for (const p of jar.pieces) {
+    assert.ok(p.x >= p.r - 1 && p.x <= JAR.w - p.r + 1 && p.y <= JAR.h - p.r + 1);
+  }
+  assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > a.r + b.r - 2);
+});
+
+test('the biggest piece grows what it touches and leaves', () => {
+  const jar = newJar();
+  addPiece(jar, BIGGEST, 180, JAR.h - RADII[BIGGEST]);
+  addPiece(jar, 1, 180 + RADII[BIGGEST] + RADII[1], JAR.h - RADII[1]);
+  const events = step(jar, 2);
+  assert.equal(events.filter(e => e.type === 'glow').length, 1);
+  assert.deepEqual(jar.pieces.map(p => p.level), [2]);
+});
+
+test('new pieces are an even pick of the three smallest', () => {
+  assert.deepEqual([0, 0.34, 0.5, 0.67, 0.99].map(n => pickPiece(() => n)), [0, 1, 1, 2, 2]);
+});
+
+test('a tap drops the piece in hand there, and a second one waits its turn', () => {
+  const g = start(), [next] = g.queue;
+  g.press({ x: 90, y: 200 }); g.lift({ x: 90, y: 200 });
+  g.lift({ x: 90, y: 200 });
+  assert.equal(g.jar.pieces.length, 1);
+  assert.equal(g.jar.pieces[0].x, 90);
+  assert.equal(g.held, next);
+  play(g, 0.5);
+  g.lift({ x: -500, y: 0 });
+  assert.equal(g.jar.pieces.length, 2);
+  assert.ok(g.inHand().x >= RADII[g.held]);
+});
+
+test('a full jar empties and play goes on with the count kept', () => {
+  const reports = [];
+  globalThis.KamekoSeason = { report: (game, stats) => reports.push({ game, ...stats }) };
+  try {
+    const g = start();
+    let fresh = 0, before = 0;
+    for (let i = 0; i < 900 && !fresh; i++) {
+      g.lift({ x: 20 + (i * 97) % 320, y: 0 });
+      play(g, 0.45);
+      if (g.jar.drops < before) fresh++;
+      before = g.jar.drops;
+    }
+    assert.equal(fresh, 1, 'the jar never filled up');
+    const made = reports.filter(r => r.biggest).length;
+    assert.equal(g.total, made);
+    assert.ok(reports.some(r => r.merges === 1 && r.chain >= 1 && r.game === 'dropMerge'));
+    play(g, 3);
+    g.lift({ x: 100, y: 0 });
+    assert.equal(g.jar.pieces.length, 1);
+  } finally { delete globalThis.KamekoSeason; }
+});
+
+test('a saved jar comes back, and the count is the higher of the save and the record', () => {
+  const g = start();
+  g.lift({ x: 90, y: 0 });
+  play(g, 2);
+  const saved = JSON.parse(JSON.stringify(g.save())), again = start(saved, { dropMerge_made: 7 });
+  assert.equal(again.jar.pieces.length, 1);
+  assert.equal(again.held, g.held);
+  assert.equal(again.total, 7);
+  assert.equal(start({ pieces: [[99, 1, 1], [1, 'x', 2]], held: 50, total: 3 }).jar.pieces.length, 0);
+});

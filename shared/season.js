@@ -1,8 +1,8 @@
 // season.js — timed seasons across the whole arcade. shared/settings.js loads it on
 // every page; index.html and season.html import it too.
 //
-// A season is four weeks and has ten levels, one goal in each arcade game. Clearing
-// 3, 6 and 10 earns a bronze, silver and gold medal. When the season ends the levels
+// A season is four weeks and has a level in every arcade game. Clearing
+// 3, 6 and 10 of them earns a bronze, silver and gold medal. When the season ends the levels
 // reset and the medal stays. Nothing is online: the calendar date picks the season,
 // so every device agrees on it.
 //
@@ -75,6 +75,21 @@ export const GOALS = {
     { best: 'cleared', need: 8, text: 'Clear wave 8' },
     { sum: 'wave', need: 20, text: 'Clear 20 waves' },
     { best: 'cleared', need: 12, text: 'Clear wave 12' }
+  ],
+  lineUp: [
+    { sum: 'level', need: 5, text: 'Finish 5 levels' },
+    { best: 'chain', need: 4, text: 'Make a chain of 4' },
+    { sum: 'matches', need: 120, text: 'Make 120 matches' }
+  ],
+  dropMerge: [
+    { sum: 'merges', need: 150, text: 'Join 150 pairs' },
+    { best: 'chain', need: 5, text: 'Make a chain of 5' },
+    { sum: 'biggest', need: 2, text: 'Make the biggest piece twice' }
+  ],
+  blockFall: [
+    { sum: 'rows', need: 40, text: 'Clear 40 rows' },
+    { best: 'chain', need: 2, text: 'Clear rows in a chain' },
+    { sum: 'rows', need: 60, text: 'Clear 60 rows' }
   ]
 };
 
@@ -88,7 +103,10 @@ export const GAMES = [
   { id: 'astroSalon', slug: 'astro-salon', name: 'Astro Salon' },
   { id: 'pachinkoBazaar', slug: 'pachinko-bazaar', name: 'Pachinko Bazaar' },
   { id: 'blackHoleInOne', slug: 'black-hole-in-one', name: 'Black Hole in One' },
-  { id: 'mazeWarden', slug: 'maze-warden', name: 'Maze Warden' }
+  { id: 'mazeWarden', slug: 'maze-warden', name: 'Maze Warden' },
+  { id: 'lineUp', slug: 'line-up', name: 'Line Up' },
+  { id: 'dropMerge', slug: 'drop-merge', name: 'Drop & Merge' },
+  { id: 'blockFall', slug: 'block-fall', name: 'Block Fall' }
 ];
 
 /* ── The thirteen seasons of a year ─────────────────────────────────────────── */
@@ -164,7 +182,7 @@ function readSaves(storage) {
   } catch { return {}; }
 }
 
-/** The ten levels of a season: what to do, how far along, and whether it's done. */
+/** A season's levels, one per game: what to do, how far along, and whether it's done. */
 export function levels(season = seasonAt(), storage = localStorage) {
   const saved = readSaves(storage)[season] || {};
   return GAMES.map(game => {

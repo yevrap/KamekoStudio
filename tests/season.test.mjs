@@ -34,9 +34,9 @@ test('the time left counts days, then hours', () => {
   assert.equal(timeLeft(0, at(2027, 1, 24, 23, 30)), 'Last hour');
 });
 
-test('every season has a level in each of the ten games', () => {
+test('every season has a level in each arcade game', () => {
   assert.deepEqual(Object.keys(GOALS).sort(), GAMES.map(g => g.id).sort());
-  assert.equal(MEDALS.at(-1).at, GAMES.length, 'gold is every level');
+  assert.ok(MEDALS.at(-1).at <= GAMES.length, 'gold can be reached');
   for (let season = 0; season < 6; season++) {
     for (const level of levels(season, box())) {
       assert.ok(level.text && level.need > 0 && !level.cleared, `${level.id} in season ${season}`);
@@ -80,10 +80,10 @@ test('the levels reset with the season, and the medal stays', () => {
     const goal = goalOf(0, g.id);
     return report(g.id, { [goal.sum || goal.best]: goal.need }, { storage, now }).medal;
   });
-  assert.deepEqual(got, [null, null, 'bronze', null, null, 'silver', null, null, null, 'gold']);
+  assert.deepEqual(got, [null, null, 'bronze', null, null, 'silver', null, null, null, 'gold', null, null, null]);
   assert.ok(levels(1, storage).every(l => !l.cleared && l.have === 0));
   report('durak', { win: 1, bigWin: 1 }, { storage, now: at(2027, 1, 25) });
-  assert.deepEqual(medals(storage), [{ season: 0, cleared: 10, medal: 'gold' }]);
+  assert.deepEqual(medals(storage), [{ season: 0, cleared: GAMES.length, medal: 'gold' }]);
 });
 
 test('medals start at three levels', () => {
@@ -93,7 +93,7 @@ test('medals start at three levels', () => {
 test('a broken save starts over instead of stopping the game', () => {
   for (const bad of ['{', 'null', '[]', '7']) {
     const storage = box(bad);
-    assert.equal(levels(0, storage).length, 10);
+    assert.equal(levels(0, storage).length, GAMES.length);
     assert.ok(report('riverRun', { sea: 1 }, { storage, now: at(2027, 1, 2) }));
   }
 });
