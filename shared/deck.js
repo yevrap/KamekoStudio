@@ -17,16 +17,6 @@ export const PIPS = {
   hearts:   'M0,19 C-8,10 -20,2 -20,-8 C-20,-17 -8,-21 0,-11 C8,-21 20,-17 20,-8 C20,2 8,10 0,19Z',
 };
 
-// Where the pips of a number card sit, on a 100 × 140 card.
-const L = 37, M = 50, R = 63;
-const LAYOUT = {
-  6:  [[L, 39], [R, 39], [L, 70], [R, 70], [L, 101], [R, 101]],
-  7:  [[L, 39], [R, 39], [M, 54.5], [L, 70], [R, 70], [L, 101], [R, 101]],
-  8:  [[L, 39], [R, 39], [M, 54.5], [L, 70], [R, 70], [M, 85.5], [L, 101], [R, 101]],
-  9:  [[L, 38], [R, 38], [L, 59.3], [R, 59.3], [M, 70], [L, 80.7], [R, 80.7], [L, 102], [R, 102]],
-  10: [[L, 38], [R, 38], [M, 48.7], [L, 59.3], [R, 59.3], [L, 80.7], [R, 80.7], [M, 91.3], [L, 102], [R, 102]],
-};
-
 // What the jack, queen and king of each suit wear: robe, trim, hair, skin, backdrop.
 const DRESS = {
   hearts:   ['#ff5570', '#ffd166', '#9c4a2e', '#ffd2ad', '#ffd9cf'],
@@ -35,23 +25,18 @@ const DRESS = {
   spades:   ['#5b3fa8', '#6ff5d0', '#2b1a59', '#f3c29a', '#ddd2f7'],
 };
 
-function pip(suit, x, y, size) {
-  const flip = y > 70 ? ' rotate(180)' : '';
-  return `<path transform="translate(${x} ${y})${flip} scale(${size})" d="${PIPS[suit]}" fill="currentColor"/>`;
-}
-
+// The rank with its suit under it, as large as the strip a fanned hand shows
+// (about 42 across) and the strip a beaten attack shows (about 67 down).
 function corner(suit, label) {
-  return `<text x="${label.length > 1 ? 4 : 7}" y="27" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="26" letter-spacing="-2" fill="currentColor">${label}</text>` +
-    `<path transform="translate(16 43) scale(.4)" d="${PIPS[suit]}" fill="currentColor"/>`;
+  const wide = label.length > 1;
+  return `<text x="${wide ? 3 : 21}" y="33"${wide ? ' textLength="36" lengthAdjust="spacingAndGlyphs"' : ' text-anchor="middle"'} font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="38" fill="currentColor">${label}</text>` +
+    `<path transform="translate(21 52) scale(${suit === 'diamonds' ? 0.8 : 0.7})" d="${PIPS[suit]}" fill="currentColor"/>`;
 }
 
 const path = (d, fill, more = OUTLINE) => `<path d="${d}" fill="${fill}" ${more}/>`;
 
-// The panel keeps the pips apart from the ones in the corners.
-function numbers(suit, rank) {
-  return '<rect x="26" y="26" width="48" height="88" rx="9" fill="#ffe3b8" opacity=".55"/>' +
-    LAYOUT[rank].map(([x, y]) => pip(suit, x, y, rank > 8 ? 0.37 : 0.43)).join('');
-}
+// A number card is its corner and one large suit, readable at arm's length.
+const number = suit => `<path transform="translate(66 97) scale(1.4)" d="${PIPS[suit]}" fill="currentColor"/>`;
 
 // Someone from the chest up, filling the lower part of the card.
 function portrait(rank, suit) {
@@ -84,21 +69,19 @@ function portrait(rank, suit) {
 
 function ace(suit) {
   const rays = Array.from({ length: 12 }, (_, i) =>
-    `<path transform="translate(50 74) rotate(${i * 30})" d="M0,-42 L3.5,-34 L0,-30 L-3.5,-34Z" fill="#ffb074"/>`).join('');
-  return rays + `<circle cx="50" cy="74" r="28" fill="#ffe3b8"/>` +
-    `<path transform="translate(50 74) scale(1.05)" d="${PIPS[suit]}" fill="currentColor"/>`;
+    `<path transform="translate(56 94) rotate(${i * 30})" d="M0,-42 L3.5,-34 L0,-30 L-3.5,-34Z" fill="#ffb074"/>`).join('');
+  return rays + `<circle cx="56" cy="94" r="28" fill="#ffe3b8"/>` +
+    `<path transform="translate(56 94) scale(1.05)" d="${PIPS[suit]}" fill="currentColor"/>`;
 }
 
 // suit: a key of PIPS. rank: 6 to 10, 'jack', 'queen', 'king' or 'ace'. label: what the corner says.
 export function faceSvg(suit, rank, label) {
-  const picture = rank === 'ace' ? ace(suit)
-    : LAYOUT[rank] ? numbers(suit, rank)
-    : portrait(rank, suit);
-  const portraitCard = rank !== 'ace' && !LAYOUT[rank];
-  // A portrait runs off the bottom edge, so only the top corner is marked.
-  const other = portraitCard ? '' : `<g transform="rotate(180 50 70)">${corner(suit, label)}</g>`;
-  const halo = portraitCard ? `<path d="M0,0 H34 C36,20 30,56 0,56Z" fill="#fff6e6"/>` : '';
-  return `<svg width="100%" height="100%" viewBox="0 0 100 140" xmlns="http://www.w3.org/2000/svg">${picture}${halo}${corner(suit, label)}${other}</svg>`;
+  const figure = !['jack', 'queen', 'king'].includes(rank) ? ''
+    // The figure stands low and to the right, clear of the corner.
+    : `<g transform="translate(20 29) scale(.83)">${portrait(rank, suit)}</g>` +
+      '<path d="M0,0 H40 C44,20 44,52 38,71 C30,76 12,74 0,74Z" fill="var(--card-face, #fff6e6)"/>';
+  const picture = figure || (rank === 'ace' ? ace(suit) : number(suit));
+  return `<svg width="100%" height="100%" viewBox="0 0 100 140" xmlns="http://www.w3.org/2000/svg">${picture}${corner(suit, label)}</svg>`;
 }
 
 const BACKS = {

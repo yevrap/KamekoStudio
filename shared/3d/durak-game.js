@@ -7,7 +7,7 @@ import {
     playAttack, playDefense, playTransfer, passAttack, declareTake, pileOnPass, playForcedAction, getMatchStats
 } from '../../games/durak/gameplay.js';
 import { aiThinkMs, AI_OPENING_MS, _test_aiTurn as computerTurn } from '../../games/durak/ai.js';
-import { leadText } from '../../games/durak/log.js';
+import { leadText, yourTurnText } from '../../games/durak/log.js';
 import { t } from '../../games/durak/i18n.js';
 
 export const ME = 0;
@@ -101,8 +101,7 @@ export function createDurak() {
             const defending = state.defenderSeat === ME;
             if (state.phase === 'pileOn') return defending ? t('status.pileOnYouTake', other) : t('status.pileOnSelf', other);
             if (!myTurn()) return t(defending ? 'status.attacking' : 'status.defending', other);
-            if (defending) return t('status.defend');
-            return t(state.field.attacks.length ? 'status.throwOrPass' : 'status.yourAttack');
+            return yourTurnText(ME);
         }
     };
 }

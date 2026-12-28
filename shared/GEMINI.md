@@ -5,7 +5,8 @@
 - **`settings.js` / `settings.css`** — the ☰ drawer, theme and update check, on every page. A change here reaches every game: run `npm run smoke` and `npm run e2e`.
 - **`utils.js`** — pure utility functions, unit-tested in `tests/keypad-quest.test.js`.
 - **`synth.js`** — sound effects made in code: `createSynth('<game>_muted')` gives `play`, `isMuted` and `setMuted`. Durak, Tysiacha, Keypad Quest and Materials Run use it; use it for any game that gets sound. It wakes the browser's audio on the first tap and drops sounds held up while asleep.
-- **`deck.js`** — the playing cards as SVG text: `faceSvg(suit, rank, label)`, `backSvg('rose' | 'teal')`. Durak, Tysiacha and the town share it; no page code. An AI-made stand-in for Yevster's deck.
+- **`deck.js`** — the playing cards as SVG text: `faceSvg(suit, rank, label)`, `backSvg('rose' | 'teal')`. Durak, Tysiacha and the town share it; no page code. The corner rank and suit are sized to the strip a fanned hand shows; set `--card-face` where a card isn't cream (gold trumps). An AI-made stand-in for Yevster's deck.
+- **`hand-fit.js`** — sizes a hand on a phone held upright so every card stays in view, in two rows once there are many; Durak and Tysiacha use it. The matching CSS is the "phone held upright" block in each game's `style.css`.
 - **`hand-tap.js`** — taps on a hand of cards that survive a drifting pointer; Durak and Tysiacha use it. Hover may light a card or tile but never move it: things that shift under a headset pointer flicker and get missed.
 - **`install.js`** — the 📲 Install & back up panel, loaded only when opened.
 - **`season.js`** — the arcade's four-week seasons: calendar, goals, medals, the "level cleared" note (`docs/planning/seasons.md`). `settings.js` loads it on every page. Games call `globalThis.KamekoSeason?.report(gameId, { stat: amount })` where something is won; keep that line, and skip it in Watch Mode.

@@ -3340,6 +3340,44 @@ for (const [label, vp] of [
   });
 }
 
+// Yev (2026-12-28), on a Pixel: "the cards and suits are too small … the highlight for the trump suits are also pretty hard to see".
+await test('cards on a phone: large, the whole hand in view, trumps gold, and each one answers a tap where it shows (p1-88)', async page => {
+  const ranks = [6, 7, 8, 9, 10, 11, 12, 13, 14];
+  const full = [1, 2, 3, 4].flatMap(suit => ranks.map(rank => [rank, suit]));
+  for (const [width, height] of [[412, 839], [360, 640]]) {
+    await page.setViewport({ width, height, isMobile: true, hasTouch: true });
+    for (const count of [6, 11, 20]) {
+      const hand = full.filter((c, i) => i % 2 === 0).concat(full.filter((c, i) => i % 2)).slice(0, count);
+      await durakStart(page, 'ai', 2, {
+        deck: [[14, 4]], attacker: 0, defender: 1, priority: 0, attacks: [], defenses: [],
+        hands: [hand, [[13, 4], [12, 4], [11, 4], [10, 4], [9, 4], [8, 4]]]
+      });
+      const g = await page.evaluate(() => {
+        const cards = [...document.querySelectorAll('#human-hand .card-btn')];
+        return cards.map((card, i) => {
+          const r = card.getBoundingClientRect();
+          // Its rank and suit: the top left, as far as shared/deck.js draws them.
+          const seen = [[0.08, 0.08], [0.36, 0.08], [0.21, 0.45]].every(([x, y]) =>
+            document.elementFromPoint(r.left + r.width * x, r.top + r.height * y)?.closest('.card-btn') === card);
+          return { id: card.dataset.cardId, w: card.offsetWidth, seen, in: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
+            trump: card.classList.contains('trump-card'), color: getComputedStyle(card).backgroundColor };
+        });
+      });
+      const at = `${count} cards at ${width}x${height}: `;
+      assert(g.length === count && g.every(c => c.seen && c.in), at + JSON.stringify(g.filter(c => !c.seen || !c.in)));
+      if (count === 6) assert(g[0].w >= width * 0.24, at + 'cards are only ' + g[0].w + 'px wide');
+      const gold = g.filter(c => c.color === 'rgb(255, 215, 102)');
+      assert(gold.length === g.filter(c => c.trump).length && gold.every(c => c.trump), at + 'the gold cards are not the trumps');
+    }
+  }
+  // Two rows: tapping a card in the first row plays that card.
+  const id = await page.$$eval('#human-hand .card-btn', cards => cards[1].dataset.cardId);
+  const p = await page.$$eval('#human-hand .card-btn', cards => { const r = cards[1].getBoundingClientRect(); return { x: r.left + 12, y: r.top + 12 }; });
+  await page.touchscreen.tap(p.x, p.y);
+  const played = await page.evaluate(async () => (await import('/games/durak/state.js')).state.field.attacks.map(c => c.id));
+  assert(played[0] === id, `tapped ${id}, played ${JSON.stringify(played)}`);
+});
+
 await test('durak: the waiting spinner never shows on your own turn (p1-55)', async page => {
   await durakStart(page, 'ai', 2, {
     deck: [[6, 3], [8, 3], [11, 3], [12, 3], [13, 3], [14, 3]],
@@ -3455,6 +3493,37 @@ await test('tysiacha: the hand holds still under the pointer, and a shaky press 
   // The selected card has risen; its lower edge is bare table now, and still means the card.
   await shakyPress(page, { x: points[2].x, y: points[2].bottom - 4 }, 0, 0);
   assert(await selected() === null, 'pressing where the raised card was did not put it back');
+});
+
+await test('tysiacha: on a phone, giving away two of ten cards works in two rows, and trumps are gold (p1-88)', async page => {
+  await page.setViewport({ width: 412, height: 839, isMobile: true, hasTouch: true });
+  await page.goto(base + '/games/tysiacha/', { waitUntil: 'load' });
+  await sleep(500);
+  await page.evaluate(async () => {
+    const { state } = await import('/games/tysiacha/state.js');
+    const { newMatch } = await import('/games/tysiacha/gameplay.js');
+    const { render } = await import('/games/tysiacha/ui.js');
+    document.querySelectorAll('.overlay').forEach(o => o.classList.add('hidden'));
+    newMatch();
+    state.session++;   // stops the computers' pending moves
+    const c = x => ({ r: x.slice(0, -1), s: x.slice(-1) });
+    Object.assign(state, { phase: 'exchange', declarer: 0, trump: 'S', give: [], selected: null });
+    state.players[0].hand = ['AH', 'KH', 'QH', '10C', 'JC', 'AD', 'KD', 'KS', 'QS', '9S'].map(c);
+    render();
+  });
+  await sleep(450);
+  const give = () => page.evaluate(async () => (await import('/games/tysiacha/state.js')).state.give.join());
+  const tapAt = async (key, x, y) => {
+    const r = await page.$eval(`#hand .card[data-k="${key}"]`, el => { const b = el.getBoundingClientRect(); return { l: b.left, t: b.top, w: b.width, h: b.height }; });
+    await page.touchscreen.tap(r.l + r.w * x, r.t + r.h * y);
+    await sleep(300);
+  };
+  await tapAt('KH', 0.2, 0.2);
+  assert(await give() === 'KH', 'gave ' + await give());
+  await tapAt('KD', 0.2, 0.32);   // in the second row, over the foot of the raised king of hearts
+  assert(await give() === 'KH,KD', 'the card below a raised one could not be chosen: ' + await give());
+  const gold = await page.$$eval('#hand .card', cards => cards.filter(c => getComputedStyle(c).backgroundColor === 'rgb(255, 215, 102)').map(c => c.dataset.k).join());
+  assert(gold === 'KS,QS,9S', 'gold cards: ' + gold);
 });
 
 await test('gallery: tiles hold still under the pointer, and a shaky press anywhere on one opens the game (p1-66)', async page => {

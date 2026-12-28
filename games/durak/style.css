@@ -14,6 +14,8 @@
   --suit-black: #f1edff;
   --card-red: #d42a4c;      /* suits printed on a card */
   --card-black: #2b1a59;
+  --trump-face: #ffd766;    /* trump cards and the trump sign */
+  --trump-red: #b5123c;
   --pick: #ff9a4d;          /* the main or chosen thing */
   --on-pick: #2a1238;
   --go: #6ff5d0;            /* where a card can go */
@@ -139,20 +141,21 @@ body {
   font-size: 0.88rem;
   flex-shrink: 0;
 }
-/* "Trump ♥" — gold-edged like the trump cards in your hand. */
+/* "Trump ♥": the same gold as the trump cards. */
 #trump-display.trump-chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 2px 9px;
-  border: 1px solid rgba(255, 200, 50, 0.7);
+  gap: 7px;
+  height: 34px;
+  padding: 0 11px;
   border-radius: 999px;
-  background: rgba(255, 200, 50, 0.08);
+  background: var(--trump-face);
+  color: var(--card-black);
 }
-#trump-display .trump-label { color: var(--text-muted); font-size: 0.7rem; }
-#trump-display .trump-suit  { font-size: 1rem; line-height: 1; }
-#trump-display.suit-red   .trump-suit { color: var(--suit-red); }
-#trump-display.suit-black .trump-suit { color: var(--suit-black); }
+#trump-display .trump-label { font-size: 0.75rem; }
+#trump-display .trump-suit { width: 26px; height: 26px; color: var(--card-black); }
+#trump-display.suit-red .trump-suit { color: var(--trump-red); }
+#trump-display .trump-suit svg { display: block; fill: currentColor; }
 
 /* What to do now — right above your hand, never cut off. */
 #status-display {
@@ -457,13 +460,13 @@ body:not(.dark-mode) .seat-role.role-thrower  { color: #6a3fb5; }
 .field-pair {
   position: relative;
   width: var(--fc-w);
-  height: calc(var(--fc-w) * 1.4 * 1.45);
+  height: calc(var(--fc-w) * 1.4 * 1.5);
 }
 .field-pair > .defense,
 .field-pair > .card-placeholder {
   position: absolute;
   left: 0;
-  top: calc(var(--fc-w) * 1.4 * 0.45);
+  top: calc(var(--fc-w) * 1.4 * 0.5);
 }
 
 /* --- Human zone (bottom) --- */
@@ -607,10 +610,13 @@ body:not(.dark-mode) .action-btn:active { background: rgba(0,0,0,0.1); }
 }
 .card-btn.suit-hearts, .card-btn.suit-diamonds { color: var(--card-red); }
 .card-btn.suit-spades, .card-btn.suit-clubs { color: var(--card-black); }
+/* A trump is a gold card, so it shows in a fan, on the table and when dimmed. */
 .card-btn.trump-card {
-  border-color: rgba(255, 200, 50, 0.9);
-  box-shadow: 0 0 8px rgba(255, 200, 50, 0.4), inset 0 0 6px rgba(255, 200, 50, 0.2);
+  --card-bg: var(--trump-face);
+  --card-face: var(--trump-face);
+  border-color: #fff1c2;
 }
+.card-btn.trump-card.suit-hearts, .card-btn.trump-card.suit-diamonds { color: var(--trump-red); }
 .card-btn.field-card { cursor: default; width: var(--fc-w); height: calc(var(--fc-w) * 1.4); }
 /* The selected defense card rides up out of the fan while its choice is open. */
 .card-btn.selected {
@@ -639,6 +645,8 @@ body:not(.dark-mode) .action-btn:active { background: rgba(0,0,0,0.1); }
   border-radius: 6px;
 }
 body:not(.dark-mode) .card-placeholder { border-color: rgba(255, 255, 255, 0.45); }
+.defending .card-placeholder, body:not(.dark-mode) .defending .card-placeholder { border: 3px dashed #6ff5d0; }
+.defending .is-beaten .card-btn { filter: brightness(0.75); }
 
 /* --- Overlays --- */
 .overlay {
@@ -768,7 +776,7 @@ body:not(.dark-mode) .placement-row.is-durak .placement-rank { color: #d32f2f; }
 
 /* --- Thinking pulse --- */
 .status-thinking { animation: pulse 1s ease-in-out infinite; }
-@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
 
 /* --- Start screen: Play is in view without scrolling. The picture gives up its
    height first; a wide window puts it beside the choices. --- */
@@ -943,6 +951,8 @@ body:not(.dark-mode) .mbtn.outline:active {
 @media (orientation: landscape) and (max-height: 520px) {
   #app { max-width: none; }
   #header { height: 30px; }
+  #trump-display.trump-chip { height: 26px; }
+  #trump-display .trump-suit { width: 20px; height: 20px; }
   :root { --menu-top: 0px; --menu-size: 34px; }
   #opponents { gap: 14px; padding: 2px 12px 0; }
   .seat-tile { gap: 2px; }
@@ -969,8 +979,8 @@ body:not(.dark-mode) .mbtn.outline:active {
   #human-hand { grid-area: hand; }
   #coach-banner { grid-area: coach; }
   #human-options { grid-area: options; min-height: 0; padding: 0 12px 0 4px; }
-  .hand-row { --hand-card-w: 58px; padding: 10px 8px 4px; }
-  .hand-row .card-btn { width: 58px; height: 82px; }
+  .hand-row { --hand-card-w: 68px; padding: 10px 8px 4px; }
+  .hand-row .card-btn { width: 68px; height: 95px; }
   .action-btn { min-height: 44px; padding: 6px 18px; font-size: 1rem; }
   #wait-spinner { height: 44px; gap: 10px; font-size: 1.2rem; }
 }
@@ -1020,4 +1030,67 @@ body:not(.dark-mode) .mbtn.outline:active {
   .seat-role { font-size: 0.7rem; }
   #field { --fc-max: 144px; }
   .pile-label { font-size: 0.7rem; }
+}
+
+/* --- Phone held upright: the space goes to the cards. ui.js fits the whole hand
+   in view, in two rows once there are many cards. --- */
+@media (orientation: portrait) and (max-width: 599px) {
+  #opponents { flex-wrap: nowrap; gap: 6px; padding: 6px 8px 4px; }
+  .seat-tile {
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: 12px;
+    align-items: center;
+    justify-content: center;
+    flex: 0 1 172px;
+    min-width: 0;
+    padding: 6px 8px;
+    border-radius: 12px;
+    border: 2px solid var(--seat-border);
+    background: var(--seat-bg);
+  }
+  .seat-tile .seat-card { grid-row: 1 / 3; width: 31px; height: 43px; border-radius: 4px; }
+  .seat-tile .seat-card:has(+ .seat-name:last-child) { grid-row: 1; }
+  .seat-count { min-width: 24px; height: 24px; line-height: 24px; font-size: 0.9rem; top: -4px; right: -9px; }
+  .seat-name { align-self: end; justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 0.85rem; }
+  .seat-tile .seat-role { align-self: start; justify-self: start; padding: 0; background: none; font-size: 0.72rem; letter-spacing: 0; }
+  .seat-tile .seat-name:last-child { align-self: center; }
+  .seat-tile.is-attacker { border-color: #ffb347; }
+  .seat-tile.is-defender { border-color: #88ccff; }
+  body:not(.dark-mode) .seat-tile.is-attacker { border-color: #e07a1a; }
+  body:not(.dark-mode) .seat-tile.is-defender { border-color: #1976d2; }
+  .seat-tile.is-priority { transform: none; box-shadow: 0 0 0 2px var(--active-seat-glow), 0 0 16px var(--active-seat-glow); }
+  .seat-tile.is-priority .seat-card { box-shadow: none; }
+  .many .seat-tile { display: flex; flex: 1 1 0; gap: 2px; padding: 6px 2px 4px; }
+  .many .seat-name { font-size: 0.75rem; letter-spacing: 0; align-self: center; }
+  .many .seat-tile .seat-role { align-self: center; }
+
+  #table-center { flex: 1 1 0; }
+  #deck-zone, #trump-slot, #discard-zone,
+  #deck-zone .card-btn, #discard-zone .card-btn { width: 40px; height: 56px; }
+  #deck-zone, #discard-zone { top: 8px; }
+  #trump-slot { top: 4px; left: 34px; }
+  #deck-label { top: 20px; left: 92px; transform: none; }
+  #discard-label { top: 20px; left: auto; right: calc(100% + 10px); transform: none; }
+  .pile-label { font-size: 0.75rem; color: rgba(255, 255, 255, 0.8); }
+  #field { --fc-max: 120px; padding: 74px 6px 6px; row-gap: 8px; }
+
+  #human-zone { flex: 0 0 auto; padding-top: 2px; }
+  #status-display { font-size: 1.1rem; padding: 4px 8px 0; }
+  .hand-row.fitted { flex: 0 0 auto; flex-wrap: wrap; overflow: hidden; padding: 22px 8px 10px; }
+  .hand-row.fitted > * { margin-left: 0; }
+  .hand-row.fitted > .card-btn { width: var(--hand-card-w); height: calc(var(--hand-card-w) * 1.4); }
+  .hand-row.fitted > .card-btn + .card-btn { margin-left: calc(var(--hand-step) - var(--hand-card-w)); }
+  .hand-break { flex: 0 0 100%; height: 0; }
+  .hand-row.fitted > .hand-break ~ .card-btn { margin-top: calc(var(--hand-card-w) * -0.7); }
+  .options-row { padding: 0 8px 4px; min-height: 60px; }
+  .action-btn { min-width: 170px; font-size: 1.2rem; }
+  .action-btn[data-action="take"] { background: rgba(255, 90, 100, 0.35); border-color: #ff8888; color: #ffe1e1; }
+  body:not(.dark-mode) .action-btn[data-action="take"] { background: #fff; border-color: #c62828; color: #b71c1c; }
+  #choice-bar .action-btn { min-width: 0; }
+}
+@media (orientation: portrait) and (max-width: 389px) {
+  .seat-tile { padding: 6px 4px; column-gap: 11px; }
+  .seat-tile .seat-card { width: 27px; height: 38px; }
+  .seat-tile .seat-role { font-size: 0.65rem; }
 }
