@@ -3986,6 +3986,7 @@ await test('gallery: every game has a cover, the last game leads, and arrow keys
   assert(await walk('ArrowRight') === '3d.html', 'right should reach the town');
   assert(await walk('ArrowLeft') === 'games/maze-warden/', 'left should come back');
   assert(await walk('ArrowDown') === 'season.html', 'down should reach the season');
+  assert(await walk('ArrowDown') === 'stats.html', 'down should reach your stats');
   await walk('ArrowDown');
   assert(await walk('ArrowDown') === 'games/hidden-object/', 'down should reach the games');
   assert(await walk('ArrowRight') === 'games/keypad-quest/', 'right should reach the next game');
