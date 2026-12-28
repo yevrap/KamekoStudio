@@ -44,6 +44,9 @@ export function playEvent(type) {
   if (EVENTS[type]) synth.play(EVENTS[type]);
 }
 
+// Someone's cards, fanned and closed again.
+export function riffle() { synth.play(EVENTS.lead); }
+
 export function yourTurn() {
   synth.play(({ tone }) => tone({ freq: 660, vol: 0.07, dur: 0.22 }));
 }

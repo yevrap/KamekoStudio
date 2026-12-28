@@ -37,6 +37,7 @@ Requires Node.js 18+. The browser tests also need `npm install` once, and Chrome
 | `vr-actions.test.mjs` | `shared/vr/actions.js`: sticks, triggers, pinches and thumb swipes |
 | `medals.test.mjs` | `shared/medals.js`: what earns each medal, old saves, what is new |
 | `prizes.test.mjs` | `shared/prizes.js`: what earns tickets, getting and giving back, two devices together, every prize drawn |
+| `river-run-bubbles.test.mjs` | River Run's bubbles and visitors, and `shared/finds.js`: the small surprises kept |
 | `stats.test.mjs` | `shared/stats.js`: what counts as time played, two devices together, the reminder, every game's numbers |
 | `season.test.mjs` | `shared/season.js`: when a season turns over, goals, medals |
 | `music.test.mjs` | `shared/music/`: every song has its file, small enough for a phone |

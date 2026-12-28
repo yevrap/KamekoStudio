@@ -38,3 +38,7 @@ export const FASTER_FROM = 5;  // the objects bounce off each other from this ro
 export const BLINK_FROM = 10;  // and fade in and out from this one
 
 export const BEST_KEY = 'hiddenObject_best';
+
+// A surprise nobody is told about: the same wrong object, poked this often, turns a somersault.
+export const TICKLISH = 3;
+export const SPIN_MS = 620;
