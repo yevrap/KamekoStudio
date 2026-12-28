@@ -27,6 +27,8 @@ Yevster on the first version, 2026-12-28: "the bee garden icons are too complex 
 
 The pieces are five flat shapes, each with its own color and outline, on a plain dark background, with few sparkles.
 
+After playing all three, the same day: "line up pieces look somewhat fuzzy and hard to look at. i want it easier on the eyes but in general i like the three games. lets add them to the main arcade". The glow and the see-through fill are gone: the shapes are solid, sharp-edged and a little softer in color.
+
 ## How it plays
 
 - Swipe a tile, or tap it and then its neighbour. A swap that matches nothing slides back.

@@ -8,6 +8,8 @@
 
 ## Log
 
+2026-12-28 — [Line Up](games/bee-garden/README.md), [Drop & Merge](games/rain-jar/README.md) and [Block Fall](games/block-fall/README.md) (drafts) — **keep** — **Yev's own read:** "line up pieces look somewhat fuzzy and hard to look at. i want it easier on the eyes but in general i like the three games. lets add them to the main arcade. optimized for phones, laptops, vr browser and immersion." The shapes were sharpened the same day; all three are being promoted (p3-47).
+
 2026-12-28 — [Block Fall](games/block-fall/README.md) (draft) — meh, a good start — **Yev's own read:** "the block game is a good start, i do want it to be easier to place and see the preview the blocks. for me to be able to place the blocks anywhere, not just on top. for the game to offer prices that could fit so there are wrong and right choices in a sense. more animations and movment". Became iteration 2 the same day (p3-47).
 
 2026-12-28 — [Drop & Merge](games/rain-jar/README.md) and [Line Up](games/bee-garden/README.md) (drafts) — keep going — **Yev's own read:** "i like the games but want another one with geometric shapes like tetris". Became [Block Fall](games/block-fall/README.md) (p3-47).
