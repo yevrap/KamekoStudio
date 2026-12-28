@@ -2456,6 +2456,53 @@ await test('gallery: Clear All Game Data completes without throwing', async page
   assert(toastShown, 'clear-data toast never appeared (KamekoTokens.toast regression?)');
 });
 
+// ── Export and import (shared/saves-panel.js) ──────────────────────────────
+
+await test('saves: a link from another device is combined here, can be undone, and the panel fits a phone', async page => {
+  await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+  await page.goto(base + '/games/durak/', { waitUntil: 'load' });
+  const link = await page.evaluate(async () => {
+    const { pack } = await import('/shared/saves.js');
+    const saves = { durak_wins: '9', hiddenObject_best: '4', lastPlayed_durak: '1798400000000', durak_name_ai_1: '<b>Боря</b>' };
+    localStorage.setItem('durak_wins', '3');
+    localStorage.setItem('riverRunHighScore', '50');
+    localStorage.setItem('lastPlayed_riverRun', '1798300000000');
+    return (await pack({ app: 'kameko-arcade', format: 2, savedAt: new Date().toISOString(), from: 'Quest', saves })).link;
+  });
+  const saved = () => page.evaluate(() => ['durak_wins', 'hiddenObject_best', 'riverRunHighScore'].map(k => localStorage.getItem(k)).join());
+
+  // Opening the link asks first.
+  await page.goto('about:blank');
+  await page.goto(base + '/#saves=' + link, { waitUntil: 'load' });
+  await page.waitForSelector('.ks-saves-review:not([hidden])');
+  assert(/from Quest.*1 game played/.test(await page.$eval('.ks-saves-theirs', n => n.textContent)), 'the review should say what is coming');
+  assert(await saved() === '3,,50', 'nothing should change before the press');
+  await Promise.all([page.waitForNavigation(), page.tap('.ks-saves-combine')]);
+  await page.waitForSelector('.ks-saves-undo:not([hidden])');
+  assert(await saved() === '9,4,50', 'the best of both should be here, not ' + await saved());
+
+  page.on('dialog', d => d.accept());
+  await Promise.all([page.waitForNavigation(), page.tap('.ks-saves-undo button')]);
+  await page.waitForSelector('#ks-saves[open]');
+  assert(await saved() === '3,,50' && await page.$('.ks-saves-undo[hidden]'), 'undo should bring the old saves back');
+
+  await page.tap('.ks-saves-qr');
+  await page.waitForSelector('.ks-saves-square svg');
+  assert(await page.$eval('#ks-saves', d => d.scrollWidth <= d.clientWidth && d.getBoundingClientRect().right <= innerWidth), 'the panel runs off the side');
+  await page.tap('.ks-install-close');
+  await page.waitForFunction(() => !document.querySelector('#ks-saves[open]') && !location.hash, { timeout: 3000 }); // the address is cleared
+
+  // The way there from a game's menu, and a link that isn't one.
+  await page.goto(base + '/games/durak/', { waitUntil: 'load' });
+  await page.tap('#settings-hamburger-btn');
+  await sleep(400);
+  await menuTab(page, 'settings');
+  await page.tap('#settings-saves-btn');
+  await page.waitForSelector('#ks-saves[open]');
+  await page.type('.ks-saves-paste', 'x');
+  await page.waitForFunction(() => /isn’t complete/.test(document.querySelector('.ks-saves-result').textContent));
+});
+
 // ── Seasons (shared/season.js) ─────────────────────────────────────────────
 
 await test('season: winning at Durak clears its level, the note takes no taps, and the season page shows it', async page => {
