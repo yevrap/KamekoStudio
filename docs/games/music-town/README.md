@@ -55,6 +55,10 @@ If the headset can't hold 72 after tuning, the fallback is an installed app, mos
   - **Seven golden guitar picks** hang about the town, some only reachable from above. They stay found, on this device, and each pick says how many you have. Finding all of them, and reaching the roof, are listed in Your stats. Nothing you need is up there.
   - **In VR** nobody jumps: point at the next button, then trigger or quick pinch, and you are on it, like any other hop. A bare hand finds the nearest one. Walking stops at an edge, so you never fall. A pick is taken by hand or by standing near it.
   - The route, the picks and their number are Claude's ideas.
+- **Moving the games.** Yev, 2026-12-28: "maybe the player can customize where the games are placed, or the items. so it doesn't feel as static but also not too confusing". At a cabinet, press "Move this game", take it to another, press Swap, and the two change places. Cancel, or walking out of the arcade, puts it down where it was. "Put all back", also in the ☰ menu and VR's settings, undoes everything.
+  - Games only swap, so every spot is always filled and nothing can be lost or in the way. The card tables stay where they are. VR's Go to list finds each game wherever it stands.
+  - It is saved on the device and goes along in export and import. The rules are in `shared/3d/arrange.js`.
+  - Swapping, instead of placing freely, is Claude's idea. More spots to decorate with prizes may come next, once Yev has tried this.
 - **Sounds:** only what you touch makes one, and a switch in the ☰ menu or VR's settings turns them off. No music.
 - **Day and night** follow the arcade's light and dark mode, unless you choose day, sunset or night in the Workshop. The arcade is lit the same in both.
 - **Finding it:** first on the arcade's home page, on every device, and behind the 3D button at the top. A phone or computer is in the town at once, with a small VR button beside ☰. It opens a card that says how to play in VR, with "Send this page to a Quest". Only a headset's own browser gets the large Enter VR button first.

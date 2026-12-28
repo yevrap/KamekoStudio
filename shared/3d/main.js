@@ -18,6 +18,7 @@ import { ROOM, mirrored } from './shops.js';
 import { makeWonders } from './wonders.js';
 import { isMuted, setMuted, golden, jump as jumpSound, bounce as bounceSound } from './sfx.js';
 import { found } from '../finds.js';
+import { canMove, usual, isUsual, swapped, loadSpots, saveSpots } from './arrange.js';
 import { isLowMotion } from './moving.js';
 import { createMaps, makeBoard } from './map.js';
 import { createVR } from './vr.js';
@@ -208,8 +209,9 @@ function run() {
         pond: { name: 'Pond', verb: 'Wake the fish', hint: 'Or put your hand in the water' },
         neighbor: { name: 'Neighbor', verb: 'Say hello', hint: 'They like visitors' }
     }[at], act: () => wonders.play(at, new THREE.Vector3(spot.x, inVR ? vr.head.position.y - 0.4 : 1.1, spot.z)) }));
+    let spots = loadSpots();         // which cabinet spot each game is on
     const doors = [...GAMES, medals, prizes, ...shops, mapBoard, ...inside, ...wonderful].map(game => {
-        const place = doorOf(game.at);
+        const at = spots[game.slug] || game.at, place = doorOf(at);
         if (game.wonder) {
             const sign = new THREE.Object3D();         // nothing to read, only where to look
             sign.position.set(place.sign.x, place.sign.y, place.sign.z);
@@ -236,11 +238,11 @@ function run() {
             scene.add(box);
             return { ...place, game, sign, targets: [sign, box] };
         }
-        const cabinet = CABINETS.find(c => c.name === game.at);
+        const cabinet = CABINETS.find(c => c.name === at);
         if (cabinet) {
             const made = makeCabinet(game, cabinet);
             scene.add(made);
-            return { ...place, game, sign, screen: made.userData.screen, targets: [sign, ...made.children] };
+            return { ...place, game, sign, cabinet: made, home: cabinet, screen: made.userData.screen, targets: [sign, ...made.children] };
         }
         const table = TABLES.find(t => t.name === game.at);
         const top = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.9, 16));
@@ -254,7 +256,8 @@ function run() {
     for (const d of doors) (inAreas[areaAt(d.x, d.z)] ||= []).push(...d.targets);
     inAreas.town.push(...wonders.targets);
     const areaNow = () => areaAt(spot.x, spot.z, spot.up);
-    const inView = () => inAreas[areaNow()];
+    // The cabinet you carry would be in the way of what is behind it.
+    const inView = () => carrying ? inAreas[areaNow()].filter(o => o.parent !== carrying.cabinet) : inAreas[areaNow()];
     const doorAt = object => doors.find(d => d.targets.includes(object));
 
     // Coming back from a game, you stand where you left the town.
@@ -296,6 +299,68 @@ function run() {
     // In reach of where you stand, a bare hand in VR finds the next step up or down.
     const steps = PLATFORMS.filter(p => p.step || p.roof).map(p => ({ x: p.x, z: p.z, up: p.top, aim: { x: p.x, y: p.top, z: p.z }, step: true }));
     steps.push({ x: 8.2, z: -16.1, up: ROOF, aim: { x: 9, y: ROOF, z: -16.1 }, step: true });
+    // ─── Moving a game: pick its cabinet up, take it to another, and they swap ──
+
+    let carrying = null;      // the door of the game you carry
+    function pickUpGame() {
+        if (carrying || !door || !door.cabinet) return;
+        carrying = door;
+        golden();
+        if (inVR) vr.tell('Take it to another game, then press Swap.');
+        showPrompt();
+    }
+    function putDown() {
+        carrying = null;
+        showPrompt();
+    }
+    // Where each game stands from now on. The cabinets glide there by themselves.
+    function arrange(next) {
+        carrying = null;
+        spots = next;
+        saveSpots(spots);
+        for (const d of doors.filter(d => d.cabinet)) {
+            const place = doorOf(spots[d.game.slug]);
+            Object.assign(d, place, { sign: d.sign, home: CABINETS.find(c => c.name === spots[d.game.slug]) });
+            d.sign.position.set(place.sign.x, place.sign.y, place.sign.z);
+            const stop = stops.find(s => s.game === d.game);
+            Object.assign(stop, nearestOpen(d.stand));
+            Object.assign(stop.aim, { x: place.sign.x, z: place.sign.z });
+        }
+        route = null;
+        lightUp(door, false);
+        door = null;
+        showPrompt();
+    }
+    const swapWith = other => {
+        const a = carrying.game, b = other.game;
+        arrange(swapped(spots, a.slug, b.slug));
+        bounceSound();
+        const text = `Swapped with ${b.name}`;
+        if (inVR) vr.tell(text + '.');
+        else tell(text);
+    };
+    const putAllBack = () => arrange(usual());
+    // What you carry is small and floats over your head. In a headset it floats beside you.
+    const carriedTo = new THREE.Vector3();
+    function moveCabinets(dt, now) {
+        if (carrying && areaNow() !== 'arcade') putDown();
+        const still = stillPlease.matches || inVR && isLowMotion(vr.moving());
+        const ease = still ? 1 : 1 - Math.exp(-dt * 7);
+        for (const { cabinet, home, game } of doors) {
+            if (!cabinet) continue;
+            const carried = carrying && carrying.game === game;
+            if (!carried) carriedTo.set(home.x, 0, home.z);
+            else if (inVR) {
+                const { position, forward } = vr.head, flat = Math.hypot(forward.x, forward.z) || 1;
+                const x = forward.x / flat, z = forward.z / flat;
+                carriedTo.set(position.x + x * 0.9 + z * 0.5, position.y - 0.45, position.z + z * 0.9 - x * 0.5);
+            } else carriedTo.set(spot.x, 2.15 + (still ? 0 : Math.sin(now / 350) * 0.05), spot.z);
+            cabinet.position.lerp(carriedTo, carried && !inVR ? Math.max(ease, 0.3) : ease);
+            const size = cabinet.scale.x + ((carried ? inVR ? 0.13 : 0.32 : 1) - cabinet.scale.x) * ease;
+            cabinet.scale.setScalar(size);
+        }
+    }
+
     function places({ x, z }) {
         const near = steps.filter(p => Math.abs(p.up - spot.up) < 1.2 && Math.hypot(p.x - x, p.z - z) < 4.5 && Math.hypot(p.x - x, p.z - z) > 0.8);
         if (spot.up > 1) return near;
@@ -385,6 +450,8 @@ function run() {
             open: () => openGame(statsPage)
         },
         onPlay: () => door && openGame(door.game),
+        onMove: () => carrying ? putDown() : pickUpGame(),
+        arranged: { isUsual: () => isUsual(spots), reset: putAllBack },
         onOutside: goOutside,
         placeOf: object => stops.find(s => s.targets.includes(object)),
         exact: object => board.targets.includes(object) || Boolean(wonders.nameOf(object)),
@@ -447,6 +514,8 @@ function run() {
 
     // The drawer offers the way back to the town while this is there: see settings.js.
     function openGame(game) {
+        if (carrying && canMove(game.slug)) return game === carrying.game ? putDown() : swapWith(doors.find(d => d.game === game));
+        if (carrying) putDown();
         if (game.shop) return goThrough({ slug: game.slug, into: true });
         if (game.act) {
             game.act();
@@ -577,16 +646,24 @@ function run() {
     // What you can do here, on the one button there is for it.
     function showPrompt() {
         const { game } = door || {};
-        const words = game && (game.isOn && game.isOn() ? game.done : game.shop ? `Go into the ${game.name}` : game.map || game.room || game.wonder ? game.verb : game.says ? game.says : `▶ ${game.verb} ${game.name}`);
+        const swaps = carrying && door && door.cabinet;
+        const words = swaps ? door === carrying ? 'Put it back here' : `Swap with ${game.name}` : game && (game.isOn && game.isOn() ? game.done : game.shop ? `Go into the ${game.name}` : game.map || game.room || game.wonder ? game.verb : game.says ? game.says : `▶ ${game.verb} ${game.name}`);
         vr.panel.offer(game && game.map ? 'Stand at the map' : words,
-            game && (game.hint || { durak: 'Sit down at the table', map: 'Then point at a place to go there',
-                wardrobe: 'Or walk through the door', workshop: 'Or walk through the door' }[game.slug] || 'You stay in VR'));
+            game && (swaps ? `You carry ${carrying.game.name}` : game.hint || { durak: 'Sit down at the table', map: 'Then point at a place to go there',
+                wardrobe: 'Or walk through the door', workshop: 'Or walk through the door' }[game.slug] || 'You stay in VR'),
+            carrying ? 'Cancel' : door && door.cabinet ? 'Move this game' : '');
+        $('shift').hidden = !(carrying || door && door.cabinet);
+        $('shift-text').textContent = carrying ? `Take ${carrying.game.name} to another game` : '';
+        $('shift-move').textContent = carrying ? 'Cancel' : 'Move this game';
+        $('shift-reset').hidden = isUsual(spots);
         $('play').hidden = !door;
         if (!door) return;
         $('play').href = door.game.url || '#';
         $('play-name').textContent = words;
-        $('play-best').textContent = door.game.best();
+        $('play-best').textContent = swaps ? '' : door.game.best();
     }
+    $('shift-move').addEventListener('click', () => carrying ? putDown() : pickUpGame());
+    $('shift-reset').addEventListener('click', putAllBack);
 
     // The game you stand at has a lit screen and a larger sign.
     function lightUp(at, on) {
@@ -962,7 +1039,10 @@ function run() {
             container.append(ui.group(SHOPS.map(shop => ui.action({ label: shop.verb, icon: 'list', id: 'town-' + shop.slug, onClick() {
                 closeDrawer();
                 visit(shop);
-            } }))), ui.group([ui.toggle({ id: 'town-sounds', label: 'Sound effects', checked: !isMuted(), onChange: on => setMuted(!on) })]));
+            } }))), ...isUsual(spots) ? [] : [ui.group([ui.action({ label: 'Put all games back', icon: 'restart', id: 'town-games-back', onClick() {
+                closeDrawer();
+                putAllBack();
+            } })])], ui.group([ui.toggle({ id: 'town-sounds', label: 'Sound effects', checked: !isMuted(), onChange: on => setMuted(!on) })]));
         }
     });
 
@@ -1282,6 +1362,7 @@ function run() {
         }
         const outside = areaNow() === 'town';
         $('jump').hidden = !(thumbs && outside && entered && !inVR && !changing && !reading);
+        moveCabinets(dt, now);
         wonders.update(dt, spot, inVR ? 1000 : canvas.height / 2, { inVR, outside: outside && entered && !vr.isSeated() });
         // Signs turn to face you, so they read from every side.
         const viewer = inVR ? vr.head.position : camera.position;
