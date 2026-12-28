@@ -2412,7 +2412,7 @@ await test('saves: a link from another device is combined here, can be undone, a
   await page.goto('about:blank');
   await page.goto(base + '/#saves=' + link, { waitUntil: 'load' });
   await page.waitForSelector('.ks-saves-review:not([hidden])');
-  assert(/1 game played.*from Quest/.test(await page.$eval('.ks-saves-theirs', n => n.textContent)), 'the review should say what is coming');
+  assert(/from Quest.*1 game played/.test(await page.$eval('.ks-saves-theirs', n => n.textContent)), 'the review should say what is coming');
   assert(await saved() === '3,,50', 'nothing should change before the press');
   await Promise.all([page.waitForNavigation(), page.tap('.ks-saves-combine')]);
   await page.waitForSelector('.ks-saves-undo:not([hidden])');
