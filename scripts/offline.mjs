@@ -285,7 +285,7 @@ await test('a half-finished deploy changes nothing', async ({ site, open, saved 
     'the old version should keep running whole');
 });
 
-await test('the menu opens the install panel, and a backup brings saves back', async ({ open, saved }) => {
+await test('the menu opens the install panel, and saves go out and come back without a connection', async ({ open, saved }) => {
   const page = await open('games/durak/');
   await saved(page);
   await page.evaluate(() => { localStorage.setItem('durak_wins', '7'); KamekoSettings.openDrawer(); });
@@ -295,14 +295,24 @@ await test('the menu opens the install panel, and a backup brings saves back', a
   await until('the offline state', () => page.evaluate(() => /Saved on this device/.test(document.querySelector('.ks-install-offline').textContent)));
   assert(await page.evaluate(() => document.querySelectorAll('.ks-install-steps li').length >= 2), 'no install steps');
 
-  const file = path.join(await fs.mkdtemp(path.join((await import('node:os')).tmpdir(), 'kameko-')), 'backup.json');
-  await fs.writeFile(file, await page.evaluate(async () => {
-    const src = document.querySelector('script[src*="settings.js"]').src.replace('settings.js', 'install.js');
-    return JSON.stringify((await import(src)).makeBackup(localStorage));
-  }));
+  await page.click('.ks-install-saves');
+  await until('the saves panel', () => page.$('#ks-saves[open]'));
+  await page.setOfflineMode(true);
+  await page.click('.ks-saves-qr');
+  await until('the QR code', () => page.$('.ks-saves-square svg'));
+  const link = await page.evaluate(async () => {
+    const m = await import(document.querySelector('script[src*="settings.js"]').src.replace('settings.js', 'saves.js'));
+    return '#saves=' + (await m.pack(m.makeExport(localStorage, 'test'))).link;
+  });
   await page.evaluate(() => { localStorage.setItem('durak_wins', '0'); window.sameVisit = true; });
-  page.on('dialog', d => d.accept());
-  await (await page.$('#ks-install input[type=file]')).uploadFile(file);
+  await page.type('.ks-saves-paste', ' ');
+  await page.evaluate(text => {
+    const box = document.querySelector('.ks-saves-paste');
+    box.value = text;
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+  }, link);
+  await until('the review', () => page.$('.ks-saves-review:not([hidden])'));
+  await page.click('.ks-saves-combine');
   await until('the reload', () => page.evaluate(() => !window.sameVisit && document.readyState === 'complete'));
   assert(await page.evaluate(() => localStorage.getItem('durak_wins')) === '7', 'the save should be back');
 });

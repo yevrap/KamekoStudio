@@ -98,7 +98,7 @@ window.addEventListener('settingsClosed', () => { /* resume */ });
 
 ## localStorage Keys
 
-The only full list. A new key gets a row here and an entry in `clearAllGameData` (`shared/settings.js`).
+A new key gets a row here and an entry in `SAVES` (`shared/saves.js`), under the rule for combining two devices: highest, lowest, everything from both, or the imported setting. Only `localStorage` is exported, not `sessionStorage`.
 
 | Key | Owner | Type | Notes |
 |-----|-------|------|-------|

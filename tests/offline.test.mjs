@@ -8,22 +8,6 @@ const { build, OUT } = createRequire(import.meta.url)('../scripts/build-offline-
 const root = new URL('../', import.meta.url);
 const read = file => fs.readFileSync(new URL(file, root), 'utf8');
 
-// shared/ holds classic scripts, so Node needs telling that this one is a module.
-const installUrl = 'data:text/javascript;base64,' + Buffer.from(read('shared/install.js')).toString('base64');
-const { makeBackup, readBackup, restoreBackup } = await import(installUrl);
-
-function memoryStorage(entries = {}, limit = Infinity) {
-  const map = new Map(Object.entries(entries));
-  return {
-    get length() { return map.size; },
-    key: i => [...map.keys()][i],
-    getItem: k => map.has(k) ? map.get(k) : null,
-    setItem: (k, v) => { if (v.length > limit) throw new Error('full'); map.set(k, v); },
-    removeItem: k => { map.delete(k); },
-    all: () => Object.fromEntries(map)
-  };
-}
-
 test('offline-files.js matches the files on disk', () => {
   assert.ok(fs.readFileSync(OUT, 'utf8') === build(),
     'offline-files.js is out of date, so installed copies would miss this change. Run: node scripts/bump-version.js');
@@ -55,24 +39,4 @@ test('the installed app is called Vibe Arcade everywhere, and its icons exist', 
   assert.match(read('index.html'), /apple-mobile-web-app-title" content="Vibe Arcade"/);
   assert.match(read('shared/settings.js'), /apple-mobile-web-app-title', 'content', 'Vibe Arcade'/);
   for (const icon of manifest.icons) assert.ok(fs.existsSync(new URL(icon.src, root)), icon.src);
-});
-
-test('a backup restores the saves it holds and leaves other keys alone', () => {
-  const backup = readBackup(JSON.stringify(makeBackup(memoryStorage({ durak_wins: '7', theme: 'light' }))));
-  const storage = memoryStorage({ durak_wins: '1', other: 'x' });
-  restoreBackup(storage, backup.saves);
-  assert.deepEqual(storage.all(), { durak_wins: '7', theme: 'light', other: 'x' });
-});
-
-test('a restore that runs out of room puts the old saves back', () => {
-  const storage = memoryStorage({ a: '1' }, 5);
-  assert.throws(() => restoreBackup(storage, { a: '2', b: '3', c: 'too long' }), /full/);
-  assert.deepEqual(storage.all(), { a: '1' });
-});
-
-test('only an arcade backup is accepted', () => {
-  for (const bad of ['', 'nope', 'null', '{}', '{"app":"kameko-arcade","format":1,"saves":{"a":1}}',
-    '{"app":"kameko-arcade","format":1,"saves":[]}']) {
-    assert.throws(() => readBackup(bad), /isn’t an arcade backup/);
-  }
 });
