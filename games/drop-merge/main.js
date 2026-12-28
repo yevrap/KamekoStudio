@@ -1,0 +1,17 @@
+import { createGame } from './gameplay.js';
+import { draw } from './draw.js';
+import { createEffects } from '../../shared/puzzle/effects.js';
+import { openPuzzle } from '../../shared/puzzle/page.js';
+
+const fx = createEffects(45);
+export const game = createGame(fx);
+
+openPuzzle({
+    id: 'dropMerge', title: 'Drop &amp; Merge', game, fx, draw,
+    rules: [
+        'Drag to aim and let go, or just tap, to drop the circle. The next two are shown at the top.',
+        'Two of the same join into the next size up. There are seven sizes.',
+        'The biggest one makes everything it touches grow, then leaves the jar. The number at the top counts them.',
+        'A full jar is not a loss. It empties itself and you go on.'
+    ]
+});
