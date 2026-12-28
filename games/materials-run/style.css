@@ -40,6 +40,13 @@ body {
     -webkit-user-select: none;
     -webkit-touch-callout: none;
 }
+
+/* Installed on Android, Chrome can report 100dvh taller than the page's real space (p0-20). */
+@supports not (-webkit-touch-callout: none) {
+  @media (display-mode: standalone), (display-mode: fullscreen) {
+    html, body { height: 100%; }
+  }
+}
 button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
 :focus-visible { outline: 3px solid var(--go); outline-offset: 2px; }
 svg { display: block; }

@@ -8,7 +8,7 @@
 
 ## Log
 
-2026-12-28 — [durak](games/durak/README.md) (arcade, installed on a Pixel phone) — bug — **Yev's own read:** "i didn't see a pass option when there should have been one and then later it came back". Pass was cut off below the screen; a fix went in the same day (p0-20), waiting on the Pixel to confirm it.
+2026-12-28 — [durak](games/durak/README.md) (arcade, installed on a Pixel phone) — bug — **Yev's own read:** "i didn't see a pass option when there should have been one and then later it came back". Pass was cut off below the screen; fixed the same day (p0-20), and confirmed on the Pixel: "it fixed it. it seems like i was closing the app and reopening it and that made it hidden". The other games got the same fix (p1-86).
 
 2026-12-28 — [arcade town](games/music-town/README.md) (the bare-hand stick, on a Quest 3) — keep — **Yev's own read:** "i like the joystick and i think it's okay for now".
 

@@ -46,6 +46,13 @@ body {
     touch-action: none; /* Prevent scroll/bounce on mobile */
 }
 
+/* Installed on Android, Chrome can report 100dvh taller than the page's real space (p0-20). */
+@supports not (-webkit-touch-callout: none) {
+  @media (display-mode: standalone), (display-mode: fullscreen) {
+    html, body { height: 100%; }
+  }
+}
+
 /* ── Overlays ── */
 .overlay {
     position: fixed;

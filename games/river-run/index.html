@@ -43,6 +43,13 @@
             -webkit-user-select: none;
             touch-action: manipulation;
         }
+
+        /* Installed on Android, Chrome can report 100dvh taller than the page's real space (p0-20). */
+        @supports not (-webkit-touch-callout: none) {
+          @media (display-mode: standalone), (display-mode: fullscreen) {
+            html, body { height: 100%; }
+          }
+        }
         svg { display: block; width: 24px; height: 24px; }
 
         #game-container {

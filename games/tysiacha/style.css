@@ -53,6 +53,14 @@ body {
     padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
 }
 
+/* Installed on Android, Chrome can report 100dvh taller than the page's real space (p0-20). */
+@supports not (-webkit-touch-callout: none) {
+  @media (display-mode: standalone), (display-mode: fullscreen) {
+    body { height: 100%; min-height: 0; }
+    #app { height: 100%; }
+  }
+}
+
 #topbar {
     display: flex;
     align-items: center;

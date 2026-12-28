@@ -47,6 +47,13 @@ body {
     user-select: none;
     -webkit-tap-highlight-color: transparent;
 }
+
+/* Installed on Android, Chrome can report 100dvh taller than the page's real space (p0-20). */
+@supports not (-webkit-touch-callout: none) {
+  @media (display-mode: standalone), (display-mode: fullscreen) {
+    body { height: 100%; }
+  }
+}
 button { font-family: inherit; color: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--go); outline-offset: 2px; }
 #board:focus-visible { outline-offset: -3px; }
