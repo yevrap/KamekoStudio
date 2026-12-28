@@ -1030,6 +1030,33 @@ await test('durak: installed on Android, Pass stays on the screen when Chrome re
   });
   assert(bottom > 0 && bottom <= height, `Pass ends at ${bottom} on a ${height}px screen`);
 });
+// The same mistake in the other games: the part that fills the screen has to end where the screen does.
+const FILLS_SCREEN = {
+  'astro-salon': 'body', 'black-hole-in-one': '#game', 'durak-alchemist': '#game-container', 'durak-dungeon': '#app',
+  'durak-tactics': 'body', 'hidden-object': 'body', 'keypad-quest': '#app', 'materials-run': 'body', 'maze-warden': '#app',
+  'pachinko-bazaar': 'body', 'river-run': 'body', 'tysiacha': '#app',
+};
+await test('every game: installed on Android, it ends where the screen does when Chrome reports too tall a height', async page => {
+  const installed = '(display-mode: standalone), (display-mode: fullscreen)';
+  let height;
+  await page.setRequestInterception(true);
+  page.on('request', async r => {
+    const { pathname } = new URL(r.url());
+    const file = pathname.endsWith('/') ? pathname + 'index.html' : pathname;
+    if (!/^\/games\/[^/]+\/(style\.css|index\.html)$/.test(file)) return r.continue();
+    const text = await fs.readFile(path.join(ROOT, file), 'utf8');
+    r.respond({ contentType: MIME[path.extname(file)], body: text.replace(installed, 'all').replaceAll('100dvh', `${height + 54}px`) });
+  });
+  for (const [game, box] of Object.entries(FILLS_SCREEN)) {
+    for (const [width, tall] of [[484, 969], [844, 340]]) {
+      height = tall;
+      await page.setViewport({ width, height });
+      await page.goto(`${base}/games/${game}/`, { waitUntil: 'load' });
+      const bottom = await page.$eval(box, b => b.getBoundingClientRect().bottom);
+      assert(Math.abs(bottom - height) < 1, `${game} ends at ${bottom} on a ${width}x${height} screen`);
+    }
+  }
+});
 await test('keypad-quest: every key is on the screen, on short phones and wide windows', async page => {
   for (const [width, height] of [[390, 664], [375, 553], [1280, 640], [1024, 560], [844, 340]]) {
     await page.setViewport({ width, height });

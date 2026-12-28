@@ -45,6 +45,13 @@ body {
     padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* Installed on Android, Chrome can report 100dvh taller than the page's real space (p0-20). */
+@supports not (-webkit-touch-callout: none) {
+  @media (display-mode: standalone), (display-mode: fullscreen) {
+    html, body, #game-container { height: 100%; }
+  }
+}
+
 /* ── Header ── */
 :root { --menu-top: 15px; } /* ☰ sits in the middle of the 74px bar */
 

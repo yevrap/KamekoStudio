@@ -20,6 +20,13 @@
       max-width: 480px; margin: 0 auto;
     }
 
+    /* Installed on Android, Chrome can report 100dvh taller than the page's real space (p0-20). */
+    @supports not (-webkit-touch-callout: none) {
+      @media (display-mode: standalone), (display-mode: fullscreen) {
+        html, body, #app { height: 100%; }
+      }
+    }
+
     #header {
       height: 60px; display: flex; align-items: center;
       justify-content: space-between; padding: 0 12px 0 62px;
