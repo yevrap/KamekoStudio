@@ -1363,9 +1363,10 @@ await test('town: dragging past a game does not choose it, and arrow keys stop a
   assert(Math.hypot(later.x - stopped.x, later.z - stopped.z) < 0.6, 'the walk went on after a key press');
 });
 
-// Walks up to one of the two shops on the square and goes in.
+// Goes to the mirror in the Wardrobe or the bench in the Workshop, and opens all the choices.
 const goInto = async (page, slug) => {
-  await standAt(page, slug);
+  await standAt(page, { wardrobe: 'mirror', workshop: 'bench' }[slug]);
+  await page.waitForFunction(at => arcadeTown.state().door === at, { timeout: 5000 }, { wardrobe: 'mirror', workshop: 'bench' }[slug]);
   await page.waitForFunction(() => !document.getElementById('play').hidden, { timeout: 5000 });
   await page.click('#play');
   await page.waitForSelector('#customize', { visible: true });
@@ -1407,6 +1408,47 @@ await test('town: the Wardrobe changes your look, saves it, and Back closes it',
   assert((await saved()).hair === 'tuft', 'Start over kept the hair');
   await page.evaluate(() => document.querySelector('#customize .x').click());
   await page.waitForSelector('#customize', { hidden: true });
+});
+
+await test('town: you walk into the Wardrobe and the Workshop, put an outfit and a theme on, and walk out', async page => {
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  const inside = (x, what) => page.waitForFunction(x => Math.abs(arcadeTown.spot.x - x) < 7, { timeout: 8000 }, x).catch(() => { throw new Error(what); });
+  const hold = async (key, until, what) => {
+    await page.keyboard.down(key);
+    try { await inside(until, what); } finally { await page.keyboard.up(key); }
+  };
+  const use = async slug => {
+    await standAt(page, slug);
+    await page.waitForFunction(slug => arcadeTown.state().door === slug, { timeout: 5000 }, slug);
+    await page.click('#play');
+  };
+  await standAt(page, 'wardrobe');
+  await hold('ArrowLeft', 300, 'walking at the Wardrobe’s door did not take you in');
+  await use('outfit-3');
+  assert(await page.evaluate(() => JSON.parse(localStorage.getItem('arcadeTown_look')).hat) === 'wizard', 'the outfit was not put on');
+  assert(await page.$eval('#play-name', p => p.textContent) === 'You’re wearing it', 'nothing says that you wear it');
+  await standAt(page, 'wardrobe-out');
+  await hold('ArrowDown', -9, 'walking over the mat did not take you out');
+  assert(await page.evaluate(() => arcadeTown.state().door) === 'wardrobe' || await page.evaluate(() => arcadeTown.spot.x) < -7, 'you did not come out at the Wardrobe');
+
+  await use('workshop');
+  await inside(340, 'the button at the Workshop’s door did not take you in');
+  await use('theme-6');
+  assert(await page.evaluate(() => JSON.parse(localStorage.getItem('arcadeTown_style')).trees) === 'lollipop', 'the candy theme was not used');
+  await use('workshop-out');
+  await inside(9, 'the way out of the Workshop did not work');
+
+  // Without walking in: from the menu.
+  await page.click('#settings-hamburger-btn');
+  await page.waitForSelector('#town-wardrobe', { visible: true });
+  await sleep(400);
+  await page.click('#town-wardrobe');
+  await page.waitForSelector('#customize', { visible: true });
+  await page.goBack();
+  await page.waitForSelector('#customize', { hidden: true });
+  assert(await page.evaluate(() => arcadeTown.spot.x) < 20, 'closing the choices left you in the shop');
+  await page.evaluate(() => { localStorage.removeItem('arcadeTown_look'); localStorage.removeItem('arcadeTown_style'); });
 });
 
 await test('town: in the Workshop a theme sets the whole town, one part can be changed, and it is saved', async page => {
@@ -1940,35 +1982,53 @@ await test('town: in VR the Wardrobe and the Workshop change things without leav
   await page.waitForFunction(() => arcadeTown.state().inVR, { timeout: 5000 });
   await sleep(400);
   const press = id => page.evaluate(id => arcadeTown.vr.panel.press(id), id);
-  const enter = async shop => {
-    await page.evaluate(shop => arcadeTown.vr.hopTo(arcadeTown.doors.find(d => d.game.slug === shop).stand), shop);
-    await page.waitForFunction(shop => arcadeTown.state().door === shop, { timeout: 5000 }, shop);
-    await press('play');
-    await page.waitForFunction(shop => arcadeTown.vr.panel.showing() === shop, { timeout: 5000 }, shop);
-  };
   const saved = key => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
+  const door = slug => page.waitForFunction(slug => arcadeTown.state().door === slug, { timeout: 5000 }, slug);
+  const goTo = async slug => {
+    await page.evaluate(slug => arcadeTown.vr.hopTo(arcadeTown.doors.find(d => d.game.slug === slug).stand), slug);
+    await door(slug);
+  };
 
-  await enter('wardrobe');
-  assert(await page.evaluate(() => arcadeTown.me.visible && arcadeTown.me.position.y < -20), 'you do not see yourself in the Wardrobe');
+  // Through the door with the stick.
+  await page.evaluate(() => arcadeTown.vr.hopTo({ x: -8.6, z: -1, aim: { x: -14, z: -1 } }));
+  await sleep(600);
+  await page.evaluate(() => quest.controllers.left.updateAxes('thumbstick', 0, -1));
+  await page.waitForFunction(() => arcadeTown.spot.x > 290, { timeout: 8000 });
+  await page.evaluate(() => quest.controllers.left.updateAxes('thumbstick', 0, 0));
+
+  await goTo('outfit-1');
+  await press('play');
+  assert((await saved('arcadeTown_look')).back === 'guitar', 'the outfit was not put on');
+  await goTo('mirror');
+  await press('play');
+  assert(await page.evaluate(() => arcadeTown.vr.panel.showing()) === 'wardrobe', 'the mirror did not open the choices');
   await press('tab hair');
   await press('hair long');
   assert((await saved('arcadeTown_look')).hair === 'long', 'the hair was not saved');
   await press('close');
-  await page.waitForFunction(() => !arcadeTown.me.visible && arcadeTown.state().door === 'wardrobe', { timeout: 5000 });
-  assert(await page.evaluate(() => arcadeTown.rig.position.y) === 0, 'the way out does not lead back to the square');
+  assert(!await page.evaluate(() => arcadeTown.vr.panel.showing()), 'the X did not close the choices');
+  await goTo('wardrobe-out');
+  await press('play');
+  await door('wardrobe');
 
-  await enter('workshop');
-  await press('theme candy');
+  await press('play');
+  await page.waitForFunction(() => arcadeTown.spot.x > 290, { timeout: 5000 });
+  await page.evaluate(() => { arcadeTown.vr.menu.open(null, 'go'); arcadeTown.vr.menu.press('go workshop'); });
+  await page.waitForFunction(() => arcadeTown.spot.x > 330, { timeout: 5000 });
+  await goTo('theme-6');
+  await press('play');
   assert((await saved('arcadeTown_style')).trees === 'lollipop', 'the theme was not saved');
-  await press('close');
-  assert(await page.evaluate(() => arcadeTown.state().inVR && !arcadeTown.vr.panel.showing()), 'the X did not close the Workshop');
+  await goTo('bench');
+  await press('play');
+  await press('tab outdoors');
+  await press('trees palm');
+  assert((await saved('arcadeTown_style')).trees === 'palm', 'the trees were not saved');
 
-  // Leaving VR from inside the Wardrobe puts you back at its door, on the flat page.
-  await enter('wardrobe');
+  // Leaving VR in the shop leaves you there on the flat page.
   await page.evaluate(() => { arcadeTown.vr.menu.open(); arcadeTown.vr.menu.press('leave'); });
   await page.waitForFunction(() => !arcadeTown.state().inVR, { timeout: 5000 });
   await page.click('#enter');
-  await page.waitForFunction(() => arcadeTown.state().door === 'wardrobe' && arcadeTown.me.position.y > -1, { timeout: 5000 });
+  await door('bench');
 });
 
 await test('town: in VR the handheld menu takes you places, with one controller, a bare hand, and from the table', async page => {
@@ -2040,13 +2100,11 @@ await test('town: in VR the handheld menu takes you places, with one controller,
   await page.waitForFunction(() => arcadeTown.vr.isSeated(), { timeout: 5000 });
   await page.evaluate(() => { arcadeTown.vr.menu.open(); arcadeTown.vr.menu.press('go garden'); });
   await page.waitForFunction(() => !arcadeTown.vr.isSeated() && arcadeTown.spot.z < -20, { timeout: 5000 });
-  // And out of the Wardrobe.
+  // And into the Wardrobe and out again.
   await page.evaluate(() => { arcadeTown.vr.menu.open(); arcadeTown.vr.menu.press('go wardrobe'); });
-  await door('wardrobe');
-  await page.evaluate(() => arcadeTown.vr.panel.press('play'));
-  await page.waitForFunction(() => arcadeTown.vr.panel.showing() === 'wardrobe', { timeout: 5000 });
+  await page.waitForFunction(() => arcadeTown.spot.x > 290, { timeout: 5000 });
   await page.evaluate(() => { arcadeTown.vr.menu.open(); arcadeTown.vr.menu.press('go square'); });
-  await page.waitForFunction(() => !arcadeTown.vr.panel.showing() && !arcadeTown.me.visible && Math.abs(arcadeTown.spot.z - 6) < 0.1 && arcadeTown.rig.position.y === 0, { timeout: 5000 });
+  await page.waitForFunction(() => Math.abs(arcadeTown.spot.z - 6) < 0.1 && Math.abs(arcadeTown.spot.x) < 0.1, { timeout: 5000 });
 });
 
 await test('town: Durak’s own page offers VR in a headset only, and it leads straight to the table', async page => {

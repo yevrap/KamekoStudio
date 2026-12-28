@@ -2,15 +2,15 @@
 // cabinet or a table. In a browser or in VR.
 // Design: docs/games/music-town/README.md
 import * as THREE from '../vendor/three-r185/three.module.min.js';
-import { START, PLACES, HALL, TABLES, CABINETS, walk, findPath, placeAt, inHall, doorOf, doorNear, nearestOpen, landing, SHOPS } from './town.js';
+import { START, PLACES, HALL, TABLES, CABINETS, walk, findPath, placeAt, inHall, doorOf, doorNear, nearestOpen, landing, SHOPS, ROOMS, STATIONS, areaAt, insideOf, outsideOf, throughDoor } from './town.js';
 import { GAMES } from './games.js';
 import { buildWorld, fadeHouses } from './world.js';
 import { makeCabinet, makeGameSign, makePointer } from './hall.js';
 import { makePerson, dress, stride } from './people.js';
-import { LOOK_GROUPS, DEFAULT_LOOK, loadLook, saveLook, shuffled } from './look.js';
+import { LOOK_GROUPS, DEFAULT_LOOK, OUTFITS, wears, loadLook, saveLook, shuffled } from './look.js';
 import { TOWN_GROUPS, THEMES, loadStyle, saveStyle, themeOf, mixed } from './style.js';
 import { createCustomize } from './customize.js';
-import { ROOM } from './shops.js';
+import { ROOM, mirrored } from './shops.js';
 import { createMaps, makeBoard } from './map.js';
 import { createVR } from './vr.js';
 import { createDurakTable } from './durak-table.js';
@@ -31,6 +31,7 @@ const WHITE = new THREE.Color(1, 1, 1);
 const VIEWS = {
     town: { from: [0, 6.2, 11.5], at: [0, 2.2, -4] },
     arcade: { from: [0, 5.8, 8.3], at: [0, 1.1, -1.8] },
+    room: { from: [0, 4.3, 6.6], at: [0, 1.2, -1.6] },
     welcome: { from: [4.5, 2.4, 9], at: [0, 4.4, -9] },
     // While you change how you look: in front of you, from head to toe or close to the face.
     whole: { from: [0, 1.35, 4], at: [0, 0.95, 0] },
@@ -90,8 +91,7 @@ function run() {
             if (!there) return;
             Object.assign(spot, there);
             heading = 0;
-            indoors = inHall(spot.x, spot.z) ? 1 : 0;
-            moveCamera(0);
+            showArea();
             history.back();
         }
     });
@@ -139,19 +139,20 @@ function run() {
 
     let look = loadLook();
     const me = makePerson();
+    const twin = makePerson();       // you in the Wardrobe's mirror
     function wear(next) {
         look = next;
-        dress(me, look).traverse(o => { o.castShadow = o.receiveShadow = false; });
+        for (const person of [me, twin]) dress(person, look).traverse(o => { o.castShadow = o.receiveShadow = false; });
     }
     wear(look);
     const shade = new THREE.Mesh(
         new THREE.CircleGeometry(0.34, 24).rotateX(-Math.PI / 2),
         new THREE.MeshBasicMaterial({ color: 0x180f38, transparent: true, opacity: 0.3 }));
-    scene.add(me, shade);
+    scene.add(me, twin, shade);
     // Indoors you take the light of the lamps.
     const light = inside => {
-        const { color } = me.userData.paint;
-        color.copy(inside || (changing && changing.view) ? hallLight : WHITE);
+        me.userData.paint.color.copy(inside || (changing && changing.view) ? hallLight : WHITE);
+        twin.userData.paint.color.copy(hallLight);
     };
     const pointer = makePointer();
     scene.add(pointer);
@@ -159,7 +160,25 @@ function run() {
     // Each game: where it stands, its sign, and what you can tap or point at to choose it.
     const shops = SHOPS.map(shop => ({ ...shop, at: shop.slug, shop: true, best: () => '' }));
     const mapBoard = { slug: 'map', at: 'map', name: 'Map', verb: 'Open the map', color: '#4a8df0', map: true, best: () => '' };
-    const doors = [...GAMES, ...shops, mapBoard].map(game => {
+    // In a shop's room, what each thing does: an outfit or a theme is on you, or on the town, at
+    // once; the mirror and the bench have every choice there is.
+    const inside = STATIONS.map(({ name: at, room }) => {
+        const [kind, n] = at.split(' '), color = SHOPS.find(s => s.slug === room).color;
+        const use = { slug: at.replace(' ', '-'), at, color, room, best: () => '' };
+        if (kind === 'outfit') {
+            const { name, wear: parts } = OUTFITS[n - 1];
+            return { ...use, name, verb: 'Put it on', done: 'You’re wearing it', hint: 'Look at yourself in the mirror', isOn: () => wears(look, parts), act() { wear({ ...look, ...parts }); saveLook(look); } };
+        }
+        if (kind === 'theme') {
+            const id = Object.keys(THEMES)[n - 1];
+            const name = TOWN_GROUPS[0].fields[0].options.find(o => o[0] === id)[1];
+            return { ...use, name, verb: 'Use this theme', done: 'The town looks like this', hint: 'Go outside to see it', isOn: () => themeOf(style) === id, act() { decorate({ ...THEMES[id] }); saveStyle(style); } };
+        }
+        if (n === 'out') return { ...use, name: 'Way out', verb: 'Go outside', hint: 'Or walk over the mat', act: () => goThrough({ slug: room, into: false }) };
+        const shop = SHOPS.find(s => s.slug === room);
+        return { ...use, name: kind === 'mirror' ? 'Mirror' : 'Your town', verb: shop.verb, hint: 'Your choices are on a board', act: () => inVR ? visitInVR(shop) : visit(shop) };
+    });
+    const doors = [...GAMES, ...shops, mapBoard, ...inside].map(game => {
         const place = doorOf(game.at);
         const sign = makeGameSign(game, place.sign);
         scene.add(sign);
@@ -170,6 +189,15 @@ function run() {
             front.visible = false;         // only there to be pointed at
             scene.add(front);
             return { ...place, game, sign, targets: [sign, front] };
+        }
+        if (game.room) {
+            sign.scale.setScalar(sign.userData.size = 0.62);
+            const s = STATIONS.find(t => t.name === game.at);
+            const box = new THREE.Mesh(new THREE.BoxGeometry(...{ mirror: [2, 3, 0.6], outfit: [1.1, 2, 1.1], theme: [1.3, 1.3, 1.3], bench: [1.8, 1.4, 1.8] }[s.name.split(' ')[0]] || [1.9, 2.4, 0.3]));
+            box.position.set(s.x, box.geometry.parameters.height / 2, s.z);
+            box.visible = false;           // only there to be pointed at
+            scene.add(box);
+            return { ...place, game, sign, targets: [sign, box] };
         }
         const cabinet = CABINETS.find(c => c.name === game.at);
         if (cabinet) {
@@ -184,8 +212,10 @@ function run() {
         scene.add(top);
         return { ...place, game, sign, targets: [sign, top] };
     });
-    const targets = doors.filter(d => inHall(d.x, d.z)).flatMap(d => d.targets);
-    const outside = doors.filter(d => !inHall(d.x, d.z)).flatMap(d => d.targets);
+    // What you can point at or tap from here: only what is on your side of the walls.
+    const inAreas = {};
+    for (const d of doors) (inAreas[areaAt(d.x, d.z)] ||= []).push(...d.targets);
+    const inView = ({ x, z }) => inAreas[areaAt(x, z)];
     const doorAt = object => doors.find(d => d.targets.includes(object));
 
     // Coming back from a game, you stand where you left the town.
@@ -217,15 +247,15 @@ function run() {
     // arcade's walls, and the way in or out.
     const stops = doors.map(d => {
         const table = TABLES.find(t => t.name === d.game.at);
-        return { ...nearestOpen(d.stand), game: d.game, inside: inHall(d.x, d.z), aim: { x: d.sign.position.x, y: table ? 1 : 1.35, z: d.sign.position.z } };
+        return { ...nearestOpen(d.stand), game: d.game, area: areaAt(d.x, d.z), aim: { x: d.sign.position.x, y: table ? 1 : d.game.room ? 1.1 : 1.35, z: d.sign.position.z } };
     });
     const front = HALL.z + HALL.d / 2;
-    const wayIn = { x: HALL.x, z: HALL.z + 3.6, aim: { x: HALL.x, y: 1.6, z: HALL.z }, inside: false };
-    const wayOut = { x: HALL.x, z: front + 3, aim: { x: HALL.x, y: 1.4, z: front + 8 }, inside: true };
+    const wayIn = { x: HALL.x, z: HALL.z + 3.6, aim: { x: HALL.x, y: 1.6, z: HALL.z }, area: 'town' };
+    const wayOut = { x: HALL.x, z: front + 3, aim: { x: HALL.x, y: 1.4, z: front + 8 }, area: 'arcade' };
     function places({ x, z }) {
-        const inside = inHall(x, z);
+        const area = areaAt(x, z);
         for (const stop of stops) stop.here = Boolean(door && door.game === stop.game);
-        return [...stops, wayIn, wayOut].filter(p => p.inside === inside && Math.hypot(p.x - x, p.z - z) < 22);
+        return [...stops, wayIn, wayOut].filter(p => p.area === area && Math.hypot(p.x - x, p.z - z) < 22);
     }
     let durakTable = null;    // made when you first sit down at it
     // Where the handheld menu in VR can take you: the places of the town, then the games.
@@ -234,22 +264,37 @@ function run() {
     const shortcuts = [
         { id: 'square', text: 'The square', group: 'Places', to: square },
         { id: 'arcade', text: 'The arcade', group: 'Places', to: { x: HALL.x, z: HALL.z + 3.6, aim: { x: HALL.x, z: HALL.z - 5 } } },
-        ...notGames.map(s => ({ id: s.game.slug, text: s.game.name, group: 'Places', to: s })),
+        ...notGames.map(s => ({ id: s.game.slug, text: s.game.name, group: 'Places', to: s.game.shop ? insideOf(s.game.slug) : s })),
         ...['The porch', 'The garden'].map(name => {
             const place = PLACES.find(p => p.name === name);
             return { id: name.split(' ')[1], text: name, group: 'Places', to: { ...nearestOpen({ x: place.x, z: place.z }) } };
         }),
-        ...stops.filter(s => !notGames.includes(s)).map(s => ({ id: s.game.slug, text: s.game.name, group: 'Games', to: s }))
+        ...stops.filter(s => !notGames.includes(s) && !s.game.room).map(s => ({ id: s.game.slug, text: s.game.name, group: 'Games', to: s }))
     ];
     function travel(id) {
         const { to } = shortcuts.find(s => s.id === id);
-        vr.panel.setHome(null);
-        if (changing) vr.leaveRoom(to, leaveRoomInVR);
-        else vr.hopTo(to);
+        vr.hopTo(to);
     }
 
-    const vr = createVR({ renderer, scene, camera, rig, music, targets, outside, places, travel,
-        shortcuts: () => shortcuts.map(s => ({ ...s, here: Boolean(door && !vr.isSeated() && door.game.slug === s.id) })),
+    // In at a shop's door, or out of it.
+    function goThrough({ slug, into }) {
+        const to = into ? insideOf(slug) : outsideOf(slug);
+        if (inVR) return vr.hopTo(to);
+        route = null;
+        Object.assign(spot, { x: to.x, z: to.z });
+        heading = Math.atan2(to.x - to.aim.x, to.z - to.aim.z);
+        showArea();
+        cut();
+    }
+
+    // The view of where you are now, at once.
+    function showArea() {
+        indoors = areaAt(spot.x, spot.z) === 'town' ? 0 : 1;
+        moveCamera(0);
+    }
+
+    const vr = createVR({ renderer, scene, camera, rig, music, inView, places, travel,
+        shortcuts: () => shortcuts.map(s => ({ ...s, here: areaAt(spot.x, spot.z) === s.id && s.id !== 'arcade' || Boolean(door && !vr.isSeated() && door.game.slug === s.id) })),
         standUp: () => gameScreen ? closeGame() : vr.hopTo(nearestOpen(doorOf('left table').stand)),
         onPlay: () => door && openGame(door.game),
         placeOf: object => stops.find(s => s.game === doorAt(object).game),
@@ -304,7 +349,11 @@ function run() {
 
     // The drawer offers the way back to the town while this is there: see settings.js.
     function openGame(game) {
-        if (game.shop) return inVR ? visitInVR(game) : visit(game);
+        if (game.shop) return goThrough({ slug: game.slug, into: true });
+        if (game.act) {
+            game.act();
+            return vr.panel.showing() || showPrompt();
+        }
         if (game.map) return inVR ? vr.goTo(nearestOpen(doorOf('map').stand)) : openMap();
         sessionStorage.setItem(SAVED_SPOT, JSON.stringify({ x: spot.x, z: spot.z, heading }));
         if (inVR && game.slug === 'durak') {
@@ -389,10 +438,16 @@ function run() {
         lightUp(door, false);
         door = now;
         lightUp(door, true);
-        const words = door && (door.game.shop || door.game.map ? door.game.verb : `▶ ${door.game.verb} ${door.game.name}`);
-        vr.panel.offer(door && door.game.map ? 'Stand at the map' : words,
-            door && { durak: 'Sit down at the table', map: 'Then point at a place to go there',
-                wardrobe: 'Your choices are on a board', workshop: 'Your choices are on a board' }[door.game.slug] || 'You stay in VR');
+        showPrompt();
+    }
+
+    // What you can do here, on the one button there is for it.
+    function showPrompt() {
+        const { game } = door || {};
+        const words = game && (game.isOn && game.isOn() ? game.done : game.shop ? `Go into the ${game.name}` : game.map || game.room ? game.verb : `▶ ${game.verb} ${game.name}`);
+        vr.panel.offer(game && game.map ? 'Stand at the map' : words,
+            game && (game.hint || { durak: 'Sit down at the table', map: 'Then point at a place to go there',
+                wardrobe: 'Or walk through the door', workshop: 'Or walk through the door' }[game.slug] || 'You stay in VR'));
         $('play').hidden = !door;
         if (!door) return;
         $('play').href = door.game.url || '#';
@@ -403,7 +458,7 @@ function run() {
     // The game you stand at has a lit screen and a larger sign.
     function lightUp(at, on) {
         if (!at) return;
-        at.sign.scale.setScalar(on ? 1.18 : 1);
+        at.sign.scale.setScalar((at.sign.userData.size || 1) * (on ? 1.18 : 1));
         if (at.screen) at.screen.material.color.setScalar(on ? 1 : 0.72);
     }
     for (const at of doors) lightUp(at, false);
@@ -422,13 +477,14 @@ function run() {
 
     function gameAt(x, y) {
         ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), camera);
-        const hit = ray.intersectObjects(indoors > 0.5 ? targets : outside, false)[0];
+        const hit = ray.intersectObjects(inView(spot), false)[0];
         return hit && doorAt(hit.object) || null;
     }
 
     function tap(x, y) {
         const chosen = gameAt(x, y);
         if (chosen && (chosen === door || chosen.game.map)) return openGame(chosen.game);     // the map opens from afar too
+        if (chosen && chosen.game.shop) return walkTo({ x: chosen.game.x, z: chosen.game.z }, chosen);     // in at the door
         if (chosen) return walkTo(chosen.stand, chosen);
         // The arcade, tapped from outside: go in.
         if (indoors < 0.5 && hall.opacity > 0.5 && ray.ray.intersectBox(hall.bounds, point)) return walkTo({ x: HALL.x, z: HALL.z + 3.6 });
@@ -618,7 +674,7 @@ function run() {
         set(next, key) {
             wear(next);
             saveLook(next);
-            if (key.startsWith('back')) changing.turn = 2.5;       // it is behind you
+            if (changing && key.startsWith('back')) changing.turn = 2.5;       // it is behind you
         },
         shuffle() { this.set(shuffled(LOOK_GROUPS), 'all'); },
         reset() { this.set({ ...DEFAULT_LOOK }, 'all'); }
@@ -650,10 +706,22 @@ function run() {
         changing = { view: 'whole', turn: 0 };
         document.body.classList.add('changing');
         customize.open(shop.tab);
-        world.room.visible = shop.tab === 'you';
         cut();
         history.pushState({ customize: true }, '');       // the phone's back gesture closes it
     }
+
+    // The same without walking there, from the ☰ menu.
+    if (window.KamekoSettings) window.KamekoSettings.registerSection('town-changes', {
+        title: 'Town',
+        when: () => entered && !changing && !playing && !reading,
+        render(container) {
+            const { ui, closeDrawer } = window.KamekoSettings;
+            container.append(ui.group(SHOPS.map(shop => ui.action({ label: shop.verb, icon: 'list', id: 'town-' + shop.slug, onClick() {
+                closeDrawer();
+                visit(shop);
+            } }))));
+        }
+    });
 
     // Going through a door: the picture changes at once and fades in.
     function cut() {
@@ -666,53 +734,51 @@ function run() {
         changing = null;
         customize.close();
         document.body.classList.remove('changing');
-        world.room.visible = false;
+        door = null;               // its words may have changed
         cut();
     }
 
-    // The same shops in VR, with the choices on a board. In the Wardrobe you stand before your
-    // own character; with the Workshop's board you can walk about and see the town change.
+    // The same choices in VR, on a board beside the mirror or the bench.
     function visitInVR(shop) {
-        const tab = tabs.find(t => t.id === shop.tab), wardrobe = shop.tab === 'you';
+        const tab = tabs.find(t => t.id === shop.tab);
         let group = tab.groups[0];
         const make = () => {
             const now = tab.get();
             const option = (field, value, looks) => ({ value, ...looks, on: now[field.key] === value, act: () => tab.set({ ...tab.get(), [field.key]: value }, field.key) });
             return {
                 title: tab.title,
-                close: leaveShop,
+                close() {
+                    vr.panel.setHome(null);
+                    showPrompt();
+                },
                 tabs: tab.groups.map(g => ({ id: g.id, text: g.title, on: g === group, act: () => { group = g; } })),
                 fields: group.fields.filter(f => !f.when || f.when(now)).map(f => ({ ...f, options: f.options
                     ? f.options.map(([value, text]) => option(f, value, { text }))
                     : f.colors.map(color => option(f, color, { color })) })),
                 buttons: [
                     { id: 'surprise', text: 'Surprise me', act: () => tab.shuffle() },
-                    { id: 'startOver', text: 'Start over', act: () => tab.reset() },
-                    ...wardrobe ? [{ id: 'turnRound', text: 'Turn round', act: () => { changing.turn += Math.PI / 2; } }] : []
+                    { id: 'startOver', text: 'Start over', act: () => tab.reset() }
                 ]
             };
         };
-        if (!wardrobe) return vr.panel.setHome('workshop', make);
-        vr.enterRoom({ x: ROOM.x, y: ROOM.y, z: ROOM.z + 1.9 }, () => {
-            changing = { view: 'whole', turn: 0 };
-            world.room.visible = me.visible = true;
-            air.points.material.visible = false;
-            vr.panel.offer(null);
-            vr.panel.setHome('wardrobe', make);
-        });
+        vr.panel.setHome(shop.slug, make);
+        vr.panel.offer(null);              // it would hang before the mirror
     }
 
-    function leaveShop() {
-        vr.panel.setHome(null);
-        if (!changing) return;
-        vr.leaveRoom(nearestOpen(doorOf('wardrobe').stand), leaveRoomInVR);
-    }
-
-    function leaveRoomInVR() {
-        changing = null;
-        world.room.visible = me.visible = false;
-        air.points.material.visible = true;
-        door = null;
+    // Your picture in the mirror, and which rooms there are to see at all.
+    function showTwin({ x, z }, turn) {
+        const { rooms } = world, seen = changing && changing.view ? 'wardrobe' : areaAt(spot.x, spot.z);
+        for (const slug of Object.keys(ROOMS)) {
+            rooms[slug].room.visible = seen === slug;
+            rooms[slug].closed(inVR);
+            // Over the door in a headset; on the screen, down by the mat, out of the camera's way.
+            doors.find(d => d.game.at === slug + ' out').sign.position.y = inVR ? 2.65 : 0.4;
+        }
+        twin.visible = seen === 'wardrobe';
+        if (!twin.visible) return;
+        twin.position.set(x, 0, mirrored(z));
+        twin.rotation.y = Math.PI - turn;
+        stride(twin, phase, stepping);
     }
 
     function pose(dt) {
@@ -828,7 +894,8 @@ function run() {
 
     // The camera hangs behind you, closer in the arcade, and follows softly.
     function moveCamera(dt) {
-        const blend = (key, out) => out.fromArray(VIEWS.town[key]).lerp(other.fromArray(VIEWS.arcade[key]), indoors);
+        const hall = ROOMS[areaAt(spot.x, spot.z)] || HALL;
+        const blend = (key, out) => out.fromArray(VIEWS.town[key]).lerp(other.fromArray((hall === HALL ? VIEWS.arcade : VIEWS.room)[key]), indoors);
         blend('from', eye);
         blend('at', aim);
         if (camera.aspect < 0.8) eye.multiplyScalar(1.12);      // a tall screen sees less to the sides
@@ -849,8 +916,8 @@ function run() {
             eye.x += spot.x; eye.z += spot.z;
             aim.x += spot.x; aim.z += spot.z;
             // Indoors the camera stays between the walls.
-            const wide = HALL.w / 2 - 0.6, far = HALL.z - HALL.d / 2 + 0.6;
-            eye.x += (Math.min(wide, Math.max(-wide, eye.x)) - eye.x) * indoors;
+            const wide = hall.w / 2 - 0.6, far = hall.z - hall.d / 2 + 0.6;
+            eye.x += (Math.min(hall.x + wide, Math.max(hall.x - wide, eye.x)) - eye.x) * indoors;
             eye.z += (Math.max(far, eye.z) - eye.z) * indoors;
         }
         arriving = Math.max(0, arriving - (entered ? dt : 0));
@@ -869,13 +936,7 @@ function run() {
         countFrame(gap);
 
         if (inVR) {
-            const tracked = vr.update(dt, xrFrame);
-            if (changing) {
-                pose(dt);
-                light(1);
-                me.position.set(ROOM.x, ROOM.y, ROOM.z);
-                me.rotation.y = heading;
-            } else if (tracked) {
+            if (vr.update(dt, xrFrame)) {
                 if (sitNext) {
                     sitNext = false;
                     sitDown();
@@ -884,20 +945,30 @@ function run() {
                 spot.x = position.x;
                 spot.z = position.z;
                 heading = Math.atan2(-forward.x, -forward.z);
+                const through = !vr.isSeated() && throughDoor(spot.x, spot.z);
+                if (through) goThrough(through);
                 showDoor();
+                if (vr.panel.showing() && vr.panel.showing() !== areaAt(spot.x, spot.z)) vr.panel.setHome(null);
             }
-            air.update(dt, spot.x, spot.z, 1000, inHall(spot.x, spot.z));
+            light(1);
+            showTwin(spot, heading);
+            air.update(dt, spot.x, spot.z, 1000, areaAt(spot.x, spot.z) !== 'town');
         } else {
             if (changing) changing.view && pose(dt);
-            else if (entered && !reading) step(dt);
+            else if (entered && !reading) {
+                step(dt);
+                const through = throughDoor(spot.x, spot.z);
+                if (through) goThrough(through);
+            }
             const inRoom = changing && changing.view;
             me.position.x = shade.position.x = inRoom ? ROOM.x : spot.x;
             me.position.z = shade.position.z = inRoom ? ROOM.z : spot.z;
             if (!inRoom && !stepping) me.position.y = 0;
             shade.position.y = inRoom ? ROOM.y + 0.05 : 0.055;
             me.rotation.y = heading;
-            const inside = inHall(spot.x, spot.z + 0.4) ? 1 : 0;
+            const area = areaAt(spot.x, spot.z), inside = inHall(spot.x, spot.z + 0.4) || area in ROOMS ? 1 : 0;
             light(inside);
+            showTwin(me.position, heading);
             indoors += (inside - indoors) * Math.min(1, dt * 5);
             pointer.visible = Boolean(route);
             if (route) {
@@ -912,7 +983,7 @@ function run() {
             else chest.set(spot.x, 1, spot.z);
             fadeHouses(houses, camera.position, chest, dt);
             air.update(dt, chest.x, chest.z, canvas.height / 2, sight ? sight === SIGHTS.inside : inside);
-            maps.update(spot, heading);
+            maps.update(area in ROOMS ? outsideOf(area) : spot, heading);      // the map shows the house you are in
             if (entered) {
                 showPlace(spot.x, spot.z);
                 showDoor();
@@ -925,8 +996,7 @@ function run() {
         }
         renderer.render(scene, camera);
     }
-    indoors = inHall(spot.x, spot.z) ? 1 : 0;
-    moveCamera(0);
+    showArea();
     renderer.setAnimationLoop(frame);
 
     // ─── Buttons ───────────────────────────────────────────────────────────
@@ -968,7 +1038,8 @@ function run() {
 
     function leaveVR() {
         inVR = false;
-        if (changing) leaveRoomInVR();
+        door = null;
+        showArea();
         me.visible = shade.visible = true;
         // A real step can end up inside a wall; go back to the nearest open ground.
         Object.assign(spot, nearestOpen(spot));
