@@ -2,7 +2,9 @@
 // falls after them. No drawing and no page here, so the tests, the flat page and VR all run
 // the same game. Places are in blocks.
 
-import { COLS, ROWS, SHAPES, ROOM, RISE, newBoard, at, turned, widthOf, heightOf, free, fitsSomewhere, nearest, rate, canRise, risen, offer, place, fullRows, without, settleBlocks } from './rules.js';
+import { addGoals } from '../../shared/puzzle/weeks.js';
+import { picture } from './picture.js';
+import { goalFor, COLS, ROWS, SHAPES, ROOM, RISE, newBoard, at, turned, widthOf, heightOf, free, fitsSomewhere, nearest, rate, canRise, risen, offer, place, fullRows, without, settleBlocks } from './rules.js';
 
 export const TRAY = 3.3;            // room for the shapes on offer, in blocks
 export const SMALL = 0.66;          // how big they are while they wait
@@ -22,8 +24,13 @@ export function createGame(fx) {
         drag: null, waiting: null, keys: null,
         wide: false,                         // the shapes wait beside the board, not below it
         restartHint: 'A new board. Your rows stay counted',
+        picture,
         onChange() {}
     };
+    addGoals(g, goalFor, words => {
+        globalThis.KamekoSeason?.report('blockFall', { level: 1 });
+        fx.word(words, COLS / 2, ROWS * 0.3, 0.9);
+    });
 
     g.slot = n => (g.wide ? { x: COLS + 2.1, y: ROWS * (n + 0.5) / 3 } : { x: COLS * (n + 0.5) / 3, y: ROWS + TRAY / 2 + 0.2 });
     const cellsOf = t => turned(t.shape, t.turns);
@@ -73,6 +80,8 @@ export function createGame(fx) {
             g.lines += rows.length;
             globalThis.KamekoSeason?.report('blockFall', { rows: rows.length, chain: g.chain });
             clearRows(rows);
+            if (g.goal.kind === 'rows') g.count('rows', rows.length);
+            else if (rows.length > 1) g.count('pairs');
             if (g.chain > 1) fx.word(`Chain of ${g.chain}!`, COLS / 2, rows[0] + 0.5);
         } else if (canRise(g.board)) {
             let by = 0;
@@ -246,14 +255,14 @@ export function createGame(fx) {
         fx.list = [];
         settle();
     }
-    g.load = (saved, records) => { g.lines = Math.max(saved?.lines || 0, records?.blockFall_rows || 0); g.drops = saved?.drops || 0; begin(saved); };
-    g.save = () => ({ board: g.board, tray: g.tray.map(t => t && { shape: t.shape, turns: t.turns }), lines: g.lines, drops: g.drops, nextId: g.nextId });
+    g.load = (saved, records) => { g.lines = Math.max(saved?.lines || 0, records?.blockFall_rows || 0); g.drops = saved?.drops || 0; g.startGoal(saved?.goal); begin(saved); };
+    g.save = () => ({ board: g.board, tray: g.tray.map(t => t && { shape: t.shape, turns: t.turns }), lines: g.lines, drops: g.drops, nextId: g.nextId, goal: g.savedGoal() });
     g.records = () => ({ blockFall_rows: g.lines });
     g.restart = () => { begin(null); g.onChange(); };
     g.status = () => `Rows ${g.lines}`;
     g.next = () => '';
     g.goNext = () => {};
     g.hint = () => (g.drops < 3 ? 'Drag a shape into any open space. Tap a shape to turn it.'
-        : g.lines < 2 ? 'Fill a row to clear it. What was above falls, and can clear more.' : '');
+        : g.lines < 2 ? 'Fill a row to clear it. What was above falls, and can clear more.' : g.goalText());
     return g;
 }

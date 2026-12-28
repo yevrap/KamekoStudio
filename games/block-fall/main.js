@@ -13,6 +13,7 @@ openPuzzle({
         'Tap a shape to turn it.',
         'A full row clears. Everything above it falls and can clear more.',
         'When the board is nearly empty, gray rows with gaps come up from below.',
-        'If nothing fits, the bottom rows clear and you go on. On a computer: 1, 2 and 3 choose, R turns, arrows move, space places.'
+        'If nothing fits, the bottom rows clear and you go on. On a computer: 1, 2 and 3 choose, R turns, arrows move, space places.',
+        'Seven new levels come every Monday. Tap the small pictures at the top to see all you have finished.'
     ]
 });

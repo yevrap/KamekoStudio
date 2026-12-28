@@ -23,6 +23,8 @@ Three rough games for playing beside an audiobook. Play each for a few minutes w
 
 ## Q2. What should having played before give you?
 
+Built for now: "Your weeks" in each game, a small picture for every level you finished. It can take any of these forms later.
+
 - [ ] A place that keeps what you did and can be visited, such as a star for each level in the sky over the town. **Recommended.**
 - [ ] A new look for the pieces, earned over time
 - [ ] A record of each week's levels
@@ -30,7 +32,7 @@ Three rough games for playing beside an audiobook. Play each for a few minutes w
 
 ## Q3. Does "weekly reset" mean new levels each week, while what you earned stays?
 
-- [ ] Yes. **Recommended**, and how Claude read it.
+- [ ] Yes. **Recommended**, how Claude read it, and how it works since 2026-12-28.
 - [ ] No:
 
 ## Q4. No sound at all?

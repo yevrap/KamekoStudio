@@ -25,6 +25,7 @@ All of these are Claude's proposals; Yev asked for the idea, not the details.
 - **Starts and ends by the device's own calendar.** There is no server. Changing the clock cheats only yourself.
 - **Nothing is lost by missing one.** No streaks, no "last chance" messages. A medal stays in the save even if a goal changes later.
 - **River Run steering itself earns nothing.** Playing Durak at the VR table counts.
+- **The calm puzzles have weekly levels inside the season** (2026-12-28). Line Up, Drop & Merge and Block Fall get seven new levels each Monday (`shared/puzzle/weeks.js`). They use the season's calendar and name, and finishing them counts toward its levels.
 
 ## Changing it
 
@@ -36,4 +37,3 @@ The thirteen pictures are AI-made stand-ins, listed in [readiness](readiness.md)
 
 - Medals that unlock an outfit or a town decoration. `KamekoSeason.medals()` already tells any page what was earned.
 - The town dressed for the season.
-- A few timed boards that exist only during a season, closer to Block Blast's own levels.

@@ -83,12 +83,12 @@ export const GOALS = {
   ],
   dropMerge: [
     { sum: 'merges', need: 150, text: 'Join 150 pairs' },
-    { best: 'chain', need: 5, text: 'Make a chain of 5' },
+    { sum: 'level', need: 7, text: 'Finish 7 weekly levels' },
     { sum: 'biggest', need: 2, text: 'Make the biggest piece twice' }
   ],
   blockFall: [
     { sum: 'rows', need: 40, text: 'Clear 40 rows' },
-    { best: 'chain', need: 2, text: 'Clear rows in a chain' },
+    { sum: 'level', need: 7, text: 'Finish 7 weekly levels' },
     { sum: 'rows', need: 60, text: 'Clear 60 rows' }
   ]
 };
@@ -177,6 +177,22 @@ export function timeLeft(season, now = new Date()) {
   const hours = Math.ceil(ms / 3600000);
   return hours > 1 ? hours + ' hours left' : 'Last hour';
 }
+
+// Weeks run from Monday, four to a season. The puzzles have new levels in each: shared/puzzle/weeks.js.
+export function weekAt(date = new Date()) {
+  const today = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  return Math.max(0, Math.floor((today - FIRST_DAY) / (7 * DAY)));
+}
+export function startOfWeek(week) {
+  const day = new Date(FIRST_DAY + week * 7 * DAY);
+  return new Date(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate());
+}
+/** How many of this week's levels a puzzle has finished, or null for a game without weeks. */
+export function weekDone(game, storage = localStorage, now = new Date()) {
+  if (!['lineUp', 'dropMerge', 'blockFall'].includes(game)) return null;
+  try { return Math.min(7, JSON.parse(storage.getItem(game + '_weeks'))[weekAt(now)] || 0); } catch { return 0; }
+}
+export const weekName = week => `${themeOf(Math.floor(week / 4)).name}, week ${week % 4 + 1}`;
 
 export function goalOf(season, game) {
   const list = GOALS[game];

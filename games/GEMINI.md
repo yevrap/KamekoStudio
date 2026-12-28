@@ -205,6 +205,7 @@ A new key gets a row here and an entry in `SAVES` (`shared/saves.js`), under the
 | `mazeWarden_speed` | maze-warden | integer string (0-3) | Simulation speed toggle index (0.5x/1x/2x/3x) |
 | `mazeWarden_muted` | maze-warden | `'true'`\|`'false'` | Sound effects off (on until the player turns them off) |
 | `lineUp_save`, `dropMerge_save`, `blockFall_save` | Line Up, Drop & Merge, Block Fall | JSON | The board in play; the game starts from the higher of its count and the key below |
+| `lineUp_weeks`, `dropMerge_weeks`, `blockFall_weeks` | same three | JSON | `{ week: levels finished }`, weeks counted from 2026-12-28; never reset |
 | `lineUp_level` | Line Up | integer | The level you are on, from 1 |
 | `dropMerge_made` | Drop & Merge | integer | Biggest pieces ever made |
 | `blockFall_rows` | Block Fall | integer | Rows ever cleared |
