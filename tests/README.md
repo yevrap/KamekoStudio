@@ -33,6 +33,7 @@ Requires Node.js 18+. The browser tests also need `npm install` once, and Chrome
 | `town-look.test.mjs`, `town-style.test.mjs`, `town-moving.test.mjs` | `shared/3d/`: what the Wardrobe and the Workshop offer, ways of moving in VR, damaged saves |
 | `town-lend.test.mjs` | `shared/3d/lend.js`: a game borrows the headset and gives it back. Playing each game on the VR screen runs in `npm run e2e` |
 | `vr-actions.test.mjs` | `shared/vr/actions.js`: sticks, triggers, pinches and thumb swipes |
+| `medals.test.mjs` | `shared/medals.js`: what earns each medal, old saves, what is new |
 | `season.test.mjs` | `shared/season.js`: when a season turns over, goals, medals |
 | `music.test.mjs` | `shared/music/`: every song has its file, small enough for a phone |
 | `pachinko-bazaar.test.mjs` | `games/pachinko-bazaar/`: quotas, pegs, scoring |

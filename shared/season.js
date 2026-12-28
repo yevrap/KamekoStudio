@@ -1,5 +1,5 @@
-// season.js — timed seasons across the whole arcade. shared/settings.js loads it on
-// every page; index.html and season.html import it too.
+// season.js — timed seasons across the whole arcade. shared/medals.js loads it on every
+// page; index.html and season.html import it too.
 //
 // A season is four weeks and has ten levels, one goal in each arcade game. Clearing
 // 3, 6 and 10 earns a bronze, silver and gold medal. When the season ends the levels
@@ -113,15 +113,27 @@ export const THEMES = [
   { name: 'Long Nights', art: '<path d="M29 6a18 18 0 1 0 13 25A16 16 0 0 1 29 6z" fill="#ffe3b8"/><path d="M37 9v8M33 13h8" fill="none"/>' }
 ];
 
-/** A coin with the season's picture on it. Without a medal it is an empty outline. */
-export function medalSvg(season, medal) {
-  const m = MEDALS.find(x => x.id === medal);
+// A season's coin is round; a game's medal (shared/medals.js) has a wavy edge.
+const WAVY = 'M' + Array.from({ length: 97 }, (_, i) => {
+  const a = i / 96 * 2 * Math.PI, r = 44.5 + 2.6 * Math.cos(12 * a);
+  return (50 + r * Math.sin(a)).toFixed(1) + ' ' + (50 - r * Math.cos(a)).toFixed(1);
+}).join('L') + 'Z';
+
+/** The edge of a coin, for the parts of it that aren't a picture. `paint` is any SVG attributes. */
+export const coinEdge = (wavy, paint) => wavy ? `<path d="${WAVY}" ${paint}/>` : `<circle cx="50" cy="50" r="45" ${paint}/>`;
+
+/** A coin with a picture on it, drawn on 48 x 48. Without a grade it is an empty outline. */
+export function coinSvg(picture, grade, wavy = false) {
+  const m = MEDALS.find(x => x.id === grade);
   const line = m ? INK : 'currentColor';
-  const art = `<g transform="translate(26 26)" stroke="${line}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" fill="${line}">${themeOf(season).art}</g>`;
+  const art = `<g transform="translate(26 26)" stroke="${line}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" fill="${line}">${picture}</g>`;
   return '<svg viewBox="0 0 100 100" aria-hidden="true">' + (m
-    ? `<circle cx="50" cy="50" r="45" fill="${m.shade}" stroke="${INK}" stroke-width="4"/><circle cx="50" cy="48" r="37" fill="${m.coin}"/>${art}`
-    : `<circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="7 7" opacity=".55"/><g opacity=".6">${art}</g>`) + '</svg>';
+    ? coinEdge(wavy, `fill="${m.shade}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"`) + `<circle cx="50" cy="${wavy ? 50 : 48}" r="${wavy ? 35.5 : 37}" fill="${m.coin}"/>${art}`
+    : coinEdge(wavy, 'fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="7 7" opacity=".55"') + `<g opacity=".6">${art}</g>`) + '</svg>';
 }
+
+/** A season's coin. */
+export const medalSvg = (season, medal) => coinSvg(themeOf(season).art, medal);
 
 /* ── The calendar ───────────────────────────────────────────────────────────── */
 
@@ -219,37 +231,49 @@ export function report(game, stats, { storage = localStorage, now = new Date() }
 
 /* ── The note that says so ──────────────────────────────────────────────────── */
 
+function announce({ season, text, cleared, medal }) {
+  note({
+    coin: medalSvg(season, medal || medalFor(cleared)),
+    title: medal ? MEDALS.find(m => m.id === medal).name + ' season medal!' : 'Season level cleared',
+    detail: `${text} · ${cleared} of ${GAMES.length}`,
+    big: !!medal
+  });
+}
+
 const waiting = [];
-function announce(won) {
-  waiting.push(won);
+
+/** Shows a note over the page for a few seconds, one at a time. A big one has a medal in it. */
+export function note(words) {
+  waiting.push(words);
   if (waiting.length === 1) showNote();
 }
 
 function showNote() {
-  const { season, text, cleared, medal } = waiting[0];
-  const note = document.createElement('div');
-  note.setAttribute('role', 'status');
-  note.id = 'season-note';
+  const { coin, title, detail, big } = waiting[0];
+  const box = document.createElement('div');
+  box.setAttribute('role', 'status');
+  box.id = 'season-note';
   // Never takes a tap, so it can't get between a player and the game.
-  note.style.cssText = 'position:fixed;z-index:9000;left:50%;top:calc(60px + env(safe-area-inset-top, 0px));transform:translateX(-50%);' +
+  box.style.cssText = 'position:fixed;z-index:9000;left:50%;top:calc(60px + env(safe-area-inset-top, 0px));transform:translateX(-50%);' +
     'display:flex;align-items:center;gap:12px;box-sizing:border-box;width:max-content;max-width:calc(100vw - 24px);padding:10px 18px 10px 12px;border-radius:16px;' +
-    'background:#211650;color:#f1edff;border:1px solid rgba(190,170,255,.4);box-shadow:0 8px 28px rgba(5,2,25,.5);' +
+    `background:#211650;color:#f1edff;border:${big ? '2px solid #ffd166' : '1px solid rgba(190,170,255,.4)'};box-shadow:0 8px 28px rgba(5,2,25,.5);` +
     'font:600 15px/1.35 system-ui,sans-serif;text-align:left;pointer-events:none;opacity:0;transition:opacity .2s';
-  const coin = document.createElement('span');
-  coin.style.cssText = 'width:48px;height:48px;flex:none';
-  coin.innerHTML = medalSvg(season, medal || medalFor(cleared));
+  const picture = document.createElement('span');
+  picture.style.cssText = `width:${big ? 76 : 48}px;height:${big ? 76 : 48}px;flex:none`;
+  picture.innerHTML = coin;
   const words = document.createElement('span');
-  const title = document.createElement('span');
-  title.textContent = medal ? MEDALS.find(m => m.id === medal).name + ' medal earned!' : 'Season level cleared';
-  title.style.cssText = 'display:block;color:#6ff5d0';
-  const detail = document.createElement('span');
-  detail.textContent = `${text} · ${cleared} of ${GAMES.length}`;
-  words.append(title, detail);
-  note.append(coin, words);
-  document.body.append(note);
-  requestAnimationFrame(() => { note.style.opacity = 1; });
-  setTimeout(() => { note.style.opacity = 0; }, 4200);
-  setTimeout(() => { note.remove(); waiting.shift(); if (waiting.length) showNote(); }, 4500);
+  const top = document.createElement('span');
+  top.textContent = title;
+  top.style.cssText = `display:block;color:${big ? '#ffd166' : '#6ff5d0'};font-size:${big ? 17 : 15}px`;
+  const under = document.createElement('span');
+  under.textContent = detail;
+  words.append(top, under);
+  box.append(picture, words);
+  document.body.append(box);
+  requestAnimationFrame(() => { box.style.opacity = 1; });
+  if (big && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    picture.animate({ transform: ['rotateY(-540deg) scale(.4)', 'rotateY(0) scale(1)'] }, { duration: 900, easing: 'cubic-bezier(.2,.8,.3,1)' });
+  }
+  setTimeout(() => { box.style.opacity = 0; }, big ? 5200 : 4200);
+  setTimeout(() => { box.remove(); waiting.shift(); if (waiting.length) showNote(); }, big ? 5500 : 4500);
 }
-
-if (typeof window !== 'undefined') window.KamekoSeason = { report, levels, medals, seasonAt };

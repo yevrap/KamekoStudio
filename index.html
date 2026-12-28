@@ -201,7 +201,15 @@
             .big-tile img { object-position: center 70%; }
         }
 
-        /* ── The season (shared/season.js, season.html) ── */
+        /* ── The season (shared/season.js, season.html) and the medals (shared/medals.js, medals.html) ── */
+        .season-row { display: grid; grid-template-columns: 1fr 104px; gap: 0.85rem; }
+        .season-row[hidden] { display: none; }
+        .medals-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.55rem 0.4rem; text-align: center; font-size: 0.8rem; line-height: 1.3; color: var(--text-muted); }
+        .medals-tile svg { display: block; width: 48px; margin-bottom: 0.2rem; }
+        .medals-tile strong { font-size: 0.95rem; color: var(--text); }
+        .medals-tile .new { margin-top: 0.1rem; padding: 0 0.5rem; border-radius: 8px; background: var(--pick); color: var(--on-pick); font-weight: 700; }
+        @media (max-width: 519px) { .season-coin { display: none; } .season-tile.season-tile { padding-left: 1.1rem; } }
+        @media (min-width: 700px) { .season-row { grid-template-columns: 1fr 1fr; gap: 1.1rem; } .medals-tile { flex-direction: row; gap: 1rem; } .medals-tile svg { width: 68px; margin: 0; } .medals-tile span { text-align: left; } .medals-tile .new { width: max-content; } }
         .season-tile { display: flex; align-items: center; gap: 1rem; min-height: 92px; padding: 0.75rem 1.1rem 0.75rem 0.9rem; }
         .season-coin { width: 68px; flex: none; }
         .season-coin svg { display: block; }
@@ -285,8 +293,9 @@
         </section>
 
         <!-- Filled in by the module script at the end -->
-        <section id="seasonSection" hidden>
+        <section id="seasonSection" class="season-row" hidden>
             <a href="season.html" class="tile season-tile" id="seasonTile"></a>
+            <a href="medals.html" class="tile medals-tile" id="medalsTile"></a>
         </section>
 
         <!-- Hidden until there is more than one game to show -->
@@ -531,6 +540,7 @@
     </script>
     <script type="module">
         import { GAMES as TEN, seasonAt, timeLeft, themeOf, levels, medalFor, medalSvg } from './shared/season.js';
+        import { collection, faceSvg } from './shared/medals.js';
 
         function drawSeason() {
             const season = seasonAt();
@@ -539,6 +549,11 @@
                 `<span class="season-coin">${medalSvg(season, medalFor(cleared))}</span>
                 <span class="season-words"><small>Season ${season + 1} · ${timeLeft(season)}</small><strong>${themeOf(season).name}</strong>
                 <span class="season-bar"><i style="--have:${cleared / TEN.length * 100}%"></i>${cleared} of ${TEN.length} levels</span></span>`;
+            // The medal on the tile is a new one, else the latest
+            const all = collection(), fresh = all.filter(m => m.isNew).length;
+            const top = [...all].sort((a, b) => b.isNew - a.isNew || b.when - a.when)[0];
+            document.getElementById('medalsTile').innerHTML = `${faceSvg(top)}<span><strong>Medals</strong><br>` +
+                (fresh ? `<b class="new">${fresh} new</b>` : `${all.filter(m => m.grade).length} earned`) + '</span>';
             document.getElementById('seasonSection').hidden = false;
         }
         drawSeason();

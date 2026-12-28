@@ -379,7 +379,7 @@ if (window.parent !== window) {
     // Per-seat / per-wave keys have dynamic suffixes — clear by prefix.
     const prefixesToRemove = [
       'tysiacha_name_', 'durak_name_ai_', 'durak_name_hotseat_',
-      'keypadQuestBestTime_', 'materialsRun_', 'mazeWarden_', 'music_', 'arcadeTown_', 'season_'
+      'keypadQuestBestTime_', 'materialsRun_', 'mazeWarden_', 'music_', 'arcadeTown_', 'season_', 'medal_'
     ];
 
     // A playing song would save itself back while the page reloads.
@@ -1128,7 +1128,7 @@ if (window.parent !== window) {
 
     document.body.appendChild(overlay);
 
-    import('./season.js').catch(function () { /* no season here; the games don't mind */ });
+    import('./medals.js').catch(function () { /* no medals here; the games don't mind */ });
 
     // The Shadow Studio's games keep their own music. A game over the town leaves it to the town's player.
     if (!overTown && !location.pathname.includes('/studio/')) {

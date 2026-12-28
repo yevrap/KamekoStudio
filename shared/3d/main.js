@@ -4,6 +4,7 @@
 import * as THREE from '../vendor/three-r185/three.module.min.js';
 import { START, PLACES, HALL, TABLES, CABINETS, walk, findPath, placeAt, inHall, doorOf, doorNear, nearestOpen, landing, SHOPS, ROOMS, STATIONS, areaAt, insideOf, outsideOf, throughDoor } from './town.js';
 import { GAMES } from './games.js';
+import { makeMedalStand } from './medal-stand.js';
 import { buildWorld, fadeHouses } from './world.js';
 import { makeCabinet, makeGameSign, makePointer } from './hall.js';
 import { makePerson, dress, stride } from './people.js';
@@ -160,6 +161,9 @@ function run() {
     // Each game: where it stands, its sign, and what you can tap or point at to choose it.
     const shops = SHOPS.map(shop => ({ ...shop, at: shop.slug, shop: true, best: () => '' }));
     const mapBoard = { slug: 'map', at: 'map', name: 'Map', verb: 'Open the map', color: '#4a8df0', map: true, best: () => '' };
+    const medalStand = makeMedalStand();
+    scene.add(medalStand.stand);
+    const medals = { slug: 'medals', at: 'medals', name: 'Medals', says: 'See your medals', color: '#ffd166', url: 'medals.html', over: true, best: medalStand.count };
     // In a shop's room, what each thing does: an outfit or a theme is on you, or on the town, at
     // once; the mirror and the bench have every choice there is.
     const inside = STATIONS.map(({ name: at, room }) => {
@@ -178,11 +182,12 @@ function run() {
         const shop = SHOPS.find(s => s.slug === room);
         return { ...use, name: kind === 'mirror' ? 'Mirror' : 'Your town', verb: shop.verb, hint: 'Your choices are on a board', act: () => inVR ? visitInVR(shop) : visit(shop) };
     });
-    const doors = [...GAMES, ...shops, mapBoard, ...inside].map(game => {
+    const doors = [...GAMES, medals, ...shops, mapBoard, ...inside].map(game => {
         const place = doorOf(game.at);
         const sign = makeGameSign(game, place.sign);
         scene.add(sign);
         if (game.map) return { ...place, game, sign, targets: [sign, ...board.targets] };
+        if (game === medals) return { ...place, game, sign, targets: [sign, ...medalStand.stand.children] };
         if (game.shop) {
             const front = new THREE.Mesh(new THREE.BoxGeometry(1, 3.4, 3));
             front.position.set(game.x, 1.7, game.z);
@@ -259,7 +264,7 @@ function run() {
     }
     let durakTable = null;    // made when you first sit down at it
     // Where the handheld menu in VR can take you: the places of the town, then the games.
-    const notGames = stops.filter(s => s.game.shop || s.game.map);
+    const notGames = stops.filter(s => s.game.shop || s.game.map || s.game === medals);
     const square = { ...START, aim: HALL };
     const shortcuts = [
         { id: 'square', text: 'The square', group: 'Places', to: square },
@@ -378,6 +383,7 @@ function run() {
             left() {
                 gameScreen = null;
                 door = null;                             // shows the new best score
+                medalStand.draw();
             },
             lend: async guest => {
                 await vr.lend(guest);
@@ -427,6 +433,7 @@ function run() {
         playing = null;
         $('game-layer').hidden = true;
         door = null;                                     // shows the new best score
+        medalStand.draw();
     }
 
     $('game-close').addEventListener('click', () => history.back());
@@ -444,7 +451,7 @@ function run() {
     // What you can do here, on the one button there is for it.
     function showPrompt() {
         const { game } = door || {};
-        const words = game && (game.isOn && game.isOn() ? game.done : game.shop ? `Go into the ${game.name}` : game.map || game.room ? game.verb : `▶ ${game.verb} ${game.name}`);
+        const words = game && (game.isOn && game.isOn() ? game.done : game.shop ? `Go into the ${game.name}` : game.map || game.room ? game.verb : game.says ? game.says : `▶ ${game.verb} ${game.name}`);
         vr.panel.offer(game && game.map ? 'Stand at the map' : words,
             game && (game.hint || { durak: 'Sit down at the table', map: 'Then point at a place to go there',
                 wardrobe: 'Or walk through the door', workshop: 'Or walk through the door' }[game.slug] || 'You stay in VR'));
