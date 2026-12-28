@@ -201,5 +201,5 @@ self.OFFLINE_FILES = {
   "shared/vr/actions.js": "6c685edc4590d384",
   "shared/vr/handheld.js": "4f75087873d4754b",
   "shared/vr/menu.js": "6e1408fff16bec30",
-  "version.json": "efda0376394c028b"
+  "version.json": "b2ccd41b2a112ba1"
 };
