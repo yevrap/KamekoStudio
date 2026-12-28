@@ -1,6 +1,6 @@
 // The arcade: a hall with a cabinet for every game and two card tables.
 import * as THREE from '../vendor/three-r185/three.module.min.js';
-import { HALL, TABLES, CABINETS, CABINET } from './town.js';
+import { HALL, ROOF, TABLES, CABINETS, CABINET } from './town.js';
 import { COLOR, paint, shapes, picture, slot, recolor, mix } from './paint.js';
 import { makePerson, NEIGHBORS } from './people.js';
 
@@ -206,19 +206,23 @@ export function buildHall(scene) {
             .box(COLOR.plum, 4.5, 2.2, 0.08, x + s * 0.2, 2, front + 0.02);
         for (const i of [-1, 0, 1]) lit.box(0xffffff, 1.32, 1.95, 0.05, x + s * 0.2 + i * 1.45, 2, front + 0.06);
         // A striped awning over each window.
-        for (let i = 0; i < 9; i++) face.box(i % 2 ? COLOR.white : slot('awning'), 0.54, 0.07, 1.1, x + s * 0.2 + (i - 4) * 0.54, 3.35, front + 0.5, 0.42);
+        for (let i = 0; i < 9; i++) face.box(i % 2 ? COLOR.white : slot('awning'), 0.54, 0.07, 2.2, x + s * 0.2 + (i - 4) * 0.54, 3.42, front + 1.05, 0.16);
         face.tube(COLOR.leaf, 0.5, 0.36, 0.5, HALL.x + s * 3.1, 0.75, front + 0.55).tube(COLOR.peach, 0.4, 0.3, 0.5, HALL.x + s * 3.1, 0.25, front + 0.55);
     }
     face.box(slot('front'), HALL.door, h - 3, t, HALL.x, 3 + (h - 3) / 2, front - t / 2)
         .box(COLOR.stone, HALL.door + 1.2, 0.06, 1.3, HALL.x, 0.03, front + 0.55)
-        // A flat roof with a rim, and a stepped front like an old picture house.
-        .box(slot('paper'), HALL.w + 0.5, 0.3, HALL.d + 0.4, HALL.x, h + 0.15, HALL.z)
+        // A rim, and a stepped front like an old picture house.
         .box(slot('trim'), HALL.w + 0.7, 0.45, 0.6, HALL.x, h + 0.2, front)
         .box(slot('front'), 11, 1.2, 0.5, HALL.x, h + 1, front)
         .box(slot('trim'), 11.3, 0.2, 0.6, HALL.x, h + 1.7, front)
         .box(slot('front'), 6.4, 1, 0.5, HALL.x, h + 2.3, front)
         .box(slot('trim'), 6.7, 0.2, 0.6, HALL.x, h + 2.9, front)
         .box(COLOR.plum, 8.4, 1.75, 0.3, HALL.x, h + 1.35, front + 0.35);
+    // The flat roof you can climb on is there while you are on it, when the front is not.
+    const top = shapes().box(slot('paper'), HALL.w + 0.5, 0.26, HALL.d + 0.4, HALL.x, h + 0.13, HALL.z);
+    for (let i = 0; i < 20; i++) top.box(i % 2 ? COLOR.wood : mix(COLOR.wood, COLOR.peach, 0.25), (HALL.w + 0.5) / 20, 0.04, HALL.d + 0.3, HALL.x + (i - 9.5) * (HALL.w + 0.5) / 20, h + 0.28, HALL.z);
+    const roofPaint = paint(), roofMesh = top.mesh(roofPaint);
+    scene.add(roofMesh);
     // Lamps in the ceiling, for whoever stands inside in a headset.
     for (const z of [-11.5, -15, -18.5]) for (const x of [-5, 0, 5]) lamps.box(COLOR.cream, 1.6, 0.06, 0.4, x, h - 0.03, z);
     const frontMesh = face.mesh(shell[0]);
@@ -236,6 +240,7 @@ export function buildHall(scene) {
         const colors = { ...style, posts: mix(style.trim, COLOR.plum, 0.45) };
         recolor(walls, colors);
         recolor(frontMesh, colors);
+        recolor(roofMesh, colors);
         const wanted = style.carpet + style.carpetPattern + style.runner;
         if (wanted === laid) return;
         laid = wanted;
@@ -243,7 +248,9 @@ export function buildHall(scene) {
         else floor.material.needsUpdate = true;
         floor.material.map = carpet(style);
     }
-    return { lamplit, setStyle, materials: [...shell, name.material], glass: [shell[1]], bounds, opacity: 1, hides: true };
+    const over = new THREE.Box3(new THREE.Vector3(-5.7, ROOF, front - 0.3), new THREE.Vector3(5.7, h + 3, front + 0.6));
+    const roof = { paint: roofPaint, materials: [roofPaint], glass: [], bounds, opacity: 1, roof: true };
+    return { roof, over, lamplit, setStyle, materials: [...shell, name.material], glass: [shell[1]], bounds, opacity: 1, hides: true };
 }
 
 function marquee() {

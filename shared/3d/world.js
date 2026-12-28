@@ -1,12 +1,13 @@
 // The town outside: sky, ground, houses, trees and the places between them. The arcade
 // itself is hall.js. What stands where is town.js.
 import * as THREE from '../vendor/three-r185/three.module.min.js';
-import { HOUSES, HALL, GROUND, FOUNTAIN, POND, TREES, LAMPS, PLACES, CHAIR, inHall } from './town.js';
+import { HOUSES, HALL, ROOF, GROUND, FOUNTAIN, POND, TREES, LAMPS, PLACES, CHAIR, inHall } from './town.js';
 import { COLOR, DAY, NIGHT, SUNSET, paint, plain, shapes, picture, dice, slot, recolor, mix } from './paint.js';
 import { makePerson, NEIGHBORS } from './people.js';
 import { buildHall, cabinetPaint } from './hall.js';
 import { makeAir } from './air.js';
 import { makeEmblem, buildRooms } from './shops.js';
+import { buildClimb } from './climb.js';
 import { makeStands } from './pieces.js';
 
 // Two chosen colors make five roofs, and two make four walls.
@@ -402,7 +403,8 @@ export function buildWorld() {
     const { bulb, pools, water, solids, sitter } = buildPlaces(scene);
     const homes = HOUSES.map(spec => buildHouse(scene, spec));
     const hall = buildHall(scene);
-    const houses = [...homes, hall];
+    const houses = [...homes, hall, hall.roof];
+    const climb = buildClimb(scene, hall.roof);
     const hallLight = new THREE.Color();
     const rooms = buildRooms(scene);
     const lamplit = [...hall.lamplit, ...rooms.lamplit, cabinetPaint];
@@ -412,7 +414,7 @@ export function buildWorld() {
     let green = null, greenKind = '', pavingKind = '';
 
     const world = {
-        scene, houses, hallLight, air, rooms, sitter, pieceAt: stands.pieceAt, dark: false,
+        scene, houses, hallLight, air, rooms, sitter, climb, pieceAt: stands.pieceAt, dark: false,
         // Paints the town in this style (style.js). dark: whether the arcade is in dark mode.
         // Returns true if a shape changed, so the shadow has to be drawn again.
         setStyle(style, dark) {
@@ -487,16 +489,18 @@ export function buildWorld() {
 const ray = new THREE.Ray();
 const hit = new THREE.Vector3();
 export function fadeHouses(houses, eye, target, dt) {
+    const high = eye && target.y > ROOF;      // you are on the arcade's roof
     for (const house of houses) {
         let goal = 1;
-        if (eye) {
+        const bounds = high && house.over || house.bounds;
+        if (eye && !(high && house.roof)) {
             ray.origin.copy(eye);
             ray.direction.subVectors(target, eye);
             const reach = ray.direction.length();
             ray.direction.normalize();
             // One that stands beside the camera would fill the corner of the screen.
-            const crowding = house.bounds.min.z > target.z + 2 && house.bounds.distanceToPoint(eye) < 7;
-            const blocking = crowding || house.bounds.containsPoint(target) || (ray.intersectBox(house.bounds, hit) !== null && hit.distanceTo(eye) < reach);
+            const crowding = bounds.min.z > target.z + 2 && bounds.distanceToPoint(eye) < 7;
+            const blocking = crowding || bounds.containsPoint(target) || (ray.intersectBox(bounds, hit) !== null && hit.distanceTo(eye) < reach);
             if (blocking) goal = 0;
         }
         if (house.opacity === goal) continue;

@@ -1810,6 +1810,119 @@ await test('town: the fountain, the pond, a lamp and a tree do something when yo
   await page.evaluate(() => localStorage.removeItem('arcadeTown_muted'));
 });
 
+await test('town: you jump up the steps to the arcade’s roof, find golden picks, and an awning bounces you', async page => {
+  await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#jump:not([hidden])');
+  const put = (x, z, up = 0) => page.evaluate(s => Object.assign(arcadeTown.spot, s), { x, z, up });
+  const until = (test, what) => page.waitForFunction(test, { timeout: 6000 }).catch(async () => { throw new Error(what + ', at ' + await page.evaluate(() => JSON.stringify(arcadeTown.spot))); });
+  const overlap = await page.evaluate(() => {
+    const [a, b] = ['jump', 'mini'].map(id => document.getElementById(id).getBoundingClientRect());
+    return a.width < 44 || a.right > innerWidth || a.bottom > innerHeight - 92 || a.top < b.bottom;
+  });
+  assert(!overlap, 'the Jump button is too small or in the way');
+  // The button under a thumb: up on the first step. Its far side is a wall until you jump.
+  await put(10.6, -7.8);
+  await page.keyboard.down('ArrowUp');
+  await sleep(700);
+  assert(await page.evaluate(() => arcadeTown.spot.up) === 0, 'you walked up a step without jumping');
+  await page.keyboard.up('ArrowUp');
+  await put(10.6, -7.8);
+  await page.tap('#jump');
+  await page.keyboard.down('ArrowUp');
+  await until(() => arcadeTown.spot.up > 0.9 && arcadeTown.spot.z < -8.3, 'the Jump button did not take you up the first step');
+  await page.keyboard.up('ArrowUp');
+  // Space does the same.
+  for (const [n, top] of [[2, 1.9], [3, 2.85], [4, 3.8]]) {
+    await page.waitForFunction(top => Math.abs(arcadeTown.spot.up - top) < 0.02, { timeout: 5000 }, top - 0.95);
+    await put(10.6, -9.2 - 2.3 * (n - 2), top - 0.95);
+    await page.keyboard.down('ArrowUp');
+    await page.keyboard.press('Space');
+    await page.waitForFunction(z => arcadeTown.spot.z < z, { timeout: 5000 }, -9.2 - 2.3 * (n - 1) + 0.5);
+    await page.keyboard.up('ArrowUp');
+  }
+  await until(() => Math.abs(arcadeTown.spot.up - 3.8) < 0.02, 'Space did not take you to the fourth step');
+  await page.keyboard.down('ArrowLeft');
+  await page.keyboard.press('Space');
+  await until(() => arcadeTown.spot.x < 8.5, 'you did not reach the roof');
+  await page.keyboard.up('ArrowLeft');
+  await until(() => Math.abs(arcadeTown.spot.up - 4.7) < 0.02, 'you are not on the roof');
+  assert(await page.evaluate(() => 'steps' in JSON.parse(localStorage.getItem('arcadeTown_picks')) && 'town-roof' in JSON.parse(localStorage.getItem('small_finds'))), 'the climb was not remembered');
+  assert(await page.evaluate(() => arcadeTown.state().door) === null, 'a game under the roof offers itself');
+  // Off the front, onto the awning: it throws you up again, and further on you land on the square.
+  await put(7, -8, 4.7);
+  await page.evaluate(() => { window.highest = 0; const see = () => { if (arcadeTown.spot.up < 3.7) window.low = true; if (window.low) window.highest = Math.max(window.highest, arcadeTown.spot.up); requestAnimationFrame(see); }; see(); });
+  await until(() => window.highest > 5.2, 'the awning did not bounce you');
+  await page.keyboard.down('ArrowDown');
+  await until(() => arcadeTown.spot.up === 0 && arcadeTown.spot.z > -7.5, 'you did not land on the square');
+  await page.keyboard.up('ArrowDown');
+  // In the arcade there is nothing to jump on, and no button.
+  await put(0, -11);
+  await until(() => document.getElementById('jump').hidden, 'the Jump button is there in the arcade');
+  await page.evaluate(() => { localStorage.removeItem('arcadeTown_picks'); localStorage.removeItem('small_finds'); });
+});
+
+await test('town: in VR you hop up the steps by pointing, with a controller or a bare hand, and walking never drops you', async page => {
+  await wearHeadset(page);
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#start .vr-button', { visible: true });
+  await page.evaluate(() => {
+    quest.position.set(0, 1.6, 0);
+    window.pointFrom = async (input, target) => {
+      const THREE = await import('/shared/vendor/three-r185/three.module.min.js');
+      const { rig } = arcadeTown, from = new THREE.Vector3(quest.position.x + 0.4, 1.5, quest.position.z - 0.1);
+      const to = rig.worldToLocal(new THREE.Vector3(target.x, target.y, target.z));
+      const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(from, to, new THREE.Vector3(0, 1, 0)));
+      input.position.set(from.x, from.y, from.z);
+      input.quaternion.set(q.x, q.y, q.z, q.w);
+    };
+  });
+  await page.click('#start .vr-button');
+  await page.waitForFunction(() => arcadeTown.state().inVR, { timeout: 5000 });
+  await sleep(500);
+  const upTo = (top, what) => page.waitForFunction(top => Math.abs(arcadeTown.spot.up - top) < 0.01, { timeout: 5000 }, top).catch(async () => { throw new Error(what + ', at ' + await page.evaluate(() => JSON.stringify(arcadeTown.spot))); });
+  await page.evaluate(() => { arcadeTown.vr.menu.press('close'); arcadeTown.vr.hopTo({ x: 10.6, z: -7.8, aim: { x: 10.6, z: -12 } }); });
+  await page.waitForFunction(() => arcadeTown.spot.x > 10, { timeout: 5000 });
+  await sleep(400);
+  const eyes = await page.evaluate(() => arcadeTown.vr.head.position.y);
+  await page.evaluate(() => pointFrom(quest.controllers.right, { x: 10.6, y: 1.05, z: -9.1 }));
+  await sleep(300);
+  await page.evaluate(() => quest.controllers.right.updateButtonValue('trigger', 1));
+  await sleep(200);
+  await page.evaluate(() => quest.controllers.right.updateButtonValue('trigger', 0));
+  await upTo(0.95, 'the trigger did not take you up the first step');
+  assert(Math.abs(await page.evaluate(() => arcadeTown.vr.head.position.y) - eyes - 0.95) < 0.02, 'your eyes did not go up with you');
+  // The stick stops at the edge.
+  await page.evaluate(() => quest.controllers.left.updateAxes('thumbstick', 1, 0));
+  await sleep(1500);
+  await page.evaluate(() => quest.controllers.left.updateAxes('thumbstick', 0, 0));
+  assert(await page.evaluate(() => arcadeTown.spot.up === 0.95), 'walking dropped you off the step');
+
+  // A bare hand finds the next step, even one higher than your eyes would like.
+  await page.evaluate(() => { quest.primaryInputMode = 'hand'; });
+  await sleep(400);
+  for (const [z, top] of [[-11.5, 1.9], [-13.8, 2.85], [-16.1, 3.8]]) {
+    await page.evaluate((z, top) => pointFrom(quest.hands.right, { x: 10.7, y: top + 0.1, z }), z, top);
+    await page.waitForFunction(top => { const t = arcadeTown.vr.target('right'); return t && t.up === top; }, { timeout: 5000 }, top);
+    await page.evaluate(() => quest.hands.right.updatePinchValue(1));
+    await sleep(200);
+    await page.evaluate(() => quest.hands.right.updatePinchValue(0));
+    await upTo(top, 'a quick pinch did not take you up');
+    await sleep(400);
+  }
+  await page.evaluate(() => pointFrom(quest.hands.right, { x: 9, y: 4.8, z: -16.1 }));
+  await page.waitForFunction(() => { const t = arcadeTown.vr.target('right'); return t && t.up > 4.6; }, { timeout: 5000 });
+  await page.evaluate(() => quest.hands.right.updatePinchValue(1));
+  await sleep(200);
+  await page.evaluate(() => quest.hands.right.updatePinchValue(0));
+  await upTo(4.7, 'you did not get onto the roof');
+  assert(await page.evaluate(() => 'steps' in JSON.parse(localStorage.getItem('arcadeTown_picks'))), 'the pick over the third step was not picked up');
+  // From up there the menu takes you anywhere, back on the ground.
+  await page.evaluate(() => { arcadeTown.vr.menu.open(null, 'go'); arcadeTown.vr.menu.press('go square'); });
+  await upTo(0, 'you are still up high');
+  await page.evaluate(() => { localStorage.removeItem('arcadeTown_picks'); localStorage.removeItem('small_finds'); });
+});
+
 await test('town: in VR a coin, a pointed pinch and a hand in the water work too', async page => {
   await wearHeadset(page);
   await page.goto(TOWN, { waitUntil: 'load' });

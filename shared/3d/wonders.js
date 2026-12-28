@@ -412,6 +412,16 @@ export function makeWonders(scene, { sitter, pieceAt, style, calm }) {
     const api = {
         targets, play,
         played: {},                  // how often, by name; for tests
+        glitter(x, y, z, n = 14) {
+            for (let i = 0; i < many(n); i++) {
+                const a = Math.random() * 6.3;
+                bits.add(x, y, z, { vx: Math.sin(a) * 1.4, vz: Math.cos(a) * 1.4, vy: spread(1.6), drag: 2, life: 1.1, size: 0.24, shape: GLOW, color: pick([COLOR.gold, COLOR.cream, COLOR.mint]) });
+            }
+        },
+        dust(x, y, z) {
+            for (let i = 0; i < many(8); i++) bits.add(x, y + 0.08, z, { vx: Math.sin(i * 0.8) * 1.1, vz: Math.cos(i * 0.8) * 1.1, vy: 0.4, drag: 4, life: 0.45, size: 0.16, color: 0xfff4e4 });
+        },
+        fireworks,
         nameOf: target => thingOf.has(target) ? thingOf.get(target).name : null,
         // A hand in VR is here now. True when it has just touched something.
         touch(hand, { x, y, z }) {

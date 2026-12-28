@@ -2,7 +2,7 @@
 // The controls are the arcade's shared set: see shared/vr/actions.js.
 import * as THREE from '../vendor/three-r185/three.module.min.js';
 import { createActions } from '../vr/actions.js';
-import { hopArc, groundAt, groundToward, walk, canStand, nearestOpen, findPath } from './town.js';
+import { hopArc, groundAt, groundToward, walk, canStand, floorUnder, nearestOpen, findPath } from './town.js';
 import { createHandheld } from '../vr/handheld.js';
 import { board, writeOn } from '../vr/menu.js';
 import { createPanel } from './panel.js';
@@ -46,6 +46,7 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
     let blink = null;         // { time, act }
     let hops = 0, walked = 0;
     let moving = loadMoving();
+    let floor = 0;            // how high what you stand on is
     let lift = 0;             // how far you are raised, playing seated
     const seat = { lift: 0, head: 0, moved: 0 };     // how far you are raised at the table, and for what height
     let route = null;         // the corners still to walk through, to a place you picked
@@ -226,8 +227,8 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
         const near = places(head.position).filter(p => !p.here);
         const place = hand.hit && placeOf(hand.hit) || snapTo(near, hand.origin, hand.calm, hand.target, hand.calm.y < -0.2 ? CLOSE_BY : undefined);
         if (place) return place;
-        const spot = groundToward(hand.origin, hand.calm);
-        return spot.ok ? { x: spot.x, z: spot.z } : null;
+        const spot = groundToward(hand.origin, hand.calm, floor);
+        return spot.ok ? { x: spot.x, z: spot.z, up: spot.up || 0 } : null;
     }
 
     const hopping = () => moving.move === 'hop';
@@ -251,12 +252,15 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
     // To a place you picked: hop there, or walk round whatever is between if you like that better.
     function goTo(to) {
         halt();
-        if (moving.move === 'point') {
+        if (moving.move === 'point' && !floor && !to.up) {
             const here = canStand(head.position.x, head.position.z) ? head.position : nearestOpen(head.position);
             route = findPath({ x: here.x, z: here.z }, nearestOpen(to));
             if (route) return;
         }
-        blinkThen(() => standAt(to.x, to.z));
+        blinkThen(() => {
+            floor = to.up || 0;
+            standAt(to.x, to.z);
+        });
         if (++hops === HOPS_LEARNED) hideHelp();
     }
 
@@ -286,13 +290,14 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
     // Moves the room so that your head, not the middle of your play area, is on the spot.
     function standAt(x, z) {
         v.copy(head.local).applyQuaternion(rig.quaternion);
-        rig.position.set(x - v.x, table ? seat.lift : lift, z - v.z);
+        rig.position.set(x - v.x, table ? seat.lift : floor + lift, z - v.z);
         rig.updateMatrixWorld(true);
         placeHead();
     }
 
-    function arriveAt({ x, z, aim }) {
-        if (aim) rig.rotation.y = Math.atan2(x - aim.x, z - aim.z) - head.yaw;
+    function arriveAt({ x, z, up = 0, aim, step }) {
+        floor = up;
+        if (aim && !step) rig.rotation.y = Math.atan2(x - aim.x, z - aim.z) - head.yaw;
         standAt(x, z);
     }
 
@@ -323,7 +328,7 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
         halt();
         blinkThen(() => {
             let p = { x: head.position.x, z: head.position.z };
-            for (let i = 0; i < 8; i++) p = walk(p, -Math.sin(a) * ahead / 8, -Math.cos(a) * ahead / 8);
+            for (let i = 0; i < 8; i++) p = level(p, -Math.sin(a) * ahead / 8, -Math.cos(a) * ahead / 8);
             standAt(p.x, p.z);
         });
     }
@@ -367,15 +372,27 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
         else turn(angle);
     }
 
+    // Walking never takes you over an edge: up and down is a hop, with a blink.
+    function level({ x, z }, dx, dz) {
+        const p = walk({ x, z, up: floor }, dx, dz), under = floorUnder(p.x, p.z, floor);
+        return under && under.up > floor - 0.4 ? p : { x, z };
+    }
+
     // Moves you over open ground. dx and dz are in the world.
     function glide(dx, dz) {
         const { x, z } = head.position;
         // Really stepping about can put your head in a wall. Then you go back to open ground.
-        if (!canStand(x, z)) {
+        const under = canStand(x, z, floor) && floorUnder(x, z, floor);
+        if (!under) {
             const open = nearestOpen(head.position);
-            return blinkThen(() => standAt(open.x, open.z));
+            return blinkThen(() => {
+                floor = 0;
+                standAt(open.x, open.z);
+            });
         }
-        const p = walk(head.position, dx, dz);
+        if (under.up < floor - 0.4) return blinkThen(() => { floor = under.up; standAt(x, z); });      // really stepped off
+        const p = level({ x, z }, dx, dz);
+        floor = floorUnder(p.x, p.z, floor).up;
         standAt(p.x, p.z);
         learnWalking(Math.hypot(p.x - x, p.z - z));
     }
@@ -525,7 +542,7 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
         }
         const easyHands = hands.some(h => h.stick && h.stick.pushed) ? [] : hands.filter(h => h.target);
         for (const hand of easyHands) {
-            const { target } = hand, end = target.aim || { x: target.x, y: 0.05, z: target.z };
+            const { target } = hand, end = target.aim || { x: target.x, y: (target.up || 0) + 0.05, z: target.z };
             const p = hand.beam.geometry.attributes.position;
             p.setXYZ(0, hand.origin.x, hand.origin.y, hand.origin.z);
             p.setXYZ(1, end.x, end.y, end.z);
@@ -555,10 +572,10 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
         if (shown && shade < 0.5) showMarker(shown.landing);
     }
 
-    function showMarker({ x, z }, size = 1, ring = marker) {
+    function showMarker({ x, z, up = 0 }, size = 1, ring = marker) {
         ring.scale.setScalar(size);
         ring.visible = true;
-        ring.position.set(x, 0.05, z);
+        ring.position.set(x, up + 0.05, z);
     }
 
     function runBlink(dt) {
@@ -584,6 +601,7 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
         sit(at) {
             blinkThen(() => {
                 table = at;
+                floor = 0;
                 hands.forEach(h => { h.aim = h.stick = null; });
                 halt();
                 edges.visible = false;
@@ -599,6 +617,8 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
             wordsLeft = 8;
         },
         fitTable: () => { if (table) fitTable(); },
+        floor: () => floor,
+        tips: () => hands.filter(h => h.input).map(h => h.tip),
         isSeated: () => Boolean(table),
         // Lends the headset to a game that has its own VR mode, until it gives it back.
         async lend(guest) {
@@ -625,10 +645,10 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
         leave: () => xr.getSession().end(),
 
         // Call from a tap. heading is the way you face on arrival, in radians.
-        async enter(x, z, heading, onEnd, onHidden) {
+        async enter(x, z, heading, onEnd, onHidden, up = 0) {
             const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'hand-tracking'] });
-            arriving = { x, z, heading };
-            hops = walked = lift = shade = 0;
+            arriving = { x, z, heading, up };
+            hops = walked = lift = shade = floor = 0;
             route = null;
             session.addEventListener('end', () => {
                 blink = null;
@@ -651,6 +671,7 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
             if (arriving) {
                 rig.rotation.y = arriving.heading - head.yaw;
                 sitOrStand();
+                floor = arriving.up;
                 standAt(arriving.x, arriving.z);
                 arriving = null;
                 panel.open();

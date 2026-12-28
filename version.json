@@ -1,8 +1,12 @@
 {
-  "version": 153,
+  "version": 154,
   "buildDate": "2026-12-28",
-  "timestamp": 1798500237977,
+  "timestamp": 1798501079299,
   "news": [
+    {
+      "version": 154,
+      "text": "Jump in Arcade Town: climb to the arcade's roof and look for seven golden guitar picks"
+    },
     {
       "version": 153,
       "text": "Small surprises in five more games"
@@ -38,10 +42,6 @@
     {
       "version": 145,
       "text": "Updates reach installed apps more reliably"
-    },
-    {
-      "version": 144,
-      "text": "Export and import: take your saves to another device by QR code, link or file"
     }
   ]
 }

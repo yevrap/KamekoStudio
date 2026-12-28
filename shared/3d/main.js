@@ -2,7 +2,7 @@
 // cabinet or a table. In a browser or in VR.
 // Design: docs/games/music-town/README.md
 import * as THREE from '../vendor/three-r185/three.module.min.js';
-import { START, PLACES, HALL, TABLES, CABINETS, walk, findPath, placeAt, inHall, doorOf, doorNear, nearestOpen, landing, SHOPS, ROOMS, STATIONS, areaAt, insideOf, outsideOf, throughDoor, TOUCHABLE } from './town.js';
+import { START, PLACES, HALL, TABLES, CABINETS, walk, canStand, findPath, placeAt, inHall, doorOf, doorNear, nearestOpen, landing, SHOPS, ROOMS, STATIONS, areaAt, insideOf, outsideOf, throughDoor, floorUnder, TOUCHABLE, PLATFORMS, ROOF } from './town.js';
 import { GAMES } from './games.js';
 import { makeMedalStand } from './medal-stand.js';
 import { makeStall } from './pieces.js';
@@ -16,7 +16,8 @@ import { TOWN_GROUPS, THEMES, DEFAULT_STYLE, loadStyle, saveStyle, themeOf, mixe
 import { createCustomize } from './customize.js';
 import { ROOM, mirrored } from './shops.js';
 import { makeWonders } from './wonders.js';
-import { isMuted, setMuted } from './sfx.js';
+import { isMuted, setMuted, golden, jump as jumpSound, bounce as bounceSound } from './sfx.js';
+import { found } from '../finds.js';
 import { isLowMotion } from './moving.js';
 import { createMaps, makeBoard } from './map.js';
 import { createVR } from './vr.js';
@@ -27,6 +28,10 @@ import { playedAt } from '../stats.js';
 import { vrSupported, inHeadset } from '../vr/actions.js';
 
 const SPEED = 4.5;             // meters a second
+const GRAVITY = 18;            // softer than on Earth
+const JUMP = 7;                // meters a second: up 1.35, enough for one step of the climb
+const BOUNCE = 9.6;            // off an awning, back up to the roof
+const LATE = 0.12;             // seconds a jump may come too early, or after you left the edge
 const STICK_REACH = 50;       // pixels
 const TAP = inHeadset() ? 30 : 10;       // pixels a tap may drift; a pointing hand shakes more
 const PAD_REACH = 70;         // pixels, on the stick a headset's window has
@@ -248,7 +253,8 @@ function run() {
     const inAreas = {};
     for (const d of doors) (inAreas[areaAt(d.x, d.z)] ||= []).push(...d.targets);
     inAreas.town.push(...wonders.targets);
-    const inView = ({ x, z }) => inAreas[areaAt(x, z)];
+    const areaNow = () => areaAt(spot.x, spot.z, spot.up);
+    const inView = () => inAreas[areaNow()];
     const doorAt = object => doors.find(d => d.targets.includes(object));
 
     // Coming back from a game, you stand where you left the town.
@@ -258,6 +264,7 @@ function run() {
     const straightTo = inHeadset() && doors.find(d => d.game.slug === wanted && (wanted === 'durak' || PUZZLES[wanted]));
     let sitNext = false;
     const spot = straightTo ? nearestOpen(straightTo.stand) : saved ? nearestOpen(saved) : { x: START.x, z: START.z };
+    spot.up = 0;              // how far your feet are above the ground
     let heading = saved ? saved.heading : 0;          // 0 faces north
     let door = null;          // the door you stand at
     let playing = null;       // the game open over the town
@@ -286,10 +293,15 @@ function run() {
     const front = HALL.z + HALL.d / 2;
     const wayIn = { x: HALL.x, z: HALL.z + 3.6, aim: { x: HALL.x, y: 1.6, z: HALL.z }, area: 'town' };
     const wayOut = { x: HALL.x, z: front + 3, aim: { x: HALL.x, y: 1.4, z: front + 8 }, area: 'arcade' };
+    // In reach of where you stand, a bare hand in VR finds the next step up or down.
+    const steps = PLATFORMS.filter(p => p.step || p.roof).map(p => ({ x: p.x, z: p.z, up: p.top, aim: { x: p.x, y: p.top, z: p.z }, step: true }));
+    steps.push({ x: 8.2, z: -16.1, up: ROOF, aim: { x: 9, y: ROOF, z: -16.1 }, step: true });
     function places({ x, z }) {
+        const near = steps.filter(p => Math.abs(p.up - spot.up) < 1.2 && Math.hypot(p.x - x, p.z - z) < 4.5 && Math.hypot(p.x - x, p.z - z) > 0.8);
+        if (spot.up > 1) return near;
         const area = areaAt(x, z);
         for (const stop of stops) stop.here = Boolean(door && door.game === stop.game);
-        return [...stops, wayIn, wayOut].filter(p => p.area === area && Math.hypot(p.x - x, p.z - z) < 22);
+        return [...near, ...[...stops, wayIn, wayOut].filter(p => p.area === area && Math.hypot(p.x - x, p.z - z) < 22)];
     }
     let durakTable = null;    // made when you first sit down at it
     // Where the handheld menu in VR can take you: the places of the town, then the games.
@@ -312,7 +324,7 @@ function run() {
 
     // Out of the building you are in, to the square. False when you are outside already.
     function goOutside() {
-        const area = areaAt(spot.x, spot.z);
+        const area = areaNow();
         if (area in ROOMS) goThrough({ slug: area, into: false });
         else if (area !== 'town') {
             if (inVR) vr.hopTo(wayOut);
@@ -341,8 +353,10 @@ function run() {
     }
 
     // The view of where you are now, at once.
-    function showArea() {
-        indoors = areaAt(spot.x, spot.z) === 'town' ? 0 : 1;
+    function showArea(up = 0) {
+        spot.up = up;
+        rise = null;
+        indoors = areaNow() === 'town' ? 0 : 1;
         moveCamera(0);
     }
 
@@ -364,7 +378,7 @@ function run() {
     }
 
     const vr = createVR({ renderer, scene, camera, rig, music, inView, places, travel,
-        shortcuts: () => shortcuts.map(s => ({ ...s, here: areaAt(spot.x, spot.z) === s.id && s.id !== 'arcade' || Boolean(door && !vr.isSeated() && door.game.slug === s.id) })),
+        shortcuts: () => shortcuts.map(s => ({ ...s, here: areaNow() === s.id && s.id !== 'arcade' || Boolean(door && !vr.isSeated() && door.game.slug === s.id) })),
         standUp: () => gameScreen ? closeGame() : vr.hopTo(nearestOpen(doorOf('left table').stand)),
         stats: {
             text: () => stats.shortStats(gameScreen ? gameScreen.plays || playedAt(`/games/${gameScreen.at}/`) : vr.isSeated() ? 'durak' : null),
@@ -405,13 +419,19 @@ function run() {
     resize();
 
     function showPlace(x, z) {
-        const now = placeAt(x, z);
+        const now = placeAt(x, z, spot.up);
         if (now === place) return;
         place = now;
-        if (now) $('place').textContent = now.name;
-        $('place').classList.toggle('show', Boolean(now));
-        clearTimeout(showPlace.timer);
-        showPlace.timer = setTimeout(() => $('place').classList.remove('show'), 3500);
+        tell(now && now.name);
+        if (now && spot.up >= ROOF) found('town-roof');
+    }
+
+    // A line at the top for a moment, or nothing.
+    function tell(text) {
+        if (text) $('place').textContent = text;
+        $('place').classList.toggle('show', Boolean(text));
+        clearTimeout(tell.timer);
+        tell.timer = setTimeout(() => $('place').classList.remove('show'), 3500);
     }
 
     // ─── Opening a game ────────────────────────────────────────────────────
@@ -546,7 +566,7 @@ function run() {
     addEventListener('popstate', () => { closeOver(); stopChanging(); closeCard(); });
 
     function showDoor() {
-        const now = doorNear(doors, spot.x, spot.z);
+        const now = spot.up > 0.5 ? null : doorNear(doors, spot.x, spot.z);
         if (now === door) return;
         lightUp(door, false);
         door = now;
@@ -604,7 +624,13 @@ function run() {
         if (chosen) return walkTo(chosen.stand, chosen);
         // The arcade, tapped from outside: go in.
         if (indoors < 0.5 && hall.opacity > 0.5 && ray.ray.intersectBox(hall.bounds, point)) return walkTo({ x: HALL.x, z: HALL.z + 3.6 });
+        ground.constant = -spot.up;
         if (!ray.ray.intersectPlane(ground, point)) return;
+        if (spot.up > 0.1) {
+            // Up high you walk straight there, as far as it goes.
+            route = { points: [{ x: point.x, z: point.z }], door: null, straight: true };
+            return;
+        }
         const open = nearestOpen(point);
         if (Math.hypot(open.x - point.x, open.z - point.z) < TAP_NEAR) walkTo(open);
     }
@@ -665,6 +691,65 @@ function run() {
 
     const stick = { id: null, x0: 0, y0: 0, x: 0, y: 0, tap: false };
     let menuOpen = false;
+    // Jumping. rise: how fast you go up, while you are off the ground.
+    let rise = null, jumpAsked = 0, grounded = 0, standsOn = null;
+    function jump() {
+        if (entered && !inVR && !changing && !reading && !playing && !menuOpen) jumpAsked = LATE;
+    }
+    $('jump').addEventListener('pointerdown', e => {
+        e.preventDefault();
+        jump();
+    });
+    $('jump').addEventListener('click', e => { if (!e.detail) jump(); });        // from a keyboard or a screen reader
+    // Up and down: what is under you, and how you got off it.
+    function fall(dt) {
+        jumpAsked = Math.max(0, jumpAsked - dt);
+        grounded = rise === null ? LATE : Math.max(0, grounded - dt);
+        if (jumpAsked && grounded) {
+            rise = JUMP;
+            jumpAsked = grounded = 0;
+            jumpSound();
+        }
+        const under = floorUnder(spot.x, spot.z, spot.up) || { up: 0, on: null };
+        if (rise === null && under.up < spot.up - 0.01) rise = 0;          // walked off the edge
+        if (rise === null) spot.up = under.up;
+        else {
+            rise -= GRAVITY * dt;
+            spot.up += rise * dt;
+            if (rise <= 0 && spot.up <= under.up) {
+                spot.up = under.up;
+                if (rise < -4) wonders.dust(spot.x, spot.up, spot.z);
+                rise = null;
+                if (under.on && under.on.bouncy) {
+                    rise = BOUNCE;
+                    grounded = 0;
+                    bounceSound();
+                }
+            }
+        }
+        standsOn = rise === null ? under.on : null;
+        // Down among the things on the ground, you slide off them.
+        if (!canStand(spot.x, spot.z, spot.up)) {
+            const open = nearestOpen(spot), left = Math.hypot(open.x - spot.x, open.z - spot.z), go = Math.min(1, dt * 7 / (left || 1));
+            Object.assign(spot, { x: spot.x + (open.x - spot.x) * go, z: spot.z + (open.z - spot.z) * go });
+        }
+    }
+
+    // The golden picks, wherever you are.
+    function pickUp(dt, hands = null) {
+        const { climb } = world;
+        for (const { x, y, z } of climb.update(dt, spot, standsOn, { hands, calm: stillPlease.matches || inVR && isLowMotion(vr.moving()), indoors: areaNow() !== 'town' })) {
+            const n = climb.count(), text = n === climb.total ? `All ${n} golden picks!` : `Golden pick: ${n} of ${climb.total}`;
+            wonders.glitter(x, y, z);
+            golden();
+            if (inVR) vr.tell(text);
+            else tell(text);
+            if (n < climb.total) continue;
+            found('town-picks');
+            wonders.fireworks(spot);
+        }
+    }
+
     const keys = new Set();
     const KEYS = { arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1], arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0] };
     const TURNS = { q: 1, r: -1 };
@@ -747,7 +832,12 @@ function run() {
             if (key === 'escape') history.back();
             return;
         }
-        if (entered && !inVR && !menuOpen && door && (key === 'e' || ((key === 'enter' || key === ' ') && e.target === document.body))) {
+        if (key === ' ' && (e.target === document.body || e.target === canvas) && entered && !menuOpen) {
+            e.preventDefault();
+            if (!e.repeat) jump();
+            return;
+        }
+        if (entered && !inVR && !menuOpen && door && (key === 'e' || (key === 'enter' && e.target === document.body))) {
             openGame(door.game);
             return;
         }
@@ -766,14 +856,17 @@ function run() {
     });
     addEventListener('settingsClosed', () => { menuOpen = false; });
 
-    // A game controller works too: stick or cross to walk, the lower button to play.
-    let padHeld = false;
+    // A game controller works too: stick or cross to walk, the lower button to play what you
+    // stand at and to jump anywhere else. The right one always jumps.
+    let padHeld = false, padJumps = false;
     function readPad() {
         const pad = navigator.getGamepads && [...navigator.getGamepads()].find(p => p && p.mapping === 'standard');
         if (!pad) return { x: 0, y: 0 };
         const held = button => pad.buttons[button].pressed ? 1 : 0;
         if (held(0) && !padHeld && door && !menuOpen) openGame(door.game);
+        else if (held(0) && !padHeld || held(1) && !padJumps) jump();
         padHeld = Boolean(held(0));
+        padJumps = Boolean(held(1));
         if (pad.axes.some(a => Math.abs(a) > 0.2)) stats.touched();
         turnView(Math.abs(pad.axes[2]) > 0.2 ? -pad.axes[2] * 0.035 : 0, Math.abs(pad.axes[3]) > 0.2 ? pad.axes[3] * 0.02 : 0);
         const x = pad.axes[0] + held(15) - held(14), y = pad.axes[1] + held(13) - held(12);
@@ -939,7 +1032,7 @@ function run() {
 
     // Your picture in the mirror, and which rooms there are to see at all.
     function showTwin({ x, z }, turn) {
-        const { rooms } = world, seen = changing && changing.view ? 'wardrobe' : areaAt(spot.x, spot.z);
+        const { rooms } = world, seen = changing && changing.view ? 'wardrobe' : areaNow();
         for (const slug of Object.keys(ROOMS)) {
             rooms[slug].room.visible = seen === slug;
             rooms[slug].closed(inVR);
@@ -1013,7 +1106,15 @@ function run() {
         if (stepping < 0.01) stepping = 0;
         phase = stepping ? phase + moved * 3.6 : 0;
         stride(me, phase, stepping);
-        me.position.y = Math.abs(Math.sin(phase)) * 0.05 * stepping;
+        fall(dt);
+        me.position.y = spot.up + (rise === null ? Math.abs(Math.sin(phase)) * 0.05 * stepping : 0);
+        if (rise !== null) {
+            const { limbs } = me.userData;
+            limbs.leftArm.rotation.z = -1.5;
+            limbs.rightArm.rotation.z = 1.5;
+            limbs.left.rotation.x = 0.5;
+            limbs.right.rotation.x = -0.35;
+        }
     }
 
     // Goes this far along the way to a tapped spot.
@@ -1023,7 +1124,11 @@ function run() {
             const dx = next.x - spot.x, dz = next.z - spot.z, left = Math.hypot(dx, dz);
             if (left > 0.01) turnTo(Math.atan2(-dx, -dz), dt);
             const go = Math.min(left, distance);
-            if (left > 0) Object.assign(spot, { x: spot.x + dx / left * go, z: spot.z + dz / left * go });
+            if (way.straight) {
+                const to = walk(spot, dx / left * go, dz / left * go);
+                if (Math.hypot(to.x - spot.x, to.z - spot.z) < go * 0.4) way.points.length = 0;     // as far as it goes
+                Object.assign(spot, to);
+            } else if (left > 0) Object.assign(spot, { x: spot.x + dx / left * go, z: spot.z + dz / left * go });
             distance -= go;
             if (go === left) way.points.shift();
             else break;
@@ -1050,9 +1155,10 @@ function run() {
 
     // ─── Every frame ───────────────────────────────────────────────────────
 
+    const touch = matchMedia('(pointer: coarse)').matches, thumbs = touch || inHeadset();
     const eye = new THREE.Vector3(), aim = new THREE.Vector3(), chest = new THREE.Vector3();
     const lookAt = new THREE.Vector3(), other = new THREE.Vector3();
-    let last = 0;
+    let last = 0, lift = 0;
 
     // Turned by hand: the camera goes round you, and up or down a little.
     const UP = new THREE.Vector3(0, 1, 0);
@@ -1066,7 +1172,9 @@ function run() {
 
     // The camera hangs behind you, closer in the arcade, and follows softly.
     function moveCamera(dt) {
-        const hall = ROOMS[areaAt(spot.x, spot.z)] || HALL;
+        const hall = ROOMS[areaNow()] || HALL;
+        // It goes up with you, but not with every jump.
+        lift = rise === null || spot.up < lift ? spot.up : Math.max(lift, spot.up - 1.6);
         const blend = (key, out) => out.fromArray(VIEWS.town[key]).lerp(other.fromArray((hall === HALL ? VIEWS.arcade : VIEWS.room)[key]), indoors);
         blend('from', eye);
         blend('at', aim);
@@ -1085,8 +1193,8 @@ function run() {
             aim.add(ROOM);
         } else if (!changing) {
             if (entered) lookRound();
-            eye.x += spot.x; eye.z += spot.z;
-            aim.x += spot.x; aim.z += spot.z;
+            eye.x += spot.x; eye.y += lift; eye.z += spot.z;
+            aim.x += spot.x; aim.y += lift; aim.z += spot.z;
             // Indoors the camera stays between the walls.
             const wide = hall.w / 2 - 0.6, far = hall.z - hall.d / 2 + 0.6;
             eye.x += (Math.min(hall.x + wide, Math.max(hall.x - wide, eye.x)) - eye.x) * indoors;
@@ -1117,33 +1225,38 @@ function run() {
                 const { position, forward } = vr.head;
                 spot.x = position.x;
                 spot.z = position.z;
+                spot.up = vr.floor();
+                standsOn = (floorUnder(spot.x, spot.z, spot.up) || {}).on;
+                pickUp(dt, vr.tips());
                 heading = Math.atan2(-forward.x, -forward.z);
-                const through = !vr.isSeated() && throughDoor(spot.x, spot.z);
+                const through = !vr.isSeated() && !spot.up && throughDoor(spot.x, spot.z);
                 if (through) goThrough(through);
                 showDoor();
-                vr.panel.inside(areaAt(spot.x, spot.z) !== 'town');
-                if (vr.panel.showing() && vr.panel.showing() !== areaAt(spot.x, spot.z)) {
+                vr.panel.inside(areaNow() !== 'town');
+                if (vr.panel.showing() && vr.panel.showing() !== areaNow()) {
                     trying.stop();
                     vr.panel.setHome(null);
                 }
             }
             light(1);
             showTwin(spot, heading);
-            air.update(dt, spot.x, spot.z, 1000, areaAt(spot.x, spot.z) !== 'town');
+            air.update(dt, spot.x, spot.z, 1000, areaNow() !== 'town');
         } else {
             if (changing) changing.view && pose(dt);
             else if (entered && !reading) {
                 step(dt);
-                const through = throughDoor(spot.x, spot.z);
+                pickUp(dt);
+                const through = spot.up < 1 && throughDoor(spot.x, spot.z);
                 if (through) goThrough(through);
             }
             const inRoom = changing && changing.view;
             me.position.x = shade.position.x = inRoom ? ROOM.x : spot.x;
             me.position.z = shade.position.z = inRoom ? ROOM.z : spot.z;
-            if (!inRoom && !stepping) me.position.y = 0;
-            shade.position.y = inRoom ? ROOM.y + 0.05 : 0.055;
+            if (!inRoom && !stepping && rise === null) me.position.y = spot.up;
+            const under = inRoom ? null : floorUnder(spot.x, spot.z, spot.up);
+            shade.position.y = inRoom ? ROOM.y + 0.05 : (under ? under.up : 0) + 0.055;
             me.rotation.y = heading;
-            const area = areaAt(spot.x, spot.z), inside = inHall(spot.x, spot.z + 0.4) || area in ROOMS ? 1 : 0;
+            const area = areaNow(), inside = spot.up < 3 && inHall(spot.x, spot.z + 0.4) || area in ROOMS ? 1 : 0;
             light(inside);
             showTwin(me.position, heading);
             indoors += (inside - indoors) * Math.min(1, dt * 5);
@@ -1152,12 +1265,13 @@ function run() {
                 const end = route.points[route.points.length - 1];
                 pointer.position.x = end.x;
                 pointer.position.z = end.z;
+                pointer.position.y = 0.06 + (route.straight ? spot.up : 0);
             }
             moveCamera(dt);
             const sight = changing && changing.sight;
             air.points.material.visible = !inRoom;
             if (sight) chest.fromArray(sight.at);
-            else chest.set(spot.x, 1, spot.z);
+            else chest.set(spot.x, 1 + spot.up, spot.z);
             fadeHouses(houses, camera.position, chest, dt);
             air.update(dt, chest.x, chest.z, canvas.height / 2, sight ? sight === SIGHTS.inside : inside);
             maps.update(area in ROOMS ? outsideOf(area) : spot, heading);      // the map shows the house you are in
@@ -1166,7 +1280,8 @@ function run() {
                 showDoor();
             }
         }
-        const outside = areaAt(spot.x, spot.z) === 'town';
+        const outside = areaNow() === 'town';
+        $('jump').hidden = !(thumbs && outside && entered && !inVR && !changing && !reading);
         wonders.update(dt, spot, inVR ? 1000 : canvas.height / 2, { inVR, outside: outside && entered && !vr.isSeated() });
         // Signs turn to face you, so they read from every side.
         const viewer = inVR ? vr.head.position : camera.position;
@@ -1200,7 +1315,7 @@ function run() {
     async function enterVR() {
         music.setVR(true);
         try {
-            await vr.enter(spot.x, spot.z, heading, leaveVR, music.hold);
+            await vr.enter(spot.x, spot.z, heading, leaveVR, music.hold, spot.up);
         } catch (err) {
             music.setVR(false);
             fail('VR didn’t start: ' + err.message);
@@ -1218,10 +1333,10 @@ function run() {
     function leaveVR() {
         inVR = false;
         door = null;
-        showArea();
+        showArea(spot.up);
         me.visible = shade.visible = true;
         // A real step can end up inside a wall; go back to the nearest open ground.
-        Object.assign(spot, nearestOpen(spot));
+        if (!canStand(spot.x, spot.z, spot.up)) Object.assign(spot, nearestOpen(spot), { up: 0 });
         camera.zoom = 1;
         resize();
         music.setVR(false);
@@ -1239,11 +1354,10 @@ function run() {
         }
     }
 
-    const touch = matchMedia('(pointer: coarse)').matches;
     $('hint-close').addEventListener('click', () => { $('hint').hidden = true; });
     $('hint-text').textContent = inHeadset() ? 'Point where you want to go and pull the trigger or pinch. Or hold the stick, or use a thumbstick.'
         : touch ? 'Drag to walk, or tap where you want to go. A second finger turns the view.'
-        : 'Walk with the arrow keys or WASD, or click where you want to go. Q and R turn the view.';
+        : 'Walk with the arrow keys, WASD or a click. Space jumps. Q and R turn the view.';
     // In a headset you choose between VR and the flat page. Anywhere else you are in the town
     // at once, and VR is a small button that says how.
     const headset = inHeadset();
