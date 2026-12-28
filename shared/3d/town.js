@@ -63,13 +63,54 @@ export function landing(p) {
     return Math.hypot(open.x - p.x, open.z - p.z) <= 4 ? open : null;
 }
 
-const ROUND_THINGS = [BOARD, FOUNTAIN, POND, ...TABLES, ...TREES];
-
 // The houses you can go into, and what each one changes: a tab of the Customize panel.
 export const SHOPS = [
     { slug: 'wardrobe', name: 'Wardrobe', tab: 'you', verb: 'Change your look', color: '#ff5570', x: -10.5, z: -1, out: 1 },
     { slug: 'workshop', name: 'Workshop', tab: 'town', verb: 'Change the town', color: '#2a9d9a', x: 10.5, z: 5, out: -1 }
 ];
+
+// Each shop's room is a real place, too far from the town to see: going through the door takes
+// you there. North is the wall with the mirror, or with the themes. Center, width and depth.
+export const ROOMS = {
+    wardrobe: { x: 300, z: 1.45, w: 14, d: 8.1 },
+    workshop: { x: 340, z: 1.45, w: 14, d: 8.1 }
+};
+const NORTH = -0.9, SOUTH = 5.45;          // how far you can walk, in every room
+const ROOM_GROUND = Object.values(ROOMS).map(r => ({ x0: r.x - 6.8, x1: r.x + 6.8, z0: NORTH, z1: SOUTH }));
+
+// What you can use in the rooms: where it is, the place to stand, and how wide it is.
+const inRoom = (room, name, x, z, sx, sz, r = 0, high = 2.35) =>
+    ({ name, room, x: ROOMS[room].x + x, z, r, high, stand: { x: ROOMS[room].x + sx, z: sz } });
+export const STATIONS = [
+    inRoom('wardrobe', 'mirror', 0, -2.4, 0, 0, 0, 3.55),
+    ...[0.1, 2, 3.9].flatMap((z, i) => [-1, 1].map((side, j) => inRoom('wardrobe', `outfit ${i * 2 + j + 1}`, side * 5.7, z, side * 4.6, z, 0.55))),
+    ...[-5.2, -2.6, 0, 2.6, 5.2].map((x, i) => inRoom('workshop', `theme ${i + 1}`, x, -1.5, x, -0.3, 0, 2.1)),
+    ...[-1, 1].map((side, i) => inRoom('workshop', `theme ${i + 6}`, side * 5.7, 2.4, side * 4.5, 2.4, 0.6, 2.1)),
+    inRoom('workshop', 'bench', 0, 1.6, 0, 2.9, 0.85, 2.1),
+    ...Object.keys(ROOMS).map(room => inRoom(room, room + ' out', 0, 5.4, 0, 4.7, 0, 2.2))
+];
+
+// Where you are: in the arcade, in a shop's room, or in the town.
+export function areaAt(x, z) {
+    if (inHall(x, z)) return 'arcade';
+    return Object.keys(ROOMS).find(id => Math.abs(x - ROOMS[id].x) < ROOMS[id].w / 2 + 1) || 'town';
+}
+
+// Where you come in, facing the wall you came for, and where you stand once you are out again.
+export const insideOf = slug => ({ x: ROOMS[slug].x, z: 3.7, aim: { x: ROOMS[slug].x, z: -5 } });
+export function outsideOf(slug) {
+    const { stand } = doorOf(slug), shop = SHOPS.find(s => s.slug === slug);
+    return { ...stand, aim: { x: stand.x + shop.out * 5, z: stand.z } };
+}
+
+// The shop whose door you have just walked through, in or out: { slug, into }, or null.
+export function throughDoor(x, z) {
+    for (const shop of SHOPS) {
+        if ((shop.x - x) * shop.out > -0.6 && Math.abs(x - shop.x) < 1.5 && Math.abs(z - shop.z) < 1.2) return { slug: shop.slug, into: true };
+        if (Math.abs(x - ROOMS[shop.slug].x) < 1.2 && z > SOUTH - 0.45) return { slug: shop.slug, into: false };
+    }
+    return null;
+}
 
 // The cabinets stand in two rows that face the door, so you see every screen as you come in.
 export const CABINET = { w: 1.3, d: 1.1 };
@@ -99,10 +140,14 @@ export const HOUSES = [
     { x: 26.5, z: -28.5, w: 7, d: 10, h: 3.8, roof: 2, door: 'w' }
 ];
 
+const ROUND_THINGS = [BOARD, FOUNTAIN, POND, ...TABLES, ...TREES, ...STATIONS.filter(s => s.r)];
+// Each shop's doorstep, then the rooms.
+const OPEN_GROUND = [...GROUND, ...SHOPS.map(s => ({ x0: s.x - 0.8, x1: s.x + 0.8, z0: s.z - 0.8, z1: s.z + 0.8 })), ...ROOM_GROUND];
+
 export function canStand(x, z) {
     const r = PLAYER_RADIUS;
     // Checking the four edges of the body lets rectangles join without a seam.
-    const onGround = (px, pz) => GROUND.some(g => px >= g.x0 && px <= g.x1 && pz >= g.z0 && pz <= g.z1);
+    const onGround = (px, pz) => OPEN_GROUND.some(g => px >= g.x0 && px <= g.x1 && pz >= g.z0 && pz <= g.z1);
     return onGround(x - r, z) && onGround(x + r, z) && onGround(x, z - r) && onGround(x, z + r) &&
         ROUND_THINGS.every(t => Math.hypot(x - t.x, z - t.z) >= t.r + r) &&
         CABINETS.every(c => Math.abs(x - c.x) >= CABINET.w / 2 + r || Math.abs(z - c.z) >= CABINET.d / 2 + r);
@@ -129,6 +174,8 @@ export function walk(from, dx, dz) {
 }
 
 export function placeAt(x, z) {
+    const shop = SHOPS.find(s => s.slug === areaAt(x, z));
+    if (shop) return PLACES.find(p => p.name === shop.name);
     return PLACES.find(p => Math.hypot(x - p.x, z - p.z) <= p.reach) || null;
 }
 
@@ -201,6 +248,11 @@ export function doorOf(at) {
     if (at === 'map') {
         const stand = { x: BOARD.x + Math.sin(BOARD.turn) * 1.7, z: BOARD.z + Math.cos(BOARD.turn) * 1.7 };
         return { ...stand, reach: 1.5, stand, sign: { x: BOARD.x, y: 3.7, z: BOARD.z } };
+    }
+    const station = STATIONS.find(s => s.name === at);
+    if (station) {
+        const { stand, x, z, high } = station;
+        return { ...stand, reach: 0.95, stand, sign: { x, y: high, z } };
     }
     const shop = SHOPS.find(s => s.slug === at);
     if (shop) {

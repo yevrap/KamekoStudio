@@ -6,7 +6,7 @@ import { COLOR, DAY, NIGHT, SUNSET, paint, plain, shapes, picture, dice, slot, r
 import { makePerson, NEIGHBORS } from './people.js';
 import { buildHall, cabinetPaint } from './hall.js';
 import { makeAir } from './air.js';
-import { makeEmblem, buildRoom } from './shops.js';
+import { makeEmblem, buildRooms } from './shops.js';
 
 // Two chosen colors make five roofs, and two make four walls.
 const roofs = ({ roofA, roofB }) => [roofA, roofB, mix(roofA, COLOR.plum, 0.4), mix(roofB, COLOR.plum, 0.4), mix(roofA, COLOR.gold, 0.35)];
@@ -385,6 +385,7 @@ const placeName = text => picture(512, 132, (g, w, h) => {
 
 export function buildWorld() {
     const scene = new THREE.Scene();
+    scene.background = new THREE.Color(COLOR.plum).multiplyScalar(0.6);       // round the shops' rooms; the sky hides it
     scene.fog = new THREE.Fog(0xffffff, 45, 150);
     const fill = new THREE.HemisphereLight();
     const sun = new THREE.DirectionalLight();
@@ -404,14 +405,14 @@ export function buildWorld() {
     const hall = buildHall(scene);
     const houses = [...homes, hall];
     const hallLight = new THREE.Color();
-    const fitting = buildRoom(scene);
-    const lamplit = [...hall.lamplit, ...fitting.lamplit, cabinetPaint];
+    const rooms = buildRooms(scene);
+    const lamplit = [...hall.lamplit, ...rooms.lamplit, cabinetPaint];
     const air = makeAir();
     scene.add(air.points);
     let green = null, greenKind = '', pavingKind = '';
 
     const world = {
-        scene, houses, hallLight, air, room: fitting.room, dark: false,
+        scene, houses, hallLight, air, rooms, dark: false,
         // Paints the town in this style (style.js). dark: whether the arcade is in dark mode.
         // Returns true if a shape changed, so the shadow has to be drawn again.
         setStyle(style, dark) {
@@ -466,6 +467,7 @@ export function buildWorld() {
             const roof = roofs(style), wall = walls(style);
             homes.forEach((home, i) => recolor(home.body, { roof: roof[i % roof.length], wall: wall[i % wall.length], hedge: colors.leafB }));
             hall.setStyle(style);
+            rooms.workshop.setStyle(style);
             air.set(style.air);
 
             // The arcade's lamps make up for the light the night takes away.

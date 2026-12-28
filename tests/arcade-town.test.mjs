@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { GAMES } from '../shared/3d/games.js';
 import * as town from '../shared/3d/town.js';
 
-const { START, PLACES, GROUND, HOUSES, HALL, canStand, walk, findPath, placeAt, inHall, hopArc, doorOf, doorNear, nearestOpen, landing, onMap, fromMap, SHOPS } = town;
+const { START, PLACES, GROUND, HOUSES, HALL, canStand, walk, findPath, placeAt, inHall, hopArc, doorOf, doorNear, nearestOpen, landing, onMap, fromMap, SHOPS, STATIONS, areaAt, throughDoor, insideOf, outsideOf } = town;
 
 test('you can walk from the start to every place', () => {
   const cell = 0.5;
@@ -111,4 +111,27 @@ test('picking any named place on the map takes you there, and a wood far off doe
     assert.ok(x > 0 && x < 1 && y > 0 && y < 1 && Math.hypot(back.x - place.x, back.z - place.z) < 1e-9);
   }
   assert.equal(landing({ x: -20, z: -38 }), null);
+});
+
+test('in the shops you can stand at everything, and walk in and out at the doors', () => {
+  const doors = STATIONS.map(s => ({ ...doorOf(s.name), name: s.name }));
+  for (const { name, room, stand } of STATIONS) {
+    assert.ok(canStand(stand.x, stand.z), name);
+    assert.equal(areaAt(stand.x, stand.z), room);
+    assert.equal(doorNear(doors, stand.x, stand.z).name, name);
+    assert.equal(throughDoor(stand.x, stand.z), null, name + ' is in the doorway');
+    assert.ok(findPath(insideOf(room), stand), 'no way to ' + name);
+  }
+  for (const { slug, out } of SHOPS) {
+    const come = (from, dx, dz) => {
+      let p = from;
+      for (let i = 0; i < 100 && !throughDoor(p.x, p.z); i++) p = walk(p, dx, dz);
+      return throughDoor(p.x, p.z);
+    };
+    assert.equal(throughDoor(outsideOf(slug).x, outsideOf(slug).z), null);
+    assert.equal(throughDoor(insideOf(slug).x, insideOf(slug).z), null);
+    assert.deepEqual(come(outsideOf(slug), -out * 0.05, 0), { slug, into: true });
+    assert.deepEqual(come(insideOf(slug), 0, 0.05), { slug, into: false });
+  }
+  assert.equal(areaAt(START.x, START.z), 'town');
 });

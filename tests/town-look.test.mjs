@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LOOK_GROUPS, DEFAULT_LOOK, clean, shuffled } from '../shared/3d/look.js';
+import { LOOK_GROUPS, DEFAULT_LOOK, OUTFITS, wears, clean, shuffled } from '../shared/3d/look.js';
 import { dress, makePerson } from '../shared/3d/people.js';
 
 const fields = LOOK_GROUPS.flatMap(g => g.fields);
@@ -32,4 +32,14 @@ test('every single choice, and many mixed ones, can be drawn', () => {
   };
   for (const f of fields) for (const [value] of f.options || []) check({ ...DEFAULT_LOOK, [f.key]: value });
   for (let i = 0; i < 60; i++) check(clean(LOOK_GROUPS, DEFAULT_LOOK, shuffled(LOOK_GROUPS)));
+});
+
+test('every outfit in the Wardrobe can also be put together by hand, and knows when you wear it', () => {
+  for (const { name, wear } of OUTFITS) {
+    const look = { ...DEFAULT_LOOK, hair: 'curls', ...wear };
+    assert.deepEqual(clean(LOOK_GROUPS, DEFAULT_LOOK, look), look, name);
+    assert.equal(wears(look, wear), true, name);
+    assert.equal(wears(DEFAULT_LOOK, wear), false, name);
+    assert.equal(look.hair, 'curls');
+  }
 });

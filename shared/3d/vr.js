@@ -2,7 +2,7 @@
 // The controls are the arcade's shared set: see shared/vr/actions.js.
 import * as THREE from '../vendor/three-r185/three.module.min.js';
 import { createActions } from '../vr/actions.js';
-import { hopArc, groundAt, groundToward, walk, inHall, canStand, nearestOpen, findPath } from './town.js';
+import { hopArc, groundAt, groundToward, walk, canStand, nearestOpen, findPath } from './town.js';
 import { createHandheld } from '../vr/handheld.js';
 import { createPanel } from './panel.js';
 import { createLender } from './lend.js';
@@ -27,8 +27,8 @@ const EYES = 1.55;            // how high your eyes are lifted when you play sit
 // Dark edges: how far from the middle of your view they begin and are black, in radians.
 const EDGES = { some: [0.62, 0.95], strong: [0.36, 0.62] };
 
-// shortcuts: () => the places on the menu, and travel(id) takes you to one. standUp leaves the table.
-export function createVR({ renderer, scene, camera, rig, music, targets, outside, places, placeOf, exact, shortcuts, travel: goThere, standUp, onPlay, onSign, onPlace }) {
+// inView(from): what you can point at from there. shortcuts: () => the places on the menu, and travel(id) takes you to one. standUp leaves the table.
+export function createVR({ renderer, scene, camera, rig, music, inView, places, placeOf, exact, shortcuts, travel: goThere, standUp, onPlay, onSign, onPlace }) {
     const xr = renderer.xr;
     xr.enabled = true;
     xr.setReferenceSpaceType('local-floor');
@@ -44,9 +44,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
     let hops = 0, walked = 0;
     let moving = loadMoving();
     let lift = 0;             // how far you are raised, playing seated
-    let floor = 0;
     const seat = { lift: 0, head: 0, moved: 0 };     // how far you are raised at the table, and for what height
-    let room = false;         // you stand in a small room, where you only look and choose
     let route = null;         // the corners still to walk through, to a place you picked
     let shade = 0;            // the dark edges, 0 to 1
     let turned = 0;           // seconds the stick has been held to the side
@@ -165,7 +163,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
     // A bare hand shows with a ring where a quick pinch would take you; pointing roughly will do.
     // A pinch that you hold on to is a stick to walk with. Only one of the two ever happens:
     // a pinch that has pushed the stick, or lasted, doesn't hop.
-    const bare = hand => Boolean(hand.input && hand.input.hand) && !table && !room;
+    const bare = hand => Boolean(hand.input && hand.input.hand) && !table;
     const steers = hand => bare(hand) && moving.move === 'walk';
 
     function takeStick(hand) {
@@ -218,7 +216,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
     const hopping = () => moving.move === 'hop';
 
     function startAim(hand, by) {
-        if (hand.aim || room) return;
+        if (hand.aim) return;
         hands.forEach(h => { h.aim = null; });
         halt();
         lead = hand;
@@ -271,7 +269,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
     // Moves the room so that your head, not the middle of your play area, is on the spot.
     function standAt(x, z) {
         v.copy(head.local).applyQuaternion(rig.quaternion);
-        rig.position.set(x - v.x, table ? seat.lift : floor + lift, z - v.z);
+        rig.position.set(x - v.x, table ? seat.lift : lift, z - v.z);
         rig.updateMatrixWorld(true);
         placeHead();
     }
@@ -305,7 +303,6 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
 
     function step(ahead) {
         const a = head.yaw + rig.rotation.y;
-        if (room) return;
         halt();
         blinkThen(() => {
             let p = { x: head.position.x, z: head.position.z };
@@ -394,9 +391,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
         }
 
         const pace = PACE[moving.speed] * dt;
-        if (room) {
-            // Nothing to walk to.
-        } else if (asked.side || asked.ahead) {
+        if (asked.side || asked.ahead) {
             halt();
             const walker = hands.find(h => h.input && h.input.handedness === asked.by);
             const way = moving.toward === 'hand' && walker ? ahead.copy(walker.direction) : ahead.copy(head.forward);
@@ -463,9 +458,8 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
     const ray = new THREE.Raycaster();
     ray.far = SIGN_REACH;
     function pointAtSign(hand) {
-        // Not through the arcade's walls.
-        if (room) return null;
-        const seen = inHall(head.position.x, head.position.z) ? targets : outside;
+        // Not through walls.
+        const seen = inView(head.position);
         ray.set(hand.origin, hand.direction);
         const hit = ray.intersectObjects(seen, false)[0];
         hand.hit = hit && hit.object;
@@ -537,7 +531,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
         // Controllers show where the trigger would take you when that is your way of moving,
         // and otherwise while you hold it.
         for (const hand of hands) {
-            const pointing = !room && hand.input && !hand.input.hand && !hand.on && (hand.aim || moving.move === 'point');
+            const pointing = hand.input && !hand.input.hand && !hand.on && (hand.aim || moving.move === 'point');
             hand.landing = pointing ? groundAt(hand.origin, hand.direction) : null;
         }
         const shown = [aiming, lead, ...hands].find(h => h && h.landing && h.landing.ok);
@@ -604,24 +598,6 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
         },
         goTo,
         target: side => (hands.find(h => h.input && h.input.handedness === side) || {}).target || null,       // for tests
-        enterRoom({ x, y, z }, then) {
-            halt();
-            blinkThen(() => {
-                room = true;
-                floor = y;
-                rig.rotation.y = -head.yaw;       // facing north
-                standAt(x, z);
-                then();
-            });
-        },
-        leaveRoom(to, then) {
-            blinkThen(() => {
-                room = false;
-                floor = 0;
-                arriveAt(to);
-                then();
-            });
-        },
         moving: () => moving,
         leave: () => xr.getSession().end(),
 
@@ -629,9 +605,8 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
         async enter(x, z, heading, onEnd, onHidden) {
             const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'hand-tracking'] });
             arriving = { x, z, heading };
-            hops = walked = lift = floor = shade = 0;
+            hops = walked = lift = shade = 0;
             route = null;
-            room = false;
             session.addEventListener('end', () => {
                 blink = null;
                 hands.forEach(h => { h.aim = h.stick = null; h.beam.visible = false; });

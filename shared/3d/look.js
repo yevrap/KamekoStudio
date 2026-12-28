@@ -57,6 +57,20 @@ export const DEFAULT_LOOK = {
     hat: 'none', hatColor: '#6ff5d0', neck: 'none', neckColor: '#ff5570', back: 'none', backColor: '#ffb074'
 };
 
+// The outfits on the stands in the Wardrobe. Putting one on leaves your body, hair and face alone.
+const outfit = (name, top, topColor, trim, legs, shoes, [hat, hatColor], [neck, neckColor], [back, backColor]) =>
+    ({ name, wear: { top, topColor, trim, legs, shoes, hat, hatColor, neck, neckColor, back, backColor } });
+const NO = ['none', '#fff8ee'];
+export const OUTFITS = [
+    outfit('Musician', 'stripes', '#fff8ee', '#ff5570', '#2b1a59', '#ff5570', ['headphones', '#6ff5d0'], NO, ['guitar', '#ffb074']),
+    outfit('Explorer', 'coat', '#4fb37a', '#ffe3b8', '#3a1030', '#ffb074', ['cap', '#ffd166'], NO, ['backpack', '#ff8570']),
+    outfit('Stargazer', 'dress', '#5b3fa8', '#ffd166', '#2b1a59', '#ffd166', ['wizard', '#5b3fa8'], NO, ['cape', '#2b1a59']),
+    outfit('Gardener', 'overalls', '#4a8df0', '#fff8ee', '#4a8df0', '#9c2850', ['sunhat', '#ffe3b8'], ['bow', '#ff5570'], NO),
+    outfit('Snow day', 'hoodie', '#ff5570', '#fff8ee', '#2a9d9a', '#fff8ee', ['beanie', '#ff5570'], ['scarf', '#6ff5d0'], NO),
+    outfit('Royal', 'coat', '#9c2850', '#ffd166', '#fff8ee', '#ffd166', ['crown', '#ffd166'], ['medal', '#ffd166'], ['cape', '#ff5570'])
+];
+export const wears = (look, wear) => Object.keys(wear).every(key => look[key] === wear[key] || (key.endsWith('Color') && look[key.slice(0, -5)] === 'none'));
+
 // Keeps what is valid, and fills in the rest: saves outlive changes to the choices.
 export function clean(groups, defaults, saved) {
     const result = { ...defaults };
