@@ -36,6 +36,7 @@ Requires Node.js 18+. The browser tests also need `npm install` once, and Chrome
 | `town-lend.test.mjs` | `shared/3d/lend.js`: a game borrows the headset and gives it back. Playing each game on the VR screen runs in `npm run e2e` |
 | `vr-actions.test.mjs` | `shared/vr/actions.js`: sticks, triggers, pinches and thumb swipes |
 | `medals.test.mjs` | `shared/medals.js`: what earns each medal, old saves, what is new |
+| `prizes.test.mjs` | `shared/prizes.js`: what earns tickets, getting and giving back, two devices together, every prize drawn |
 | `stats.test.mjs` | `shared/stats.js`: what counts as time played, two devices together, the reminder, every game's numbers |
 | `season.test.mjs` | `shared/season.js`: when a season turns over, goals, medals |
 | `music.test.mjs` | `shared/music/`: every song has its file, small enough for a phone |

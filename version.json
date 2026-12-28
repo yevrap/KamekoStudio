@@ -1,8 +1,12 @@
 {
-  "version": 149,
+  "version": 150,
   "buildDate": "2026-12-28",
-  "timestamp": 1798495737136,
+  "timestamp": 1798497714948,
   "news": [
+    {
+      "version": 150,
+      "text": "Tickets and prizes: earn them with levels and medals, dress up your character and town"
+    },
     {
       "version": 149,
       "text": "a Back button on every page, and a way out everywhere in VR"
@@ -38,10 +42,6 @@
     {
       "version": 140,
       "text": "Line Up has sharper, calmer shapes"
-    },
-    {
-      "version": 139,
-      "text": "Updates are easier to see, in the Lab too"
     }
   ]
 }

@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Prizes · Vibe Arcade</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="shared/icons/icon-192.png">
+    <link rel="apple-touch-icon" href="shared/icons/icon-180.png">
+    <meta name="apple-mobile-web-app-title" content="Vibe Arcade">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link href="shared/fonts/inter.css" rel="stylesheet">
+    <link href="shared/arcade-page.css" rel="stylesheet">
+    <script>if (window.top !== window) document.documentElement.classList.add('in-town');</script>
+    <style>
+        /* Opened from the 3D town, which has its own way back */
+        .in-town .site-header nav, .in-town a.button { display: none; }
+        [hidden] { display: none !important; }
+        .button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 48px;
+            padding: 0 1.2rem;
+            border: 1px solid color-mix(in srgb, var(--text-muted) 55%, transparent);
+            border-radius: 14px;
+            background: none;
+            color: var(--text);
+            font: 700 0.95rem 'Inter', sans-serif;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .button.main-one { border: none; background: var(--pick); color: #2a1238; }
+        :is(.button, .shut, summary):focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+
+        /* ── You, and your tickets ────────────────────── */
+        .top { display: flex; align-items: center; gap: 1rem; padding: 0.8rem 1.1rem 0.8rem 0.6rem; }
+        #you { width: 124px; height: 165px; flex: none; touch-action: pan-y; cursor: grab; }
+        .top div { flex: 1; min-width: 0; }
+        .count { display: flex; align-items: center; gap: 0.6rem; font-size: 1.5rem; font-weight: 750; line-height: 1.2; }
+        .count svg { width: 40px; flex: none; }
+        .top p { margin-top: 0.4rem; font-size: 0.9rem; line-height: 1.45; color: var(--text-muted); }
+        details { margin-top: 0.85rem; padding: 0 1.1rem; }
+        summary { display: flex; align-items: center; min-height: 52px; font-weight: 700; cursor: pointer; }
+        details ul { padding: 0 0 1rem 1.1rem; font-size: 0.92rem; line-height: 1.6; color: var(--text-muted); }
+        details b { color: var(--text); }
+
+        /* ── The shelves ──────────────────────────────── */
+        .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 0.7rem; }
+        @media (min-width: 700px) { .shelf { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem; } }
+        .prize {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 0.5rem 0.4rem 0.7rem;
+            color: var(--text);
+            font: inherit;
+            text-align: center;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .prize canvas, .prize .sky-sample { width: 88px; height: 88px; }
+        .sky-sample { border-radius: 14px; background: url(shared/art/clouds-day.svg) center bottom / auto 60% repeat-x, var(--sky); }
+        .dark-mode .sky-sample { background-image: url(shared/art/clouds-night.svg), var(--sky); }
+        .prize .sky-sample { width: 80px; height: 80px; margin: 4px; }
+        .prize strong { margin: 0.3rem 0 0.35rem; font-size: 0.84rem; line-height: 1.25; }
+        .prize span { margin-top: auto; padding: 2px 9px; border-radius: 6px; background: #ffd166; color: #3a1030; font-size: 0.8rem; font-weight: 700; }
+        .prize.mine span { background: none; color: var(--go); }
+        @media (hover: hover) { .prize:hover { background: var(--panel-hover); box-shadow: 0 0 0 3px var(--pick), var(--shadow); } }
+        .prize:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--pick), var(--shadow); }
+        h2 small { display: block; margin-top: 0.15rem; font-size: 0.86rem; font-weight: 500; }
+
+        /* ── One prize ────────────────────────────────── */
+        dialog {
+            position: fixed;
+            inset: 0;
+            width: min(420px, calc(100vw - 24px));
+            max-height: calc(100vh - 24px);
+            max-height: calc(100dvh - 24px);
+            margin: auto;
+            padding: 1.2rem;
+            overflow: auto;
+            border: 1px solid var(--edge);
+            border-radius: 22px;
+            background: #2b1a59;
+            color: var(--text);
+            text-align: center;
+        }
+        body:not(.dark-mode) dialog { background: #ffffff; }
+        dialog::backdrop { background: rgba(14, 8, 40, 0.65); }
+        .shut { position: absolute; top: 10px; right: 10px; width: 48px; height: 48px; border: 1px solid var(--track); border-radius: 14px; background: var(--track); color: var(--text); font-size: 1.2rem; cursor: pointer; }
+        #big { display: block; width: 240px; height: 280px; max-height: 42vh; object-fit: contain; margin: 0 auto; touch-action: pan-y; cursor: grab; }
+        #bigSky { width: 100%; height: 200px; }
+        dialog h3 { margin-top: 0.7rem; font-size: 1.35rem; }
+        dialog p { margin-top: 0.3rem; font-size: 0.95rem; line-height: 1.45; color: var(--text-muted); }
+        .buttons { display: grid; gap: 0.6rem; margin-top: 1rem; }
+        .buttons .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+        /* A phone on its side */
+        @media (max-height: 520px) and (orientation: landscape) {
+            dialog { width: min(680px, calc(100vw - 24px)); }
+            dialog[open] { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 1.2rem; }
+            #big { grid-row: 1 / 5; height: 260px; max-height: 70vh; }
+            #bigSky { grid-row: 1 / 5; width: 220px; }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="sky" aria-hidden="true"></div>
+    <header class="site-header">
+        <div class="header-inner">
+            <h1>Prizes</h1>
+            <nav><a href="season.html" class="home-link roomy">Season</a><a href="medals.html" class="home-link">Medals</a><a href="./" class="home-link wide-only">All games</a></nav>
+        </div>
+    </header>
+
+    <main class="main">
+        <section>
+            <div class="panel top">
+                <canvas id="you" width="372" height="495" role="img" aria-label="Your character"></canvas>
+                <div>
+                    <div class="count"><span id="coin"></span><span id="count" role="status"></span></div>
+                    <p>For your character, the 3D town and the arcade’s sky. Give anything back for all it cost.</p>
+                </div>
+            </div>
+            <details class="panel">
+                <summary>How to earn tickets</summary>
+                <ul id="how"></ul>
+            </details>
+        </section>
+        <section id="seasonShelf"><h2></h2><div class="shelf"></div></section>
+        <section id="alwaysShelf"><h2>Always here</h2><div class="shelf"></div></section>
+        <section id="pastShelf"><h2>From earlier seasons</h2><div class="shelf"></div></section>
+        <section><h2 id="next"></h2></section>
+    </main>
+
+    <dialog id="one" aria-labelledby="name">
+        <button class="shut" id="shut" aria-label="Close">✕</button>
+        <canvas id="big" width="480" height="560"></canvas>
+        <div id="bigSky" class="sky-sample"></div>
+        <h3 id="name"></h3>
+        <p id="about" role="status"></p>
+        <div class="buttons" id="buttons"></div>
+    </dialog>
+
+    <script type="module">
+        import { MEDALS, LEVEL_TICKETS, seasonAt, themeOf, startOf } from './shared/season.js';
+        import { PRIZES, TICKET, earned, tickets, ticketText, shortBy, owns, get, giveBack, isHere, sky, setSky } from './shared/prizes.js';
+        import { loadLook, saveLook } from './shared/3d/look.js';
+        import { loadStyle, saveStyle } from './shared/3d/style.js';
+        import { createStudio, keepPortrait } from './shared/3d/portrait.js';
+
+        const $ = id => document.getElementById(id);
+        const studio = createStudio();       // null where the browser can't draw in 3D: names and prices still work
+        const SIDES = [['standLeft', 'Left'], ['standRight', 'Right']];
+        const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        /* ── Using what you have ──────────────────────── */
+
+        const worn = p => ['hat', 'neck', 'back'].includes(p.field);
+        const inUse = p => worn(p) ? loadLook()[p.field] === p.value
+            : p.field === 'stand' ? SIDES.some(([key]) => loadStyle()[key] === p.value)
+            : p.field === 'air' ? loadStyle().air === p.value
+            : sky() === p;
+        const withIt = p => ({ ...loadLook(), [p.field]: p.value, ...(inUse(p) ? {} : { [p.field + 'Color']: p.color }) });
+
+        function use(p, side) {
+            if (worn(p)) return saveLook(withIt(p));
+            if (p.field === 'sky') return setSky(p.value);
+            const style = loadStyle();
+            if (p.field === 'air') return saveStyle({ ...style, air: p.value });
+            const key = side || (SIDES.find(([k]) => style[k] === 'none') || SIDES[0])[0];
+            saveStyle({ ...style, [key]: p.value, [key + 'Color']: p.color });
+        }
+        function putAway(p, side) {
+            if (worn(p)) return inUse(p) && saveLook({ ...loadLook(), [p.field]: 'none' });
+            if (p.field === 'sky') return inUse(p) && setSky(null);
+            const style = loadStyle();
+            if (p.field === 'air' && style.air === p.value) style.air = 'none';
+            for (const [key] of SIDES) if (style[key] === p.value && (!side || side === key)) style[key] = 'none';
+            saveStyle(style);
+        }
+
+        /* ── Pictures ─────────────────────────────────── */
+
+        function sparks(canvas) {
+            const g = canvas.getContext('2d'), { width: w, height: h } = canvas;
+            g.clearRect(0, 0, w, h);
+            for (let i = 0; i < 34; i++) {
+                const x = (i * 0.618 % 1 * 0.9 + 0.05) * w, y = (i + 0.5) / 34 * h, r = w * (0.03 + i % 4 * 0.012);
+                const light = g.createRadialGradient(x, y, 0, x, y, r);
+                light.addColorStop(0, i % 2 ? '#ff8a2b' : '#ff4f95');
+                light.addColorStop(1, i % 2 ? '#ff8a2b00' : '#ff4f9500');
+                g.fillStyle = light;
+                g.fillRect(x - r, y - r, r * 2, r * 2);
+            }
+        }
+        // Back things show from behind.
+        const facing = p => p.field === 'back' ? Math.PI - 0.5 : -0.35;
+        function paint(canvas, p, turn = facing(p)) {
+            if (p.field === 'air') return sparks(canvas);
+            if (!studio) return;
+            if (p.field === 'stand') studio.piece(canvas, p.value, p.color, { turn: turn + 0.7 });
+            else studio.person(canvas, withIt(p), { turn, near: canvas !== $('big') && p.field !== 'back' });
+        }
+        let youTurn = -0.35;
+        const paintYou = () => studio && studio.person($('you'), loadLook(), { turn: youTurn });
+        // Drag to turn it round
+        function turning(canvas, turn) {
+            let last = null;
+            canvas.addEventListener('pointerdown', e => { last = e.clientX; canvas.setPointerCapture(e.pointerId); });
+            canvas.addEventListener('pointermove', e => {
+                if (last === null) return;
+                turn((e.clientX - last) * 0.012);
+                last = e.clientX;
+            });
+            for (const end of ['pointerup', 'pointercancel']) canvas.addEventListener(end, () => { last = null; });
+        }
+        turning($('you'), by => { youTurn += by; paintYou(); });
+        turning($('big'), by => { bigTurn += by; paint($('big'), shown, bigTurn); });
+
+        /* ── The shelves ──────────────────────────────── */
+
+        const stateOf = p => !owns(p) ? ticketText(p.price) : !inUse(p) ? 'Yours' : worn(p) ? 'Wearing it' : 'In use';
+        function fill(id, list) {
+            $(id).hidden = !list.length;
+            const shelf = $(id).querySelector('.shelf');
+            shelf.innerHTML = list.map(p => `<button class="panel prize${owns(p) ? ' mine' : ''}" data-id="${p.id}">
+                ${p.field === 'sky' ? `<div class="sky-sample" data-sky="${p.value}"></div>` : '<canvas width="264" height="264"></canvas>'}
+                <strong>${p.name}</strong><span>${stateOf(p)}</span></button>`).join('');
+            for (const button of shelf.children) {
+                const canvas = button.querySelector('canvas');
+                if (canvas) paint(canvas, PRIZES.find(p => p.id === button.dataset.id));
+            }
+        }
+        function drawTop() {
+            $('coin').innerHTML = TICKET;
+            $('count').textContent = ticketText(tickets());
+            paintYou();
+        }
+        function draw() {
+            const now = seasonAt(), here = PRIZES.filter(p => isHere(p)), got = earned();
+            drawTop();
+            $('how').innerHTML = `<li><b>${LEVEL_TICKETS}</b> for each season level you clear</li>
+                <li><b>${MEDALS.map(m => m.tickets).join(', ')}</b> for a bronze, silver or gold medal, in a game or a season</li>
+                <li>So far: ${got.total.toLocaleString('en-US')}. What you won before tickets existed counts.</li>
+                <li>Tickets can’t be bought, never run out of time, and no game needs them.</li>`;
+            $('seasonShelf').querySelector('h2').innerHTML = `New with ${themeOf(now).name}<small>They stay after the season, at the same price.</small>`;
+            fill('seasonShelf', here.filter(p => p.season === now));
+            fill('alwaysShelf', here.filter(p => p.season === null));
+            fill('pastShelf', here.filter(p => p.season !== null && p.season < now).reverse());
+            const next = PRIZES.some(p => p.season === now + 1);
+            $('next').hidden = !next;
+            $('next').innerHTML = `${themeOf(now + 1).name} brings two more<small>On ${startOf(now + 1).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}. Everything here stays.</small>`;
+        }
+
+        /* ── One prize ────────────────────────────────── */
+
+        let shown = null, bigTurn = 0;
+        document.querySelector('.main').addEventListener('click', e => {
+            const button = e.target.closest('.prize');
+            if (!button) return;
+            shown = PRIZES.find(p => p.id === button.dataset.id);
+            bigTurn = facing(shown);
+            look();
+            $('one').showModal();
+            // The phone's back gesture closes it. Over the town, ← Town has to leave in one press.
+            if (window.top === window) history.pushState({ prize: true }, '');
+        });
+
+        const WHERE = { stand: 'It stands beside the arcade’s door in the 3D town.', air: 'It fills the air of the 3D town.', sky: 'It hangs behind Home and the pages like this one, day and night.' };
+        function look(said) {
+            const p = shown, mine = owns(p), on = inUse(p), short = shortBy(p);
+            $('name').textContent = p.name;
+            $('big').hidden = p.field === 'sky';
+            $('bigSky').hidden = p.field !== 'sky';
+            $('bigSky').dataset.sky = p.value;
+            if (p.field !== 'sky') paint($('big'), p, bigTurn);
+            $('about').textContent = said || (mine ? (on ? (worn(p) ? 'You’re wearing it.' : 'It’s in use.') : 'It’s yours.') : short || `${WHERE[p.field] || 'Change its color in the Wardrobe any time.'} You have ${ticketText(tickets())}.`);
+            const make = (text, act, main) => {
+                const b = document.createElement('button');
+                b.className = 'button' + (main ? ' main-one' : '');
+                b.textContent = text;
+                b.addEventListener('click', act);
+                return b;
+            };
+            const redo = (act, words) => () => { act(); changed(); look(words); };
+            const all = [];
+            if (!mine && !short) all.push(make(`Get it for ${ticketText(p.price)}`, () => {
+                if (!get(p)) return look();
+                use(p);
+                changed();
+                look(worn(p) ? 'It’s yours, and you’re wearing it.' : p.field === 'stand' ? 'It’s yours, and it stands in the town.' : 'It’s yours, and in use.');
+                cheer();
+            }, true));
+            if (!mine && short) {
+                const go = document.createElement('a');
+                go.className = 'button main-one';
+                go.href = 'season.html';
+                go.textContent = 'See the season’s levels';
+                all.push(go);
+            }
+            if (mine && p.field === 'stand') {
+                const two = document.createElement('div');
+                two.className = 'two';
+                for (const [key, side] of SIDES) {
+                    const there = loadStyle()[key] === p.value;
+                    two.append(make(there ? `Clear ${side.toLowerCase()}` : `Stand it ${side.toLowerCase()}`, redo(() => there ? putAway(p, key) : use(p, key), there ? 'Put away.' : `It stands ${side.toLowerCase()} of the arcade’s door.`), !there));
+                }
+                all.push(two);
+            } else if (mine) all.push(make(on ? (worn(p) ? 'Take it off' : 'Stop using it') : (worn(p) ? 'Put it on' : 'Use it'), redo(() => on ? putAway(p) : use(p)), !on));
+            if (mine) all.push(make('Give it back', redo(() => { putAway(p); giveBack(p); }, 'Given back. You have all its tickets again.')));
+            $('buttons').replaceChildren(...all);
+        }
+        // The shelves behind show the change; what you wear is on every picture of you.
+        function changed() {
+            draw();
+            keepPortrait(loadLook(), studio);
+        }
+        function cheer() {
+            if (calm) return;
+            const at = $('big').hidden ? $('bigSky') : $('big');
+            at.animate({ transform: ['scale(.85)', 'scale(1.08)', 'scale(1)'] }, { duration: 450, easing: 'ease-out' });
+        }
+
+        function close() {
+            if (!$('one').open) return;
+            $('one').close();
+            document.querySelector(`[data-id="${shown.id}"]`)?.focus({ preventScroll: true });
+        }
+        const shut = () => { if ($('one').open) window.top === window ? history.back() : close(); };
+        $('shut').addEventListener('click', shut);
+        $('one').addEventListener('cancel', e => { e.preventDefault(); shut(); });
+        $('one').addEventListener('click', e => { if (e.target === $('one')) shut(); });
+        addEventListener('popstate', close);
+
+        draw();
+        keepPortrait(loadLook(), studio);
+        addEventListener('pageshow', e => { if (e.persisted) draw(); });
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) draw(); });
+    </script>
+    <script src="shared/settings.js" data-gallery-depth="0"></script>
+</body>
+
+</html>

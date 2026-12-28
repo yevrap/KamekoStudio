@@ -235,13 +235,19 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
 #customize .groups button[aria-pressed=true] { background: var(--main); color: var(--on-main); }
 #customize footer { border-top: 1px solid var(--line); }
 #customize footer button { flex: 1; }
+#customize [hidden] { display: none; }
+#customize .offer { flex-wrap: wrap; }
+#customize .offer p { flex: 1 1 100%; font-size: 15px; line-height: 1.35; }
+#customize .offer .get { background: var(--main); color: var(--on-main); }
+/* What it costs, on a little ticket */
+.price { margin-left: 7px; padding: 1px 7px; border-radius: 5px; background: #ffd166; color: #3a1030; font-size: 13px; }
 #customize .fields { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 14px 14px; }
 #customize fieldset { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
 #customize legend { font-size: 14px; font-weight: 600; color: var(--soft); margin-bottom: 6px; padding: 0; }
 #customize .row { display: flex; flex-wrap: wrap; gap: 8px; }
 .choice { position: relative; display: grid; place-items: center; min-width: 44px; min-height: 44px; border-radius: 12px; cursor: pointer; }
 .choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.chips .choice { padding: 0 14px; border: 1px solid var(--line); background: var(--card); font-weight: 600; font-size: 15px; }
+.chips .choice { display: flex; align-items: center; justify-content: center; padding: 0 14px; border: 1px solid var(--line); background: var(--card); font-weight: 600; font-size: 15px; }
 .chips .choice:has(:checked) { background: var(--main); color: var(--on-main); }
 .colors .choice { border-radius: 50%; background: var(--color); border: 2px solid var(--line); }
 .colors .choice:has(:checked), .colors .own { border: 3px solid var(--panel); box-shadow: 0 0 0 3px var(--main); }

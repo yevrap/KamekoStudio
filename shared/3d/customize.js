@@ -1,5 +1,6 @@
 // The Customize panel: a sheet at the bottom of a phone, a side panel on a wide screen.
 // It shows the choices it is given and reports each one as it is picked.
+import { isHere, ticketText } from '../prizes.js';
 
 function el(tag, cls, text) {
     const node = document.createElement(tag);
@@ -8,9 +9,10 @@ function el(tag, cls, text) {
     return node;
 }
 
+// trying: what costs tickets and is only tried on so far; see main.js.
 // tabs: [{ id, title, groups, get, set(values, key), shuffle, reset }]
 // onGroup(tab, group) says what is on show; onClose() when the panel asks to be closed.
-export function createCustomize(root, tabs, { onGroup, onClose }) {
+export function createCustomize(root, tabs, trying, { onGroup, onClose }) {
     let tab = tabs[0], group = tab.groups[0], shown = [];
 
     const header = el('header');
@@ -27,8 +29,15 @@ export function createCustomize(root, tabs, { onGroup, onClose }) {
     surprise.type = reset.type = 'button';
     surprise.addEventListener('click', () => { tab.shuffle(); sync(); });
     reset.addEventListener('click', () => { tab.reset(); sync(); });
+    // Takes their place while you try something on.
+    const offer = el('footer', 'offer'), words = el('p'), get = el('button', 'get', 'Get it'), no = el('button', '', 'No thanks');
+    words.setAttribute('role', 'status');
+    get.type = no.type = 'button';
+    get.addEventListener('click', () => { trying.get(); draw(); });
+    no.addEventListener('click', () => { trying.stop(); sync(); });
+    offer.append(words, get, no);
     footer.append(surprise, reset);
-    root.append(header, groups, body, footer);
+    root.append(header, groups, body, footer, offer);
 
     const chooser = (title, on, act) => {
         const button = el('button', '', title);
@@ -56,13 +65,15 @@ export function createCustomize(root, tabs, { onGroup, onClose }) {
         const row = el('div', 'row');
         set.append(row);
         const choose = value => {
-            tab.set({ ...tab.get(), [field.key]: value }, field.key);
+            trying.choose(tab, field, value);
             sync();
         };
-        const radios = (field.options || field.colors.map((color, i) => [color, `${field.label} ${i + 1}`])).map(([value, name]) => {
-            const holder = radio(field.key, value, false, name, () => choose(value));
+        const radios = (field.options?.filter(o => !o[2] || isHere(o[2])) || field.colors.map((color, i) => [color, `${field.label} ${i + 1}`])).map(([value, name, prize]) => {
+            const price = prize && trying.price(prize);
+            const holder = radio(field.key, value, false, price ? `${name}, ${ticketText(price)}` : name, () => choose(value));
             if (field.colors) holder.style.setProperty('--color', value);
             else holder.append(el('span', '', name));
+            if (price) holder.append(el('b', 'price', String(price)));
             row.append(holder);
             return holder.firstChild;
         });
@@ -91,6 +102,12 @@ export function createCustomize(root, tabs, { onGroup, onClose }) {
     function sync() {
         const values = tab.get();
         for (const { show } of shown) show(values);
+        const prize = trying.now();
+        offer.hidden = !prize;
+        footer.hidden = Boolean(prize);
+        if (!prize) return;
+        words.textContent = `${prize.name}. ${trying.words()}`;
+        get.hidden = !trying.canGet();
     }
 
     function draw() {
@@ -102,6 +119,7 @@ export function createCustomize(root, tabs, { onGroup, onClose }) {
     }
 
     function show(tabId, groupId) {
+        trying.stop();
         tab = tabs.find(t => t.id === tabId);
         group = tab.groups.find(g => g.id === groupId) || tab.groups[0];
         draw();

@@ -53,7 +53,7 @@ test('straight ahead from the start is the arcade, and you walk in', () => {
 });
 
 test('a tap finds a way round walls and cabinets to every game, from everywhere', () => {
-  const stands = [...GAMES.map(g => g.at), ...SHOPS.map(s => s.slug), 'map', 'medals'].map(at => nearestOpen(doorOf(at).stand));
+  const stands = [...GAMES.map(g => g.at), ...SHOPS.map(s => s.slug), 'map', 'medals', 'prizes'].map(at => nearestOpen(doorOf(at).stand));
   const corners = PLACES.map(p => nearestOpen(p));
   for (const from of [START, ...corners, ...stands]) {
     for (const to of stands) {
@@ -94,7 +94,7 @@ test('every arcade game has a door in the town, and every door opens a page', ()
 });
 
 test('you can stand at every door, and get that game there', () => {
-  const doors = [...GAMES, ...['wardrobe', 'workshop', 'map', 'medals'].map(slug => ({ slug, at: slug }))].map(g => ({ ...doorOf(g.at), slug: g.slug }));
+  const doors = [...GAMES, ...['wardrobe', 'workshop', 'map', 'medals', 'prizes'].map(slug => ({ slug, at: slug }))].map(g => ({ ...doorOf(g.at), slug: g.slug }));
   for (const door of doors) {
     const spot = nearestOpen(door.stand);
     assert.equal(doorNear(doors, spot.x, spot.z)?.slug, door.slug, `${door.slug} from ${spot.x}, ${spot.z}`);

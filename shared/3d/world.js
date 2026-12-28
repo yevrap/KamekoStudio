@@ -7,6 +7,7 @@ import { makePerson, NEIGHBORS } from './people.js';
 import { buildHall, cabinetPaint } from './hall.js';
 import { makeAir } from './air.js';
 import { makeEmblem, buildRooms } from './shops.js';
+import { makeStands } from './pieces.js';
 
 // Two chosen colors make five roofs, and two make four walls.
 const roofs = ({ roofA, roofB }) => [roofA, roofB, mix(roofA, COLOR.plum, 0.4), mix(roofB, COLOR.plum, 0.4), mix(roofA, COLOR.gold, 0.35)];
@@ -407,6 +408,7 @@ export function buildWorld() {
     const hallLight = new THREE.Color();
     const rooms = buildRooms(scene);
     const lamplit = [...hall.lamplit, ...rooms.lamplit, cabinetPaint];
+    const stands = makeStands(scene);
     const air = makeAir();
     scene.add(air.points);
     let green = null, greenKind = '', pavingKind = '';
@@ -452,8 +454,8 @@ export function buildWorld() {
                 hillA: mix(style.grass, 0x4f9fa8, 0.4), hillB: mix(style.grass, 0x8fd0d8, 0.4)
             };
             if (style.bits !== 'flowers') Object.assign(colors, { bitC: style.bitColor, bitD: colors.bitB });
-            const wanted = style.trees + style.bits, redrawn = wanted !== greenKind;
-            if (redrawn) {
+            const wanted = style.trees + style.bits, greener = wanted !== greenKind, moved = stands.setStyle(style);
+            if (greener) {
                 greenKind = wanted;
                 if (green) {
                     scene.remove(green);
@@ -476,7 +478,7 @@ export function buildWorld() {
             bulb.color.set(look.lamps ? 0xffe2a0 : 0xfff8ee);
             pools.visible = Boolean(look.lamps);
             for (const house of houses) for (const glass of house.glass) glass.color.set(look.glass);
-            return redrawn;
+            return greener || moved;
         }
     };
     return world;

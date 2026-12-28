@@ -116,10 +116,22 @@ function drawNeck(s, look, shoulder) {
     } else if (neck === 'bow') {
         for (const side of [-1, 1]) s.add(neckColor, new THREE.ConeGeometry(0.055, 0.1, 4).rotateZ(side * Math.PI / 2).translate(side * 0.05, 1.03, -r - 0.035));
         s.ball(neckColor, 0.025, 0, 1.03, -r - 0.045);
+    } else if (neck === 'garland') {
+        for (let i = 0; i < 14; i++) {
+            const a = i / 14 * Math.PI * 2, z = Math.cos(a);
+            s.ball(i % 3 ? neckColor : COLOR.white, 0.05, Math.sin(a) * (r + 0.03), 1.05 - Math.max(0, -z) * 0.14, z * (r + 0.03), 1, 0.8, 1);
+        }
     } else if (neck === 'medal') {
         for (const side of [-1, 1]) s.add(neckColor, new THREE.BoxGeometry(0.03, 0.2, 0.015).rotateZ(side * 0.4).translate(side * 0.04, 0.97, -r - 0.035));
         s.add(COLOR.gold, new THREE.CylinderGeometry(0.05, 0.05, 0.025, 14).rotateX(Math.PI / 2).translate(0, 0.86, -r - 0.06));
     }
+}
+
+// A thin stick from one point to another.
+function between(a, b, r) {
+    const from = new THREE.Vector3(...a), to = new THREE.Vector3(...b), way = to.clone().sub(from);
+    return new THREE.CylinderGeometry(r, r, way.length(), 6)
+        .applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), way.normalize())).translate(...from.add(to).multiplyScalar(0.5).toArray());
 }
 
 function drawBack(s, look, hem) {
@@ -140,6 +152,36 @@ function drawBack(s, look, hem) {
             .add(COLOR.cream, lay(new THREE.BoxGeometry(0.03, 0.5, 0.008).translate(0, 0.16, 0.06)));
         const strap = new THREE.TorusGeometry(z + 0.06, 0.016, 6, 24).scale(1, 1.15, 1).rotateX(Math.PI / 2).rotateZ(0.75);
         s.add(COLOR.plum, strap.translate(0, 0.86, 0));
+    } else if (back === 'balloons') {
+        [[-0.24, 1.75, COLOR.gold], [0.04, 1.98, backColor], [0.3, 1.72, COLOR.mint]].forEach(([x, y, color]) => {
+            s.ball(color, 0.17, x, y, z + 0.22, 1, 1.2, 1).add(color, new THREE.ConeGeometry(0.035, 0.05, 6).translate(x, y - 0.22, z + 0.22));
+            s.add(COLOR.white, between([0, 0.85, z + 0.02], [x, y - 0.22, z + 0.22], 0.006));
+        });
+    } else if (back === 'jetpack') {
+        for (const x of [-0.1, 0.1]) {
+            s.tube(backColor, 0.1, 0.1, 0.4, x, 0.9, z + 0.1, 14).ball(COLOR.cream, 0.1, x, 1.1, z + 0.1, 1, 1.1, 1)
+                .tube(COLOR.plum, 0.04, 0.075, 0.08, x, 0.67, z + 0.09, 12)
+                .add(COLOR.gold, new THREE.ConeGeometry(0.055, 0.2, 10).rotateX(Math.PI).translate(x, 0.54, z + 0.09));
+            s.box(COLOR.plum, 0.04, 0.3, 0.03, x, 0.92, -(z + 0.005));
+        }
+    } else if (back === 'lantern') {
+        s.add(COLOR.wood, between([0.12, 0.6, z + 0.05], [-0.2, 1.85, z + 0.12], 0.018)).add(COLOR.wood, between([-0.2, 1.85, z + 0.12], [-0.46, 1.8, z + 0.12], 0.014));
+        s.tube(COLOR.plum, 0.05, 0.05, 0.03, -0.46, 1.74, z + 0.12, 12).ball(backColor, 0.15, -0.46, 1.6, z + 0.12, 1, 0.9, 1)
+            .tube(COLOR.gold, 0.152, 0.152, 0.02, -0.46, 1.6, z + 0.12, 16).tube(COLOR.plum, 0.05, 0.05, 0.03, -0.46, 1.46, z + 0.12, 12);
+    } else if (back === 'kite') {
+        const lay = geometry => geometry.rotateZ(0.5).translate(0, 0.95, z + 0.05);
+        s.add(backColor, lay(new THREE.CylinderGeometry(0.3, 0.3, 0.025, 4).rotateX(Math.PI / 2).scale(0.85, 1.25, 1)))
+            .add(COLOR.wood, lay(new THREE.BoxGeometry(0.02, 0.72, 0.02).translate(0, 0, 0.02))).add(COLOR.wood, lay(new THREE.BoxGeometry(0.48, 0.02, 0.02).translate(0, 0, 0.02)));
+        [[0.2, 0.52], [0.28, 0.4], [0.24, 0.27]].forEach(([x, y], i) => s.add(i % 2 ? COLOR.gold : COLOR.rose, new THREE.OctahedronGeometry(0.05).scale(1.4, 0.7, 0.5).translate(x, y, z + 0.06)));
+    } else if (back === 'shell') {
+        s.ball(COLOR.cream, 0.27, 0, 0.84, z - 0.01, 0.95, 1.12, 0.3).ball(backColor, 0.25, 0, 0.84, z + 0.03, 0.95, 1.12, 0.62);
+        for (const [x, y] of [[0, 0.84], [0, 1], [0, 0.68], [0.12, 0.92], [-0.12, 0.92], [0.12, 0.76], [-0.12, 0.76]]) {
+            s.ball(COLOR.leafDark, 0.05, x, y, z + 0.18 - ((x * x) + (y - 0.84) ** 2) * 1.6, 1, 1, 0.4);
+        }
+    } else if (back === 'bedroll') {
+        s.add(backColor, new THREE.CylinderGeometry(0.12, 0.12, 0.52, 18).rotateZ(Math.PI / 2).translate(0, 0.95, z + 0.11));
+        for (const x of [-0.262, 0.262]) s.add(COLOR.cream, new THREE.CylinderGeometry(0.085, 0.085, 0.02, 16).rotateZ(Math.PI / 2).translate(x, 0.95, z + 0.11));
+        for (const x of [-0.13, 0.13]) s.add(COLOR.wood, new THREE.TorusGeometry(0.123, 0.014, 6, 20).rotateY(Math.PI / 2).translate(x, 0.95, z + 0.11)).box(COLOR.wood, 0.035, 0.3, 0.03, x * 0.8, 0.92, -(z + 0.005));
     } else if (back === 'cape') {
         const cloth = new THREE.CylinderGeometry(0.17, 0.36, 0.75, 16, 1, true, -Math.PI * 0.42, Math.PI * 0.84);
         s.add(backColor, cloth.translate(0, 0.7, 0.03));
@@ -166,7 +208,7 @@ function drawHair(s, look) {
         return;
     }
     // Under a hat only the sides show, so nothing pokes through.
-    const covered = ['cap', 'beanie', 'sunhat', 'wizard'].includes(look.hat);
+    const covered = ['cap', 'beanie', 'sunhat', 'wizard', 'tophat', 'rainhat', 'nightcap'].includes(look.hat);
     s.ball(c, 0.295, 0, 0.055, 0.045, 1, covered ? 0.86 : 0.94, 0.96);
     if (!covered) s.ball(c, 0.13, -0.13, 0.17, -0.19, 1.1, 0.6, 0.6).ball(c, 0.13, 0.1, 0.18, -0.2, 1.2, 0.55, 0.6);
     if (hair === 'tuft' && !covered) s.ball(c, 0.09, 0.04, 0.35, 0.06, 0.7, 1, 1);
@@ -258,6 +300,51 @@ function drawHat(s, look) {
             s.add(c, new THREE.CylinderGeometry(0.095, 0.095, 0.07, 16).rotateZ(Math.PI / 2).translate(x * 0.32, -0.01, 0.03));
             s.add(COLOR.plum, new THREE.CylinderGeometry(0.06, 0.06, 0.02, 16).rotateZ(Math.PI / 2).translate(x * 0.362, -0.01, 0.03));
         }
+    } else if (hat === 'tophat') {
+        s.tube(c, 0.4, 0.4, 0.03, 0, 0.2, 0.03, 24).tube(c, 0.27, 0.24, 0.42, 0, 0.42, 0.03, 22).tube(COLOR.gold, 0.252, 0.246, 0.07, 0, 0.26, 0.03, 22);
+    } else if (hat === 'earmuffs') {
+        s.add(COLOR.cream, new THREE.TorusGeometry(0.335, 0.022, 8, 24, Math.PI).translate(0, 0.02, 0.03));
+        for (const x of [-1, 1]) for (let i = 0; i < 7; i++) {
+            const a = i / 6 * Math.PI * 2, out = i === 6 ? 0 : 0.055;
+            s.ball(c, 0.07, x * 0.33, -0.01 + Math.cos(a) * out, 0.03 + Math.sin(a) * out);
+        }
+    } else if (hat === 'wreath' || hat === 'leaves') {
+        for (let i = 0; i < 12; i++) {
+            const a = i / 12 * Math.PI * 2, x = Math.sin(a) * 0.3, z = Math.cos(a) * 0.29 + 0.03, y = 0.17 + Math.cos(a) * 0.03;
+            if (hat === 'leaves') {
+                const color = [c, COLOR.berry, COLOR.gold][i % 3];
+                s.add(color, new THREE.SphereGeometry(0.08, 8, 6).scale(0.55, 1.15, 0.25).rotateX(-0.35).rotateZ(i % 2 ? 0.4 : -0.3).rotateY(a).translate(x, y + 0.05, z));
+                continue;
+            }
+            s.ball(COLOR.leaf, 0.045, x, y, z, 1.2, 0.8, 1.2);
+            if (i % 2) continue;
+            for (let k = 0; k < 5; k++) {
+                const b = k / 5 * Math.PI * 2;
+                s.ball(i % 4 ? COLOR.white : c, 0.034, x + Math.cos(b) * 0.042 * Math.cos(a), y + 0.02 + Math.sin(b) * 0.042, z - Math.cos(b) * 0.042 * Math.sin(a));
+            }
+            s.ball(COLOR.gold, 0.026, x * 1.09, y + 0.02, (z - 0.03) * 1.09 + 0.03);
+        }
+    } else if (hat === 'rainhat') {
+        s.add(c, dome(0.315, 0.1, 0.95)).add(c, new THREE.CylinderGeometry(0.31, 0.47, 0.13, 26).rotateX(0.14).translate(0, 0.13, 0.05)).tube(COLOR.plum, 0.318, 0.322, 0.035, 0, 0.16, 0.035, 22);
+    } else if (hat === 'antennae') {
+        s.add(COLOR.plum, new THREE.TorusGeometry(0.325, 0.016, 8, 24, Math.PI).translate(0, 0.03, 0.02));
+        for (const x of [-1, 1]) s.add(COLOR.plum, between([x * 0.1, 0.33, 0.02], [x * 0.2, 0.58, -0.05], 0.012)).ball(c, 0.06, x * 0.2, 0.6, -0.05);
+    } else if (hat === 'stars') {
+        s.add(COLOR.cream, new THREE.TorusGeometry(0.33, 0.012, 6, 32).rotateX(Math.PI / 2 - 0.15).translate(0, 0.47, 0.03));
+        for (let i = 0; i < 7; i++) {
+            const a = i / 7 * Math.PI * 2, star = new THREE.Shape(Array.from({ length: 10 }, (_, k) => {
+                const b = k / 10 * Math.PI * 2, r = k % 2 ? 0.032 : 0.075;
+                return new THREE.Vector2(Math.sin(b) * r, Math.cos(b) * r);
+            }));
+            s.add(i % 2 ? COLOR.white : c, new THREE.ExtrudeGeometry(star, { depth: 0.025, bevelEnabled: false }).rotateY(a).translate(Math.sin(a) * 0.33, 0.47 + Math.cos(a) * 0.05, Math.cos(a) * 0.33 + 0.03));
+        }
+    } else if (hat === 'apple') {
+        s.ball(c, 0.13, -0.035, 0.45, 0.02, 0.85, 0.95, 1).ball(c, 0.13, 0.035, 0.45, 0.02, 0.85, 0.95, 1).tube(COLOR.wood, 0.012, 0.016, 0.1, 0, 0.6, 0.02, 6)
+            .add(COLOR.leaf, new THREE.SphereGeometry(0.06, 8, 6).scale(1.2, 0.3, 0.6).rotateZ(0.4).translate(0.07, 0.62, 0.02));
+    } else if (hat === 'nightcap') {
+        s.add(c, dome(0.325, 0.1, 0.9)).tube(COLOR.cream, 0.335, 0.335, 0.08, 0, 0.12, 0.03, 20);
+        [[0.05, 0.4, 0.17], [0.16, 0.46, 0.13], [0.27, 0.42, 0.1], [0.35, 0.31, 0.075]].forEach(([x, y, r]) => s.ball(c, r, x, y, 0.05));
+        s.ball(COLOR.cream, 0.07, 0.38, 0.19, 0.05);
     } else if (hat === 'flower') {
         for (let i = 0; i < 5; i++) {
             const a = i / 5 * Math.PI * 2;

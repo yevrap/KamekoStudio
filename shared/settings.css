@@ -642,6 +642,13 @@ html.ks-has-back { --back-space: var(--back-width, 92px); }
   cursor: pointer;
 }
 
+/* Skies from the prizes, for the pages with a .sky. By day dark words stand on them, by night light ones. */
+[data-sky=peach] { --day-sky: linear-gradient(#ffb08f, #ffd9b5 55%, #fff3e2); --night-sky: linear-gradient(#1d0c2c, #4a1d49 55%, #7d3850); }
+[data-sky=aurora] { --day-sky: linear-gradient(#7fdccb, #bff1e2 55%, #effff9); --night-sky: linear-gradient(#071a2e, #0f4450 55%, #1c685f); }
+[data-sky=lavender] { --day-sky: linear-gradient(#bfaef8, #dfd4fd 55%, #f8f4ff); --night-sky: linear-gradient(#140a30, #3a1f6e 55%, #6b3f92); }
+html[data-sky] body .sky, .sky-sample { --sky: var(--day-sky); }
+html[data-sky] body.dark-mode .sky, .dark-mode .sky-sample { --sky: var(--night-sky); }
+
 @media (prefers-reduced-motion: reduce) {
   #settings-panel, #settings-overlay, .ks-toast, #kameko-update-banner { transition: none; animation: none; }
 }

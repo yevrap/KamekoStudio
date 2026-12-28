@@ -1,6 +1,7 @@
 // What the town looks like: the choices, the themes and saving them. No drawing here;
 // world.js and hall.js draw a style. A theme is one full set of choices.
 import { clean, load } from './look.js';
+import { prizeOptions } from '../prizes.js';
 
 const SAVED = 'arcadeTown_style';
 
@@ -16,9 +17,13 @@ export const TOWN_GROUPS = [
     { id: 'theme', title: 'Theme', fields: [
         pick('theme', 'Theme', [['sunny', 'Sunny'], ['blossom', 'Blossom'], ['seaside', 'Seaside'], ['autumn', 'Autumn'], ['snow', 'Snow'], ['candy', 'Candy'], ['neon', 'Neon']]),
         pick('time', 'Time of day', [['auto', 'Automatic'], ['day', 'Day'], ['sunset', 'Sunset'], ['night', 'Night']]),
-        pick('air', 'In the air', [['none', 'Nothing'], ['petals', 'Petals'], ['leaves', 'Leaves'], ['snow', 'Snow'], ['bubbles', 'Bubbles'], ['fireflies', 'Fireflies']]),
+        pick('air', 'In the air', [['none', 'Nothing'], ['petals', 'Petals'], ['leaves', 'Leaves'], ['snow', 'Snow'], ['bubbles', 'Bubbles'], ['fireflies', 'Fireflies'], ...prizeOptions('air')]),
         color('sky', 'Daytime sky', ['#3f9df0', '#6fb8f5', '#35b8d8', '#7f9cf0', '#a78bf0', '#f58fb8', '#f5a86a', '#9fb4c9'], s => s.time === 'auto' || s.time === 'day')
     ] },
+    { id: 'stands', title: 'Decorations', fields: ['Left', 'Right'].flatMap(side => [
+        pick('stand' + side, side + ' of the arcade’s door', [['none', 'Nothing'], ...prizeOptions('stand')]),
+        color('stand' + side + 'Color', 'Its color', BRIGHTS, s => s['stand' + side] !== 'none')
+    ]) },
     { id: 'houses', title: 'Houses', fields: [
         color('roofA', 'Roofs', BRIGHTS),
         color('roofB', 'More roofs', BRIGHTS),
@@ -55,6 +60,8 @@ const SUNNY = {
     trees: 'round', leafA: '#4fb37a', leafB: '#35926b', bits: 'flowers', bitColor: '#ff5570', grass: '#8ed081', paving: 'cobbles', path: '#f6e2bf', water: '#4fc3ea',
     front: '#ffe3b8', trim: '#ff8570', awning: '#ff5570', paper: '#5b3fa8', panels: '#9c2850', carpetPattern: 'stars', carpet: '#3d2a78', runner: '#ff8570'
 };
+// The decorations aren't part of a theme: changing it leaves them where they are.
+export const DEFAULT_STYLE = { ...SUNNY, standLeft: 'none', standLeftColor: '#ff5570', standRight: 'none', standRightColor: '#ff5570' };
 const theme = changes => ({ ...SUNNY, ...changes });
 
 export const THEMES = {
@@ -88,6 +95,6 @@ export function mixed(roll = Math.random) {
 }
 
 const stored = TOWN_GROUPS.map(g => ({ ...g, fields: g.fields.filter(f => f.key !== 'theme') }));
-export const cleanStyle = saved => clean(stored, SUNNY, saved);
-export const loadStyle = () => load(SAVED, stored, SUNNY);
+export const cleanStyle = saved => clean(stored, DEFAULT_STYLE, saved);
+export const loadStyle = () => load(SAVED, stored, DEFAULT_STYLE);
 export const saveStyle = style => localStorage.setItem(SAVED, JSON.stringify(style));
