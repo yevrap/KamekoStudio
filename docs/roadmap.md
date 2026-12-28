@@ -96,8 +96,7 @@ New mechanics that add replayability.
 
 | ID | Item | Effort | Status | Notes |
 |----|------|--------|--------|-------|
-| p3-39 | [Arcade Town](games/music-town/README.md) — a handheld menu in VR | M | open | Yev: "a hand held menu with shortcuts to places like fast travel and settings too". One that games in VR can share. Next after p3-37. |
-| p3-43 | [Arcade Town](games/music-town/README.md) — walk into the Wardrobe and the Workshop | L | open | Yev, 2026-12-28: "i also want to be able to walk into the buildings to change the environment and player stuff. not just see the option and the door/color". Real rooms on every device: a mirror and outfits in one, small models of the themes in the other. Keep a quick way to change things from outside. After p3-39. |
+| p3-43 | [Arcade Town](games/music-town/README.md) — walk into the Wardrobe and the Workshop | L | open | Yev, 2026-12-28: "i also want to be able to walk into the buildings to change the environment and player stuff. not just see the option and the door/color". Real rooms on every device: a mirror and outfits in one, small models of the themes in the other. Keep a quick way to change things from outside. |
 | p3-38 | [Arcade Town](games/music-town/README.md) — all games playable without leaving VR | L | open | Yev wants "all the games to be working in vr". Start with River Run: see *Staying in VR* in its README. |
 | p3-24 | [Arcade Town](games/music-town/README.md) step 2 — Yev's first pieces of art | L | open | Waits on Yev's verdict on p3-29 and their first pieces: see the art list. |
 | p3-44 | [Arcade Town](games/music-town/README.md) — things in the town that do something | M | open | Low priority. Yev, 2026-12-28: "add some whimsey to the game. the water features and others things could have actions that could trigger some cool effects". |

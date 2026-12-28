@@ -56,3 +56,15 @@ test('select is the trigger or a pinch, and grab is the grip', () => {
   assert.equal(h.select, true);
   assert.equal(h.isHand, true);
 });
+
+test('B or Y asks for the menu once per press, and a hand never does', () => {
+  const read = createActions();
+  const c = controller(0, 0, [5]);
+  assert.equal(read([c])[0].menu, true);
+  assert.equal(read([c])[0].menu, false);
+  become(c, controller());
+  read([c]);
+  become(c, controller(0, 0, [5]));
+  assert.equal(read([c])[0].menu, true);
+  assert.equal(read([hand([5])])[0].menu, false);
+});

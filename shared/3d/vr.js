@@ -3,7 +3,9 @@
 import * as THREE from '../vendor/three-r185/three.module.min.js';
 import { createActions } from '../vr/actions.js';
 import { hopArc, groundAt, groundToward, walk, inHall, canStand, nearestOpen, findPath } from './town.js';
+import { createHandheld } from '../vr/handheld.js';
 import { createPanel } from './panel.js';
+import { townTabs } from './vr-menu.js';
 import { loadMoving, saveMoving, readSticks, snapTo, CLOSE_BY, PACE, RUN } from './moving.js';
 import { createHandSticks } from './hand-stick.js';
 import { reach } from './reach.js';
@@ -24,7 +26,8 @@ const EYES = 1.55;            // how high your eyes are lifted when you play sit
 // Dark edges: how far from the middle of your view they begin and are black, in radians.
 const EDGES = { some: [0.62, 0.95], strong: [0.36, 0.62] };
 
-export function createVR({ renderer, scene, camera, rig, music, targets, outside, places, placeOf, exact, onPlay, onSign, onPlace }) {
+// shortcuts: () => the places on the menu, and travel(id) takes you to one. standUp leaves the table.
+export function createVR({ renderer, scene, camera, rig, music, targets, outside, places, placeOf, exact, shortcuts, travel: goThere, standUp, onPlay, onSign, onPlace }) {
     const xr = renderer.xr;
     xr.enabled = true;
     xr.setReferenceSpaceType('local-floor');
@@ -35,6 +38,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
     const q = new THREE.Quaternion();
     const v = new THREE.Vector3();
     let arriving = null;      // where to stand on the first frame
+    let welcome = false;      // open the help on the first frame
     let blink = null;         // { time, act }
     let hops = 0, walked = 0;
     let moving = loadMoving();
@@ -51,20 +55,29 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
     const panel = createPanel(rig, {
         turnLeft: () => turnStep(1),
         turnRight: () => turnStep(-1),
-        musicOn: () => music.isOn(),
-        music: () => music.toggle(),
-        play: onPlay,
-        leave: () => xr.getSession().end()
-    }, {
+        menu: () => menu.toggle(),
+        play: onPlay
+    });
+    let kind = 'controller';
+    const choices = {
         get: () => moving,
         set(next) {
             const height = next.height !== moving.height;
             moving = next;
             saveMoving(next);
             halt();
-            if (height) blinkThen(() => { sitOrStand(); standAt(head.position.x, head.position.z); });
+            if (height && !table) blinkThen(() => { sitOrStand(); standAt(head.position.x, head.position.z); });
         }
+    };
+    const menu = createHandheld({
+        THREE, rig,
+        tabs: townTabs({ places: shortcuts, moving: choices, music, kind: () => kind, go(id) { menu.close(); goThere(id); } }),
+        footer: () => [
+            ...table ? [{ id: 'standUp', text: 'Stand up', act() { menu.close(); standUp(); } }] : [],
+            { id: 'leave', text: 'Leave VR', act: () => xr.getSession().end() }
+        ]
     });
+    const hideHelp = () => { if (menu.showing() === 'help') menu.close(); };
 
     const sticks = createHandSticks(rig);
     panel.follow(sticks.waiting, -0.56, 0.52, -0.24, 0.6);
@@ -120,10 +133,16 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
             hand.input = e.data;
             controller.visible = !e.data.hand;
         });
-        pointer.addEventListener('disconnected', () => { hand.input = hand.aim = hand.stick = hand.target = hand.calm = null; fingers.mesh.visible = false; if (table) table.drop(hand); });
+        pointer.addEventListener('disconnected', () => { hand.input = hand.aim = hand.stick = hand.target = hand.calm = null; fingers.mesh.visible = false; menu.drop(pointer); if (table) table.drop(hand); });
         pointer.addEventListener('selectstart', () => {
             point(hand);
             lead = hand;
+            if (hand.on && hand.on.menu) {
+                buzz(hand, 0.5, 20);
+                if (hand.on.id) menu.press(hand.on.id);
+                else menu.grab(pointer);
+                return;
+            }
             if (table) return table.press(hand);
             if (hand.on) buzz(hand, 0.5, 20);
             if (steers(hand) && !(hand.on && hand.on.id && hand.on.id !== 'play')) return takeStick(hand);
@@ -132,7 +151,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
             else if (hand.on) panel.press(hand.on.id);
             else startAim(hand, 'select');
         });
-        pointer.addEventListener('selectend', () => table ? table.release(hand) : hand.stick ? dropStick(hand) : release(hand, 'select'));
+        pointer.addEventListener('selectend', () => menu.holds(pointer) ? menu.drop(pointer) : table ? table.release(hand) : hand.stick ? dropStick(hand) : release(hand, 'select'));
         return hand;
     });
 
@@ -176,10 +195,9 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
         if (target.here) return onPlace(target);       // you stand there already: use it
         if (moving.move === 'point') return goTo(target);
         blinkThen(() => {
-            if (target.aim) rig.rotation.y = Math.atan2(target.x - target.aim.x, target.z - target.aim.z) - head.yaw;
-            standAt(target.x, target.z);
+            arriveAt(target);
         });
-        if (++hops === HOPS_LEARNED) panel.hideHelp();
+        if (++hops === HOPS_LEARNED) hideHelp();
     }
 
     const steady = new THREE.Vector3();
@@ -223,7 +241,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
             if (route) return;
         }
         blinkThen(() => standAt(to.x, to.z));
-        if (++hops === HOPS_LEARNED) panel.hideHelp();
+        if (++hops === HOPS_LEARNED) hideHelp();
     }
 
     function halt() { route = null; }
@@ -255,6 +273,11 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
         rig.position.set(x - v.x, table ? seat.lift : floor + lift, z - v.z);
         rig.updateMatrixWorld(true);
         placeHead();
+    }
+
+    function arriveAt({ x, z, aim }) {
+        if (aim) rig.rotation.y = Math.atan2(x - aim.x, z - aim.z) - head.yaw;
+        standAt(x, z);
     }
 
     // The table can't move, so you do: whatever chair you are in, its cards lie as far below
@@ -292,6 +315,9 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
     function act(hand, action) {
         const grabbed = action.grab && !hand.grabbing, letGo = !action.grab && hand.grabbing;
         hand.grabbing = action.grab;
+        if (action.menu) menu.toggle(hand.pointer);
+        if (letGo && menu.holds(hand.pointer)) return menu.drop(hand.pointer);
+        if (grabbed && hand.on && hand.on.menu) return menu.grab(hand.pointer);
         if (table) {
             // At a table a grip or a fist takes a card, like the trigger or a pinch.
             if (grabbed) table.press(hand);
@@ -341,7 +367,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
     function learnWalking(distance) {
         const before = walked;
         walked += distance;
-        if (before < WALK_LEARNED && walked >= WALK_LEARNED) panel.hideHelp();
+        if (before < WALK_LEARNED && walked >= WALK_LEARNED) hideHelp();
     }
 
     const ahead = new THREE.Vector3();
@@ -414,11 +440,19 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
         hand.origin.setFromMatrixPosition(hand.pointer.matrixWorld);
         hand.direction.set(0, 0, -1).transformDirection(hand.pointer.matrixWorld);
         if (!hand.fingertip) hand.tip.copy(hand.direction).multiplyScalar(0.05).add(hand.origin);
+        const was = hand.on && (hand.on.id || hand.on.sign);
+        const held = menu.holds(hand.pointer);
+        const onMenu = hand.input && !hand.aim && !hand.stick && !held && menu.point(hand.origin, hand.direction);
+        if (onMenu || held) {
+            hand.on = onMenu || { menu: true, id: null, distance: 0 };
+            hand.hit = null;
+            if (hand.on.id && hand.on.id !== was) buzz(hand, 0.2, 10);
+            return;
+        }
         if (table) {
             hand.on = hand.input ? table.point(hand) : null;
             return;
         }
-        const was = hand.on && (hand.on.id || hand.on.sign);
         hand.on = hand.input && !hand.aim && !hand.stick ? panel.point(hand.origin, hand.direction, bare(hand)) || pointAtSign(hand) : null;
         const now = hand.on && (hand.on.id || hand.on.sign);
         if (now && now !== was) buzz(hand, 0.2, 10);
@@ -446,6 +480,8 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
         hand.fingertip = Boolean(pose);
         if (!pose) return;
         rig.localToWorld(hand.tip.copy(pose.transform.position));
+        const onMenu = menu.poke(hand.tip, hand.finger);
+        if (onMenu) return menu.press(onMenu);
         if (table) return table.poke(hand.tip, hand.finger);
         if (hand.stick) return;
         const pushed = panel.poke(hand.tip, hand.finger);
@@ -464,7 +500,9 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
             p.setXYZ(1, v.x, v.y, v.z);
             p.needsUpdate = true;
         }
-        panel.hover(hands.filter(h => h.on && h.on.id).map(h => h.on.id));
+        const lit = hands.filter(h => h.on && h.on.id);
+        panel.hover(lit.filter(h => !h.on.menu).map(h => h.on.id));
+        menu.hover(lit.filter(h => h.on.menu).map(h => h.on.id));
 
         arc.visible = marker.visible = marker2.visible = false;
         if (table) return;
@@ -526,6 +564,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
     return {
         head,
         panel,
+        menu,
 
         // Sit down at a card table (durak-table.js), facing north, and stand up from it.
         sit(at) {
@@ -540,19 +579,19 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
                 at.sit();
             });
         },
-        stand({ x, z }) {
-            blinkThen(() => {
-                table.leave();
-                table = null;
-                panel.stow(false);
-                standAt(x, z);
-            });
-        },
         fitTable: () => { if (table) fitTable(); },
         isSeated: () => Boolean(table),
-        hopTo({ x, z }) {
+        // To a place at once, also from the table. aim: what to face there, if anything.
+        hopTo(to) {
             halt();
-            blinkThen(() => standAt(x, z));
+            blinkThen(() => {
+                if (table) {
+                    table.leave();
+                    table = null;
+                    panel.stow(false);
+                }
+                arriveAt(to);
+            });
         },
         goTo,
         target: side => (hands.find(h => h.input && h.input.handedness === side) || {}).target || null,       // for tests
@@ -566,11 +605,11 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
                 then();
             });
         },
-        leaveRoom({ x, z }, then) {
+        leaveRoom(to, then) {
             blinkThen(() => {
                 room = false;
                 floor = 0;
-                standAt(x, z);
+                arriveAt(to);
                 then();
             });
         },
@@ -591,6 +630,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
                 if (table) table.leave();
                 table = null;
                 panel.close();
+                menu.close();
                 rig.position.set(0, 0, 0);
                 rig.rotation.set(0, 0, 0);
                 onEnd();
@@ -607,9 +647,20 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
                 standAt(arriving.x, arriving.z);
                 arriving = null;
                 panel.open();
+                welcome = true;
             }
             const actions = readActions(frame.session.inputSources);
-            panel.update(dt, head.local, head.yaw, actions.some(a => a.isHand));
+            const now = actions.some(a => a.isHand) ? 'hand' : 'controller';
+            if (now !== kind) {
+                kind = now;
+                menu.redraw();
+            }
+            panel.update(dt, head.local, head.yaw);
+            menu.update(head.local, head.yaw);
+            if (welcome) {
+                welcome = false;
+                menu.open(null, 'help');
+            }
             for (const action of actions) {
                 const hand = hands.find(h => h.input === action.source);
                 if (hand) act(hand, action);

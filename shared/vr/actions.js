@@ -4,9 +4,11 @@
  *   Trigger or pinch     select: press what you point at
  *   Grip or fist         grab: hold a thing
  *   Thumbstick           moves you; left and right turn in steps
+ *   B or Y               opens the handheld menu (handheld.js)
  *   Thumb gestures       hands only: swipe left/right turns, forward/back steps, tap aims
  *
- * Either hand does everything. The Quest's own menu button and palm pinch are left alone.
+ * Either hand does everything. The Quest's own menu button and palm pinch are left alone:
+ * they take you out of VR (developers.meta.com/horizon/documentation/web/webxr-hands).
  * The mapping follows Meta's locomotion and interaction input maps
  * (developers.meta.com/vr/design/locomotion-input-maps). A hand's thumb gestures sit on
  * buttons 5 to 9 of its gamepad and fire no events, so they are read every frame.
@@ -30,7 +32,7 @@ export function createActions() {
         return Array.from(inputSources || []).filter(s => s.targetRayMode === 'tracked-pointer').map(source => {
             const gamepad = source.gamepad;
             const isHand = Boolean(source.hand);
-            const was = memory.get(source) || { gestures: [], flick: null, stickClick: false };
+            const was = memory.get(source) || { gestures: [], flick: null, stickClick: false, menu: false };
 
             // A flick counts once, until the stick comes back to the middle.
             const x = !isHand && gamepad && gamepad.axes.length > 3 ? gamepad.axes[2] : 0;
@@ -45,7 +47,8 @@ export function createActions() {
             const gestures = GESTURES.map((_, i) => isHand && pressed(gamepad, FIRST_GESTURE_BUTTON + i));
             const gesture = GESTURES.find((_, i) => gestures[i] && !was.gestures[i]) || null;
             const stickClick = !isHand && pressed(gamepad, 3);
-            memory.set(source, { gestures, flick, stickClick });
+            const menu = !isHand && pressed(gamepad, 5);
+            memory.set(source, { gestures, flick, stickClick, menu });
 
             const step = began || gesture;
             return {
@@ -59,7 +62,8 @@ export function createActions() {
                 stepForward: gesture === 'forward',
                 stickForward: flick === 'forward',                           // true while held
                 tap: gesture === 'tap',
-                cancel: stickClick && !was.stickClick
+                cancel: stickClick && !was.stickClick,
+                menu: menu && !was.menu
             };
         });
     };

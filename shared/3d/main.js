@@ -2,7 +2,7 @@
 // cabinet or a table. In a browser or in VR.
 // Design: docs/games/music-town/README.md
 import * as THREE from '../vendor/three-r185/three.module.min.js';
-import { START, HALL, TABLES, CABINETS, walk, findPath, placeAt, inHall, doorOf, doorNear, nearestOpen, landing, SHOPS } from './town.js';
+import { START, PLACES, HALL, TABLES, CABINETS, walk, findPath, placeAt, inHall, doorOf, doorNear, nearestOpen, landing, SHOPS } from './town.js';
 import { GAMES } from './games.js';
 import { buildWorld, fadeHouses } from './world.js';
 import { makeCabinet, makeGameSign, makePointer } from './hall.js';
@@ -228,7 +228,30 @@ function run() {
         return [...stops, wayIn, wayOut].filter(p => p.inside === inside && Math.hypot(p.x - x, p.z - z) < 22);
     }
     let durakTable = null;    // made when you first sit down at it
-    const vr = createVR({ renderer, scene, camera, rig, music, targets, outside, places, onPlay: () => door && openGame(door.game),
+    // Where the handheld menu in VR can take you: the places of the town, then the games.
+    const notGames = stops.filter(s => s.game.shop || s.game.map);
+    const square = { ...START, aim: HALL };
+    const shortcuts = [
+        { id: 'square', text: 'The square', group: 'Places', to: square },
+        { id: 'arcade', text: 'The arcade', group: 'Places', to: { x: HALL.x, z: HALL.z + 3.6, aim: { x: HALL.x, z: HALL.z - 5 } } },
+        ...notGames.map(s => ({ id: s.game.slug, text: s.game.name, group: 'Places', to: s })),
+        ...['The porch', 'The garden'].map(name => {
+            const place = PLACES.find(p => p.name === name);
+            return { id: name.split(' ')[1], text: name, group: 'Places', to: { ...nearestOpen({ x: place.x, z: place.z }) } };
+        }),
+        ...stops.filter(s => !notGames.includes(s)).map(s => ({ id: s.game.slug, text: s.game.name, group: 'Games', to: s }))
+    ];
+    function travel(id) {
+        const { to } = shortcuts.find(s => s.id === id);
+        vr.panel.setHome(null);
+        if (changing) vr.leaveRoom(to, leaveRoomInVR);
+        else vr.hopTo(to);
+    }
+
+    const vr = createVR({ renderer, scene, camera, rig, music, targets, outside, places, travel,
+        shortcuts: () => shortcuts.map(s => ({ ...s, here: Boolean(door && !vr.isSeated() && door.game.slug === s.id) })),
+        standUp: () => vr.hopTo(nearestOpen(doorOf('left table').stand)),
+        onPlay: () => door && openGame(door.game),
         placeOf: object => stops.find(s => s.game === doorAt(object).game),
         exact: object => board.targets.includes(object),
         onPlace: at => openGame(at.game),
@@ -299,9 +322,9 @@ function run() {
     function sitDown() {
         if (!durakTable) {
             const at = doors.find(d => d.game.slug === 'durak');
-            durakTable = createDurakTable(scene, at, () => {
-                vr.stand(nearestOpen(at.stand));
-            }, vr.fitTable);
+            durakTable = createDurakTable(scene, at, {
+                stand: () => vr.hopTo(nearestOpen(at.stand)), menu: () => vr.menu.toggle(), height: vr.fitTable
+            });
         }
         vr.sit(durakTable);
     }

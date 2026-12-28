@@ -1,16 +1,18 @@
 // A board in VR with choices on it: tabs, options, color swatches and buttons, and an X.
-// It draws what it is given and knows what is where; panel.js places it and handles pointing.
-import * as THREE from '../vendor/three-r185/three.module.min.js';
+// It draws what it is given and knows what is where; whoever makes one places it. handheld.js
+// is the menu that every game in VR can use. THREE is passed in: the town and River Run each
+// have their own version of it.
 
 export const PIXELS = 1000;          // per meter
 export const FONT = 'Inter, system-ui, sans-serif';
 
-export function board(w, h) {
+export function board(THREE, w, h) {
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(w * PIXELS);
     canvas.height = Math.round(h * PIXELS);
     const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
+    if (THREE.SRGBColorSpace) texture.colorSpace = THREE.SRGBColorSpace;
+    else texture.encoding = THREE.sRGBEncoding;       // r128
     texture.anisotropy = 4;
     const mesh = new THREE.Mesh(
         new THREE.PlaneGeometry(w, h),
@@ -26,12 +28,41 @@ export function rounded(g, x, y, w, h, r, color) {
     g.fill();
 }
 
+// Where a pointing ray meets a board: { x, y } in the board's own meters from its top left
+// corner, and how far away; or null. margin: how far past the edges still counts.
+export function meets(THREE, mesh, origin, direction, margin = 0) {
+    if (!mesh.visible) return null;
+    mesh.updateWorldMatrix(true, false);
+    const inverse = new THREE.Matrix4().copy(mesh.matrixWorld).invert();
+    const from = new THREE.Vector3().copy(origin).applyMatrix4(inverse);
+    const to = new THREE.Vector3().copy(origin).add(direction).applyMatrix4(inverse);
+    const { w, h } = mesh.userData;
+    const distance = -from.z / (to.z - from.z);
+    if (!(distance > 0)) return null;
+    const x = from.x + (to.x - from.x) * distance + w / 2;
+    const y = h / 2 - (from.y + (to.y - from.y) * distance);
+    return x < -margin || y < -margin || x > w + margin || y > h + margin ? null : { x, y, distance };
+}
+
+// Where a fingertip went through a board this frame, as above; or null.
+export function pushedThrough(THREE, mesh, tip, finger) {
+    const before = finger.get(mesh);
+    finger.delete(mesh);
+    if (!mesh.visible) return null;
+    mesh.updateWorldMatrix(true, false);
+    const p = mesh.worldToLocal(new THREE.Vector3().copy(tip));
+    const { w, h } = mesh.userData;
+    if (Math.abs(p.y) > h / 2 || Math.abs(p.x) > w / 2 || Math.abs(p.z) > 0.08 / mesh.scale.x) return null;
+    finger.set(mesh, p.z);
+    return before > 0 && p.z <= 0 ? { x: p.x + w / 2, y: h / 2 - p.y } : null;
+}
+
 const W = 1200, H = 900;
 const EDGE = 40, LABEL = 220, GAP = 12, CHIP = 68, SWATCH = 54;
 const TOP = 124, FOOT = 112;         // the title's strip, and the buttons' strip
 
-export function createMenu() {
-    const mesh = board(W / PIXELS, H / PIXELS);
+export function createMenu(THREE) {
+    const mesh = board(THREE, W / PIXELS, H / PIXELS);
     mesh.visible = false;
     const { g, texture } = mesh.userData;
     let make = null;                 // gives what to show, asked again after every press
@@ -102,7 +133,7 @@ export function createMenu() {
         g.textAlign = 'left';
         g.fillStyle = '#f1edff';
         font(56);
-        g.fillText(spec.title, EDGE, 66);
+        if (spec.title) g.fillText(spec.title, EDGE, 66);
 
         // The X.
         rounded(g, W - 112, 18, 92, 92, 46, lit.includes('close') ? '#ffffff' : '#ff9a4d');
@@ -121,13 +152,15 @@ export function createMenu() {
         if (spec.text) writeText(spec.text, y + 30);
         font(32);
         if (spec.tabs) {
+            // Without a title, the tabs take its place.
+            const top = spec.title ? y : (TOP - CHIP) / 2;
             let x = EDGE;
             for (const t of spec.tabs) {
                 const w = wide(t.text);
-                chip('tab ' + t.id, x, y, w, t);
+                chip('tab ' + t.id, x, top, w, t);
                 x += w + GAP;
             }
-            y += CHIP + 26;
+            if (spec.title) y += CHIP + 26;
         }
         const now = spec.tabs && spec.tabs.find(t => t.on).id;
         if (now !== tab) page = 0;
@@ -153,8 +186,9 @@ export function createMenu() {
             y += h;
         }
 
-        const buttons = [...spec.buttons || []];
+        const buttons = [...spec.buttons || []];       // what the caller has, and always last, its footer
         if (pages.length > 1) buttons.push({ id: 'more', text: page < pages.length - 1 ? 'More ›' : '‹ Back', act: () => { page = (page + 1) % pages.length; } });
+        buttons.push(...spec.footer || []);
         let x = EDGE;
         for (const b of buttons) {
             const w = wide(b.text);
@@ -167,7 +201,7 @@ export function createMenu() {
     return {
         mesh,
         shown: () => mesh.visible,
-        // make() returns { title, close, text, tabs, fields, buttons }; every choice has an act.
+        // make() returns { title, close, text, tabs, fields, buttons, footer }; every choice has an act.
         show(next) {
             make = next;
             page = 0;

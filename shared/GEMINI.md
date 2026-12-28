@@ -12,6 +12,7 @@
 - **`vendor/`**, **`fonts/`** — three.js, Tone.js and the web fonts, kept here so pages work offline. `three-r185/` is the ES-module build for the town (`3d/`), which needs a current release for VR; every other page uses r128.
 - **`covers/`**, **`art/`** — one cover per game (`<slug>.svg`, 400 × 300) for the home page, the drawer and the town, and the home page's clouds. AI-made stand-ins; a picture by Yevster replaces the file. Style: `docs/planning/art-direction.md`.
 - **`icons/`** — the home-screen icon. To change it, replace `source.png` (square, 1024×1024), then run `node scripts/make-icons.mjs && node scripts/bump-version.js`. Yevster drew it; don't change the artwork.
+- **`vr/handheld.js`** — the handheld menu every VR game can use, with its own tabs and buttons; how is at the top of the file. `vr/menu.js` draws its board. Keep B and Y free for it.
 - **`vr/actions.js`** — the arcade's one set of VR controls, for controllers and hands. Trigger or pinch presses, grip or fist holds, thumbstick moves and turns, thumb swipes turn. A VR page follows this set even if it reads the inputs itself.
 - **`3d/`** — Arcade Town, the page behind `3d.html`, in a browser or in VR. `town.js` is the plan and rules (no drawing, unit-tested), `games.js` the list of games; a new arcade game needs a spot in `CABINETS` in the first and a row in the second. `paint.js` has the colors and the drawing helpers, `hall.js` the arcade, `world.js` everything outside. Design: `docs/games/music-town/README.md`.
 
