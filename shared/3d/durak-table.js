@@ -6,8 +6,7 @@ import { buildCardFaceSvg, buildCardBackSvg } from '../../games/durak/cards.js';
 import { SUIT_IDS, RANK_MIN, RANK_MAX } from '../../games/durak/constants.js';
 import { t } from '../../games/durak/i18n.js';
 import { createDurak, defenseTargets, state, ME } from './durak-game.js';
-import { board, rounded, FONT } from './menu.js';
-import { pushedThrough } from './panel.js';
+import { board, rounded, FONT, pushedThrough } from '../vr/menu.js';
 
 const TOP = 0.772;                       // the table's surface, in meters
 const RADIUS = 0.65;
@@ -83,8 +82,9 @@ function cardGeometry(cell) {
 const SAVED = 'arcadeTown_tableHeight';
 const HIGHER = 0.04, MOST = 0.32;       // meters a press moves the table, and how far it goes
 
-// spot: the middle of the table. onStand: you pressed Stand up. onHeight: the table's height changed.
-export function createDurakTable(scene, spot, onStand, onHeight) {
+// spot: the middle of the table. on.stand and on.menu: you pressed that button. on.height: the
+// table's height changed.
+export function createDurakTable(scene, spot, on) {
     const near = value => Math.min(MOST, Math.max(-MOST, Number(value) || 0));
     let height = near(localStorage.getItem(SAVED));
     const game = createDurak();
@@ -116,7 +116,7 @@ export function createDurakTable(scene, spot, onStand, onHeight) {
     group.add(deck);
 
     const label = (w, h, x, z, size) => {
-        const mesh = board(w, h);
+        const mesh = board(THREE, w, h);
         mesh.position.set(x, TOP + 0.045, z);
         mesh.rotation.set(-1, 0, 0);
         mesh.userData.size = size;
@@ -132,7 +132,10 @@ export function createDurakTable(scene, spot, onStand, onHeight) {
     const lower = label(0.17, 0.055, 0.53, 0.2, 28);
     higher.position.y += 0.02;
     for (const side of [higher, lower]) side.rotation.set(-1, -0.35, 0, 'YXZ');
-    const buttons = [choice, stand, higher, lower];
+    const menu = label(0.13, 0.055, -0.52, 0.12, 28);
+    menu.position.y += 0.02;
+    menu.rotation.set(-1, 0.35, 0, 'YXZ');
+    const buttons = [choice, stand, menu, higher, lower];
 
     const frame = [0, 1].map(() => {
         const mesh = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.01, H + 0.01), new THREE.MeshBasicMaterial({ color: 0x6ff5d0 }));
@@ -179,6 +182,7 @@ export function createDurakTable(scene, spot, onStand, onHeight) {
         write(status, text, false, true);
         write(choice, game.isOver() ? t('gameover.playAgain').replace('▶ ', '') : game.choiceText(), lit.includes(choice));
         write(stand, 'Stand up', lit.includes(stand));
+        write(menu, 'Menu', lit.includes(menu));
         write(higher, 'Table up', lit.includes(higher));
         write(lower, 'Table down', lit.includes(lower));
     }
@@ -278,11 +282,12 @@ export function createDurakTable(scene, spot, onStand, onHeight) {
     }
 
     function press(button) {
-        if (button === stand) return onStand();
+        if (button === stand) return on.stand();
+        if (button === menu) return on.menu();
         if (button === higher || button === lower) {
             height = near(height + (button === higher ? HIGHER : -HIGHER));
             localStorage.setItem(SAVED, height.toFixed(2));
-            return onHeight();
+            return on.height();
         }
         if (game.isOver()) game.start();
         else game.choose();
@@ -291,7 +296,7 @@ export function createDurakTable(scene, spot, onStand, onHeight) {
 
     return {
         // For tests.
-        game, cards, group, buttons: { choice, stand, higher, lower },
+        game, cards, group, buttons: { choice, stand, menu, higher, lower },
 
         height: () => height,
 
@@ -330,11 +335,11 @@ export function createDurakTable(scene, spot, onStand, onHeight) {
         },
 
         press(hand) {
-            const on = hand.on;
-            if (!on || held) return;
-            if (on.button) press(on.button);
-            if (!on.card) return;
-            held = { item: on.card, hand, near: Boolean(on.near), reach: on.distance, time: 0, from: new THREE.Vector3(), at: new THREE.Vector3() };
+            const at = hand.on;
+            if (!at || held) return;
+            if (at.button) press(at.button);
+            if (!at.card) return;
+            held = { item: at.card, hand, near: Boolean(at.near), reach: at.distance, time: 0, from: new THREE.Vector3(), at: new THREE.Vector3() };
             carry(held.from);
             buzz(hand, 0.3);
         },
@@ -360,7 +365,7 @@ export function createDurakTable(scene, spot, onStand, onHeight) {
 
         // A fingertip pushed through a button.
         poke(tip, finger) {
-            const pushed = buttons.find(b => pushedThrough(b, tip, finger));
+            const pushed = buttons.find(b => pushedThrough(THREE, b, tip, finger));
             if (pushed) press(pushed);
         },
 

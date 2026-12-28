@@ -1554,6 +1554,48 @@ await test('town: Durak opens over the town, your music goes on, and Back or its
   assert(/\/(index\.html)?$/.test(new URL(page.url()).pathname), 'Home opened inside the layer: ' + page.url());
 });
 
+await test('town: in a headset’s browser window a press, the stick on the screen and the thumbstick all walk', async page => {
+  await page.setViewport({ width: 1280, height: 670 });
+  await page.setUserAgent('Mozilla/5.0 (X11; Linux x86_64; Quest 3) AppleWebKit/537.36 Chrome/130.0 OculusBrowser/35.0 VR Safari/537.36');
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForFunction(() => window.arcadeTown);
+  if (await page.$eval('#start', s => !s.hidden)) await page.click('#enter');
+  await page.waitForSelector('#pad-stick', { visible: true });
+  const at = () => page.evaluate(() => ({ ...arcadeTown.spot }));
+  const moved = (from, what) => page.waitForFunction(f => Math.hypot(arcadeTown.spot.x - f.x, arcadeTown.spot.z - f.z) > 0.6, { timeout: 6000 }, from)
+    .catch(() => { throw new Error(what + ' did not walk'); });
+  const rest = async () => { await sleep(400); return at(); };
+
+  // A press that drifts 22 pixels before it ends, as a pointing hand's does.
+  let from = await at();
+  await page.mouse.move(640, 560);
+  await page.mouse.down();
+  await page.mouse.move(655, 576, { steps: 3 });
+  await page.mouse.up();
+  await moved(from, 'a shaky press on the ground');
+  await page.waitForFunction(() => { const s = arcadeTown.spot, was = window.last; window.last = { ...s }; return was && was.x === s.x && was.z === s.z; }, { polling: 300, timeout: 8000 });
+
+  from = await rest();
+  const box = await (await page.$('#pad-stick')).boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + 25);
+  await page.mouse.down();
+  await moved(from, 'holding the top of the stick');
+  await page.mouse.up();
+  const stopped = await rest();
+  assert(stopped.z < from.z - 0.5, 'the top of the stick does not walk away from you');
+  await sleep(300);
+  assert((await at()).z === stopped.z, 'letting go of the stick did not stop you');
+
+  // The Quest's browser passes a thumbstick on as scrolling; pulled back, the page scrolls down.
+  await page.mouse.move(640, 300);
+  for (let i = 0; i < 12; i++) {
+    await page.mouse.wheel({ deltaY: 40 });
+    await sleep(80);
+  }
+  assert((await at()).z > stopped.z + 0.5, 'the thumbstick did not walk');
+  assert(await page.$eval('#north', n => n.hidden), 'the thumbstick turned the view');
+});
+
 await test('town: a phone that can open VR walks at once, and VR is a small button with a card that closes', async page => {
   await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
   await page.evaluateOnNewDocument(() => Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async () => true, addEventListener() {} } }));
@@ -1595,10 +1637,11 @@ await test('town: in VR, point at a far sign to go to its cabinet, then press Pl
   await page.waitForFunction(() => arcadeTown.state().inVR, { timeout: 5000 });
   await sleep(500);
   assert(!await page.evaluate(() => KamekoMusic.isPlaying()), 'music started by itself in VR');
-  await page.evaluate(() => arcadeTown.vr.panel.press('music'));
+  assert(await page.evaluate(() => arcadeTown.vr.menu.showing()) === 'help', 'no help on arrival');
+  await page.evaluate(() => { arcadeTown.vr.menu.press('tab settings'); arcadeTown.vr.menu.press('music on'); });
   await page.waitForFunction(() => KamekoMusic.isPlaying(), { timeout: 5000 });
-  await page.evaluate(() => arcadeTown.vr.panel.press('music'));
-  assert(!await page.evaluate(() => KamekoMusic.isPlaying()), 'the Music button did not pause the song');
+  await page.evaluate(() => arcadeTown.vr.menu.press('music off'));
+  assert(!await page.evaluate(() => KamekoMusic.isPlaying()), 'Music off did not pause the song');
   const pull = async () => {
     await sleep(300);
     await page.evaluate(() => quest.controllers.right.updateButtonValue('trigger', 1));
@@ -1606,10 +1649,9 @@ await test('town: in VR, point at a far sign to go to its cabinet, then press Pl
     await page.evaluate(() => quest.controllers.right.updateButtonValue('trigger', 0));
     await sleep(700);
   };
-  assert(await page.evaluate(() => arcadeTown.vr.panel.showing() === 'help'), 'no help on arrival');
-  await page.evaluate(() => aimAt(arcadeTown.vr.panel.center('close')));
+  await page.evaluate(() => aimAt(arcadeTown.vr.menu.center('close')));
   await pull();
-  assert(!await page.evaluate(() => arcadeTown.vr.panel.showing()), 'the X did not close the help');
+  assert(!await page.evaluate(() => arcadeTown.vr.menu.isOpen()), 'the X did not close the menu');
   await page.evaluate(() => arcadeTown.vr.hopTo({ x: 2.7, z: 4.2 }));
   await sleep(700);
   await page.evaluate(() => aimAt(arcadeTown.board.pointOf({ x: 14, z: -26 })));
@@ -1707,10 +1749,15 @@ for (const [slug, selector, text, begun] of ON_SCREEN) {
     await page.waitForFunction(begun, { timeout: 5000 });
     const pictures = await page.evaluate(() => arcadeTown.screen().page().cost.pictures);
     assert(pictures > 1, 'the screen still shows the first picture');
-    await page.evaluate(() => aimMesh(quest.controllers.right, arcadeTown.screen().out));
-    await sleep(200);
-    await hold(1);
-    await hold(0);
+    if (slug === 'tysiacha') {
+      // From the handheld menu instead of the button under the screen.
+      await page.evaluate(() => { arcadeTown.vr.menu.open(null); arcadeTown.vr.menu.press('standUp'); });
+    } else {
+      await page.evaluate(() => aimMesh(quest.controllers.right, arcadeTown.screen().out));
+      await sleep(200);
+      await hold(1);
+      await hold(0);
+    }
     await page.waitForFunction(() => !arcadeTown.screen() && !arcadeTown.vr.isSeated(), { timeout: 5000 });
     await sleep(300);
     const left = await page.evaluate(slug => ({ frames: document.querySelectorAll('iframe').length, state: arcadeTown.state(), slug }), slug);
@@ -1757,7 +1804,7 @@ await test('town: in VR River Run gets the headset, plays, and gives it back wit
   assert(await frames() > before, 'the town does not draw again');
 });
 
-await test('town: in VR the stick walks, bare hands walk too, low motion hops, and the choice is saved', async page => {
+await test('town: in VR you walk and hop with controllers and with bare hands, low motion only hops, and the choice is saved', async page => {
   await wearHeadset(page);
   await page.goto(TOWN, { waitUntil: 'load' });
   await page.waitForSelector('#start .vr-button', { visible: true });
@@ -1769,10 +1816,12 @@ await test('town: in VR the stick walks, bare hands walk too, low motion hops, a
   const stick = (hand, x, y) => page.evaluate((h, x, y) => quest.controllers[h].updateAxes('thumbstick', x, y), hand, x, y);
   const start = await at();
 
+  // Waits until you have come this far towards the arcade: the test browser draws slowly.
+  const until = z => page.waitForFunction(z => arcadeTown.spot.z < z, { timeout: 8000 }, z).catch(() => {});
   await stick('left', 0, -1);
-  await sleep(700);
+  await until(start.z - 0.5);
   await stick('left', 0, 0);
-  await sleep(150);
+  await sleep(300);
   const walked = await at();
   assert(walked.z < start.z - 0.4, 'the left stick did not walk forward');
   await stick('right', 1, 0);
@@ -1786,10 +1835,24 @@ await test('town: in VR the stick walks, bare hands walk too, low motion hops, a
   await sleep(150);
   await stick('right', 0, 0);
 
-  // Low motion, from the help board: the same stick now aims a hop and does not slide you.
-  await page.evaluate(() => { arcadeTown.vr.panel.press('help'); arcadeTown.vr.panel.press('help'); });
-  if (await page.evaluate(() => arcadeTown.vr.panel.showing()) !== 'help') await page.evaluate(() => arcadeTown.vr.panel.press('help'));
-  await page.evaluate(() => arcadeTown.vr.panel.press('lowMotion'));
+  // The trigger hops while the stick walks, and so does the turning stick, pushed forward.
+  await page.evaluate(() => { arcadeTown.vr.menu.press('close'); arcadeTown.vr.hopTo({ x: 0, z: 5 }); quest.controllers.right.position.set(0.2, 1.3, -0.3); quest.controllers.right.quaternion.set(-0.1, 0, 0, 0.995); });
+  await sleep(700);
+  await page.evaluate(() => quest.controllers.right.updateButtonValue('trigger', 1));
+  await sleep(200);
+  await page.evaluate(() => quest.controllers.right.updateButtonValue('trigger', 0));
+  await sleep(500);
+  const hopped = await at();
+  assert(hopped.z < 4, 'the trigger did not hop, at ' + hopped.z);
+  await stick('right', 0, -1);
+  await sleep(300);
+  assert(Math.abs((await at()).z - hopped.z) < 0.02, 'the turning stick slides you');
+  await stick('right', 0, 0);
+  await sleep(500);
+  assert((await at()).z < hopped.z - 0.5, 'the turning stick did not hop');
+
+  // Low motion, from the menu's settings: the same stick now aims a hop and does not slide you.
+  await page.evaluate(() => { const { menu } = arcadeTown.vr; menu.open(null, 'settings'); menu.press('lowMotion on'); menu.press('close'); });
   assert(await page.evaluate(() => JSON.parse(localStorage.getItem('arcadeTown_moving')).move) === 'hop', 'low motion was not saved');
   const before = await at();
   await page.evaluate(() => quest.controllers.left.quaternion.set(-0.1, 0, 0, 0.995));
@@ -1800,7 +1863,7 @@ await test('town: in VR the stick walks, bare hands walk too, low motion hops, a
   await stick('left', 0, 0);
   await sleep(700);
   assert((await at()).z < before.z - 0.5, 'letting go of the stick did not hop');
-  await page.evaluate(() => { arcadeTown.vr.panel.press('lowMotion'); arcadeTown.vr.panel.press('close'); arcadeTown.vr.hopTo({ x: 0, z: 5 }); });
+  await page.evaluate(() => { const { menu } = arcadeTown.vr; menu.open(null, 'settings'); menu.press('lowMotion off'); menu.press('close'); arcadeTown.vr.hopTo({ x: 0, z: 5 }); });
   await sleep(700);
 
   // Bare hands: point a little beside the Wardrobe, and one pinch puts you before it, facing it.
@@ -1822,41 +1885,50 @@ await test('town: in VR the stick walks, bare hands walk too, low motion hops, a
   await page.waitForFunction(() => arcadeTown.state().door === 'wardrobe', { timeout: 5000 });
   assert(Math.abs(await page.evaluate(() => arcadeTown.state().heading) - Math.PI / 2) < 0.3, 'you do not face the Wardrobe');
 
-  // The other way: a pinch goes to the place pointed at; a held pinch pulls you along.
+  // A pinch that is held is a stick: push to walk, sideways to turn, let go to stop.
   await page.evaluate(() => {
-    arcadeTown.vr.panel.press('moving');
-    arcadeTown.vr.panel.press('hands pull');
-    arcadeTown.vr.panel.press('close');
     arcadeTown.rig.rotation.y = 0;
     arcadeTown.vr.hopTo({ x: 0, z: 5 });
+    quest.hands.right.position.set(0.2, 1.25, -0.3);
+    quest.hands.right.quaternion.set(-0.08, 0, 0, 0.997);     // the way a hand hangs: past the row of buttons
   });
   await sleep(700);
-  await page.evaluate(() => {
-    quest.primaryInputMode = 'hand';
-    quest.hands.right.position.set(0.3, 1.35, -0.4);
-    quest.hands.right.quaternion.set(-0.08, 0, 0, 0.997);
-  });
-  await sleep(400);
   const pinch = v => page.evaluate(v => quest.hands.right.updatePinchValue(v), v);
+  const hand = (x, y, z) => page.evaluate((x, y, z) => quest.hands.right.position.set(x, y, z), x, y, z);
   const open = await at();
   await pinch(1);
-  await sleep(200);
-  await pinch(0);
-  await page.waitForFunction(z => arcadeTown.spot.z < z - 1, { timeout: 6000 }, open.z);
-  let pulled = await at();
-  for (let moved = 1; moved > 0.01;) {      // until you have got there
-    await sleep(400);
-    const now = await at();
-    moved = Math.abs(now.z - pulled.z);
-    pulled = now;
-  }
-  await pinch(1);
-  await sleep(200);
-  await page.evaluate(() => quest.hands.right.position.set(0.3, 1.35, -0.15));
-  await sleep(1200);
-  await pinch(0);
   await sleep(150);
-  assert((await at()).z > pulled.z + 0.3, 'pulling a pinched hand back did not walk you back');
+  await hand(0.2, 1.25, -0.42);
+  await until(open.z - 0.5);
+  const pushed = await at();
+  assert(pushed.z < open.z - 0.4, 'pushing a held pinch did not walk');
+  await hand(0.32, 1.25, -0.3);
+  await page.waitForFunction(turn => arcadeTown.rig.rotation.y < turn - 0.7, { timeout: 5000 }, pushed.turn).catch(() => {});
+  assert((await at()).turn < pushed.turn - 0.7, 'pushing it sideways did not turn you');
+  await pinch(0);
+  await sleep(300);
+  const stopped = await at();
+  await sleep(300);
+  assert(Math.hypot((await at()).x - stopped.x, (await at()).z - stopped.z) < 0.01, 'letting go did not stop you, or it hopped');
+  await pinch(1);
+  await sleep(800);
+  await pinch(0);
+  await sleep(500);
+  assert(Math.hypot((await at()).x - stopped.x, (await at()).z - stopped.z) < 0.01, 'a long still pinch hopped');
+
+  // Picking up the controllers in the middle of a push stops it, and their sticks work at once.
+  await pinch(1);
+  await sleep(150);
+  await hand(0.32, 1.25, -0.45);
+  await sleep(200);
+  await page.evaluate(() => { quest.primaryInputMode = 'controller'; arcadeTown.vr.hopTo({ x: 0, z: 5 }); });
+  await sleep(500);
+  const picked = await at();
+  assert(Math.hypot(picked.x, picked.z - 5) < 0.01, 'the hand went on walking you');
+  await stick('left', 0, -1);
+  await page.waitForFunction(p => Math.hypot(arcadeTown.spot.x - p.x, arcadeTown.spot.z - p.z) > 0.3, { timeout: 8000 }, picked).catch(() => {});
+  await stick('left', 0, 0);
+  assert(Math.hypot((await at()).x - picked.x, (await at()).z - picked.z) > 0.2, 'the stick did not walk after the change');
 });
 
 await test('town: in VR the Wardrobe and the Workshop change things without leaving VR', async page => {
@@ -1881,9 +1953,6 @@ await test('town: in VR the Wardrobe and the Workshop change things without leav
   await press('tab hair');
   await press('hair long');
   assert((await saved('arcadeTown_look')).hair === 'long', 'the hair was not saved');
-  await press('help');
-  await press('close');
-  assert(await page.evaluate(() => arcadeTown.vr.panel.showing()) === 'wardrobe', 'closing the help did not bring the choices back');
   await press('close');
   await page.waitForFunction(() => !arcadeTown.me.visible && arcadeTown.state().door === 'wardrobe', { timeout: 5000 });
   assert(await page.evaluate(() => arcadeTown.rig.position.y) === 0, 'the way out does not lead back to the square');
@@ -1896,10 +1965,88 @@ await test('town: in VR the Wardrobe and the Workshop change things without leav
 
   // Leaving VR from inside the Wardrobe puts you back at its door, on the flat page.
   await enter('wardrobe');
-  await press('leave');
+  await page.evaluate(() => { arcadeTown.vr.menu.open(); arcadeTown.vr.menu.press('leave'); });
   await page.waitForFunction(() => !arcadeTown.state().inVR, { timeout: 5000 });
   await page.click('#enter');
   await page.waitForFunction(() => arcadeTown.state().door === 'wardrobe' && arcadeTown.me.position.y > -1, { timeout: 5000 });
+});
+
+await test('town: in VR the handheld menu takes you places, with one controller, a bare hand, and from the table', async page => {
+  await wearHeadset(page);
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#start .vr-button', { visible: true });
+  await page.evaluate(async () => {
+    window.THREE = await import('/shared/vendor/three-r185/three.module.min.js');
+    quest.position.set(0, 1.6, 0);
+    quest.controllers.left.connected = false;
+    window.aimAt = target => {
+      const from = new THREE.Vector3(0.2, 1.3, -0.25);
+      const to = arcadeTown.rig.worldToLocal(new THREE.Vector3().copy(target));
+      const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(from, to, new THREE.Vector3(0, 1, 0)));
+      for (const hand of [quest.controllers.right, quest.hands.right]) {
+        hand.position.set(from.x, from.y, from.z);
+        hand.quaternion.set(q.x, q.y, q.z, q.w);
+      }
+    };
+  });
+  await page.click('#start .vr-button');
+  await page.waitForFunction(() => arcadeTown.vr.menu.isOpen(), { timeout: 5000 });
+  await page.evaluate(() => arcadeTown.vr.menu.press('close'));
+  const push = async (id, value = 1) => {
+    await page.evaluate((id, value) => quest.controllers.right.updateButtonValue(id, value), id, value);
+    await sleep(250);
+  };
+  const click = async id => { await push(id, 1); await push(id, 0); };
+  const open = () => page.evaluate(() => arcadeTown.vr.menu.isOpen());
+  const door = slug => page.waitForFunction(slug => arcadeTown.state().door === slug, { timeout: 5000 }, slug);
+
+  await click('b-button');
+  assert(await open(), 'B did not open the menu');
+  await page.evaluate(() => aimAt(arcadeTown.vr.menu.center('tab go')));
+  await click('trigger');
+  await page.evaluate(() => aimAt(arcadeTown.vr.menu.center('go maze-warden')));
+  await click('trigger');
+  await door('maze-warden');
+  assert(!await open(), 'the menu stayed open after going somewhere');
+
+  // The grip carries it, and a trigger beside its buttons doesn't hop you away.
+  await click('b-button');
+  await page.evaluate(() => { const c = arcadeTown.vr.menu.center('leave'); c.x += 0.2; aimAt(c); });
+  await push('squeeze', 1);
+  const before = await page.evaluate(() => arcadeTown.vr.menu.mesh.position.x);
+  await page.evaluate(() => { quest.controllers.right.position.x += 0.15; });
+  await sleep(250);
+  await push('squeeze', 0);
+  assert(Math.abs(await page.evaluate(() => arcadeTown.vr.menu.mesh.position.x) - before - 0.15) < 0.02, 'the grip did not carry the menu');
+  await click('trigger');
+  await sleep(300);
+  assert(await page.evaluate(() => arcadeTown.state().door) === 'maze-warden', 'a trigger on an empty part of the menu moved you');
+  await click('b-button');
+  assert(!await open(), 'B did not close the menu');
+
+  // A bare hand: the Menu button, then a pinch.
+  await page.evaluate(() => { quest.primaryInputMode = 'hand'; arcadeTown.vr.panel.press('menu'); });
+  await sleep(500);
+  assert(await open(), 'the Menu button did not open the menu');
+  await page.evaluate(() => aimAt(arcadeTown.vr.menu.center('go durak')));
+  await sleep(300);
+  await page.evaluate(() => quest.hands.right.updatePinchValue(1));
+  await sleep(200);
+  await page.evaluate(() => quest.hands.right.updatePinchValue(0));
+  await door('durak');
+
+  // From the table straight to the garden.
+  await page.evaluate(() => arcadeTown.vr.panel.press('play'));
+  await page.waitForFunction(() => arcadeTown.vr.isSeated(), { timeout: 5000 });
+  await page.evaluate(() => { arcadeTown.vr.menu.open(); arcadeTown.vr.menu.press('go garden'); });
+  await page.waitForFunction(() => !arcadeTown.vr.isSeated() && arcadeTown.spot.z < -20, { timeout: 5000 });
+  // And out of the Wardrobe.
+  await page.evaluate(() => { arcadeTown.vr.menu.open(); arcadeTown.vr.menu.press('go wardrobe'); });
+  await door('wardrobe');
+  await page.evaluate(() => arcadeTown.vr.panel.press('play'));
+  await page.waitForFunction(() => arcadeTown.vr.panel.showing() === 'wardrobe', { timeout: 5000 });
+  await page.evaluate(() => { arcadeTown.vr.menu.open(); arcadeTown.vr.menu.press('go square'); });
+  await page.waitForFunction(() => !arcadeTown.vr.panel.showing() && !arcadeTown.me.visible && Math.abs(arcadeTown.spot.z - 6) < 0.1 && arcadeTown.rig.position.y === 0, { timeout: 5000 });
 });
 
 await test('town: Durak’s own page offers VR in a headset only, and it leads straight to the table', async page => {

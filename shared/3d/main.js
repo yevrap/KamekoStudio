@@ -2,7 +2,7 @@
 // cabinet or a table. In a browser or in VR.
 // Design: docs/games/music-town/README.md
 import * as THREE from '../vendor/three-r185/three.module.min.js';
-import { START, HALL, TABLES, CABINETS, walk, findPath, placeAt, inHall, doorOf, doorNear, nearestOpen, landing, SHOPS } from './town.js';
+import { START, PLACES, HALL, TABLES, CABINETS, walk, findPath, placeAt, inHall, doorOf, doorNear, nearestOpen, landing, SHOPS } from './town.js';
 import { GAMES } from './games.js';
 import { buildWorld, fadeHouses } from './world.js';
 import { makeCabinet, makeGameSign, makePointer } from './hall.js';
@@ -19,7 +19,9 @@ import { vrSupported, inHeadset } from '../vr/actions.js';
 
 const SPEED = 4.5;             // meters a second
 const STICK_REACH = 50;       // pixels
-const TAP = 10;               // pixels a tap may drift
+const TAP = inHeadset() ? 30 : 10;       // pixels a tap may drift; a pointing hand shakes more
+const PAD_REACH = 70;         // pixels, on the stick a headset's window has
+const SCROLL_WALKS = 200;     // milliseconds a step from a headset's thumbstick lasts, until the next one
 const SAVED_SPOT = 'arcadeTown_spot';
 const TAP_NEAR = 2.5;          // how far from open ground a tap may land and still walk you there
 
@@ -226,7 +228,30 @@ function run() {
         return [...stops, wayIn, wayOut].filter(p => p.inside === inside && Math.hypot(p.x - x, p.z - z) < 22);
     }
     let durakTable = null;    // made when you first sit down at it
-    const vr = createVR({ renderer, scene, camera, rig, music, targets, outside, places, onPlay: () => door && openGame(door.game),
+    // Where the handheld menu in VR can take you: the places of the town, then the games.
+    const notGames = stops.filter(s => s.game.shop || s.game.map);
+    const square = { ...START, aim: HALL };
+    const shortcuts = [
+        { id: 'square', text: 'The square', group: 'Places', to: square },
+        { id: 'arcade', text: 'The arcade', group: 'Places', to: { x: HALL.x, z: HALL.z + 3.6, aim: { x: HALL.x, z: HALL.z - 5 } } },
+        ...notGames.map(s => ({ id: s.game.slug, text: s.game.name, group: 'Places', to: s })),
+        ...['The porch', 'The garden'].map(name => {
+            const place = PLACES.find(p => p.name === name);
+            return { id: name.split(' ')[1], text: name, group: 'Places', to: { ...nearestOpen({ x: place.x, z: place.z }) } };
+        }),
+        ...stops.filter(s => !notGames.includes(s)).map(s => ({ id: s.game.slug, text: s.game.name, group: 'Games', to: s }))
+    ];
+    function travel(id) {
+        const { to } = shortcuts.find(s => s.id === id);
+        vr.panel.setHome(null);
+        if (changing) vr.leaveRoom(to, leaveRoomInVR);
+        else vr.hopTo(to);
+    }
+
+    const vr = createVR({ renderer, scene, camera, rig, music, targets, outside, places, travel,
+        shortcuts: () => shortcuts.map(s => ({ ...s, here: Boolean(door && !vr.isSeated() && door.game.slug === s.id) })),
+        standUp: () => gameScreen ? closeGame() : vr.hopTo(nearestOpen(doorOf('left table').stand)),
+        onPlay: () => door && openGame(door.game),
         placeOf: object => stops.find(s => s.game === doorAt(object).game),
         exact: object => board.targets.includes(object),
         onPlace: at => openGame(at.game),
@@ -300,6 +325,11 @@ function run() {
         const here = nearestOpen(spot);
         gameScreen = createGameScreen(scene, game, here, {
             back: closeGame,
+            menu: () => vr.menu.toggle(),
+            left() {
+                gameScreen = null;
+                door = null;                             // shows the new best score
+            },
             lend: async guest => {
                 await vr.lend(guest);
                 closeGame();
@@ -310,19 +340,15 @@ function run() {
 
     // Back to where you stood in the town.
     function closeGame() {
-        if (!gameScreen) return;
-        const here = gameScreen.head;
-        gameScreen = null;
-        door = null;                                     // shows the new best score
-        vr.stand(here);
+        if (gameScreen) vr.hopTo(gameScreen.head);
     }
 
     function sitDown() {
         if (!durakTable) {
             const at = doors.find(d => d.game.slug === 'durak');
-            durakTable = createDurakTable(scene, at, () => {
-                vr.stand(nearestOpen(at.stand));
-            }, vr.fitTable);
+            durakTable = createDurakTable(scene, at, {
+                stand: () => vr.hopTo(nearestOpen(at.stand)), menu: () => vr.menu.toggle(), height: vr.fitTable
+            });
         }
         vr.sit(durakTable);
     }
@@ -434,11 +460,19 @@ function run() {
         $('north').hidden = true;
     });
     canvas.addEventListener('contextmenu', e => e.preventDefault());
-    canvas.addEventListener('wheel', e => {
+    const scrolled = { x: 0, y: 0, until: 0 };
+    const onWheel = e => {
         e.preventDefault();
+        // A headset's browser passes on a thumbstick as scrolling. There it walks you.
+        if (inHeadset()) {
+            const push = Math.hypot(e.deltaX, e.deltaY);
+            if (push) Object.assign(scrolled, { x: e.deltaX / push, y: e.deltaY / push, until: performance.now() + SCROLL_WALKS });
+            return;
+        }
         const line = e.deltaMode ? 20 : 1;
         turnView(e.deltaX * line * 0.003, e.deltaY * line * 0.0015);
-    }, { passive: false });
+    };
+    for (const at of [canvas, $('pad')]) at.addEventListener('wheel', onWheel, { passive: false });
     canvas.addEventListener('pointerdown', e => {
         const second = e.pointerType !== 'mouse' && stick.id !== null && stick.id !== e.pointerId;
         if (gaze.id !== null || !(second || e.button === 2)) return;
@@ -494,6 +528,7 @@ function run() {
         if (e && e.pointerId !== stick.id) return;
         Object.assign(stick, { id: null, x: 0, y: 0 });
         $('stick').hidden = true;
+        if (!e) dropPad();
     }
     canvas.addEventListener('pointerup', e => {
         const tapped = e.pointerId === stick.id && stick.tap;
@@ -503,6 +538,35 @@ function run() {
     canvas.addEventListener('pointercancel', dropStick);
     // A phone follows a tap with a click, which would press whatever the tap has just opened.
     canvas.addEventListener('touchend', e => e.preventDefault(), { passive: false });
+
+    // The stick that is always there in a headset's window. Press anywhere on it and hold.
+    const padStick = $('pad-stick'), padKnob = padStick.querySelector('b');
+    let padId = null;
+    function pushPad(e) {
+        if (e.pointerId !== padId) return;
+        const box = padStick.getBoundingClientRect();
+        const dx = e.clientX - box.left - box.width / 2, dy = e.clientY - box.top - box.height / 2;
+        const far = Math.max(PAD_REACH, Math.hypot(dx, dy));
+        stick.x = dx / far;
+        stick.y = dy / far;
+        padKnob.style.transform = `translate(${stick.x * PAD_REACH}px, ${stick.y * PAD_REACH}px)`;
+    }
+    function dropPad() {
+        padId = null;
+        stick.x = stick.y = 0;
+        padKnob.style.transform = '';
+    }
+    padStick.addEventListener('pointerdown', e => {
+        if (padId !== null || stick.id !== null || e.button) return;
+        padStick.setPointerCapture(e.pointerId);
+        padId = e.pointerId;
+        pushPad(e);
+    });
+    padStick.addEventListener('pointermove', pushPad);
+    for (const end of ['pointerup', 'pointercancel']) padStick.addEventListener(end, e => { if (e.pointerId === padId) dropPad(); });
+    $('pad-left').addEventListener('click', () => turnView(Math.PI / 6, 0));
+    $('pad-right').addEventListener('click', () => turnView(-Math.PI / 6, 0));
+    $('pad').hidden = !inHeadset();
 
     addEventListener('keydown', e => {
         const key = e.key.toLowerCase();
@@ -678,6 +742,10 @@ function run() {
     function step(dt) {
         const pad = readPad();
         let x = stick.x + pad.x, y = stick.y + pad.y;
+        if (performance.now() < scrolled.until) {
+            x += scrolled.x;
+            y += scrolled.y;
+        }
         for (const key of keys) {
             if (TURNS[key]) turnView(TURNS[key] * dt * 2, 0);
             else {
@@ -900,7 +968,6 @@ function run() {
 
     function leaveVR() {
         inVR = false;
-        gameScreen = null;
         if (changing) leaveRoomInVR();
         me.visible = shade.visible = true;
         // A real step can end up inside a wall; go back to the nearest open ground.
@@ -924,7 +991,8 @@ function run() {
 
     const touch = matchMedia('(pointer: coarse)').matches;
     $('hint-close').addEventListener('click', () => { $('hint').hidden = true; });
-    $('hint-text').textContent = touch ? 'Drag to walk, or tap where you want to go. A second finger turns the view.'
+    $('hint-text').textContent = inHeadset() ? 'Point where you want to go and pull the trigger or pinch. Or hold the stick, or use a thumbstick.'
+        : touch ? 'Drag to walk, or tap where you want to go. A second finger turns the view.'
         : 'Walk with the arrow keys or WASD, or click where you want to go. Q and R turn the view.';
     // In a headset you choose between VR and the flat page. Anywhere else you are in the town
     // at once, and VR is a small button that says how.

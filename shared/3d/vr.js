@@ -3,9 +3,13 @@
 import * as THREE from '../vendor/three-r185/three.module.min.js';
 import { createActions } from '../vr/actions.js';
 import { hopArc, groundAt, groundToward, walk, inHall, canStand, nearestOpen, findPath } from './town.js';
+import { createHandheld } from '../vr/handheld.js';
 import { createPanel } from './panel.js';
-import { loadMoving, saveMoving, readSticks, snapTo, PACE, RUN } from './moving.js';
 import { createLender } from './lend.js';
+import { townTabs } from './vr-menu.js';
+import { loadMoving, saveMoving, readSticks, snapTo, CLOSE_BY, PACE, RUN } from './moving.js';
+import { createHandSticks } from './hand-stick.js';
+import { reach } from './reach.js';
 import { createHandModel, createControllerModel } from './hands.js';
 
 const STEP = 0.8;
@@ -17,13 +21,14 @@ const HOPS_LEARNED = 3;       // the help board goes away once you have hopped t
 const WALK_LEARNED = 8;       // or walked this many meters
 const TURN_AGAIN = 0.4;       // seconds between steps while you hold the stick to the side
 const TURN_SPEED = 1.9;       // radians a second, turning smoothly
-const PULL_START = 0.05;      // a pinched hand moved this far is walking you
-const PULL_FULL = 0.16;       // and this far, at full speed
+const QUICK = 500;            // milliseconds: a shorter pinch that pushes nothing hops where you point
+const PUSHED = 0.3;           // how far, of a full push, counts as pushing the stick
 const EYES = 1.55;            // how high your eyes are lifted when you play sitting down
 // Dark edges: how far from the middle of your view they begin and are black, in radians.
 const EDGES = { some: [0.62, 0.95], strong: [0.36, 0.62] };
 
-export function createVR({ renderer, scene, camera, rig, music, targets, outside, places, placeOf, exact, onPlay, onSign, onPlace }) {
+// shortcuts: () => the places on the menu, and travel(id) takes you to one. standUp leaves the table.
+export function createVR({ renderer, scene, camera, rig, music, targets, outside, places, placeOf, exact, shortcuts, travel: goThere, standUp, onPlay, onSign, onPlace }) {
     const xr = renderer.xr;
     xr.enabled = true;
     xr.setReferenceSpaceType('local-floor');
@@ -34,6 +39,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
     const q = new THREE.Quaternion();
     const v = new THREE.Vector3();
     let arriving = null;      // where to stand on the first frame
+    let welcome = false;      // open the help on the first frame
     let blink = null;         // { time, act }
     let hops = 0, walked = 0;
     let moving = loadMoving();
@@ -50,20 +56,32 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
     const panel = createPanel(rig, {
         turnLeft: () => turnStep(1),
         turnRight: () => turnStep(-1),
-        musicOn: () => music.isOn(),
-        music: () => music.toggle(),
-        play: onPlay,
-        leave: () => xr.getSession().end()
-    }, {
+        menu: () => menu.toggle(),
+        play: onPlay
+    });
+    let kind = 'controller';
+    const choices = {
         get: () => moving,
         set(next) {
             const height = next.height !== moving.height;
             moving = next;
             saveMoving(next);
             halt();
-            if (height) blinkThen(() => { sitOrStand(); standAt(head.position.x, head.position.z); });
+            if (height && !table) blinkThen(() => { sitOrStand(); standAt(head.position.x, head.position.z); });
         }
+    };
+    const menu = createHandheld({
+        THREE, rig,
+        tabs: townTabs({ places: shortcuts, moving: choices, music, kind: () => kind, go(id) { menu.close(); goThere(id); } }),
+        footer: () => [
+            ...table ? [{ id: 'standUp', text: table.wayOut || 'Stand up', act() { menu.close(); standUp(); } }] : [],
+            { id: 'leave', text: 'Leave VR', act: () => xr.getSession().end() }
+        ]
     });
+    const hideHelp = () => { if (menu.showing() === 'help') menu.close(); };
+
+    const sticks = createHandSticks(rig);
+    panel.follow(sticks.waiting, -0.56, 0.52, -0.24, 0.6);
 
     // Sitting down to play, you still see the town from a grown person's height.
     function sitOrStand() {
@@ -111,23 +129,30 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
         const controller = createControllerModel(), fingers = createHandModel();
         grip.add(controller);
         rig.add(pointer, grip, fingers.mesh);
-        const hand = { pointer, controller, fingers, input: null, aim: null, landing: null, on: null, from: new THREE.Vector3(), pull: null, finger: new Map(), beam: line(2), origin: new THREE.Vector3(), tip: new THREE.Vector3(), direction: new THREE.Vector3() };
+        const hand = { pointer, controller, fingers, input: null, aim: null, landing: null, on: null, stick: null, knuckle: new THREE.Vector3(), finger: new Map(), beam: line(2), origin: new THREE.Vector3(), tip: new THREE.Vector3(), direction: new THREE.Vector3() };
         pointer.addEventListener('connected', e => {
             hand.input = e.data;
             controller.visible = !e.data.hand;
         });
-        pointer.addEventListener('disconnected', () => { hand.input = null; hand.aim = hand.pull = null; fingers.mesh.visible = false; if (table) table.drop(hand); });
+        pointer.addEventListener('disconnected', () => { hand.input = hand.aim = hand.stick = hand.target = hand.calm = null; fingers.mesh.visible = false; menu.drop(pointer); if (table) table.drop(hand); });
         pointer.addEventListener('selectstart', () => {
             point(hand);
             lead = hand;
+            if (hand.on && hand.on.menu) {
+                buzz(hand, 0.5, 20);
+                if (hand.on.id) menu.press(hand.on.id);
+                else menu.grab(pointer);
+                return;
+            }
             if (table) return table.press(hand);
             if (hand.on) buzz(hand, 0.5, 20);
-            if (!hand.on && easy(hand)) return go(hand);
+            if (steers(hand) && !(hand.on && hand.on.id && hand.on.id !== 'play')) return takeStick(hand);
+            if (!hand.on && bare(hand)) return go(hand.target);
             if (hand.on && hand.on.sign) onSign(hand.on.sign, hand.on.point);
             else if (hand.on) panel.press(hand.on.id);
             else startAim(hand, 'select');
         });
-        pointer.addEventListener('selectend', () => table ? table.release(hand) : release(hand, 'select'));
+        pointer.addEventListener('selectend', () => menu.holds(pointer) ? menu.drop(pointer) : table ? table.release(hand) : hand.stick ? dropStick(hand) : release(hand, 'select'));
         return hand;
     });
 
@@ -137,19 +162,43 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
         if (motor && motor.pulse) motor.pulse(strength, ms).catch(() => {});
     }
 
-    // Bare hands have their own way of moving: point roughly, pinch once, and you are there.
-    const easy = hand => Boolean(hand.input && hand.input.hand) && moving.hands === 'easy' && !table && !room;
+    // A bare hand shows with a ring where a quick pinch would take you; pointing roughly will do.
+    // A pinch that you hold on to is a stick to walk with. Only one of the two ever happens:
+    // a pinch that has pushed the stick, or lasted, doesn't hop.
+    const bare = hand => Boolean(hand.input && hand.input.hand) && !table && !room;
+    const steers = hand => bare(hand) && moving.move === 'walk';
 
-    function go(hand) {
-        const { target } = hand;
+    function takeStick(hand) {
+        halt();
+        hand.stick = { middle: hand.knuckle.clone(), yaw: head.yaw, x: 0, y: 0, since: performance.now(), pushed: false, on: hand.on, to: hand.target };
+    }
+
+    function dropStick(hand) {
+        const { on, to, since, pushed } = hand.stick;
+        hand.stick = null;
+        if (pushed || performance.now() - since > QUICK) return;
+        if (on && on.sign) onSign(on.sign, on.point);
+        else if (on) panel.press(on.id);
+        else go(to);
+    }
+
+    function pushStick(hand) {
+        const { stick } = hand;
+        if (!stick) return;
+        if (!steers(hand)) return void (hand.stick = null);
+        Object.assign(stick, reach(stick.middle, hand.knuckle, stick.yaw));
+        if (Math.hypot(stick.x, stick.y) > PUSHED) stick.pushed = true;
+    }
+
+    function go(target) {
         if (!target) return;
         halt();
         if (target.here) return onPlace(target);       // you stand there already: use it
+        if (moving.move === 'point') return goTo(target);
         blinkThen(() => {
-            if (target.aim) rig.rotation.y = Math.atan2(target.x - target.aim.x, target.z - target.aim.z) - head.yaw;
-            standAt(target.x, target.z);
+            arriveAt(target);
         });
-        if (++hops === HOPS_LEARNED) panel.hideHelp();
+        if (++hops === HOPS_LEARNED) hideHelp();
     }
 
     const steady = new THREE.Vector3();
@@ -158,8 +207,9 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
         steady.copy(hand.direction);
         if (hand.calm) hand.calm.lerp(steady, 1 - Math.exp(-dt * 9)).normalize();
         else hand.calm = steady.clone();
-        const near = places(head.position);
-        const place = hand.hit && placeOf(hand.hit) || snapTo(near, hand.origin, hand.calm, hand.target);
+        // The place you are at doesn't pull the ring to it, or it would hold you there.
+        const near = places(head.position).filter(p => !p.here);
+        const place = hand.hit && placeOf(hand.hit) || snapTo(near, hand.origin, hand.calm, hand.target, hand.calm.y < -0.2 ? CLOSE_BY : undefined);
         if (place) return place;
         const spot = groundToward(hand.origin, hand.calm);
         return spot.ok ? { x: spot.x, z: spot.z } : null;
@@ -169,35 +219,30 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
 
     function startAim(hand, by) {
         if (hand.aim || room) return;
-        hands.forEach(h => { h.aim = h.pull = null; });
+        hands.forEach(h => { h.aim = null; });
         halt();
         lead = hand;
         hand.landing = null;
         hand.aim = by;
-        hand.from.copy(hand.pointer.position);
     }
 
     function release(hand, by) {
         if (hand.aim !== by) return;
         hand.aim = null;
-        if (hand.pull) {
-            hand.pull = null;
-            return;
-        }
         const landing = hand.landing;
         if (landing && landing.ok) goTo(landing);
     }
 
-    // To a place you picked, your own way: hop there, or walk round whatever is between.
+    // To a place you picked: hop there, or walk round whatever is between if you like that better.
     function goTo(to) {
-        if (!hopping()) {
-            halt();
+        halt();
+        if (moving.move === 'point') {
             const here = canStand(head.position.x, head.position.z) ? head.position : nearestOpen(head.position);
             route = findPath({ x: here.x, z: here.z }, nearestOpen(to));
             if (route) return;
         }
         blinkThen(() => standAt(to.x, to.z));
-        if (++hops === HOPS_LEARNED) panel.hideHelp();
+        if (++hops === HOPS_LEARNED) hideHelp();
     }
 
     function halt() { route = null; }
@@ -229,6 +274,11 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
         rig.position.set(x - v.x, table ? seat.lift : floor + lift, z - v.z);
         rig.updateMatrixWorld(true);
         placeHead();
+    }
+
+    function arriveAt({ x, z, aim }) {
+        if (aim) rig.rotation.y = Math.atan2(x - aim.x, z - aim.z) - head.yaw;
+        standAt(x, z);
     }
 
     // The table can't move, so you do: whatever chair you are in, its cards lie as far below
@@ -267,13 +317,18 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
     function act(hand, action) {
         const grabbed = action.grab && !hand.grabbing, letGo = !action.grab && hand.grabbing;
         hand.grabbing = action.grab;
+        if (action.menu) menu.toggle(hand.pointer);
+        if (letGo && menu.holds(hand.pointer)) return menu.drop(hand.pointer);
+        if (grabbed && hand.on && hand.on.menu) return menu.grab(hand.pointer);
         if (table) {
             // At a table a grip or a fist takes a card, like the trigger or a pinch.
             if (grabbed) table.press(hand);
             if (letGo) table.release(hand);
             return;
         }
-        if (moving.move !== 'walk') {
+        // The stick that doesn't walk you aims a hop when you push it forward.
+        const alone = hands.filter(h => h.input).length === 1;
+        if (!action.isHand && (moving.move !== 'walk' || !alone && action.source.handedness !== moving.stick)) {
             if (hand.aim === 'stick') {
                 if (action.cancel) hand.aim = null;
                 else if (!action.stickForward) release(hand, 'stick');
@@ -284,14 +339,8 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
         hand.stickUsed = action.stickForward;
         if (action.cancel) hand.running = true;
         if (Math.hypot(action.stick.x, action.stick.y) < 0.2) hand.running = false;
-        if (action.tap) {
-            if (easy(hand)) {
-                if (!hand.on) go(hand);
-            } else if (!hopping()) {
-                if (hand.landing && hand.landing.ok && !hand.on) goTo(hand.landing);
-            } else if (hand.aim === 'tap') release(hand, 'tap');
-            else startAim(hand, 'tap');
-        }
+        if (hand.stick) return;           // your thumb is busy pinching
+        if (action.tap && bare(hand) && !hand.on) go(hand.target);
         if (action.isHand && action.turn) turnStep(-action.turn);
         if (action.stepBack && (action.isHand || moving.move !== 'walk')) step(-STEP);
         if (action.stepForward) step(STEP);
@@ -320,15 +369,16 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
     function learnWalking(distance) {
         const before = walked;
         walked += distance;
-        if (before < WALK_LEARNED && walked >= WALK_LEARNED) panel.hideHelp();
+        if (before < WALK_LEARNED && walked >= WALK_LEARNED) hideHelp();
     }
 
     const ahead = new THREE.Vector3();
-    // Sticks and a pulling hand walk you; a route takes you to the place you picked.
+    // Sticks walk you, a controller's and a bare hand's; a route takes you to the place you picked.
     // The change of speed is instant on purpose: speeding up slowly is what makes people unwell.
     function travel(dt, actions) {
-        const sticks = actions.filter(a => !a.isHand && a.source.gamepad).map(a => ({ hand: a.source.handedness, ...a.stick }));
-        const asked = readSticks(sticks, moving);
+        const pushed = actions.filter(a => !a.isHand && a.source.gamepad).map(a => ({ hand: a.source.handedness, ...a.stick }));
+        for (const { stick, input } of hands) if (stick) pushed.push({ hand: input.handedness, x: stick.x, y: stick.y });
+        const asked = readSticks(pushed, moving);
         let gliding = false;
 
         if (!asked.turn) turned = 0;
@@ -344,7 +394,6 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
         }
 
         const pace = PACE[moving.speed] * dt;
-        const puller = hands.find(h => h.pull);
         if (room) {
             // Nothing to walk to.
         } else if (asked.side || asked.ahead) {
@@ -357,9 +406,6 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
             const go = pace * (walker && walker.running ? RUN : 1);
             glide((fx * asked.ahead - fz * asked.side) * go, (fz * asked.ahead + fx * asked.side) * go);
             gliding = true;
-        } else if (puller) {
-            glide(puller.pull.x * pace, puller.pull.z * pace);
-            gliding = Boolean(puller.pull.x || puller.pull.z);
         } else if (route && !(blink && blink.act)) {
             follow(pace * 1.2);
             gliding = true;
@@ -391,27 +437,25 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
         standAt(x, z);
     }
 
-    // A pinch that is held and moved walks you: the further the hand goes, the faster.
-    function readPull(hand) {
-        if (hand.aim !== 'select' || moving.move !== 'walk' || !hand.input || !hand.input.hand) return;
-        v.copy(hand.pointer.position).sub(hand.from).setY(0);
-        const far = v.length();
-        if (!hand.pull && far < PULL_START) return;
-        const strength = Math.min(1, Math.max(0, (far - PULL_START * 0.6) / (PULL_FULL - PULL_START * 0.6)));
-        hand.pull = v.multiplyScalar(far ? strength / far : 0).applyQuaternion(rig.quaternion).clone();
-    }
-
     function point(hand) {
         hand.pointer.updateWorldMatrix(true, false);
         hand.origin.setFromMatrixPosition(hand.pointer.matrixWorld);
         hand.direction.set(0, 0, -1).transformDirection(hand.pointer.matrixWorld);
         if (!hand.fingertip) hand.tip.copy(hand.direction).multiplyScalar(0.05).add(hand.origin);
+        const was = hand.on && (hand.on.id || hand.on.sign);
+        const held = menu.holds(hand.pointer);
+        const onMenu = hand.input && !hand.aim && !hand.stick && !held && menu.point(hand.origin, hand.direction);
+        if (onMenu || held) {
+            hand.on = onMenu || { menu: true, id: null, distance: 0 };
+            hand.hit = null;
+            if (hand.on.id && hand.on.id !== was) buzz(hand, 0.2, 10);
+            return;
+        }
         if (table) {
             hand.on = hand.input ? table.point(hand) : null;
             return;
         }
-        const was = hand.on && (hand.on.id || hand.on.sign);
-        hand.on = hand.input && !hand.aim ? panel.point(hand.origin, hand.direction) || pointAtSign(hand) : null;
+        hand.on = hand.input && !hand.aim && !hand.stick ? panel.point(hand.origin, hand.direction, bare(hand)) || pointAtSign(hand) : null;
         const now = hand.on && (hand.on.id || hand.on.sign);
         if (now && now !== was) buzz(hand, 0.2, 10);
     }
@@ -425,17 +469,23 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
         ray.set(hand.origin, hand.direction);
         const hit = ray.intersectObjects(seen, false)[0];
         hand.hit = hit && hit.object;
-        if (hit && easy(hand) && !exact(hit.object)) return null;      // findTarget takes you there
+        if (hit && bare(hand) && !exact(hit.object)) return null;      // findTarget takes you there
         return hit ? { id: null, sign: hit.object, point: hit.point, distance: hit.distance } : null;
     }
 
     function touch(hand, frame) {
-        const joint = hand.input && hand.input.hand && hand.input.hand.get('index-finger-tip');
-        const pose = joint && frame.getJointPose(joint, xr.getReferenceSpace());
+        const find = name => hand.input && hand.input.hand && frame.getJointPose(hand.input.hand.get(name), xr.getReferenceSpace());
+        const pose = find('index-finger-tip');
+        // The stick follows a knuckle: it goes where the hand goes, and a pinch hardly moves it.
+        const knuckle = find('index-finger-phalanx-proximal');
+        if (knuckle) hand.knuckle.copy(knuckle.transform.position);
         hand.fingertip = Boolean(pose);
         if (!pose) return;
         rig.localToWorld(hand.tip.copy(pose.transform.position));
+        const onMenu = menu.poke(hand.tip, hand.finger);
+        if (onMenu) return menu.press(onMenu);
         if (table) return table.poke(hand.tip, hand.finger);
+        if (hand.stick) return;
         const pushed = panel.poke(hand.tip, hand.finger);
         if (pushed) panel.press(pushed);
     }
@@ -443,7 +493,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
     function drawPointing(dt) {
         for (const hand of hands) {
             point(hand);
-            hand.target = easy(hand) && !hand.on ? findTarget(hand, dt) : null;
+            hand.target = bare(hand) && !hand.on && !hand.stick ? findTarget(hand, dt) : null;
             hand.beam.visible = Boolean(hand.on);
             if (!hand.on) continue;
             const p = hand.beam.geometry.attributes.position;
@@ -452,27 +502,17 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
             p.setXYZ(1, v.x, v.y, v.z);
             p.needsUpdate = true;
         }
-        panel.hover(hands.filter(h => h.on && h.on.id).map(h => h.on.id));
+        const lit = hands.filter(h => h.on && h.on.id);
+        panel.hover(lit.filter(h => !h.on.menu).map(h => h.on.id));
+        menu.hover(lit.filter(h => h.on.menu).map(h => h.on.id));
 
         arc.visible = marker.visible = marker2.visible = false;
         if (table) return;
-        for (const hand of hands) {
-            readPull(hand);
-            if (!hand.pull) continue;
-            // A line from where you pinched to where your hand is now.
-            const p = hand.beam.geometry.attributes.position;
-            rig.localToWorld(v.copy(hand.from));
-            p.setXYZ(0, v.x, v.y, v.z);
-            p.setXYZ(1, hand.origin.x, hand.origin.y, hand.origin.z);
-            p.needsUpdate = true;
-            hand.beam.visible = true;
-        }
-
         if (route) {
             showMarker(route[route.length - 1]);
             return;
         }
-        const easyHands = hands.filter(h => h.target);
+        const easyHands = hands.some(h => h.stick && h.stick.pushed) ? [] : hands.filter(h => h.target);
         for (const hand of easyHands) {
             const { target } = hand, end = target.aim || { x: target.x, y: 0.05, z: target.z };
             const p = hand.beam.geometry.attributes.position;
@@ -484,7 +524,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
         }
         if (easyHands.length) return;
         const aiming = hands.find(h => h.aim);
-        if (hopping()) {
+        if (hopping() || aiming && aiming.aim === 'stick') {
             if (!aiming) return;
             const landing = aiming.landing = hopArc(aiming.origin, aiming.direction);
             landing.points.forEach((p, i) => arc.geometry.attributes.position.setXYZ(i, p.x, p.y, p.z));
@@ -494,14 +534,14 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
             if (landing.ok) showMarker(landing);
             return;
         }
-        // Bare hands always show where a pinch would take you; controllers do when that is
-        // your way of moving, and otherwise while you hold the trigger.
+        // Controllers show where the trigger would take you when that is your way of moving,
+        // and otherwise while you hold it.
         for (const hand of hands) {
-            const pointing = !room && hand.input && !hand.on && !hand.pull && (hand.aim || moving.move === 'point' || hand.input.hand);
+            const pointing = !room && hand.input && !hand.input.hand && !hand.on && (hand.aim || moving.move === 'point');
             hand.landing = pointing ? groundAt(hand.origin, hand.direction) : null;
         }
         const shown = [aiming, lead, ...hands].find(h => h && h.landing && h.landing.ok);
-        if (shown && !hands.some(h => h.pull) && shade < 0.5) showMarker(shown.landing);
+        if (shown && shade < 0.5) showMarker(shown.landing);
     }
 
     function showMarker({ x, z }, size = 1, ring = marker) {
@@ -526,26 +566,20 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
     return {
         head,
         panel,
+        menu,
 
         // Sit down at a card table (durak-table.js), facing north, and stand up from it.
         sit(at) {
             blinkThen(() => {
                 table = at;
-                hands.forEach(h => { h.aim = h.pull = null; });
+                hands.forEach(h => { h.aim = h.stick = null; });
                 halt();
                 edges.visible = false;
                 rig.rotation.y = -head.yaw;
                 fitTable();
                 panel.stow(true);
+                menu.close();             // it would hang in front of the cards or the screen
                 at.sit();
-            });
-        },
-        stand({ x, z }) {
-            blinkThen(() => {
-                table.leave();
-                table = null;
-                panel.stow(false);
-                standAt(x, z);
             });
         },
         fitTable: () => { if (table) fitTable(); },
@@ -556,9 +590,17 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
             if (!session.lender) session.lender = createLender(session);
             await session.lender.lend(guest);
         },
-        hopTo({ x, z }) {
+        // To a place at once, also from the table. aim: what to face there, if anything.
+        hopTo(to) {
             halt();
-            blinkThen(() => standAt(x, z));
+            blinkThen(() => {
+                if (table) {
+                    table.leave();
+                    table = null;
+                    panel.stow(false);
+                }
+                arriveAt(to);
+            });
         },
         goTo,
         target: side => (hands.find(h => h.input && h.input.handedness === side) || {}).target || null,       // for tests
@@ -572,11 +614,11 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
                 then();
             });
         },
-        leaveRoom({ x, z }, then) {
+        leaveRoom(to, then) {
             blinkThen(() => {
                 room = false;
                 floor = 0;
-                standAt(x, z);
+                arriveAt(to);
                 then();
             });
         },
@@ -592,11 +634,12 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
             room = false;
             session.addEventListener('end', () => {
                 blink = null;
-                hands.forEach(h => { h.aim = h.pull = null; h.beam.visible = false; });
+                hands.forEach(h => { h.aim = h.stick = null; h.beam.visible = false; });
                 lid.visible = edges.visible = arc.visible = marker.visible = marker2.visible = false;
                 if (table) table.leave();
                 table = null;
                 panel.close();
+                menu.close();
                 rig.position.set(0, 0, 0);
                 rig.rotation.set(0, 0, 0);
                 onEnd();
@@ -613,17 +656,32 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
                 standAt(arriving.x, arriving.z);
                 arriving = null;
                 panel.open();
+                welcome = true;
             }
             const actions = readActions(frame.session.inputSources);
-            panel.update(dt, head.local, head.yaw, actions.some(a => a.isHand));
+            const now = actions.some(a => a.isHand) ? 'hand' : 'controller';
+            if (now !== kind) {
+                kind = now;
+                menu.redraw();
+            }
+            panel.update(dt, head.local, head.yaw);
+            menu.update(head.local, head.yaw);
+            if (welcome) {
+                welcome = false;
+                menu.open(null, 'help');
+            }
             for (const action of actions) {
                 const hand = hands.find(h => h.input === action.source);
                 if (hand) act(hand, action);
             }
-            if (table) watchSeat(dt);
-            else travel(dt, actions);
             for (const hand of hands) {
                 touch(hand, frame);
+                pushStick(hand);
+            }
+            if (table) watchSeat(dt);
+            else travel(dt, actions);
+            sticks.update(hands.map(h => h.stick), hands.some(steers), walked >= WALK_LEARNED);
+            for (const hand of hands) {
                 hand.fingers.update(hand.input, frame, xr.getReferenceSpace());
             }
             drawPointing(dt);

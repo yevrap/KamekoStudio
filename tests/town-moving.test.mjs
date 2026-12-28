@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readSticks, lowMotion, isLowMotion, DEFAULT_MOVING, MOVING, snapTo } from '../shared/3d/moving.js';
+import { reach, FULL } from '../shared/3d/reach.js';
 import { groundAt, groundToward, canStand, HALL } from '../shared/3d/town.js';
 
 const both = (left, right) => [{ hand: 'left', ...left }, { hand: 'right', ...right }];
@@ -63,6 +64,17 @@ test('a bare hand finds the nearest place without pointing straight at it, and k
   assert.equal(snapTo(places, origin, way(-0.7)), places[0]);
   assert.equal(snapTo(places, origin, way(-0.1), places[1]), places[1], 'let go of the place it was on');
   assert.equal(snapTo(places, origin, { x: 1, y: 0, z: 0 }), null);
+});
+
+test('a bare hand’s stick answers like a thumbstick, whichever way you faced when you took it', () => {
+  const middle = { x: 0.2, z: -0.3 };
+  const near = (a, b) => assert.ok(Math.abs(a.x - b.x) < 1e-6 && Math.abs(a.y - b.y) < 1e-6, JSON.stringify(a));
+  near(reach({ ...middle }, { x: 0.2, z: -0.3 - FULL }, 0), { x: 0, y: -1 });
+  near(reach({ ...middle }, { x: 0.2 + FULL / 2, z: -0.3 }, 0), { x: 0.5, y: 0 });
+  near(reach({ ...middle }, { x: 0.2 - FULL, z: -0.3 }, Math.PI / 2), { x: 0, y: -1 });      // facing left, left is ahead
+  // Pushed too far, the middle comes along, so a small move back already slows you.
+  reach(middle, { x: 0.2, z: -1.3 }, 0);
+  assert.ok(reach(middle, { x: 0.2, z: -1.3 + FULL }, 0).y > -0.6);
 });
 
 test('a bare hand pointing at the horizon still goes that way', () => {

@@ -130,6 +130,9 @@ The rule and speed work on Durak in the autumn, then the arcade upgrade, the new
 | p3-40 | [Arcade Town](../games/music-town/README.md) — the VR card table fits your height | S | ✅ 2026-12-27 | Yev on a Quest 3: "the table seemed too high and i needed to sit up a bit". It fits by itself when you sit down; Table up and Table down adjust it, remembered. |
 | p3-41 | [Durak](../games/durak/README.md) — Play in VR on its own page | S | ✅ 2026-12-27 | Yev saw no way into VR outside the town. Only in a headset's browser; leads straight to the VR table. |
 | p3-42 | [Arcade Town](../games/music-town/README.md) — an easier way to move with bare hands | S | ✅ 2026-12-27 | Yev found moving by hand "very hard". Point roughly, a ring jumps to the nearest place, one pinch takes you there. |
+| p3-45 | [Arcade Town](../games/music-town/README.md) — walk and hop with bare hands, both at once | M | ✅ 2026-12-28 | Yev: "i feel stuck and could use some real controls". A held pinch is a walking stick, a quick pinch hops, and the button row no longer catches pinches. Controllers hop with the trigger. |
+| p3-46 | [Arcade Town](../games/music-town/README.md) — walk on the flat page in the Quest browser | S | ✅ 2026-12-28 | The thumbstick only turned the view, and a shaky press was read as a drag. Now a press walks there, a large stick is on the screen, and the thumbstick walks. |
+| p3-39 | [Arcade Town](../games/music-town/README.md) — a handheld menu in VR | M | ✅ 2026-12-28 | Go to, Settings and Help, with B or Y or a Menu button. Shared code that every VR game can use (`shared/vr/handheld.js`). |
 | p3-38 | [Arcade Town](../games/music-town/README.md) — every game without leaving VR | L | ✅ 2026-12-28 | Yev: "i would also like all the games to be working in vr as well in the vr browser", and "vr menu and every game in vr". River Run keeps its own 3D view; the others play on a big screen in the town. |
 
 ### Backlog — Tech Debt

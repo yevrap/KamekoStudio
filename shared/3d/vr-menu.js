@@ -1,0 +1,72 @@
+// What is on the town's handheld menu: places to go, settings and help. handheld.js draws it.
+import { MOVING, DEFAULT_MOVING, isLowMotion, lowMotion } from './moving.js';
+
+const GAMES_HELP = {
+    controller: ['Games', 'Point at a game, pull the trigger, then press Play.'],
+    hand: ['Games', 'Hop to a game. Then touch Play, or point and pinch.']
+};
+const HOP_HELP = {
+    controller: ['Hop', 'Point at the ground and pull the trigger.'],
+    hand: ['Hop', 'Point at a place and pinch quickly to land on the ring.']
+};
+const TURN_HELP = {
+    controller: 'Push a thumbstick left or right.',
+    stick: 'While you hold the pinch, push sideways.',
+    hand: 'Touch a Turn button, or slide your thumb sideways along your curled index finger.'
+};
+// How to move, for each way of moving. {stick} is left or right.
+const MOVE_HELP = {
+    controller: {
+        walk: ['Walk', 'Push the {stick} thumbstick. Press it in to run.'],
+        point: ['Move', 'Point at the ground. A ring shows where you would go: pull the trigger to walk there.'],
+        hop: ['Hop', 'Push a thumbstick forward and aim at the ground. Let go to hop there. Pull it back to step back.']
+    },
+    hand: {
+        walk: ['Walk', 'Pinch, hold, and push forward. Let go to stop.'],
+        point: ['Move', 'Point at a game, a door or the ground. A ring shows where you would go: pinch to walk there.'],
+        hop: ['Hop', 'Point at a game, a door or the ground. A ring shows where you would go: pinch to hop there.']
+    }
+};
+const MENU_HELP = {
+    controller: ['This menu', 'Press B or Y. Hold the grip to carry it.'],
+    hand: ['This menu', 'Touch Menu below you. Pinch an empty part to carry it.']
+};
+
+// places: [{ id, text, group, here }]. go(id) takes you to one. moving: { get, set }.
+// music: { isOn, toggle }. kind(): 'hand' or 'controller'.
+export function townTabs({ places, go, moving, music, kind }) {
+    const onOff = (key, label, isOn, set) => ({ key, label, options: [['off', 'Off', false], ['on', 'On', true]]
+        .map(([value, text, on]) => ({ value, text, on: isOn() === on, act: () => { if (isOn() !== on) set(on); } })) });
+
+    return () => [
+        { id: 'go', text: 'Go to', make() {
+            const all = places();
+            return { fields: [...new Set(all.map(p => p.group))].map(group => ({ key: 'go', label: group,
+                options: all.filter(p => p.group === group).map(p => ({ value: p.id, text: p.text, on: p.here, act: () => go(p.id) })) })) };
+        } },
+        { id: 'settings', text: 'Settings', make() {
+            const now = moving.get();
+            return {
+                fields: [
+                    onOff('music', 'Music', music.isOn, music.toggle),
+                    onOff('lowMotion', 'Low motion', () => isLowMotion(moving.get()), on => moving.set(lowMotion(moving.get(), on))),
+                    ...MOVING.filter(f => !f.when || f.when(now)).map(f => ({
+                        ...f, options: f.options.map(([value, text]) => ({ value, text, on: now[f.key] === value, act: () => moving.set({ ...moving.get(), [f.key]: value }) }))
+                    }))
+                ],
+                buttons: [{ id: 'defaults', text: 'Start over', act: () => moving.set({ ...DEFAULT_MOVING }) }]
+            };
+        } },
+        { id: 'help', text: 'Help', make() {
+            const now = moving.get(), hand = kind() === 'hand', walks = now.move === 'walk';
+            const [title, text] = MOVE_HELP[kind()][now.move];
+            return { text: [
+                [title, text.replace('{stick}', now.stick)],
+                ...walks ? [HOP_HELP[kind()]] : [],
+                ['Turn', TURN_HELP[hand && walks ? 'stick' : kind()]],
+                GAMES_HELP[kind()],
+                MENU_HELP[kind()]
+            ] };
+        } }
+    ];
+}

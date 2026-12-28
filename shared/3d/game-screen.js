@@ -84,8 +84,9 @@ function keepAlive(win) {
 // Every page calls this from settings.js before its game starts: see there.
 window.townKeepAlive = keepAlive;
 
-// where: { x, z } you stand at in the town. back(): the way out. lend: see lend.js.
-export function createGameScreen(scene, game, where, { back, lend }) {
+// where: { x, z } you stand at in the town. back(): the way out. menu(): opens the handheld
+// menu. lend: see lend.js. left(): you have gone, by whatever way.
+export function createGameScreen(scene, game, where, { back, menu, lend, left }) {
     const group = buildDark();
     group.position.set(where.x, EYES, where.z);
     group.visible = false;
@@ -93,13 +94,37 @@ export function createGameScreen(scene, game, where, { back, lend }) {
 
     const screen = drawing(WIDE, TALL, PAGE.w * PAGE.scale / WIDE);
     screen.mesh.position.set(0, 0, -AWAY);
-    const out = drawing(0.62, 0.13, 1000);
-    out.mesh.position.set(0, -TALL / 2 - 0.13, -AWAY + 0.05);
+    const buttons = [
+        { text: '← Back to the town', w: 0.62, x: -0.17, act: back },
+        { text: 'Menu', w: 0.28, x: 0.33, act: menu }
+    ].map(({ text, w, x, act }) => {
+        const drawn = drawing(w, 0.13, 1000);
+        drawn.mesh.position.set(x, -TALL / 2 - 0.13, -AWAY + 0.05);
+        const button = { ...drawn, act, lit: null };
+        button.light = on => {
+            if (on === button.lit) return;
+            button.lit = on;
+            const { g, canvas, texture } = drawn;
+            g.clearRect(0, 0, canvas.width, canvas.height);
+            g.fillStyle = on ? '#ffffff' : act === back ? '#ff9a4d' : '#4a3390';
+            g.beginPath();
+            g.roundRect(0, 0, canvas.width, canvas.height, 36);
+            g.fill();
+            g.fillStyle = on || act === back ? '#2a1238' : '#f1edff';
+            g.font = `600 56px ${FONT}`;
+            g.textAlign = 'center';
+            g.textBaseline = 'middle';
+            g.fillText(text, canvas.width / 2, canvas.height / 2 + 3);
+            texture.needsUpdate = true;
+        };
+        button.light(false);
+        return button;
+    });
     const dot = new THREE.Mesh(new THREE.CircleGeometry(0.011, 20), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }));
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.011, 0.016, 20), new THREE.MeshBasicMaterial({ color: COLOR.night, fog: false }));
     dot.add(ring);
     dot.visible = false;
-    group.add(screen.mesh, out.mesh, dot);
+    group.add(screen.mesh, ...buttons.map(b => b.mesh), dot);
 
     function say(text) {
         const { g, canvas, texture } = screen;
@@ -111,24 +136,6 @@ export function createGameScreen(scene, game, where, { back, lend }) {
         g.fillText(text, canvas.width / 2, canvas.height / 2);
         texture.needsUpdate = true;
     }
-    let lit = null;
-    function drawOut(on) {
-        if (on === lit) return;
-        lit = on;
-        const { g, canvas, texture } = out;
-        g.clearRect(0, 0, canvas.width, canvas.height);
-        g.fillStyle = on ? '#ffffff' : '#ff9a4d';
-        g.beginPath();
-        g.roundRect(0, 0, canvas.width, canvas.height, 36);
-        g.fill();
-        g.fillStyle = '#2a1238';
-        g.font = `600 56px ${FONT}`;
-        g.textAlign = 'center';
-        g.textBaseline = 'middle';
-        g.fillText('← Back to the town', canvas.width / 2, canvas.height / 2 + 3);
-        texture.needsUpdate = true;
-    }
-    drawOut(false);
 
     // ─── The page ──────────────────────────────────────────────────────────
 
@@ -183,9 +190,10 @@ export function createGameScreen(scene, game, where, { back, lend }) {
 
     return {
         // For tests.
-        frame, group, screen: screen.mesh, out: out.mesh, page: () => picture, finger: () => finger,
+        frame, group, screen: screen.mesh, out: buttons[0].mesh, page: () => picture, finger: () => finger,
 
         eyes: EYES,
+        wayOut: 'Back to the town',     // in the handheld menu, instead of Stand up
         head: where,
 
         sit() {
@@ -203,6 +211,7 @@ export function createGameScreen(scene, game, where, { back, lend }) {
             close();
             frame.remove();
             scene.remove(group);
+            left();
             group.traverse(o => {
                 if (o.geometry) o.geometry.dispose();
                 if (o.material) {
@@ -214,10 +223,11 @@ export function createGameScreen(scene, game, where, { back, lend }) {
 
         // What a hand points at: { distance, x, y } on the page, the way out, or null.
         point(hand) {
-            ray.set(hand.origin, hand.calm && hand.input.hand ? hand.calm : hand.direction);
-            const hit = ray.intersectObjects([out.mesh, screen.mesh], false)[0];
+            ray.set(hand.origin, hand.steady && hand.input && hand.input.hand ? hand.steady : hand.direction);
+            const hit = ray.intersectObjects([...buttons.map(b => b.mesh), screen.mesh], false)[0];
             if (!hit) return null;
-            if (hit.object === out.mesh) return { id: null, out: true, distance: hit.distance };
+            const button = buttons.find(b => b.mesh === hit.object);
+            if (button) return { id: null, button, distance: hit.distance };
             return { id: null, distance: hit.distance, x: hit.uv.x * PAGE.w, y: (1 - hit.uv.y) * PAGE.h, at: hit.point };
         },
 
@@ -225,7 +235,7 @@ export function createGameScreen(scene, game, where, { back, lend }) {
             const on = hand.on;
             if (!on || pressing) return;
             lead = hand;
-            if (on.out) return back();
+            if (on.button) return on.button.act();
             if (!finger) return;
             pressing = hand;
             finger.move(on.x, on.y);
@@ -251,10 +261,10 @@ export function createGameScreen(scene, game, where, { back, lend }) {
             for (const hand of hands) {
                 // A bare hand shakes, so its line is smoothed.
                 if (!hand.input) continue;
-                if (hand.calm) hand.calm.lerp(hand.direction, 1 - Math.exp(-dt * 14)).normalize();
-                else hand.calm = hand.direction.clone();
+                if (hand.steady) hand.steady.lerp(hand.direction, 1 - Math.exp(-dt * 14)).normalize();
+                else hand.steady = hand.direction.clone();
             }
-            drawOut(hands.some(h => h.on && h.on.out));
+            for (const b of buttons) b.light(hands.some(h => h.on && h.on.button === b));
             const hand = pressing || [lead, ...hands].find(h => h && h.on && h.on.at);
             const on = hand && hand.on;
             dot.visible = Boolean(on && on.at);
