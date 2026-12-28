@@ -896,6 +896,69 @@ await test('river-run: the shield takes one hit, the spread shoots three, and ic
   assert(seen.first < 1 && seen.farthest > 4.1 && Math.abs(seen.settled - 4) < 0.3 && seen.direct === -2, 'sliding: ' + JSON.stringify(seen));
 });
 
+await test('river-run: bubbles are counted, a visitor comes, leaves and is remembered, and a watched run keeps nothing', async page => {
+  const run = async button => {
+    await page.click(button);
+    await sleep(300);
+    await rrByHand(page);
+    return page.evaluate(() => {
+      const plain = scene.children.length;
+      ride.count = riverBubbles.VISIT_EVERY - 1;
+      sail(() => visitors.length);
+      const came = visitors.length, first = ride.last;
+      sail(() => !visitors.length);
+      const left = scene.children.length - plain;
+      // Each kind comes and goes without touching the boat or the score.
+      const others = Object.keys(visits).map(id => { visits[id](); for (let i = 0; i < 1500 && visitors.length; i++) updateGame(1); return visitors.length + scene.children.length - plain; });
+      const count = ride.count, points = score, over = isGameOver;
+      gameOver();
+      return { came, first, left, others, count, points, over, card: messageText.textContent, kept: localStorage.getItem('medal_saves'), finds: localStorage.getItem('small_finds') };
+    });
+  };
+  await page.goto(RR, { waitUntil: 'load' });
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: 'load' });
+  await sleep(400);
+  const watched = await run('#start-watch-button');
+  assert(watched.came && !/bubbles/.test(watched.kept + watched.card) && watched.finds === null, 'a watched run: ' + JSON.stringify(watched));
+  await page.reload({ waitUntil: 'load' });
+  await sleep(400);
+  const mine = await run('#start-button');
+  assert(mine.came && mine.first === 'fish' && !mine.left && mine.others.every(n => n === 0) && !mine.points && !mine.over, 'the visit: ' + JSON.stringify(mine));
+  assert(JSON.parse(mine.kept).totals.riverRun.bubbles[0] === mine.count && /river-fish/.test(mine.finds) && /bubbles/.test(mine.card), 'kept: ' + JSON.stringify(mine));
+  await page.goto(base + '/stats.html', { waitUntil: 'load' });
+  assert(/Leaping fish/.test(await page.$eval('#finds', el => el.textContent)), 'Your stats does not list it');
+});
+
+await test('small surprises: poking a wrong object three times, and tapping an opponent’s cards', async page => {
+  await page.goto(base + '/games/hidden-object/', { waitUntil: 'load' });
+  await page.evaluate(() => localStorage.clear());
+  await page.click('#startGameButton');
+  await page.waitForFunction(async () => (await import('/games/hidden-object/state.js')).state.phase === 'playing');
+  const spin = await page.evaluate(async () => {
+    const { state, dom } = await import('/games/hidden-object/state.js');
+    const wrong = state.gameObjects.find(o => !o.isTarget), box = dom.canvas.getBoundingClientRect();
+    state.gameObjects.forEach(o => { if (o !== wrong) o.x = o.y = 0.05; });
+    const seen = [];
+    for (let i = 0; i < 3; i++) {
+      wrong.x = wrong.y = 0.6;
+      dom.canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: box.left + 0.6 * box.width, clientY: box.top + 0.6 * box.height, cancelable: true }));
+      seen.push(wrong.spin > 0);
+    }
+    return { seen: seen.join(), phase: state.phase, finds: localStorage.getItem('small_finds') };
+  });
+  assert(spin.seen === 'false,false,true' && spin.phase === 'playing' && /somersault/.test(spin.finds), JSON.stringify(spin));
+
+  await page.goto(base + '/games/durak/', { waitUntil: 'load' });
+  await page.click('#btn-play');
+  await page.waitForSelector('.seat-card');
+  await sleep(600);
+  await page.click('.seat-card');
+  assert(await page.$$eval('.fidget', all => all.length) > 0, 'the cards should fan out');
+  assert(/durak-fan/.test(await page.evaluate(() => localStorage.getItem('small_finds'))), 'not remembered');
+  await page.waitForFunction(() => !document.querySelector('.fidget'), { timeout: 5000 });
+});
+
 await test('river-run: a new drawing never changes what counts as a hit (p1-79)', async page => {
   await page.goto(RR, { waitUntil: 'load' });
   await sleep(400);
@@ -1697,6 +1760,8 @@ await test('town: the fountain, the pond, a lamp and a tree do something when yo
     await sleep(300);
     assert(await page.evaluate(s => Math.hypot(arcadeTown.spot.x - s.x, arcadeTown.spot.z - s.z) < 0.05, at.spot), 'tapping it walked you away');
   }
+  const seen = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('small_finds'))).filter(id => id.startsWith('town-')).sort());
+  assert(seen.join() === 'town-fountain,town-lamp,town-pond,town-tree', 'your stats missed a surprise: ' + seen);
   await page.click('#settings-hamburger-btn');
   await page.waitForSelector('#town-sounds');
   await page.evaluate(() => document.getElementById('town-sounds').click());

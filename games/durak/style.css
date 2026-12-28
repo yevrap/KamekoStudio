@@ -208,7 +208,8 @@ body:not(.dark-mode) #status-display.is-pile-on { color: #6a3fb5; }
   border: 1px solid var(--card-border);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
 }
-.seat-card > svg { display: block; border-radius: 5px; }
+.seat-card > svg { position: relative; display: block; border-radius: 5px; }
+.seat-card > .fidget { position: absolute; inset: 0; transform-origin: 50% 110%; }
 
 .seat-count {
   position: absolute;

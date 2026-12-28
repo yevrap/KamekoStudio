@@ -287,8 +287,13 @@
     <script type="module">
         import * as riverTrip from './trip.js';
         import * as riverArt from './art.js';
+        import * as riverBubbles from './bubbles.js';
+        import { counted } from '../../shared/medals.js';
+        import { finds } from '../../shared/finds.js';
         window.riverTrip = riverTrip;   // ready before window.onload, which starts the page
         window.riverArt = riverArt;
+        window.riverBubbles = { ...riverBubbles,
+            start: () => riverBubbles.newRide(counted('riverRun').total('bubbles'), finds().map(f => f.id.replace('river-', ''))) };
     </script>
     <script>
         // --- DOM Elements ---
@@ -341,6 +346,12 @@
         let explosionParticles;
         let explosionParticleInfo = [];
         let currentExplosionParticleIndex = 0;
+
+        // --- Bubbles ridden over, and who that brings (bubbles.js) ---
+        const FIZZ = 60;
+        let ride = null;
+        let fizz, fizzInfo = [], fizzAt = 0;
+        let visitors = [];            // { mesh, move(step) }: move returns false once it has gone
 
         // --- Audio Variables (Tone.js) ---
         let musicSynth;
@@ -470,6 +481,7 @@
             createShore();
             createProjectilePool();
             createExplosionSystem();
+            createFizz();
             setupMusic();
             applyTheme();
             applyMuteState();
@@ -1007,6 +1019,143 @@
             }
         }
 
+        // --- Bubbles and visitors ---
+        // The ripples the boat rides over come up as small bubbles beside it, and pop.
+        function createFizz() {
+            const positions = new Float32Array(FIZZ * 3).fill(-100);
+            fizzInfo = Array.from({ length: FIZZ }, () => ({ left: 0, x: 0, y: 0 }));
+            const geometry = new THREE.BufferGeometry();
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            fizz = new THREE.Points(geometry, new THREE.PointsMaterial({
+                alphaMap: riverArt.bubble(), size: 0.34, sizeAttenuation: true, transparent: true, opacity: 0.9, depthWrite: false
+            }));
+            fizz.frustumCulled = false;
+            scene.add(fizz);
+        }
+        function addFizz(x, z, spread = 0.2, up = 0.03) {
+            const i = fizzAt; fizzAt = (fizzAt + 1) % FIZZ;
+            fizzInfo[i] = { left: 26 + Math.random() * 16, x: (Math.random() - 0.5) * spread * 0.1, y: up * (0.7 + Math.random() * 0.6) };
+            fizz.geometry.attributes.position.setXYZ(i, x + (Math.random() - 0.5) * spread, WATER_LEVEL + 0.15, z);
+        }
+        function moveFizz(step) {
+            const at = fizz.geometry.attributes.position;
+            fizzInfo.forEach((b, i) => {
+                if (b.left <= 0) return;
+                b.left -= step;
+                if (b.left <= 0) at.setXYZ(i, 0, -100, 0);
+                else at.setXYZ(i, at.getX(i) + b.x * step, at.getY(i) + b.y * step, at.getZ(i) - gameSpeed * 0.5 * step);
+            });
+            at.needsUpdate = true;
+        }
+        const splash = (x, z) => { for (let i = 0; i < 6; i++) addFizz(x, z, 0.7, 0.05); };
+
+        function rideOverBubble() {
+            const note = riverBubbles.rideOver(ride);
+            if (ride.count % 3 === 0) addFizz(boat.position.x + (ride.count % 2 ? 0.6 : -0.6), boat.position.z - Math.random() * 0.9);
+            if (note) playSfx(t => sfxTune.triggerAttackRelease(note, 0.1, t, 0.25));
+        }
+
+        // They keep beside and behind the boat, where nothing has to be dodged.
+        const visits = {
+            fish() {
+                for (let i = 0; i < 5; i++) {
+                    const side = i % 2 ? 1 : -1, out = 1.5 + Math.random() * 0.5;
+                    let t = -i * 16, x = null;
+                    addVisitor(riverArt.buildVisitor('fish' + i % 3), (mesh, step) => {
+                        const before = t;
+                        t += step;
+                        mesh.visible = t > 0;
+                        if (t <= 0) return true;
+                        if (x === null) x = beside(side, out);
+                        const k = t / 46, z = boat.position.z - 1.2 + k * 2.6;
+                        if (before <= 0 || k >= 1) splash(x, z);
+                        mesh.position.set(x, WATER_LEVEL + Math.sin(k * Math.PI) * 1.5, z);
+                        mesh.rotation.x = -Math.cos(k * Math.PI) * 0.95;
+                        return k < 1;
+                    });
+                }
+            },
+            bigBubbles() {
+                const colors = [0xffffff, 0xbdf5ff, 0xffc4dc, 0xffe9a8];
+                for (let i = 0; i < 10; i++) {
+                    const side = i % 2 ? 1 : -1, r = 0.14 + Math.random() * 0.2, top = 1 + Math.random();
+                    let t = -i * 14;
+                    addVisitor(riverArt.buildBubble(r, colors[i % 4]), (mesh, step) => {
+                        if (t <= 0) mesh.position.set(boat.position.x + side * 0.7, WATER_LEVEL, boat.position.z - 0.8);
+                        t += step;
+                        mesh.visible = t > 0;
+                        if (t <= 0) return true;
+                        mesh.position.x += (side * 0.008 + Math.sin(t / 14 + i) * 0.008) * step;
+                        mesh.position.y += 0.014 * step;
+                        return mesh.position.y < WATER_LEVEL + top;
+                    });
+                }
+            },
+            ducks() {
+                // Each swims after the one in front, for about ten seconds.
+                const line = [];
+                for (let i = 0; i < 5; i++) {
+                    let t = 0, back = 7 + i;
+                    const mesh = riverArt.buildVisitor(i ? 'duckling' : 'duck');
+                    mesh.scale.setScalar(i ? 0.62 : 1);
+                    mesh.position.x = boat.position.x;
+                    line.push(mesh);
+                    addVisitor(mesh, (duck, step) => {
+                        t += step;
+                        const place = 2 + (i ? 0.3 + i * 0.78 : 0), ahead = (i ? line[i - 1].position.x : boat.position.x) + Math.sin(t / 22 - i * 1.3) * 0.32;
+                        back += t < 600 ? (place - back) * (1 - Math.pow(0.97, step)) : 0.05 * step;
+                        const turn = (ahead - duck.position.x) * (1 - Math.pow(0.92, step));
+                        duck.position.set(duck.position.x + turn, WATER_LEVEL + Math.sin(t / 9 + i) * 0.03, boat.position.z - back);
+                        duck.rotation.y = THREE.MathUtils.clamp(turn / step * 9, -0.7, 0.7);
+                        duck.rotation.z = Math.sin(t / 7 + i) * 0.08;
+                        return t < 600 || back < 9;
+                    });
+                }
+            },
+            whale() {
+                const side = Math.random() < 0.5 ? 1 : -1, x = beside(side, 2.3);
+                let t = 0;
+                addVisitor(riverArt.buildVisitor('whale'), (mesh, step) => {
+                    const before = t;
+                    t += step;
+                    const up = Math.min(1, t / 40, (170 - t) / 40);
+                    mesh.position.set(x, WATER_LEVEL - 1.7 * (1 - up) - 0.1, boat.position.z + 0.6 - t * 0.012);
+                    mesh.rotation.z = Math.sin(t / 13) * 0.22 * up;
+                    if (before < 12 && t >= 12 || before < 150 && t >= 150) { splash(x, mesh.position.z); splash(x, mesh.position.z); }
+                    return t < 170;
+                });
+            }
+        };
+        // Beside the boat, or on its other side where the bank is too near.
+        function beside(side, out) {
+            const x = boat.position.x + side * out;
+            return Math.abs(x) < riverWidth / 2 - 0.4 ? x : boat.position.x - side * out;
+        }
+        function addVisitor(mesh, move) {
+            scene.add(mesh);
+            visitors.push({ mesh, move });
+            move(mesh, 0.001);   // in place before it is first drawn
+        }
+        function moveVisitors(step) {
+            moveFizz(step);
+            visitors = visitors.filter(({ mesh, move }) => {
+                const stays = move(mesh, step);
+                if (!stays) scene.remove(mesh);
+                return stays;
+            });
+        }
+        function visit() {
+            const id = riverBubbles.nextVisitor(ride);
+            visits[id]();
+            playTune(['C5', 'E5', 'G5', 'C6']);
+            if (!runWatched) globalThis.KamekoFinds?.found('river-' + id);
+        }
+        function clearVisitors() {
+            visitors.forEach(v => scene.remove(v.mesh)); visitors = [];
+            fizzInfo.forEach(b => { b.left = Math.min(b.left, 0.001); });
+            moveFizz(1);
+        }
+
         // --- Music Setup (Tone.js) ---
         function setupMusic() {
             if (musicSynth) return;
@@ -1055,6 +1204,7 @@
                  for (let i = 0; i < MAX_EXPLOSION_PARTICLES; i++) positions[i * 3 + 1] = -100;
                  explosionParticles.geometry.attributes.position.needsUpdate = true;
              }
+             clearVisitors(); ride = riverBubbles.start();
              isGameOver = false; score = 0; gameSpeed = 0.1;
              newBest = false; runWatched = false; lastFrameAt = null; crashFlash.classList.remove('on');
              obstacleSpawnInterval = 100; obstacleSpawnTimer = 0; keys = {}; isDragging = false;
@@ -1186,11 +1336,15 @@
                     if (particleZ < -riverLength * 0.2) {
                         particleZ = riverLength * 0.8 + Math.random() * riverLength * 0.2;
                         positions[indexOffset] = (Math.random() - 0.5) * riverWidth * 1.2; particleY = WATER_LEVEL;
-                    } else { if (particleY > WATER_LEVEL - 1) { if (particleX >= absorbMinX && particleX <= absorbMaxX && particleZ >= absorbMinZ && particleZ <= absorbMaxZ) { particleY = -100; } } }
+                    } else { if (particleY > WATER_LEVEL - 1) { if (particleX >= absorbMinX && particleX <= absorbMaxX && particleZ >= absorbMinZ && particleZ <= absorbMaxZ) { particleY = -100; rideOverBubble(); } } }
                     positions[indexOffset + 1] = particleY; positions[indexOffset + 2] = particleZ;
                 }
                 waterParticles.geometry.attributes.position.needsUpdate = true;
             }
+
+            // A fork needs reading, so nobody turns up until it is past.
+            if (ride.due && !gate && !visitors.length) visit();
+            moveVisitors(step);
 
             if (!inVR) moveTrees(gameSpeed * step);
 
@@ -1272,21 +1426,22 @@
             if (Tone && Tone.Transport.state === "started") { Tone.Transport.stop(); }
             newBest = !trip && !runWatched && score > best;
             if (newBest) { best = score; localStorage.setItem('riverRunHighScore', best); }
-            if (!runWatched) globalThis.KamekoSeason?.report('riverRun', trip ? { trip: 1, sea: won ? 1 : 0 } : { run: 1, endless: score });
+            if (!runWatched) globalThis.KamekoSeason?.report('riverRun', trip ? { trip: 1, sea: won ? 1 : 0, bubbles: ride.count } : { run: 1, endless: score, bubbles: ride.count });
             showFinalScore();
         }
 
         // What the last run came to, for the card here and the menu in VR: a title and two lines.
         function outcome() {
-            if (!trip) return { title: 'Crash!', lines: [`Score: ${score}`, newBest ? 'New best!' : `Best: ${best}`], good: newBest };
+            const scored = `Score: ${score}` + (ride && ride.count && !runWatched ? ` · ${ride.count.toLocaleString('en-US')} bubbles` : '');
+            if (!trip) return { title: 'Crash!', lines: [scored, newBest ? 'New best!' : `Best: ${best}`], good: newBest };
             const sailed = `Routes sailed: ${routes.length} of ${riverTrip.ROUTE_COUNT}`;
             if (won) return {
                 title: 'You reached the sea!', good: true,
-                lines: [`Score: ${score}`, opened ? `River ${river} is open` : newRoute ? 'A new route!' : sailed, ...(opened ? [sailed] : [])]
+                lines: [scored, opened ? `River ${river} is open` : newRoute ? 'A new route!' : sailed, ...(opened ? [sailed] : [])]
             };
             return {
                 title: wrecked ? 'Crash!' : 'Run over', good: false,
-                lines: [`Score: ${score}`, `Stretch ${trip.route.length} of ${riverTrip.STRETCH_COUNT}: ${riverTrip.STRETCHES[riverTrip.stretchOf(trip)].name}`]
+                lines: [scored, `Stretch ${trip.route.length} of ${riverTrip.STRETCH_COUNT}: ${riverTrip.STRETCHES[riverTrip.stretchOf(trip)].name}`]
             };
         }
 
@@ -1352,6 +1507,7 @@
 
         // The boat sails out to sea, or the wreck goes under.
         function afterRun(step) {
+            moveVisitors(step);
             if (!won) return sink(step);
             boat.position.z = Math.min(boat.position.z + 0.12 * step, 14);
             if (shieldOn) shieldMesh.position.copy(boat.position);
@@ -1691,7 +1847,7 @@
             get renderer() { return renderer; },
             get boat() { return boat; },
             get obstacles() { return obstacles; },
-            get pointClouds() { return [waterParticles, explosionParticles]; },
+            get pointClouds() { return [waterParticles, explosionParticles, fizz]; },
             get isGameOver() { return isGameOver; },
             get score() { return score; },
             get best() { return best; },

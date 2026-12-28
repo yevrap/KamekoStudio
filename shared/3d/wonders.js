@@ -6,6 +6,7 @@ import { FOUNTAIN, POND, CHAIR, LAMPS, TREES, STANDS } from './town.js';
 import { COLOR, paint, shapes, mix } from './paint.js';
 import { stride } from './people.js';
 import * as sounds from './sfx.js';
+import { found } from '../finds.js';
 
 const COUNT = 700;             // bits in the air at once, for all effects together
 const DROP = 0, GLOW = 1, LEAF = 2;       // their shapes
@@ -230,6 +231,7 @@ export function makeWonders(scene, { sitter, pieceAt, style, calm }) {
     }
     let high = false;            // in VR they go up over your head; on the page, where the camera sees them
     function fireworks(from) {
+        found('town-fireworks');
         const around = { x: from.x, z: from.z };
         for (let i = 0; i < (calm() ? 2 : 6); i++) {
             const x = around.x + [-3, 3.4, 0.4, -4.4, 4.6, 0][i], z = around.z - (high ? 16 : 11) - i % 2 * 2, y = (high ? 12 : 6.6) + i % 3 * (high ? 2 : 0.7);
@@ -401,6 +403,7 @@ export function makeWonders(scene, { sitter, pieceAt, style, calm }) {
         if (name === 'fountain') tossCoin(point, from);
         else if (name === 'pond') wakeFish(point);
         else thing.act(thing);
+        found('town-' + (thing.key ? 'stand' : name.split(' ')[0]));      // Your stats lists it
         api.played[name] = (api.played[name] || 0) + 1;
     }
 

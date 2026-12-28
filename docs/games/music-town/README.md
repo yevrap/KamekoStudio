@@ -48,7 +48,7 @@ If the headset can't hold 72 after tuning, the fallback is an installed app, mos
   - **With a button when you walk up:** a coin in the fountain makes it dance in colors, and every third coin sets off fireworks. A fish leaps out of the garden's pond. The neighbor on the porch waves back.
   - **Without one, to be found:** tap a lamp for fireflies, a tree for falling leaves and a bird, or your own decoration by the arcade's door and it jumps. Now and then something near you glitters, as a hint.
   - **How:** tap or click it, from afar too. In VR point and pull the trigger or pinch, or put your hand to it: the water splashes where your hand is.
-  - Low motion, in VR's settings or the device's own, keeps the effects small and slow. Nothing is lost by missing one. The fireworks, bird, neighbor and hint are Claude's ideas.
+  - Low motion, in VR's settings or the device's own, keeps the effects small and slow. Nothing is lost by missing one. The ones you have found are listed quietly in Your stats (`shared/finds.js`). The fireworks, bird, neighbor and hint are Claude's ideas.
 - **Sounds:** only what you touch makes one, and a switch in the ☰ menu or VR's settings turns them off. No music.
 - **Day and night** follow the arcade's light and dark mode, unless you choose day, sunset or night in the Workshop. The arcade is lit the same in both.
 - **Finding it:** first on the arcade's home page, on every device, and behind the 3D button at the top. A phone or computer is in the town at once, with a small VR button beside ☰. It opens a card that says how to play in VR, with "Send this page to a Quest". Only a headset's own browser gets the large Enter VR button first.

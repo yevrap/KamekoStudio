@@ -80,6 +80,8 @@ const mergeEarliest = (a = {}, b = {}) => {
   return out;
 };
 
+const firsts = parsed(isObject, mergeEarliest);
+
 const seasons = parsed(isObject, (a, b) => {
   const out = { ...a };
   for (const [season, theirs] of Object.entries(b)) {
@@ -136,6 +138,7 @@ const SAVES = [
   [higherWave, 'keypadQuestCheckpoint'],
   [seasons, 'season_saves'],
   [medals, 'medal_saves'],
+  [firsts, 'small_finds'],
   [each, 'prize_saves'],    // what either device got; prizes.js forgives tickets that were spent on both
   [playedLast('lineUp'), 'lineUp_save'],
   [playedLast('dropMerge'), 'dropMerge_save'],

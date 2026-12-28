@@ -44,6 +44,20 @@ Yev, 2026-12-27: "i feel like i need a better game loop. not just playing an end
 
 **Not done:** this is the short version, to try. The idea was five stretches, about five minutes. Art and sounds are AI-made stand-ins. Nobody has judged the difficulty by hand yet.
 
+## Bubbles and visitors
+
+Yev, 2026-12-28: "i think it would be interesting to track the number of river bubbles riden over. they don't do much now but could be an achievement or something that's tracked and rewarded subtly. like easter eggs."
+
+- **Riding over the ripples** brings small bubbles up beside the boat. Every hundredth plays a soft note, each a little higher, and the sixth brings a visitor instead.
+- **Visitors:** leaping fish, big bubbles, a family of ducks in the wake, and a tail that waves. New kinds join after 2,500, 6,000 and 12,000 bubbles in all, so earlier runs matter.
+- **Rewarded quietly.** The end card gives the run's bubbles, Your stats the total and who you have met. The game never explains any of it.
+
+**Why it is this way** (Claude's choices, waiting on Yev's verdict)
+
+- **No medal and no tickets.** Bubbles mostly measure how long you play, and [tickets](../../planning/prizes.md) never come from time.
+- **Visitors keep beside and behind the boat,** have no plum line and can't be hit. They wait until a fork is past. Watch Mode shows them but counts nothing.
+- **The rules are in `bubbles.js`.** The shapes are AI-made stand-ins.
+
 ## In VR
 
 **Play in VR** appears on the start screen when the browser can open VR: a full-width button in a headset's browser, one quiet line under the other buttons on phones and computers (Yev, 2026-12-27: "i expect most people to play on their phones"). The river becomes a model about 3 m wide in front of you, and you stay still while the boat and water move.

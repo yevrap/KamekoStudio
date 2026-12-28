@@ -16,6 +16,8 @@ Yev, 2026-12-28: "tracking how long the player played, wins/losses, stuff like t
 - **Sharing:** Share a picture draws a card with your name, your three most played games and your latest medals. A phone opens its share sheet; a computer saves the picture.
 - **Playing less:** pick 30 minutes, an hour or two hours, and a short note says so once that day. In VR the words hang in front of you for a few seconds.
 
+- **Small surprises:** the ones you have come across in the games, each with the day you first saw it (`shared/finds.js`). Nothing shows until you have found one, and it never says how many are left. See [River Run](../games/river-run/README.md#bubbles-and-visitors).
+
 ## Decisions and why
 
 What Yev asked for is quoted above. The rest are Claude's proposals.
