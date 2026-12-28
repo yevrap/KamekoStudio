@@ -39,6 +39,7 @@ const SHOOT_COLOR = 0xfde047;                    // the shots' yellow
 const FONT = 'system-ui, sans-serif';
 
 let session = null;
+let giveBack = null;                              // the town lent us its headset, and wants it back
 let rig, origin, scenery, menu, hud, pauseButton;
 let hands = new Map();                           // XRInputSource → what that hand is doing
 let paused = false;
@@ -168,7 +169,7 @@ function menuContent() {
         ? { id: 'sound', label: game.muted ? 'Sound off' : 'Sound on', x: 527, y: 535, w: 435, h: 105 }
         : { id: 'sound', label: game.muted ? 'Sound off' : 'Sound on', x: 682, y: 535, w: 280, h: 105, size: 34 },
       { id: 'autofire', label: game.autoFire ? 'Auto-fire on' : 'Auto-fire off', x: 62, y: 665, w: 435, h: 95, size: 34, color: '#4a3390' },
-      { id: 'leave', label: 'Leave VR', x: 527, y: 665, w: 435, h: 95, size: 34, color: '#4a3390' }
+      { id: 'leave', label: giveBack ? 'Back to town' : 'Leave VR', x: 527, y: 665, w: 435, h: 95, size: 34, color: '#4a3390' }
     ]
   };
 }
@@ -179,7 +180,7 @@ function press(id, h) {
   if (id === 'resume') return setPaused(false);
   if (id === 'sound') return game.toggleMute();
   if (id === 'autofire') return game.setAutoFire(!game.autoFire);
-  if (id === 'leave') return session && session.end();
+  if (id === 'leave') return leave();
   if (id === 'mode') game.mode = game.mode === 'trip' ? 'endless' : 'trip';
   if (id === 'start' || id === 'watch' || id === 'mode') {
     if (game.isGameOver === false) game.endRun();   // Restart from the pause menu
@@ -617,11 +618,13 @@ function draw() {
 
 // ── In and out of VR ─────────────────────────────────────────────────────────
 
-async function enterVR() {
+/** With no arguments, starts VR from this page. The 3D town lends its own session instead. */
+async function enterVR(lent = null, back = null) {
   if (session) return;
   game.startAudio();                             // needs this tap; music is still muted if it was
-  const next = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['hand-tracking'] });
+  const next = lent || await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['hand-tracking'] });
   session = next;
+  giveBack = back;
   if (!rig) build();
   hands = new Map();
   paused = false;
@@ -632,9 +635,7 @@ async function enterVR() {
   menuShownAt = 0;
 
   for (const type of ['selectstart', 'selectend', 'squeezestart', 'squeezeend']) next.addEventListener(type, onInput);
-  next.addEventListener('visibilitychange', () => {
-    if (next.visibilityState !== 'visible') setPaused(true);   // the headset's own menu is open
-  });
+  next.addEventListener('visibilitychange', onVisibility);
 
   try {
     game.enterVR();
@@ -652,15 +653,30 @@ async function enterVR() {
     xr.getReferenceSpace().addEventListener('reset', () => { needsRecentre = true; });
     game.renderer.setAnimationLoop(onFrame);
   } catch (err) {
-    await next.end().catch(() => {});
+    if (!lent) await next.end().catch(() => {});
     leftVR();
     throw err;
   }
 }
 
+function onVisibility() {
+  if (session.visibilityState !== 'visible') setPaused(true);   // the headset's own menu is open
+}
+
+function leave() {
+  if (!session) return;
+  if (!giveBack) return session.end();
+  const back = giveBack;
+  leftVR();
+  back();
+}
+
 function leftVR() {
   if (!session) return;
-  session = null;
+  for (const type of ['selectstart', 'selectend', 'squeezestart', 'squeezeend']) session.removeEventListener(type, onInput);
+  session.removeEventListener('visibilitychange', onVisibility);
+  session.removeEventListener('end', leftVR);
+  session = giveBack = null;
   for (const source of [...hands.keys()]) removeHand(source);
   game.renderer.setAnimationLoop(null);
   game.renderer.xr.enabled = false;
@@ -675,6 +691,8 @@ function leftVR() {
   paused = false;
   game.leaveVR();
 }
+
+window.kamekoVR = { enter: enterVR };            // for the 3D town: see shared/3d/lend.js
 
 const button = document.getElementById('start-vr-button');
 button.classList.toggle('quiet', !inHeadset()); // a small last line on phones and computers

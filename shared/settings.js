@@ -17,6 +17,12 @@
  *   CSS class: body.dark-mode
  */
 
+// A game on the 3D town's screen in VR: the browser gives it no frames there, so the town does
+// (shared/3d/game-screen.js). This has to come before the game's own scripts run.
+if (window.parent !== window) {
+  try { if (window.parent.townKeepAlive) window.parent.townKeepAlive(window); } catch { /* another site's page */ }
+}
+
 (function () {
   // ─── Icons ───────────────────────────────────────────────────────────────────
   // Drawn, not typed: ☰, × and emoji sit wherever each page's font puts them.

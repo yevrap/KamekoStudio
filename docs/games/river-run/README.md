@@ -70,6 +70,7 @@ One controller or one hand does everything, left or right. With two, the second 
 - **Dragging only steers** (2026-12-27). It used to shoot by itself, because one thumb can't drag and tap; Yev noticed ("i also see that it auto fires when i drag"). One-thumb play is now a choice, Auto-fire. Fire sits at the right end of the bar, so one thumb drags while the other shoots.
 - **Good defaults, and the choices in one place** (Yev, 2026-12-27: "i was expecting to have options and settings but a nice default as well"). Controls opens from the start card or ☰: Auto-fire, Fire button left or right, Reverse steering, Aim cross in VR. The VR menu has Auto-fire too.
 - **The actions are Meta's** where Meta has one: the trigger is a pinch, and direct touch is a fingertip ([adapting from controllers](https://developers.meta.com/vr/design/hands-adapting-from-controllers/)). Music Town uses the same set.
+- **From the 3D town it starts in VR.** The town lends its headset through `window.kamekoVR`, and Leave VR in the menu becomes Back to town (p3-38).
 - **The palm pinch and the Meta button are the headset's.** A left palm pinch leaves VR ([WebXR hands](https://developers.meta.com/horizon/documentation/web/webxr-hands/)). Opening the headset's menu pauses the run.
 - **You don't ride the boat.** Being slid sideways by something you don't feel is what makes people queasy. A river you look down on avoids it, and keeps the boat in view.
 - **Shots lead the target.** Pointing far to the side would miss a moving rock otherwise.

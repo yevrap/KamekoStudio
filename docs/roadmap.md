@@ -1,7 +1,7 @@
 # Kameko Studio — Roadmap
 
 Engineering director: Yevster  
-Last updated: 2026-12-27
+Last updated: 2026-12-28
 
 AI agents read this file to pick the next work item. It holds open work only: rows marked 🚧 are in progress, all others are open. Shipped and closed rows, and the dated session log, live in [`archive/roadmap-history.md`](archive/roadmap-history.md).
 
@@ -97,7 +97,6 @@ New mechanics that add replayability.
 | ID | Item | Effort | Status | Notes |
 |----|------|--------|--------|-------|
 | p3-39 | [Arcade Town](games/music-town/README.md) — a handheld menu in VR | M | open | Yev: "a hand held menu with shortcuts to places like fast travel and settings too". One that games in VR can share. Next after p3-37. |
-| p3-38 | [Arcade Town](games/music-town/README.md) — all games playable without leaving VR | L | open | Yev wants "all the games to be working in vr". Start with River Run: see *Staying in VR* in its README. |
 | p3-24 | [Arcade Town](games/music-town/README.md) step 2 — Yev's first pieces of art | L | open | Waits on Yev's verdict on p3-29 and their first pieces: see the art list. |
 | p3-08 | New game jam — One-tower roguelike with hero sortie (B1+) | M | open | Questionnaire 2026-07-14, Q4=B1+: single central tower, waves converge from all sides, draft 1-of-3 upgrades between waves — plus a tappable **hero-sortie ability** (the Kingdom Rush itch as an ability, not a repositionable unit; growing it into B2 is a post-verdict decision). Meta-progression: **light unlocks** — new upgrade cards join the draft pool after milestones (not pure Balatro-clean runs). Between-wave drafting is the natural pause point. Design source: [New Game Directions](planning/new-game-directions.md) note §B1. |
 | p3-09 | New game jam — Durak-deck score-attack roguelike (C1) | M | open | Questionnaire 2026-07-14, Q5=C1: "nostalgia-as-base is exactly the point." Durak's beat/transfer mechanic as Balatro's poker: clear escalating score quotas, buy folk-flavored modifiers between rounds (a домовой that doubles trump beats, a самовар that brews an extra card slot…). Hard constraint: NOT another durak variant — the durak-likes went to the Lab as genre mashes; this blends at the scoring layer only. Card rendering + deck logic already exist in the repo to borrow. Design source: [New Game Directions](planning/new-game-directions.md) note §C1. |

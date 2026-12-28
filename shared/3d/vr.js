@@ -5,6 +5,7 @@ import { createActions } from '../vr/actions.js';
 import { hopArc, groundAt, groundToward, walk, inHall, canStand, nearestOpen, findPath } from './town.js';
 import { createPanel } from './panel.js';
 import { loadMoving, saveMoving, readSticks, snapTo, PACE, RUN } from './moving.js';
+import { createLender } from './lend.js';
 import { createHandModel, createControllerModel } from './hands.js';
 
 const STEP = 0.8;
@@ -235,7 +236,8 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
     function fitTable() {
         seat.head = head.local.y;
         seat.moved = 0;
-        seat.lift = Math.min(0.9, Math.max(-0.5, TABLE_EYES - table.height() - head.local.y));
+        // A game's screen says how high your eyes should be, wherever it hangs.
+        seat.lift = table.eyes !== undefined ? table.eyes - head.local.y : Math.min(0.9, Math.max(-0.5, TABLE_EYES - table.height() - head.local.y));
         standAt(table.head.x, table.head.z);
     }
 
@@ -548,6 +550,12 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
         },
         fitTable: () => { if (table) fitTable(); },
         isSeated: () => Boolean(table),
+        // Lends the headset to a game that has its own VR mode, until it gives it back.
+        async lend(guest) {
+            const session = xr.getSession();
+            if (!session.lender) session.lender = createLender(session);
+            await session.lender.lend(guest);
+        },
         hopTo({ x, z }) {
             halt();
             blinkThen(() => standAt(x, z));
@@ -619,7 +627,7 @@ export function createVR({ renderer, scene, camera, rig, music, targets, outside
                 hand.fingers.update(hand.input, frame, xr.getReferenceSpace());
             }
             drawPointing(dt);
-            if (table) table.update(dt, hands);
+            if (table) table.update(dt, hands, actions.map(a => a.stick));
             runBlink(dt);
             return true;
         }
