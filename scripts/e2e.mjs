@@ -2370,6 +2370,7 @@ for (const [slug, plan] of Object.entries(ROOMS)) {
       await wearHeadset(page);
       await page.goto(`${base}/games/${slug}/`, { waitUntil: 'load' });
       await page.waitForSelector('#vr', { visible: true });
+      await page.evaluate(() => localStorage.clear());       // the last test's board
       await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#vr')]);
       await page.waitForSelector('#start .vr-button', { visible: true });
       await page.evaluate(async () => {
@@ -2390,23 +2391,32 @@ for (const [slug, plan] of Object.entries(ROOMS)) {
           if (hand && input.pinched) {
             input.position.set(input.position.x + spot.x - input.pinched.x, input.position.y + spot.y - input.pinched.y, input.position.z + spot.z - input.pinched.z);
             input.pinched = spot;
-            return new Promise(done => setTimeout(done, 200));
+            return frames(4);
           }
           input.position.set(from.x, from.y, from.z);
           input.quaternion.set(q.x, q.y, q.z, q.w);
-          if (!hand) return new Promise(done => setTimeout(done, 200));
+          if (!hand) return frames(4);
           // It is the fingertip that touches, and it isn't where the hand is.
           const tip = () => rig.worldToLocal(arcadeTown.vr.tip('right').clone());
-          const seen = async was => { for (let i = 0; i < 40 && tip().distanceTo(was) < 0.001; i++) await new Promise(done => setTimeout(done, 25)); };
           return (async () => {
-            await new Promise(done => setTimeout(done, 200));
+            await frames(4);
             for (let i = 0; i < 6 && tip().distanceTo(spot) > 0.004; i++) {
               const was = tip();
               input.position.set(input.position.x + spot.x - was.x, input.position.y + spot.y - was.y, input.position.z + spot.z - was.z);
-              await seen(was);
+              await frames(3);
             }
             input.pinched = spot;
           })();
+        };
+        // On a busy machine frames are slow, so everything waits for them and not for the clock.
+        window.frames = async n => {
+          const r = room();
+          if (r.count === undefined) {
+            r.count = 0;
+            const { update } = r;
+            r.update = (...args) => { update(...args); r.count++; };
+          }
+          for (const until = r.count + n; r.count < until;) await new Promise(done => setTimeout(done, 10));
         };
         window.grab = (hand, on) => hand ? quest.hands.right.updatePinchValue(on) : quest.controllers.right.updateButtonValue('trigger', on);
       });
@@ -2416,13 +2426,13 @@ for (const [slug, plan] of Object.entries(ROOMS)) {
       await page.waitForFunction(() => room().game.phase === undefined || room().game.phase === 'idle', { timeout: 8000 });
       const [from, to, done] = await plan(page);
       await page.evaluate((h, p) => reach(h, p), hand, from);
-      await sleep(100);
       await page.evaluate(h => grab(h, 1), hand);
-      await sleep(300);
+      await page.waitForFunction(() => room().holding(), { timeout: 5000 });
+      await page.evaluate(() => frames(12));
       for (const k of [0.34, 0.67, 1]) {
         await page.evaluate((h, p) => reach(h, p), hand, from.map((v, i) => v + (to[i] - v) * k));
       }
-      await sleep(150);
+      await page.evaluate(() => frames(25));
       await page.evaluate(h => grab(h, 0), hand);
       await page.waitForFunction(done, { timeout: 4000 });
 

@@ -183,7 +183,7 @@ export function createPuzzleRoom(scene, puzzle, where, { back, menu, left }) {
 
     return {
         // For tests.
-        game, group, field, buttons: { next, out, more },
+        game, group, field, buttons: { next, out, more }, holding: () => Boolean(holding),
 
         eyes: EYES,
         wayOut: 'Back to the town',
