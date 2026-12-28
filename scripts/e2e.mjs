@@ -137,7 +137,10 @@ const CHROME_PAGES = {
   '/games/astro-salon/': '#btn-start',
   '/games/pachinko-bazaar/': '#btn-start',
   '/games/black-hole-in-one/': null,
-  '/games/maze-warden/': null
+  '/games/maze-warden/': null,
+  '/games/line-up/': null,
+  '/games/drop-merge/': null,
+  '/games/block-fall/': null
 };
 
 // Text and controls under the ☰ button. `bare` also hides the opening cards,
@@ -988,6 +991,7 @@ const FILLS_SCREEN = {
   'astro-salon': 'body', 'black-hole-in-one': '#game', 'durak-alchemist': '#game-container', 'durak-dungeon': '#app',
   'durak-tactics': 'body', 'hidden-object': 'body', 'keypad-quest': '#app', 'materials-run': 'body', 'maze-warden': '#app',
   'pachinko-bazaar': 'body', 'river-run': 'body', 'tysiacha': '#app',
+  'line-up': 'body', 'drop-merge': 'body', 'block-fall': 'body',
 };
 await test('every game: installed on Android, it ends where the screen does when Chrome reports too tall a height', async page => {
   const installed = '(display-mode: standalone), (display-mode: fullscreen)';
@@ -996,7 +1000,7 @@ await test('every game: installed on Android, it ends where the screen does when
   page.on('request', async r => {
     const { pathname } = new URL(r.url());
     const file = pathname.endsWith('/') ? pathname + 'index.html' : pathname;
-    if (!/^\/games\/[^/]+\/(style\.css|index\.html)$/.test(file)) return r.continue();
+    if (!/^\/(games\/[^/]+\/(style\.css|index\.html)|shared\/puzzle\/page\.css)$/.test(file)) return r.continue();
     const text = await fs.readFile(path.join(ROOT, file), 'utf8');
     r.respond({ contentType: MIME[path.extname(file)], body: text.replace(installed, 'all').replaceAll('100dvh', `${height + 54}px`) });
   });
@@ -2282,7 +2286,7 @@ await test('town: in VR the menu puts the game first: Durak starts over after a 
 // ── The ☰ menu (shared/settings.js) ─────────────────────────────────────────
 
 const GAME_SLUGS = ['durak', 'tysiacha', 'keypad-quest', 'materials-run', 'hidden-object', 'river-run', 'astro-salon', 'pachinko-bazaar',
-  'black-hole-in-one', 'maze-warden', 'blob-zapper'];
+  'black-hole-in-one', 'maze-warden', 'line-up', 'drop-merge', 'block-fall', 'blob-zapper'];
 await test('menu: every game opens on its own actions, with three tabs that fit a phone, and only River Run plays itself', async page => {
   await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
   for (const slug of GAME_SLUGS) {
@@ -2412,10 +2416,10 @@ await test('season: winning at Durak clears its level, the note takes no taps, a
 
   await page.goto(base + '/', { waitUntil: 'load' });
   await page.waitForSelector('#seasonTile .season-bar');
-  assert(/1 of 10/.test(await page.$eval('#seasonTile', n => n.textContent)), 'the home tile does not count the level');
+  assert(/1 of 13/.test(await page.$eval('#seasonTile', n => n.textContent)), 'the home tile does not count the level');
   await Promise.all([page.waitForNavigation(), page.click('#seasonTile')]);
   await page.waitForSelector('.level');
-  assert(await page.$$eval('.level', l => l.length) === 10, 'the season page needs ten levels');
+  assert(await page.$$eval('.level', l => l.length) === 13, 'the season page needs a level for every game');
   const last = await page.$eval('.level:last-child', n => n.textContent);
   assert(/Durak/.test(last) && /Cleared/.test(last), 'the cleared level is not marked');
 });

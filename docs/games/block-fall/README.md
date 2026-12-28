@@ -2,10 +2,10 @@
 title: "Block Fall"
 type: game
 slug: block-fall
-tier: lab
-status: draft
-play_url: https://yevrap.github.io/KamekoStudio/drafts/block-fall/
-code: drafts/block-fall/
+tier: invest
+status: arcade
+play_url: https://yevrap.github.io/KamekoStudio/games/block-fall/
+code: games/block-fall/
 tags: [game, puzzle, blocks]
 ---
 
@@ -15,7 +15,7 @@ tags: [game, puzzle, blocks]
 
 Place block shapes anywhere on a board and fill rows to clear them. What was above falls, and can clear more.
 
-**Where it stands:** a rough Lab prototype from 2026-12-28 (p3-47), iteration 2, the third of three made to compare, beside [Drop & Merge](../rain-jar/README.md) and [Line Up](../bee-garden/README.md). Waiting on Yevster's verdict. [Play it](https://yevrap.github.io/KamekoStudio/drafts/block-fall/). "Block Fall" is a working title.
+**Where it stands:** in the arcade since 2026-12-28, for phones, laptops and a headset's own browser. It started as one of three Lab prototypes the same day, beside [Line Up](../line-up/README.md) and [Drop & Merge](../drop-merge/README.md); Yevster liked all three. Playing it in immersive VR comes next (p3-47). [Play it](https://yevrap.github.io/KamekoStudio/games/block-fall/). "Block Fall" is still a working title.
 
 ## What was asked for
 
@@ -25,7 +25,7 @@ Then, after playing it the same day: "the block game is a good start, i do want 
 
 ## How it plays
 
-- Three shapes wait below the board. Drag one into any open space and it stays where you put it. While you hold it, it slides into the nearest open space, solid with a white edge, and any row it would fill lights up.
+- Three shapes wait below the board, or beside it on a wide screen. Drag one into any open space and it stays where you put it. While you hold it, it slides into the nearest open space, solid with a white edge, and any row it would fill lights up.
 - Tap a shape to turn it. On a computer, drag with the mouse, or use 1, 2 and 3 to choose, the arrow keys to move, R to turn and space to place.
 - A full row clears. Everything above it comes loose and falls, and can fill another row and start a chain. Shapes below the row stay put.
 - When the board gets empty, three gray rows with gaps come up from below.
@@ -37,9 +37,16 @@ Then, after playing it the same day: "the block game is a good start, i do want 
 - **The game looks at the board, only to help.** Iteration 1 promised plain random shapes. Yevster asked for shapes that fit, so now, when neither of the two waiting shapes has a snug spot or fills a row, the new one is picked from those with the best spot. Otherwise it is any shape that fits. It never picks to make things harder. In a simulation, about 98 turns in 100 had at least one such choice, and usually about two of the three were.
 - **Right and wrong choices without losing.** A good spot fills rows or fits snugly; a poor one leaves gaps. Careless random placing cleared well under half as many rows as a player who looked for good spots.
 - **The rising rows** are Claude's addition. With shapes that fit so well the board stayed nearly empty, and there was little to fit into and almost no chains. With them, about one clear in eight sets off a chain. They only come when the board is nearly empty.
-- **No timer and no sound,** like the other two. It keeps its place if the phone reloads the page, until the tab is closed.
+- **No timer and no sound,** like the other two. The board and your rows are saved on the device.
 - **Plain look.** Flat shapes in five colors on a dark board, as asked for the other two.
+
+## In the arcade
+
+- **Season goals:** clear 40 rows, clear rows in a chain, or clear 60 rows. The home page shows all the rows you have cleared.
+- **On a wide screen** the three shapes wait beside the board, so the board can be taller.
+- **A press that drifts,** as a headset's pointer does, still turns a shape.
+- The three share their page, colors and effects (`shared/puzzle/`). The rules and the play itself know nothing about the page, so the tests play whole games and VR can run the same ones.
 
 ## Left out for now
 
-Weekly levels, anything kept between visits, VR and a theme wait for a verdict. They are in [ideas](ideas.md).
+Weekly levels, more to show for having played before, and a theme. They are in [ideas](ideas.md).

@@ -365,6 +365,9 @@ if (window.parent !== window) {
       'lastPlayed_durakDungeon', 'lastPlayed_durakTactics',
       'lastPlayed_durakAlchemist', 'lastPlayed_tysiacha', 'lastPlayed_astroSalon', 'lastPlayed_pachinkoBazaar',
       'lastPlayed_blackHoleInOne', 'lastPlayed_mazeWarden',
+      'lastPlayed_lineUp', 'lastPlayed_dropMerge', 'lastPlayed_blockFall',
+      // Line Up, Drop & Merge, Block Fall
+      'lineUp_save', 'lineUp_level', 'dropMerge_save', 'dropMerge_made', 'blockFall_save', 'blockFall_rows',
       // River Run
       'riverRun_autoShoot', 'riverRun_autoAvoid',
       'riverRun_invertControls', 'riverRun_invertDrag', 'riverRun_autoFire', 'riverRun_fireSide', 'riverRun_aimCross', 'riverRun_sawAim', 'muted',
@@ -912,7 +915,10 @@ if (window.parent !== window) {
       { slug: 'astro-salon',     title: 'Astro Salon' },
       { slug: 'pachinko-bazaar', title: 'Pachinko Bazaar' },
       { slug: 'black-hole-in-one', title: 'Black Hole in One' },
-      { slug: 'maze-warden',     title: 'Maze Warden' }
+      { slug: 'maze-warden',     title: 'Maze Warden' },
+      { slug: 'line-up',         title: 'Line Up' },
+      { slug: 'drop-merge',      title: 'Drop & Merge' },
+      { slug: 'block-fall',      title: 'Block Fall' }
     ];
     const currentGameMatch = location.pathname.match(/\/games\/([^/]+)/);
     const currentSlug = currentGameMatch ? currentGameMatch[1] : null;

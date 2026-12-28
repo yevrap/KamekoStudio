@@ -220,7 +220,7 @@ await test('the Lab’s list moves to the new version by itself and says what’
 
 await test('a Lab prototype says there is an update, and Update runs it', async ({ site, open, saved }) => {
   await saved(await open());
-  const page = await open('drafts/block-fall/');
+  const page = await open('drafts/flow-glider/');
   const version = await site.deploy({ 'index.html': await newHome() }, {}, 'Tile Test');
   await page.evaluate(() => { window.sameVisit = true; document.dispatchEvent(new Event('visibilitychange')); });
   await until('the notice', () => page.evaluate(() => /Tile Test/.test(document.getElementById('kameko-update-banner').textContent)));

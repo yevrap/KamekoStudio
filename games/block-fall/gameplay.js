@@ -1,0 +1,259 @@
+// Block Fall as it is played: the three shapes on offer, the one in hand, full rows and what
+// falls after them. No drawing and no page here, so the tests, the flat page and VR all run
+// the same game. Places are in blocks.
+
+import { COLS, ROWS, SHAPES, ROOM, RISE, newBoard, at, turned, widthOf, heightOf, free, fitsSomewhere, nearest, rate, canRise, risen, offer, place, fullRows, without, settleBlocks } from './rules.js';
+
+export const TRAY = 3.3;            // room for the shapes on offer, in blocks
+export const SMALL = 0.66;          // how big they are while they wait
+const SET = 0.2, SWEEP = 0.028, CLEAR = SWEEP * COLS + 0.2;
+const TONES = [0, 0, 3, 0, 2, 3, 3, 4, 1, 1];
+export const toneOf = shape => TONES[shape];
+
+export function createGame(fx) {
+    const g = {
+        board: [], tray: [null, null, null], // { shape, turns, pop, spin }
+        lines: 0, drops: 0, nextId: 1,
+        offset: Array(COLS * ROWS).fill(0),  // how far each block is drawn from home
+        speed: Array(COLS * ROWS).fill(0),
+        phase: 'idle',                       // idle, set, fall, clear, rise
+        clock: 0, chain: 0, clearing: [], quiet: 0,
+        justSet: null,                       // the shape put down last, while it bounces into place
+        drag: null, waiting: null, keys: null,
+        wide: false,                         // the shapes wait beside the board, not below it
+        restartHint: 'A new board. Your rows stay counted',
+        onChange() {}
+    };
+
+    g.slot = n => (g.wide ? { x: COLS + 2.1, y: ROWS * (n + 0.5) / 3 } : { x: COLS * (n + 0.5) / 3, y: ROWS + TRAY / 2 + 0.2 });
+    const cellsOf = t => turned(t.shape, t.turns);
+
+    // Fills the empty places, once the board has settled.
+    function refill() {
+        g.tray.forEach((t, n) => {
+            if (!t) g.tray[n] = { ...offer(g.board, g.tray.filter(Boolean).map(o => o.shape)), pop: 0, spin: 0 };
+        });
+    }
+
+    // Where the shape in hand would go: the open space nearest to it.
+    g.aimed = () => {
+        const { drag, keys } = g, slot = keys ? keys.slot : drag?.moved ? drag.slot : -1;
+        if (slot < 0 || !g.tray[slot]) return null;
+        const cells = cellsOf(g.tray[slot]);
+        let col, row;
+        if (keys) ({ col, row } = keys);
+        else {
+            col = drag.x - widthOf(cells) / 2;
+            row = drag.y - drag.lift - heightOf(cells) / 2;
+            // Still over by the other shapes: letting go here puts it back.
+            if (g.wide ? col > COLS - widthOf(cells) + 0.8 : row > ROWS - heightOf(cells) + 0.5) return null;
+        }
+        const spot = nearest(g.board, cells, col, row);
+        return spot && { slot, cells, ...spot };
+    };
+
+    function put({ slot, col, row, cells }) {
+        if (!free(g.board, cells, col, row)) return;
+        const tone = toneOf(g.tray[slot].shape), id = g.nextId++;
+        const fit = rate(g.board, { cells, col, row });
+        g.board = place(g.board, cells, col, row, id, tone);
+        g.justSet = { id, x: col + widthOf(cells) / 2, y: row + heightOf(cells) / 2 };
+        g.tray[slot] = null;
+        g.drops++; g.chain = 0; g.quiet = 0;
+        for (const [x, y] of cells) fx.burst(col + x + 0.5, row + y + 0.9, tone, 2, 2.5);
+        if (!fit.filled && fit.snug >= 0.85) fx.word('Snug!', g.justSet.x, row + 0.2);
+        g.phase = 'set'; g.clock = 0;
+        g.onChange();
+    }
+
+    function settle() {
+        const rows = fullRows(g.board);
+        if (rows.length) {
+            g.chain++;
+            g.lines += rows.length;
+            globalThis.KamekoSeason?.report('blockFall', { rows: rows.length, chain: g.chain });
+            clearRows(rows);
+            if (g.chain > 1) fx.word(`Chain of ${g.chain}!`, COLS / 2, rows[0] + 0.5);
+        } else if (canRise(g.board)) {
+            let by = 0;
+            for (; canRise(g.board); by += RISE) Object.assign(g, risen(g.board, g.nextId));
+            g.offset.fill(by);
+            g.phase = 'rise';
+            return;
+        } else {
+            refill();
+            if (!g.tray.some(t => fitsSomewhere(g.board, t.shape))) {
+                clearRows(Array.from({ length: ROOM }, (_, i) => ROWS - 1 - i));
+                fx.word('Making room', COLS / 2, ROWS / 2);
+            } else {
+                g.phase = 'idle';
+                const next = g.waiting, spot = next && nearest(g.board, next.cells, next.col, next.row);
+                g.waiting = null;
+                if (spot) { put({ ...next, ...spot }); return; }
+            }
+        }
+        g.onChange();
+    }
+    function clearRows(rows) { g.clearing = rows; g.phase = 'clear'; g.clock = 0; }
+
+    // How a block in a row that is going looks: 1 is whole, 0 is gone.
+    g.goingAt = col => { const t = (g.clock - col * SWEEP) / 0.2; return t <= 0 ? 1 : t >= 1 ? 0 : (1 - t) * (1 + t * 0.8); };
+    // How much bigger the shape put down last is, for a moment.
+    g.bounce = () => 1 + Math.sin(Math.min(1, g.clock / SET) * Math.PI) * 0.09;
+
+    // The shape in hand slides into the space it would take, so what you see is what you get.
+    function glide(dt) {
+        const { drag } = g, target = g.aimed(), cells = cellsOf(g.tray[drag.slot]);
+        const x = target ? target.col + widthOf(cells) / 2 : drag.x;
+        const y = target ? target.row + heightOf(cells) / 2 : drag.y - drag.lift;
+        const k = 1 - Math.exp(-dt * (target ? 26 : 45));
+        drag.atX += (x - drag.atX) * k;
+        drag.atY += (y - drag.atY) * k;
+        drag.grow = Math.min(1, drag.grow + dt * 8);
+    }
+
+    g.update = dt => {
+        g.clock += dt;
+        const { offset, speed } = g;
+        if (g.phase === 'rise') {
+            const left = offset[0] * Math.exp(-dt * 11);
+            offset.fill(left < 0.02 ? 0 : left);
+            if (!offset[0]) settle();
+        } else if (g.phase === 'set') {
+            if (g.clock > SET) settle();
+        } else if (g.phase === 'fall') {
+            let moving = false;
+            for (let i = 0; i < offset.length; i++) {
+                if (offset[i] >= 0 && !speed[i]) continue;
+                speed[i] += 60 * dt; offset[i] += speed[i] * dt;
+                if (offset[i] >= 0) { offset[i] = 0; speed[i] = speed[i] > 7 ? speed[i] * -0.24 : 0; }
+                if (speed[i]) moving = true;
+            }
+            if (!moving) settle();
+        } else if (g.phase === 'clear') {
+            // The row goes from left to right, a block at a time.
+            const from = Math.floor((g.clock - dt) / SWEEP), to = Math.floor(g.clock / SWEEP);
+            for (let c = Math.max(0, from + 1); c <= Math.min(COLS - 1, to); c++) {
+                for (const r of g.clearing) if (g.board[at(c, r)]) fx.burst(c + 0.5, r + 0.5, g.board[at(c, r)].color, 3, 2.5);
+            }
+            if (g.clock > CLEAR) {
+                const result = settleBlocks(without(g.board, g.clearing), g.nextId, Math.max(...g.clearing));
+                g.clearing = [];
+                g.board = result.board; g.nextId = result.nextId;
+                result.falls.forEach((f, i) => { offset[i] = -f; speed[i] = 0; });
+                g.phase = 'fall';
+            }
+        }
+        g.quiet = g.phase === 'idle' && !g.drag && !g.keys ? g.quiet + dt : 0;
+        for (const t of g.tray) {
+            if (!t) continue;
+            t.pop = Math.min(1, t.pop + dt * 3.5);
+            t.spin = Math.abs(t.spin) < 0.01 ? 0 : t.spin * Math.exp(-dt * 16);
+        }
+        if (g.drag?.moved) glide(dt);
+    };
+    // The shapes sway for a while after a move, then rest.
+    g.busy = () => g.phase !== 'idle' || !!g.drag?.moved || g.quiet < 12 || g.tray.some(t => t && (t.pop < 1 || t.spin));
+
+    // Where each shape on offer is drawn right now.
+    g.waitingLook = n => {
+        const t = g.tray[n], { x, y } = g.slot(n);
+        // It comes in a little too far and settles back.
+        const up = 1 + 2.7 * (t.pop - 1) ** 3 + 1.7 * (t.pop - 1) ** 2;
+        const sway = Math.max(0, Math.min(1, g.quiet - 1, 12 - g.quiet)) * Math.sin(g.quiet * 1.6 + n * 1.3) * 0.06;
+        return { x: x + (g.wide ? (1 - up) * 1.5 : 0), y: y + (g.wide ? 0 : (1 - up) * 1.5) + sway, turn: t.spin, alpha: (g.waiting?.slot === n ? 0.4 : 1) * Math.min(1, t.pop * 2) };
+    };
+    // Where the shape in hand is drawn, and whether it would go there.
+    g.inHand = () => {
+        const { drag, keys } = g, t = keys ? g.tray[keys.slot] : drag?.moved ? g.tray[drag.slot] : null;
+        if (!t) return null;
+        const target = g.aimed(), cells = cellsOf(t);
+        return {
+            cells, target, tone: toneOf(t.shape),
+            x: keys ? (target?.col ?? keys.col) + widthOf(cells) / 2 : drag.atX,
+            y: keys ? (target?.row ?? keys.row) + heightOf(cells) / 2 : drag.atY,
+            size: keys ? 1 : SMALL + (1 - SMALL) * drag.grow
+        };
+    };
+
+    function turn(n) {
+        const t = g.tray[n];
+        t.turns = (t.turns + 1) % 4;
+        t.spin -= Math.PI / 2;
+        g.quiet = 0;
+        g.onChange();
+    }
+    g.press = p => {
+        if (g.drag || g.waiting || (g.wide ? p.x < COLS + 0.1 : p.y < ROWS + 0.1)) return;
+        g.keys = null;
+        const n = Math.max(0, Math.min(2, Math.floor((g.wide ? p.y / ROWS : p.x / COLS) * 3)));
+        if (!g.tray[n]) return;
+        const { x, y } = g.slot(n);
+        // A finger hides what is under it, so the shape rides above it.
+        const lift = p.touch ? heightOf(cellsOf(g.tray[n])) / 2 + 0.9 : 0;
+        g.drag = { slot: n, x: p.x, y: p.y, fromX: p.x, fromY: p.y, atX: x, atY: y, grow: 0, lift, moved: false };
+    };
+    g.move = p => {
+        const { drag } = g;
+        if (!drag) return;
+        drag.x = p.x; drag.y = p.y;
+        if (Math.hypot(p.x - drag.fromX, p.y - drag.fromY) > 0.25) drag.moved = true;
+    };
+    g.lift = p => {
+        const { drag } = g;
+        if (!drag) return;
+        g.move(p);
+        const target = g.aimed();
+        const near = Math.hypot(p.x - drag.fromX, p.y - drag.fromY) < 0.6;
+        g.drag = null; g.quiet = 0;
+        if (target && g.phase === 'idle') put(target);
+        else if (target) g.waiting = target;
+        // A press that only drifted, as a headset's ray does, still turns the shape.
+        else if (near) turn(drag.slot);
+    };
+    g.cancel = () => { g.drag = null; };
+
+    g.key = key => {
+        const steps = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+        if (!steps[key] && ![' ', 'Enter', 'r', '1', '2', '3'].includes(key)) return false;
+        if (!g.keys) g.keys = { slot: 0, col: 3, row: 4 };
+        const { keys } = g;
+        if (key > '0' && key < '4') keys.slot = +key - 1;
+        else if (key === 'r') { if (g.tray[keys.slot]) turn(keys.slot); }
+        else if (steps[key]) { keys.col += steps[key][0]; keys.row += steps[key][1]; }
+        else if (g.phase === 'idle') { const target = g.aimed(); if (target) put(target); }
+        const cells = g.tray[keys.slot] ? cellsOf(g.tray[keys.slot]) : [[0, 0]];
+        keys.col = Math.max(0, Math.min(COLS - widthOf(cells), keys.col));
+        keys.row = Math.max(0, Math.min(ROWS - heightOf(cells), keys.row));
+        return true;
+    };
+
+    g.layout = (w, h) => {
+        const below = Math.min((w - 16) / COLS, (h - 8) / (ROWS + TRAY));
+        const beside = Math.min((w - 16) / (COLS + 4.2), (h - 12) / ROWS);
+        g.wide = beside > below;
+        const size = Math.min(80, g.wide ? beside : below);
+        return { size, x: (w - size * (COLS + (g.wide ? 4.2 : 0))) / 2, y: (h - size * (ROWS + (g.wide ? 0 : TRAY))) / 2 };
+    };
+    function begin(saved) {
+        const good = saved?.board?.length === COLS * ROWS;
+        g.board = good ? saved.board : newBoard();
+        g.tray = [0, 1, 2].map(n => { const t = good && saved.tray?.[n]; return t && SHAPES[t.shape] ? { shape: t.shape, turns: t.turns % 4 || 0, pop: 0, spin: 0 } : null; });
+        g.nextId = good ? saved.nextId || 1000 : 1;
+        g.offset.fill(0); g.speed.fill(0);
+        g.phase = 'idle'; g.clearing = []; g.chain = 0; g.quiet = 0;
+        g.drag = g.waiting = g.keys = g.justSet = null;
+        fx.list = [];
+        settle();
+    }
+    g.load = (saved, records) => { g.lines = Math.max(saved?.lines || 0, records?.blockFall_rows || 0); g.drops = saved?.drops || 0; begin(saved); };
+    g.save = () => ({ board: g.board, tray: g.tray.map(t => t && { shape: t.shape, turns: t.turns }), lines: g.lines, drops: g.drops, nextId: g.nextId });
+    g.records = () => ({ blockFall_rows: g.lines });
+    g.restart = () => { begin(null); g.onChange(); };
+    g.status = () => `Rows ${g.lines}`;
+    g.next = () => '';
+    g.goNext = () => {};
+    g.hint = () => (g.drops < 3 ? 'Drag a shape into any open space. Tap a shape to turn it.'
+        : g.lines < 2 ? 'Fill a row to clear it. What was above falls, and can clear more.' : '');
+    return g;
+}
