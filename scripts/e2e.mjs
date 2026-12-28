@@ -1544,6 +1544,48 @@ await test('town: Durak opens over the town, your music goes on, and Back or its
   assert(/\/(index\.html)?$/.test(new URL(page.url()).pathname), 'Home opened inside the layer: ' + page.url());
 });
 
+await test('town: in a headset’s browser window a press, the stick on the screen and the thumbstick all walk', async page => {
+  await page.setViewport({ width: 1280, height: 670 });
+  await page.setUserAgent('Mozilla/5.0 (X11; Linux x86_64; Quest 3) AppleWebKit/537.36 Chrome/130.0 OculusBrowser/35.0 VR Safari/537.36');
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForFunction(() => window.arcadeTown);
+  if (await page.$eval('#start', s => !s.hidden)) await page.click('#enter');
+  await page.waitForSelector('#pad-stick', { visible: true });
+  const at = () => page.evaluate(() => ({ ...arcadeTown.spot }));
+  const moved = (from, what) => page.waitForFunction(f => Math.hypot(arcadeTown.spot.x - f.x, arcadeTown.spot.z - f.z) > 0.6, { timeout: 6000 }, from)
+    .catch(() => { throw new Error(what + ' did not walk'); });
+  const rest = async () => { await sleep(400); return at(); };
+
+  // A press that drifts 22 pixels before it ends, as a pointing hand's does.
+  let from = await at();
+  await page.mouse.move(640, 560);
+  await page.mouse.down();
+  await page.mouse.move(655, 576, { steps: 3 });
+  await page.mouse.up();
+  await moved(from, 'a shaky press on the ground');
+  await page.waitForFunction(() => { const s = arcadeTown.spot, was = window.last; window.last = { ...s }; return was && was.x === s.x && was.z === s.z; }, { polling: 300, timeout: 8000 });
+
+  from = await rest();
+  const box = await (await page.$('#pad-stick')).boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + 25);
+  await page.mouse.down();
+  await moved(from, 'holding the top of the stick');
+  await page.mouse.up();
+  const stopped = await rest();
+  assert(stopped.z < from.z - 0.5, 'the top of the stick does not walk away from you');
+  await sleep(300);
+  assert((await at()).z === stopped.z, 'letting go of the stick did not stop you');
+
+  // The Quest's browser passes a thumbstick on as scrolling; pulled back, the page scrolls down.
+  await page.mouse.move(640, 300);
+  for (let i = 0; i < 12; i++) {
+    await page.mouse.wheel({ deltaY: 40 });
+    await sleep(80);
+  }
+  assert((await at()).z > stopped.z + 0.5, 'the thumbstick did not walk');
+  assert(await page.$eval('#north', n => n.hidden), 'the thumbstick turned the view');
+});
+
 await test('town: a phone that can open VR walks at once, and VR is a small button with a card that closes', async page => {
   await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
   await page.evaluateOnNewDocument(() => Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async () => true, addEventListener() {} } }));
