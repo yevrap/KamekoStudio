@@ -16,6 +16,7 @@ import { createMaps, makeBoard } from './map.js';
 import { createVR } from './vr.js';
 import { createDurakTable } from './durak-table.js';
 import { createGameScreen } from './game-screen.js';
+import { createPuzzleRoom, PUZZLES } from './puzzle-room.js';
 import { vrSupported, inHeadset } from '../vr/actions.js';
 
 const SPEED = 4.5;             // meters a second
@@ -225,10 +226,11 @@ function run() {
 
     // Coming back from a game, you stand where you left the town.
     const saved = savedSpot();
-    // Durak's own page sends a headset here: ?table=durak.
-    const straightToTable = new URLSearchParams(location.search).get('table') === 'durak' && inHeadset();
+    // Durak's own page sends a headset here, and so do the puzzles': ?table=durak.
+    const wanted = new URLSearchParams(location.search).get('table');
+    const straightTo = inHeadset() && doors.find(d => d.game.slug === wanted && (wanted === 'durak' || PUZZLES[wanted]));
     let sitNext = false;
-    const spot = straightToTable ? nearestOpen(doorOf('left table').stand) : saved ? nearestOpen(saved) : { x: START.x, z: START.z };
+    const spot = straightTo ? nearestOpen(straightTo.stand) : saved ? nearestOpen(saved) : { x: START.x, z: START.z };
     let heading = saved ? saved.heading : 0;          // 0 faces north
     let door = null;          // the door you stand at
     let playing = null;       // the game open over the town
@@ -364,7 +366,8 @@ function run() {
         if (inVR && game.slug === 'durak') {
             sitDown();
         } else if (inVR) {
-            playOnScreen(game);
+            if (PUZZLES[game.slug]) playPuzzle(game);
+            else playOnScreen(game);
         } else if (game.over) {
             openOver(game);
         } else {
@@ -373,7 +376,7 @@ function run() {
     }
 
     // Every other game: its page on a big screen, or its own VR mode if it has one.
-    let gameScreen = null;
+    let gameScreen = null, puzzleOpening = false;
     function playOnScreen(game) {
         if (gameScreen) return;
         const here = nearestOpen(spot);
@@ -391,6 +394,30 @@ function run() {
             }
         });
         vr.sit(gameScreen);
+    }
+
+    // The calm puzzles have a board of their own in front of you.
+    async function playPuzzle(game) {
+        if (gameScreen || puzzleOpening) return;
+        puzzleOpening = true;
+        try {
+            const puzzle = await PUZZLES[game.slug]();
+            if (!inVR) return;
+            gameScreen = createPuzzleRoom(scene, puzzle, nearestOpen(spot), {
+                back: closeGame,
+                menu: () => vr.toggleMenu(),
+                left() {
+                    gameScreen = null;
+                    door = null;
+                }
+            });
+            vr.sit(gameScreen);
+        } catch (err) {
+            console.warn(`${game.name} could not open its board, so it plays on the screen`, err);
+            if (inVR) playOnScreen(game);
+        } finally {
+            puzzleOpening = false;
+        }
     }
 
     // Back to where you stood in the town.
@@ -947,7 +974,7 @@ function run() {
             if (vr.update(dt, xrFrame)) {
                 if (sitNext) {
                     sitNext = false;
-                    sitDown();
+                    openGame(straightTo.game);
                 }
                 const { position, forward } = vr.head;
                 spot.x = position.x;
@@ -1038,7 +1065,7 @@ function run() {
         Object.assign(rate, { frames: 0, time: 0, late: 0, all: 0, total: 0 });
         if (reading) history.back();
         inVR = true;
-        sitNext = straightToTable;
+        sitNext = Boolean(straightTo);
         camera.clearViewOffset();
         me.visible = shade.visible = pointer.visible = false;
         fadeHouses(houses, null, null, 1);
@@ -1076,14 +1103,16 @@ function run() {
     // In a headset you choose between VR and the flat page. Anywhere else you are in the town
     // at once, and VR is a small button that says how.
     const headset = inHeadset();
-    if (straightToTable) {
+    if (straightTo) {
         const [title, text] = document.querySelectorAll('#start h1, #start p');
-        title.textContent = 'Durak in VR';
-        text.textContent = 'You sit down at the card table, ready to play. Stand up to see the rest of the town.';
-        $('start').querySelector('.vr-button').textContent = 'Play Durak in VR';
+        const { name, slug } = straightTo.game;
+        title.textContent = name + ' in VR';
+        text.textContent = slug === 'durak' ? 'You sit down at the card table, ready to play. Stand up to see the rest of the town.'
+            : 'The board is right in front of you. Pick things up with your hands or controllers, close by or by pointing.';
+        $('start').querySelector('.vr-button').textContent = `Play ${name} in VR`;
         const back = $('start').querySelector('nav a');
-        back.href = 'games/durak/';
-        back.textContent = 'Back to Durak';
+        back.href = straightTo.game.url;
+        back.textContent = 'Back to ' + name;
     }
     if (!headset) {
         enterTown();

@@ -12,6 +12,8 @@
 // A game calls its onChange() after anything worth saving or saying.
 
 import { paletteFor, colorOf } from './palette.js';
+import { keep } from './saving.js';
+import { inHeadset, vrSupported } from '../vr/actions.js';
 
 export function openPuzzle({ id, title, game, fx, draw, rules }) {
     const canvas = document.getElementById('board');
@@ -19,10 +21,21 @@ export function openPuzzle({ id, title, game, fx, draw, rules }) {
     const statusEl = document.getElementById('status');
     const hintEl = document.getElementById('hint');
     const nextEl = document.getElementById('next');
-    let view = null, dirty = true, paused = false, last = 0, finger = null, played = false;
+    let view = null, dirty = true, paused = false, last = 0, finger = null;
 
     const isDark = () => document.body.classList.contains('dark-mode');
     let palette = paletteFor(isDark());
+
+    // A headset's own browser can play it in VR, in the town: see shared/3d/puzzle-room.js.
+    if (inHeadset()) vrSupported().then(yes => {
+        if (!yes) return;
+        const way = document.createElement('a');
+        way.id = 'vr';
+        way.href = `../../3d.html?table=${location.pathname.match(/games\/([^/]+)/)[1]}`;
+        way.target = '_top';
+        way.textContent = 'Play in VR';
+        document.querySelector('header').append(way);
+    });
 
     function resize() {
         const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -44,20 +57,11 @@ export function openPuzzle({ id, title, game, fx, draw, rules }) {
         hintEl.textContent = game.next() ? '' : game.hint();
         dirty = true;
     }
-    function store() {
-        try {
-            localStorage.setItem(id + '_save', JSON.stringify(game.save()));
-            for (const [key, value] of Object.entries(game.records())) localStorage.setItem(key, value);
-        } catch { /* no room or private mode: play on without it */ }
-    }
-    game.onChange = () => { show(); store(); };
-
-    // The arcade lists a game as played once you do something in it, not when it opens.
+    const saves = keep(id, game);
+    game.onChange = () => { show(); saves.store(); };
     function touched() {
         dirty = true;
-        if (played) return;
-        played = true;
-        localStorage.setItem('lastPlayed_' + id, Date.now());
+        saves.touched();
     }
 
     function frame(now) {
@@ -157,12 +161,7 @@ export function openPuzzle({ id, title, game, fx, draw, rules }) {
         help: () => { document.body.append(rulesEl); rulesEl.querySelector('button').focus(); }
     });
 
-    let saved = null;
-    try { saved = JSON.parse(localStorage.getItem(id + '_save')); } catch { /* a broken save: start fresh */ }
-    // A save brought over from another device can be behind the record, or the other way round.
-    const records = {};
-    for (const key of Object.keys(game.records())) records[key] = Math.floor(Number(localStorage.getItem(key))) || 0;
-    try { game.load(saved, records); } catch { game.load(null, records); }
+    saves.load();
     show();
     resize();
     requestAnimationFrame(now => { last = now; frame(now); });

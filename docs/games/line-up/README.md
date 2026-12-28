@@ -15,7 +15,7 @@ tags: [game, puzzle, match-3]
 
 Swap two neighbors to line up three. The squares under a match light up, and a level is finished when every square is lit. Seven level shapes, then they repeat.
 
-**Where it stands:** in the arcade since 2026-12-28, for phones, laptops and a headset's own browser. It started as one of three Lab prototypes the same day, beside [Drop & Merge](../drop-merge/README.md) and [Block Fall](../block-fall/README.md); Yevster liked all three. Playing it in immersive VR comes next (p3-47). [Play it](https://yevrap.github.io/KamekoStudio/games/line-up/). "Line Up" is still a working title.
+**Where it stands:** in the arcade since 2026-12-28, for phones, laptops and a headset's own browser. It started as one of three Lab prototypes the same day, beside [Drop & Merge](../drop-merge/README.md) and [Block Fall](../block-fall/README.md); Yevster liked all three. Playable in immersive VR too. [Play it](https://yevrap.github.io/KamekoStudio/games/line-up/). "Line Up" is still a working title.
 
 ## What was asked for
 
@@ -50,6 +50,7 @@ After playing all three, the same day: "line up pieces look somewhat fuzzy and h
 - **Season goals:** finish 5 levels, make a chain of 4, or make 120 matches. The home page shows the level you are on.
 - **On a computer:** the arrow keys move a frame, space picks a shape up, and an arrow then swaps it. In a headset's browser, point and press; a press may drift about half a tile before it counts as a swipe.
 - **The hint rests.** A swap wiggles for eight seconds, then the board is still for a while.
+- **In VR** the board hangs within reach in a quiet dark place, on the same save. Pick a shape up and move it onto its neighbor. It works right at the board or by pointing from your lap, with controllers or bare hands. Open it from its cabinet in the town, or with Play in VR on its page in a headset's browser. Tested only in Meta's emulator so far.
 - The three share their page, colors and effects (`shared/puzzle/`). The rules and the play itself know nothing about the page, so the tests play whole games and VR can run the same ones.
 
 ## Left out for now

@@ -12,7 +12,7 @@ import { COLOR } from './paint.js';
 const PAGE = { w: 1100, h: 700, scale: 1.6 };      // pixels, and how many of the picture's to each
 const WIDE = 2.7, AWAY = 1.9;                      // meters
 const TALL = WIDE * PAGE.h / PAGE.w;
-const DEEP = -70;                                  // the screen's own dark room, far under the town
+export const DEEP = -70;                           // the screen's own dark room, far under the town
 const EYES = DEEP + 1.6;
 const FRAMES = 1 / 40;                             // seconds between two pictures on the screen, at least
 const FONT = 'Inter, system-ui, sans-serif';
@@ -29,7 +29,7 @@ function drawing(w, h, perMeter) {
 }
 
 // A quiet night all round, with a floor to sit over.
-function buildDark() {
+export function buildDark() {
     const group = new THREE.Group();
     const dome = new THREE.Mesh(new THREE.SphereGeometry(18, 24, 16), new THREE.MeshBasicMaterial({ color: 0x120b2c, side: THREE.BackSide, fog: false }));
     const spots = [];
@@ -41,9 +41,7 @@ function buildDark() {
         new THREE.PointsMaterial({ color: 0x8d7fd6, size: 0.07, fog: false }));
     const floor = new THREE.Mesh(new THREE.CircleGeometry(2.6, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: COLOR.violet, fog: false }));
     floor.position.y = -1.6;
-    const edge = new THREE.Mesh(new THREE.PlaneGeometry(WIDE + 0.07, TALL + 0.07), new THREE.MeshBasicMaterial({ color: COLOR.lilac, fog: false }));
-    edge.position.set(0, 0, -AWAY - 0.01);
-    group.add(dome, stars, floor, edge);
+    group.add(dome, stars, floor);
     return group;
 }
 
@@ -88,6 +86,9 @@ window.townKeepAlive = keepAlive;
 // menu. lend: see lend.js. left(): you have gone, by whatever way.
 export function createGameScreen(scene, game, where, { back, menu, lend, left }) {
     const group = buildDark();
+    const edge = new THREE.Mesh(new THREE.PlaneGeometry(WIDE + 0.07, TALL + 0.07), new THREE.MeshBasicMaterial({ color: COLOR.lilac, fog: false }));
+    edge.position.set(0, 0, -AWAY - 0.01);
+    group.add(edge);
     group.position.set(where.x, EYES, where.z);
     group.visible = false;
     scene.add(group);

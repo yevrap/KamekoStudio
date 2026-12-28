@@ -15,7 +15,7 @@ tags: [game, puzzle, merge]
 
 Drop circles into a glass jar. Two of the same join into the next size up, through seven sizes.
 
-**Where it stands:** in the arcade since 2026-12-28, for phones, laptops and a headset's own browser. It started as one of three Lab prototypes the same day, beside [Line Up](../line-up/README.md) and [Block Fall](../block-fall/README.md); Yevster liked all three. Playing it in immersive VR comes next (p3-47). [Play it](https://yevrap.github.io/KamekoStudio/games/drop-merge/). "Drop & Merge" is still a working title.
+**Where it stands:** in the arcade since 2026-12-28, for phones, laptops and a headset's own browser. It started as one of three Lab prototypes the same day, beside [Line Up](../line-up/README.md) and [Block Fall](../block-fall/README.md); Yevster liked all three. Playable in immersive VR too. [Play it](https://yevrap.github.io/KamekoStudio/games/drop-merge/). "Drop & Merge" is still a working title.
 
 ## What was asked for
 
@@ -46,6 +46,7 @@ The pieces are flat circles, told apart by size, color and one mark, on a plain 
 
 - **Season goals:** join 150 pairs, make a chain of 5, or make the biggest piece twice. The home page shows how many of the biggest you have made.
 - **A full jar only empties the jar.** The count of biggest pieces stays, also after Restart.
+- **In VR** the board hangs within reach in a quiet dark place, on the same save. Your hand aims the piece over the rim; letting go of the trigger or pinch drops it. It works right at the board or by pointing from your lap, with controllers or bare hands. Open it from its cabinet in the town, or with Play in VR on its page in a headset's browser. Tested only in Meta's emulator so far.
 - The three share their page, colors and effects (`shared/puzzle/`). The rules and the play itself know nothing about the page, so the tests play whole games and VR can run the same ones.
 
 ## Left out for now

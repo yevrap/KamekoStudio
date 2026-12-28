@@ -19,7 +19,7 @@ The arcade's 3D page: a small town to walk around, with an arcade you walk into 
 
 It began on 2026-12-27 as a gray test town, and the old 3D mode, a neon room of portals, was merged into it the same day. Then Yev asked for the shape it has now: "for the town i was thinking of having a building with the whole arcade that you can walk in and see the various games. i want the walking around and selection to be smooth and intuitive on on all the platforms and screen sizes".
 
-You start on the square, facing the arcade. Inside are nine cabinets, eight games and the Lab, and two card tables for Durak and 1000. The rest of the town, a porch and a garden with a pond, is only for walking.
+You start on the square, facing the arcade. Inside are twelve cabinets, eleven games and the Lab, and two card tables for Durak and 1000. The rest of the town, a porch and a garden with a pond, is only for walking.
 
 Yev may one day publish the town on its own, and expects the work to be slow. For now it grows inside the arcade.
 
@@ -56,6 +56,7 @@ If the headset can't hold 72 after tuning, the fallback is an installed app, mos
 - **Games in VR:** inside the arcade, point at a game and pull the trigger or pinch to go to it. A Play button then floats above the row; point at it or touch it. You stay in VR, whichever game it is:
   - **River Run** takes over the headset with its own 3D view, and its menu has Back to town.
   - **Durak** is played at its table: see below.
+  - **Line Up, Drop & Merge and Block Fall** have a board of their own within reach, in the same dark room. You pick things up by hand or with a controller, right at the board or by pointing (`shared/3d/puzzle-room.js`).
   - **Every other game, 1000 and the Lab** open on a big screen in a quiet dark room. It is the real game, with your saves. Point and pull the trigger, or pinch, to tap; hold and move to drag. The thumbstick scrolls a list, or acts as the arrow keys. Back to the town is under the screen and in the menu, and puts you back at the cabinet.
 - **Durak in VR:** at the card table on the left as you come in, Play Durak sits you down across from one computer player. Your cards stand in front of you. Pinch or grab one, close by or by pointing, and let go of it over the table; a quick press plays it too. Cards you can't play are dimmed. Let go on top of an attack to beat that one, or beside it to transfer when transfers are on. Take, Pass and Stand up are buttons on the table. The table fits your height when you sit down, and again if you change chairs; Table up and Table down adjust it, and that is remembered. (Yev on a Quest 3, 2026-12-27: "the table seemed too high and i needed to sit up a bit".) Standing up, or leaving VR, keeps the game for when you sit down again; reloading the page does not.
 - **From Durak's own page:** in a headset's browser its start screen has Play in VR, which leads straight to the table. Yev, 2026-12-27: "when i go the game not from the town i don't see an option to play in vr". It takes two presses, because a new page needs one of its own to start VR.
