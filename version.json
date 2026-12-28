@@ -1,11 +1,15 @@
 {
-  "version": 141,
+  "version": 143,
   "buildDate": "2026-12-28",
-  "timestamp": 1798489752083,
+  "timestamp": 1798490156196,
   "news": [
     {
-      "version": 141,
+      "version": 143,
       "text": "Medals: earn one in every game, then pick it up and look at it"
+    },
+    {
+      "version": 142,
+      "text": "Three calm puzzles are in the arcade: Line Up, Drop & Merge and Block Fall"
     },
     {
       "version": 140,

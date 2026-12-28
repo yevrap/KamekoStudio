@@ -1,11 +1,11 @@
 ---
 title: "Drop & Merge"
 type: game
-slug: rain-jar
-tier: lab
-status: draft
-play_url: https://yevrap.github.io/KamekoStudio/drafts/rain-jar/
-code: drafts/rain-jar/
+slug: drop-merge
+tier: invest
+status: arcade
+play_url: https://yevrap.github.io/KamekoStudio/games/drop-merge/
+code: games/drop-merge/
 tags: [game, puzzle, merge]
 ---
 
@@ -15,7 +15,7 @@ tags: [game, puzzle, merge]
 
 Drop circles into a glass jar. Two of the same join into the next size up, through seven sizes.
 
-**Where it stands:** a rough Lab prototype from 2026-12-28 (p3-47), one of three made to compare, beside [Line Up](../bee-garden/README.md) and [Block Fall](../block-fall/README.md). Waiting on Yevster's verdict. [Play it](https://yevrap.github.io/KamekoStudio/drafts/rain-jar/).
+**Where it stands:** in the arcade since 2026-12-28, for phones, laptops and a headset's own browser. It started as one of three Lab prototypes the same day, beside [Line Up](../line-up/README.md) and [Block Fall](../block-fall/README.md); Yevster liked all three. Playing it in immersive VR comes next (p3-47). [Play it](https://yevrap.github.io/KamekoStudio/games/drop-merge/). "Drop & Merge" is still a working title.
 
 ## What was asked for
 
@@ -23,7 +23,7 @@ Yevster, 2026-12-28: "i'm looking for a game i can play while listening to an au
 
 ## The look
 
-Yevster on the first version, 2026-12-28: "the bee garden icons are too complex and hard to look at. i want it to be simple and not overwhelming to look at. I don't love the garden theme in both games but they play okay". So the pictures and the garden are gone from both. The name is a plain working title until a theme is picked; the folder keeps its first name so links still work.
+Yevster on the first version, 2026-12-28: "the bee garden icons are too complex and hard to look at. i want it to be simple and not overwhelming to look at. I don't love the garden theme in both games but they play okay". So the pictures and the garden are gone from both. The names are plain working titles until a theme is picked.
 
 The pieces are flat circles, told apart by size, color and one mark, on a plain dark background, with few sparkles.
 
@@ -39,10 +39,15 @@ The pieces are flat circles, told apart by size, color and one mark, on a plain 
 - **Fair pieces.** Each piece is an even pick of the three smallest and never looks at the jar. In a simulation, dropping at random filled a jar after about 120 drops and 4 of the biggest pieces; aiming at a match lasted about twice as long and made more.
 - **No sound, on purpose.** Sound from a page can interrupt an audiobook on some phones, and this game is meant to sit beside one.
 - **It draws nothing while nothing moves,** to go easy on the battery.
-- **Leaving is safe.** The page keeps its place if the phone reloads it, until the tab is closed. There is no permanent save yet.
-
+- **Leaving is safe.** The board, and what you have made so far, are saved on the device.
 - **Theme undecided.** A night sky, where each cleared level lights a star and a week of levels completes a constellation, is Claude's suggestion, not an answer.
+
+## In the arcade
+
+- **Season goals:** join 150 pairs, make a chain of 5, or make the biggest piece twice. The home page shows how many of the biggest you have made.
+- **A full jar only empties the jar.** The count of biggest pieces stays, also after Restart.
+- The three share their page, colors and effects (`shared/puzzle/`). The rules and the play itself know nothing about the page, so the tests play whole games and VR can run the same ones.
 
 ## Left out for now
 
-Weekly levels, anything kept between visits, VR and finished art wait until one of the two is picked. They are in [ideas](ideas.md).
+Weekly levels, more to show for having played before, and a theme. They are in [ideas](ideas.md).

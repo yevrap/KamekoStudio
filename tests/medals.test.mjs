@@ -91,7 +91,7 @@ test('every medal counts something its game reports or saves', () => {
     medal.count({
       total: stat => { assert.match(calls, new RegExp(`\\b${stat}:`), `${slug} never reports ${stat}`); return 0; },
       best: stat => { assert.match(calls, new RegExp(`\\b${stat}:`), `${slug} never reports ${stat}`); return 0; },
-      saved: key => { assert.ok(code.includes(`'${key}'`), `${slug} never saves ${key}`); return 0; },
+      saved: key => { assert.match(code, new RegExp(`\\b${key}\\b`), `${slug} never saves ${key}`); return 0; },
       seasons: 0
     });
   }

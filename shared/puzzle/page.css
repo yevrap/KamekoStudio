@@ -1,0 +1,46 @@
+/* The page around the three calm puzzles. Colors match shared/puzzle/palette.js. */
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+:root { --ground: #eef2fa; --text: #1d2543; --soft: #55608a; --panel: #ffffff; --edge: rgba(36, 48, 79, .18); --pick: #ff9a4d; --on-pick: #2a1238; }
+body.dark-mode { --ground: #11142a; --text: #f1f3ff; --soft: #aab2d6; --panel: #1c2140; --edge: rgba(190, 200, 255, .22); }
+
+html { background: #eef2fa; }
+html:has(body.dark-mode) { background: #11142a; }
+body {
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    background: var(--ground);
+    color: var(--text);
+    font: 16px/1.4 system-ui, -apple-system, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+}
+/* Installed on Android, Chrome can report 100dvh taller than the page's real space (p0-20). */
+@supports not (-webkit-touch-callout: none) {
+  @media (display-mode: standalone), (display-mode: fullscreen) {
+    html, body { height: 100%; }
+  }
+}
+header { flex: 0 0 60px; display: flex; align-items: center; justify-content: center; padding: 0 62px; }
+#status { font-size: 20px; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#stage { flex: 1; min-height: 0; position: relative; }
+#board { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; }
+#board:focus-visible { outline: none; }
+/* Its height never changes, so the board stays still when the words come and go. */
+footer { flex: 0 0 64px; display: flex; align-items: center; justify-content: center; padding: 0 16px 6px; text-align: center; }
+#hint { color: var(--soft); }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--pick); outline-offset: 2px; }
+.main { min-height: 52px; padding: 0 30px; border: 0; border-radius: 26px; background: var(--pick); color: var(--on-pick); font-size: 18px; font-weight: 800; }
+[hidden] { display: none !important; }
+@media (min-width: 700px), (max-height: 480px) { footer { flex-basis: 56px; } }
+@media (max-height: 480px) { header { flex-basis: 52px; } footer { flex-basis: 34px; padding-bottom: 2px; font-size: 14px; } .main { min-height: 32px; } }
+
+#rules { position: fixed; inset: 0; z-index: 10; display: flex; overflow-y: auto; padding: 60px 14px 14px; background: color-mix(in srgb, var(--ground) 80%, transparent); }
+#rules > div { width: 100%; max-width: 400px; margin: auto; padding: 20px; border: 2px solid var(--edge); border-radius: 18px; background: var(--panel); }
+#rules h1 { font-size: 24px; margin-bottom: 10px; }
+#rules li { margin: 0 0 10px 20px; }
+#rules .main { width: 100%; margin-top: 8px; }

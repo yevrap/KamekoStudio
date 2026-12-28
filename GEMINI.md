@@ -71,6 +71,9 @@ Modern games are **native ES modules** split by concern (`constants.js`, `state.
 | `games/pachinko-bazaar/` | Pachinko Bazaar | Arcade | Pachinko roguelike with a shop between rounds |
 | `games/black-hole-in-one/` | Black Hole in One | Arcade | Flick golf with gravity: Endless, Explore and Map Maker |
 | `games/maze-warden/` | Maze Warden | Arcade | Tower defense where the towers are the walls |
+| `games/line-up/` | Line Up | Arcade | Match three that lights the board. One of three calm puzzles for playing beside an audiobook: no timer, no losing, no sound |
+| `games/drop-merge/` | Drop & Merge | Arcade | Calm puzzle: drop circles in a jar, two of the same join |
+| `games/block-fall/` | Block Fall | Arcade | Calm puzzle: fit block shapes into gaps and fill rows |
 | `games/blob-zapper/` | Blob Zapper | Lab | Push blobs with electricity; controls need a rework (p1-31) |
 | `games/durak-alchemist/` | Durak Alchemist | Lab | Grid puzzle with Durak cards |
 | `games/durak-dungeon/` | Durak Dungeon | Lab | Roguelike dungeon with Durak combat |
@@ -96,7 +99,7 @@ Every game works on phone, tablet and desktop. The basics: pointer events only, 
 **Browser e2e tests:** `npm run e2e` (`scripts/e2e.mjs`, same puppeteer-core setup as smoke) (add `-- <word>` to run only the tests whose name has that word) — drives real clicks in headless Chrome and asserts game behavior: the ☰ menu's tabs and Restart in every game, River Run steering itself, Clear All Game Data, and Lab games starting free. Run it whenever touching the settings drawer, or game start flows. Probing trick for module games: `page.evaluate(() => import('/games/<name>/state.js'))` returns the live state singleton (ES modules are cached by URL); for inline-script games, top-level `let` bindings are directly visible from `evaluate`.
 **Offline check:** `npm run offline` (`scripts/offline.mjs`) — opens every page with the server gone, runs an update and a half-finished deploy, and restores a backup. Run it when touching `sw.js`, the update check or the install panel. Offline support is off on localhost, so edits show up as usual there.
 **After any change to the arcade, run `node scripts/bump-version.js "what's new, in a few words"`.** Players see the words on the update notice, so write them for players and leave them out when there is nothing to see. It rewrites `offline-files.js`, the list installed copies update from; `npm test` fails while the list is out of date.
-**What `npm test` covers:** pure game logic for nine games, `shared/utils.js`, links and frontmatter in `docs/`, a hygiene scan of every tracked markdown file (secrets, contact details, personal paths; a line that must quote a pattern carries `studio-check:allow`), and Shadow Studio's own tests, some of which drive a browser. The file list is in `tests/README.md`.
+**What `npm test` covers:** pure game logic for twelve games, `shared/utils.js`, links and frontmatter in `docs/`, a hygiene scan of every tracked markdown file (secrets, contact details, personal paths; a line that must quote a pattern carries `studio-check:allow`), and Shadow Studio's own tests, some of which drive a browser. The file list is in `tests/README.md`.
 
 Browser-side logic (game loops, DOM state, T9 input state machine) is not unit-tested — verify by running the game in a browser.
 

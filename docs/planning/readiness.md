@@ -8,7 +8,7 @@ tags: [planning, arcade]
 
 # Publishing readiness
 
-**0 of the 53 pieces in the ten games are made by Yev** (2026-12-27). Yev, 2026-12-27: "a lot of the gauge I want to be about ai slop vs made by me. I think a lot of the assets are ai generated, and with music and sound effects. I want it to reflect the work I need to do to bring it up to be production and publishable."
+**0 of the 58 pieces in the thirteen games are made by Yev** (2026-12-27). Yev, 2026-12-27: "a lot of the gauge I want to be about ai slop vs made by me. I think a lot of the assets are ai generated, and with music and sound effects. I want it to reflect the work I need to do to bring it up to be production and publishable."
 
 So the score counts what Yev has made, not what works. Shapes and sounds made in code, emoji and AI-written text are stand-ins: they keep a game playable and never count.
 
@@ -24,6 +24,9 @@ So the score counts what Yev has made, not what works. Shapes and sounds made in
 | Black Hole in One | **0 of 6** | Cover ◐ · comet and black hole ◐ · planets ◐ · map objects ◐ · sky ◐ · 8 sounds | Asteroids stand still (p1-82) |
 | Astro Salon | **0 of 6** | Cover ◐ · 12 guests ◐ · sky wheel ◐ · the salon · the readings, in Yev's words · 6 sounds | – |
 | Hidden Object | **0 of 4** | Cover ◐ · 34 objects ◐ (p2-60) · backdrop ◐ · 5 sounds | – |
+| Line Up | **0 of 2** | Cover ◐ · 5 shapes and the board ◐ | – |
+| Drop & Merge | **0 of 2** | Cover ◐ · 7 pieces and the jar ◐ | – |
+| Block Fall | **0 of 1** | Cover ◐ | – |
 
 **◐ means a better AI-made version is in for now.** It follows the [art direction](art-direction.md), it's still a piece for Yev to make, and it doesn't count. So far, all from 2026-12-27: the ten covers, on the home page and in the ☰ menu, the deck and tables of Durak and Tysiacha, Keypad Quest's towers, enemy and island, Pachinko Bazaar's stall, orb and goods, Maze Warden's towers, creatures, gate and core, Black Hole in One's comet, planets, sky and objects, and Astro Salon's guests and wheel.
 

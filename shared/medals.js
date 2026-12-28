@@ -69,6 +69,21 @@ export const GAME_MEDALS = [
     game: 'mazeWarden', name: 'Master Builder', steps: [10, 20, 35], text: n => `Reach wave ${n}`,
     count: d => d.saved('mazeWarden_bestWave'),
     art: '<path d="M10 43V20h28v23z" fill="#ff8570"/><path d="M7 20V7h7v5h6V7h8v5h6V7h7v13z" fill="#ffb074"/><path d="M19 43V33c0-7 10-7 10 0v10z"/><path d="M15 26h5M29 26h4" fill="none"/>'
+  },
+  {
+    game: 'lineUp', name: 'Clear View', steps: [5, 20, 50], text: n => `Reach level ${n}`,
+    count: d => d.saved('lineUp_level'),
+    art: '<path d="M4 19h40v13H4z" fill="#ffe3b8"/><circle cx="11.5" cy="25.5" r="4" fill="#ff5570"/><circle cx="24" cy="25.5" r="4" fill="#ff5570"/><circle cx="36.5" cy="25.5" r="4" fill="#ff5570"/><path d="M24 4l5 5.5-5 5.5-5-5.5z" fill="#6ff5d0"/><path d="M19 36.5h10V46H19z" fill="#7a63c9"/>'
+  },
+  {
+    game: 'dropMerge', name: 'Full Jar', steps: [1, 5, 20], text: n => n === 1 ? 'Make the biggest piece' : `Make the biggest piece ${n} times`,
+    count: d => d.saved('dropMerge_made'),
+    art: '<path d="M9 9h30v29c0 4-2 6-6 6H15c-4 0-6-2-6-6z" fill="#ffe3b8"/><circle cx="19" cy="33.5" r="8" fill="#ff9a4d"/><circle cx="32.5" cy="36" r="5" fill="#ff5570"/><circle cx="31" cy="25.5" r="4.5" fill="#6ff5d0"/><path d="M6 9h36" fill="none" stroke-width="4"/>'
+  },
+  {
+    game: 'blockFall', name: 'Solid Ground', steps: [50, 250, 1000], text: n => `Clear ${n.toLocaleString('en-US')} rows`,
+    count: d => d.saved('blockFall_rows'),
+    art: '<path d="M17 4h14v9H17z" fill="#ff5570"/><path d="M24 15v5M21 18l3 3 3-3" fill="none"/><path d="M4 24h13v10H4zM31 24h13v10H31z" fill="#6ff5d0"/><path d="M4 34h20v10H4z" fill="#ff9a4d"/><path d="M24 34h20v10H24z" fill="#7a63c9"/>'
   }
 ];
 
