@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Bee Garden — The Lab</title>
+<title>Line Up — The Lab</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; overflow: hidden; }
   body {
     display: flex; flex-direction: column;
     font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-    color: #f4f1ff; background: linear-gradient(#232a55, #3d3a6e 55%, #6b4f79);
+    color: #f4f1ff; background: #11142a;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
   }
@@ -25,26 +25,26 @@
   #stage { flex: 1; min-height: 0; position: relative; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: pointer; }
   #foot { min-height: 64px; padding: 6px 16px 12px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 16px; line-height: 1.35; }
-  #next { min-height: 48px; padding: 0 26px; font-size: 18px; color: #2b2450; background: #ffd75e; }
+  #next { min-height: 48px; padding: 0 26px; font-size: 18px; color: #11142a; background: #ffd35c; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <header>
   <a href="../" aria-label="Back to the Lab">← Lab</a>
-  <div id="level">Garden 1</div>
+  <div id="level">Level 1</div>
   <button id="restart" type="button">Restart</button>
 </header>
-<div id="stage"><canvas id="c" aria-label="A garden of tiles. Swap two neighbours to line up three of the same."></canvas></div>
-<div id="foot"><p id="hint"></p><button id="next" type="button" hidden>Next garden</button></div>
+<div id="stage"><canvas id="c" aria-label="A board of shapes. Swap two neighbours to line up three of the same."></canvas></div>
+<div id="foot"><p id="hint"></p><button id="next" type="button" hidden>Next level</button></div>
 
 <script id="logic">
 // The rules, with nothing about the screen in them.
-const COLS = 7, ROWS = 8, KINDS = 5, BLOOM = 3;
+const COLS = 7, ROWS = 8, KINDS = 5, FULL = 3;
 const at = (c, r) => r * COLS + c;
 
-// '#' is a bed to bring into bloom, '.' is grass. The board on top is always full.
-const GARDENS = [
+// '#' is a square to light, '.' is empty floor. The board on top is always full.
+const LEVELS = [
   ['.......', '..###..', '.#####.', '.#####.', '.#####.', '.#####.', '..###..', '.......'],
   ['.......', '.##.##.', '#######', '#######', '.#####.', '..###..', '...#...', '.......'],
   ['##...##', '###.###', '.#####.', '..###..', '..###..', '.#####.', '###.###', '##...##'],
@@ -53,7 +53,7 @@ const GARDENS = [
   ['#.#.#.#', '#######', '.#####.', '#######', '#######', '.#####.', '#######', '#.#.#.#'],
   ['#######', '#######', '#######', '#######', '#######', '#######', '#######', '#######']
 ];
-const newBeds = n => [...GARDENS[n % GARDENS.length].join('')].map(ch => (ch === '#' ? 0 : -1));
+const newSquares = n => [...LEVELS[n % LEVELS.length].join('')].map(ch => (ch === '#' ? 0 : -1));
 
 // Every new tile is an even pick of the five. It never looks at the board.
 const pickKind = (random = Math.random) => Math.floor(random() * KINDS);
@@ -124,24 +124,24 @@ function cellsToClear(board, runs) {
   return [...out];
 }
 
-// Each cleared tile grows the bed under it. Where that bed is done or it's grass, a bee
-// carries the growth to a bed that still needs it, so no match is ever wasted.
-function growBeds(beds, cells, random = Math.random) {
-  const grown = [], bees = [];
+// Each cleared tile lights the square under it. Where that square is done or there is none, a
+// spark carries the light to a square that still needs it, so no match is ever wasted.
+function lightSquares(squares, cells, random = Math.random) {
+  const lit = [], sparks = [];
   const spare = [];
   for (const i of cells) {
-    if (beds[i] >= 0 && beds[i] < BLOOM) { beds[i]++; grown.push(i); } else spare.push(i);
+    if (squares[i] >= 0 && squares[i] < FULL) { squares[i]++; lit.push(i); } else spare.push(i);
   }
   for (const from of spare) {
-    const open = beds.map((b, i) => i).filter(i => beds[i] >= 0 && beds[i] < BLOOM);
+    const open = squares.map((b, i) => i).filter(i => squares[i] >= 0 && squares[i] < FULL);
     if (!open.length) break;
     const to = open[Math.floor(random() * open.length)];
-    beds[to]++;
-    bees.push({ from, to });
+    squares[to]++;
+    sparks.push({ from, to });
   }
-  return { grown, bees };
+  return { lit, sparks };
 }
-const allInBloom = beds => beds.every(b => b < 0 || b >= BLOOM);
+const allLit = squares => squares.every(b => b < 0 || b >= FULL);
 
 // Drops what's left down each column and says how far each tile fell.
 function refill(board, cleared, random = Math.random) {
@@ -166,18 +166,17 @@ const ctx = canvas.getContext('2d');
 const hintEl = document.getElementById('hint');
 const levelEl = document.getElementById('level');
 const nextBtn = document.getElementById('next');
-const TILES = [['💧', '#7cc4ff'], ['☀️', '#ffd45c'], ['🍃', '#7fdc83'], ['🍓', '#ff8b9d'], ['🍇', '#bf96f5']];
-const PETALS = ['#ff9ec4', '#ffd75e', '#ffffff', '#ffb27a', '#c9a6ff'];
-const SAVE = 'beeGarden';
+const COLORS = ['#5cc8ff', '#ff7d8e', '#ffd35c', '#7be39a', '#c39bff'];
+const SAVE = 'lineUp';
 
-let garden = 0, board = [], beds = [];
+let level = 0, board = [], squares = [];
 let tiles = [];          // one per cell: where it is drawn, in cells from home
-let glow = [];           // bed growth as drawn, easing to the real value
+let glow = [];           // light in each square as drawn, easing to the real value
 let phase = 'idle';      // idle, swap, back, clear, fall, done
 let clock = 0;
 let swap = null, clearing = [], chain = 0;
 let picked = -1, press = null, idle = 0, moves = 0;
-let bees = [], bits = [], tip = null;
+let sparks = [], bits = [], tip = null;
 let view = { size: 40, x: 0, y: 0, w: 0, h: 0, dpr: 1 };
 let sprites = {};
 let last = 0, dirty = true;
@@ -185,26 +184,26 @@ let last = 0, dirty = true;
 const freshTiles = () => board.map(() => ({ dx: 0, dy: 0, v: 0, land: 0 }));
 
 function start(n, saved) {
-  garden = n;
+  level = n;
   board = saved?.board || newBoard();
-  beds = saved?.beds || newBeds(n);
+  squares = saved?.squares || newSquares(n);
   tiles = freshTiles();
   if (!saved) tiles.forEach((t, i) => { t.dy = -ROWS - 1 - (ROWS - Math.floor(i / COLS)) * .25; });
-  glow = beds.map(b => Math.max(0, b));
+  glow = squares.map(b => Math.max(0, b));
   phase = saved ? 'idle' : 'fall';
-  bees = []; bits = []; picked = -1; idle = 0; chain = 0; tip = null; swap = null;
-  levelEl.textContent = `Garden ${n + 1}`;
+  sparks = []; bits = []; picked = -1; idle = 0; chain = 0; tip = null; swap = null;
+  levelEl.textContent = `Level ${n + 1}`;
   nextBtn.hidden = true;
-  if (saved && allInBloom(beds)) finish();
+  if (saved && allLit(squares)) finish();
   showHint(); save();
 }
 function save() {
-  try { sessionStorage.setItem(SAVE, JSON.stringify({ garden, board, beds, moves })); } catch { /* private mode */ }
+  try { sessionStorage.setItem(SAVE, JSON.stringify({ level, board, squares, moves })); } catch { /* private mode */ }
 }
 function showHint() {
   hintEl.hidden = phase === 'done';
-  hintEl.textContent = moves < 3 ? 'Swap two neighbours to line up three. The soil under them grows.'
-    : moves < 7 ? 'Extra matches send a bee 🐝 to a spot that still needs it.' : '';
+  hintEl.textContent = moves < 3 ? 'Swap two neighbours to line up three. The squares under them light up.'
+    : moves < 7 ? 'Spare matches send a spark to a square that still needs it.' : '';
 }
 
 function resize() {
@@ -219,22 +218,32 @@ function resize() {
 }
 const centre = i => [view.x + (i % COLS + .5) * view.size, view.y + (Math.floor(i / COLS) + .5) * view.size];
 
+// One flat shape per kind, told apart by outline as well as colour.
+function shapePath(g, kind, r) {
+  g.beginPath();
+  if (kind === 0) g.arc(0, 0, r * .9, 0, 7);
+  else if (kind === 1) g.roundRect(-r * .8, -r * .8, r * 1.6, r * 1.6, r * .22);
+  else {
+    const points = [[[0, -.95], [1, .78], [-1, .78]], [[0, -1.1], [.82, 0], [0, 1.1], [-.82, 0]],
+      [[-.52, -.9], [.52, -.9], [1.04, 0], [.52, .9], [-.52, .9], [-1.04, 0]]][kind - 2];
+    points.forEach(([x, y]) => g.lineTo(x * r, y * r));
+    g.closePath();
+  }
+}
 function sprite(kind) {
   if (sprites[kind]) return sprites[kind];
-  const px = Math.ceil(view.size * .8 * view.dpr);
+  const px = Math.ceil(view.size * view.dpr), r = px * .3;
   const el = document.createElement('canvas');
   el.width = el.height = px;
   const g = el.getContext('2d');
-  g.fillStyle = TILES[kind][1];
-  g.beginPath(); g.roundRect(0, 0, px, px, px * .32); g.fill();
-  const shade = g.createLinearGradient(0, 0, 0, px);
-  shade.addColorStop(0, 'rgba(255,255,255,.55)');
-  shade.addColorStop(.5, 'rgba(255,255,255,.1)');
-  shade.addColorStop(1, 'rgba(40,20,70,.25)');
-  g.fillStyle = shade; g.fill();
-  g.font = `${px * .62}px serif`;
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000';
-  g.fillText(TILES[kind][0], px / 2, px * .54);
+  g.translate(px / 2, px / 2);
+  g.lineJoin = 'round';
+  g.fillStyle = g.strokeStyle = COLORS[kind];
+  g.lineWidth = r * .22;
+  g.shadowColor = COLORS[kind]; g.shadowBlur = px * .1;
+  shapePath(g, kind, r); g.stroke();
+  g.shadowBlur = 0;
+  g.globalAlpha = .55; g.fill();
   return (sprites[kind] = el);
 }
 
@@ -256,10 +265,10 @@ function clearRuns() {
   if (!runs.length) return false;
   chain++;
   clearing = cellsToClear(board, runs);
-  const result = growBeds(beds, clearing);
-  for (const i of clearing) { const [x, y] = centre(i); burst(x, y, TILES[board[i]][1], 5); }
-  result.bees.forEach((bee, k) => bees.push({ ...bee, t: -k * .05, bend: (Math.random() - .5) * 3 }));
-  if (chain > 1) {
+  const result = lightSquares(squares, clearing);
+  for (const i of clearing) { const [x, y] = centre(i); burst(x, y, COLORS[board[i]], 3); }
+  result.sparks.forEach((spark, k) => sparks.push({ ...spark, t: -k * .05, bend: (Math.random() - .5) * 3 }));
+  if (chain > 2) {
     const [x, y] = centre(clearing[Math.floor(clearing.length / 2)]);
     const half = view.size * 1.4;
     bits.push({ text: `Chain of ${chain}!`, x: Math.max(half, Math.min(view.w - half, x)), y, vx: 0, vy: -view.size, g: 0, life: 1.1, max: 1.1, size: view.size * Math.min(.5 + chain * .05, .8) });
@@ -271,7 +280,7 @@ function clearRuns() {
 function settle() {
   if (clearRuns()) return;
   chain = 0;
-  if (allInBloom(beds)) { finish(); save(); return; }
+  if (allLit(squares)) { finish(); save(); return; }
   if (!findMove(board)) {
     board = newBoard();
     tiles = freshTiles();
@@ -323,36 +332,23 @@ function update(dt) {
     if (idle > 5 && !tip && picked < 0) tip = findMove(board);
   }
   for (const t of tiles) t.land = Math.max(0, (t.land || 0) - dt);
-  for (const bee of bees) {
-    bee.t += dt / .75;
-    if (bee.t >= 1) {
-      const [x, y] = centre(bee.to);
-      burst(x, y, '#ffe89a', 6);
+  for (const spark of sparks) {
+    spark.t += dt / .75;
+    if (spark.t >= 1) {
+      const [x, y] = centre(spark.to);
+      burst(x, y, '#dfe6ff', 3);
     }
   }
-  bees = bees.filter(b => b.t < 1);
-  // A bed shows its growth once the bee bringing it has landed.
-  const shown = [...beds];
-  for (const bee of bees) shown[bee.to]--;
-  glow = glow.map((g, i) => (beds[i] < 0 ? 0 : g + (shown[i] - g) * Math.min(1, dt * 9)));
-  if (phase === 'done' && clock < 2.2 && Math.random() < dt * 24) {
-    burst(Math.random() * view.w, view.y + Math.random() * view.size * 4, PETALS[Math.floor(Math.random() * 5)], 7);
+  sparks = sparks.filter(b => b.t < 1);
+  // A square shows its light once the spark bringing it has landed.
+  const shown = [...squares];
+  for (const spark of sparks) shown[spark.to]--;
+  glow = glow.map((g, i) => (squares[i] < 0 ? 0 : g + (shown[i] - g) * Math.min(1, dt * 9)));
+  if (phase === 'done' && clock < 2.2 && Math.random() < dt * 10) {
+    burst(Math.random() * view.w, view.y + Math.random() * view.size * 4, COLORS[Math.floor(Math.random() * KINDS)], 5);
   }
   for (const b of bits) { b.life -= dt; b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; }
   bits = bits.filter(b => b.life > 0);
-}
-
-const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
-const SOIL = [112, 78, 66], SPROUT = [86, 158, 92], FLOWER = [168, 226, 122];
-
-function flower(x, y, r, color) {
-  ctx.fillStyle = color;
-  for (let i = 0; i < 5; i++) {
-    const a = i * 1.2566 - 1.57;
-    ctx.beginPath(); ctx.arc(x + Math.cos(a) * r * .6, y + Math.sin(a) * r * .6, r * .48, 0, 7); ctx.fill();
-  }
-  ctx.fillStyle = '#e8932f';
-  ctx.beginPath(); ctx.arc(x, y, r * .36, 0, 7); ctx.fill();
 }
 
 function draw() {
@@ -360,20 +356,21 @@ function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, view.w, view.h);
 
-  for (let i = 0; i < beds.length; i++) {
-    const [cx, cy] = centre(i), g = glow[i] * 2 / BLOOM, half = size / 2;
-    if (beds[i] < 0) ctx.fillStyle = 'rgba(255,255,255,.07)';
-    else ctx.fillStyle = `rgb(${g < 1 ? mix(SOIL, SPROUT, g) : mix(SPROUT, FLOWER, g - 1)})`;
-    ctx.beginPath(); ctx.roundRect(cx - half + 1, cy - half + 1, size - 2, size - 2, size * .18); ctx.fill();
+  // Only the squares to light are drawn. They fill in with light as they are matched.
+  for (let i = 0; i < squares.length; i++) {
+    if (squares[i] < 0) continue;
+    const [cx, cy] = centre(i), g = glow[i] / FULL, half = size / 2;
+    ctx.beginPath(); ctx.roundRect(cx - half + 2, cy - half + 2, size - 4, size - 4, size * .16);
+    ctx.fillStyle = `rgba(122,144,230,${.15 + g * .37})`; ctx.fill();
   }
 
-  // Tiles above the garden stay hidden until they fall into it.
+  // Tiles above the board stay hidden until they fall into it.
   ctx.save();
   ctx.beginPath(); ctx.rect(x - 4, y, size * COLS + 8, size * ROWS + 4); ctx.clip();
   const gone = new Set(clearing);
   const fade = phase === 'done' ? Math.max(0, 1 - clock / .6) : 1;
   tiles.forEach((t, i) => {
-    let k = .8 * fade, alpha = fade;
+    let k = fade, alpha = fade;
     if (gone.has(i)) { const p = Math.min(1, clock / .2); k *= p < .3 ? 1 + p * .6 : (1 - p) * 1.6; alpha = Math.min(1, 2 - p * 2); }
     if (k <= .01) return;
     let [cx, cy] = centre(i);
@@ -387,29 +384,21 @@ function draw() {
     ctx.rotate(wiggle);
     ctx.scale(k * (1 + squash), k * (1 - squash));
     if (i === picked) {
-      ctx.fillStyle = '#fff';
-      ctx.beginPath(); ctx.roundRect(-size * .56, -size * .56, size * 1.12, size * 1.12, size * .36); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect(-size * .44, -size * .44, size * .88, size * .88, size * .2); ctx.stroke();
     }
     ctx.drawImage(sprite(board[i]), -size / 2, -size / 2, size, size);
     ctx.restore();
   });
   ctx.restore();
 
-  // A bed in bloom pokes a flower out from under its tile; a finished garden shows them whole.
-  for (let i = 0; i < beds.length; i++) {
-    const g = glow[i] * 2 / BLOOM - 1;
-    if (beds[i] < 0 || g <= .02) continue;
-    const [cx, cy] = centre(i), open = 1 - fade;
-    flower(cx - size * .34 * (1 - open), cy + size * .34 * (1 - open), size * (.15 + .2 * open) * g, PETALS[(i * 7 + garden) % 5]);
-  }
-
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  for (const bee of bees) {
-    if (bee.t < 0) continue;
-    const [ax, ay] = centre(bee.from), [bx, by] = centre(bee.to);
-    const t = bee.t * bee.t * (3 - 2 * bee.t), arc = Math.sin(t * Math.PI) * size;
-    ctx.font = `${size * .5}px serif`; ctx.fillStyle = '#000';
-    ctx.fillText('🐝', ax + (bx - ax) * t + arc * bee.bend * .5, ay + (by - ay) * t - arc + Math.sin(bee.t * 30) * 3);
+  for (const spark of sparks) {
+    if (spark.t < 0) continue;
+    const [ax, ay] = centre(spark.from), [bx, by] = centre(spark.to);
+    const t = spark.t * spark.t * (3 - 2 * spark.t), arc = Math.sin(t * Math.PI) * size;
+    ctx.fillStyle = '#dfe6ff';
+    ctx.beginPath(); ctx.arc(ax + (bx - ax) * t + arc * spark.bend * .5, ay + (by - ay) * t - arc, size * .09, 0, 7); ctx.fill();
   }
   for (const b of bits) {
     ctx.globalAlpha = Math.min(1, b.life / b.max * 1.6);
@@ -417,7 +406,7 @@ function draw() {
     else { ctx.fillStyle = b.color; ctx.beginPath(); ctx.arc(b.x, b.y, b.size, 0, 7); ctx.fill(); }
   }
   ctx.globalAlpha = 1;
-  if (phase === 'done') label('In full bloom!', view.w / 2, y + size * ROWS / 2, Math.min(44, view.w * .1) * Math.min(1, clock * 3));
+  if (phase === 'done') label('All lit!', view.w / 2, y + size * ROWS / 2, Math.min(44, view.w * .1) * Math.min(1, clock * 3));
 }
 function label(text, x, y, size) {
   ctx.font = `800 ${size}px system-ui, sans-serif`;
@@ -430,7 +419,7 @@ function frame(now) {
   const dt = Math.min((now - last) / 1000, .05);
   last = now;
   const settled = phase === 'idle' || (phase === 'done' && clock > 3);
-  const moving = !settled || bees.length || bits.length || idle < .6 || tip;
+  const moving = !settled || sparks.length || bits.length || idle < .6 || tip;
   if (moving) { update(dt); draw(); } else {
     // Nothing moves until the hint is due: this sits open for a whole audiobook.
     if (phase === 'idle') update(dt);
@@ -470,15 +459,15 @@ const lift = e => {
 };
 canvas.addEventListener('pointerup', lift);
 canvas.addEventListener('pointercancel', lift);
-nextBtn.addEventListener('click', () => start(garden + 1));
-document.getElementById('restart').addEventListener('click', () => start(garden));
+nextBtn.addEventListener('click', () => start(level + 1));
+document.getElementById('restart').addEventListener('click', () => start(level));
 new ResizeObserver(resize).observe(canvas);
 
 resize();
 let saved = null;
 try { saved = JSON.parse(sessionStorage.getItem(SAVE)); } catch { /* start fresh */ }
 moves = saved?.moves || 0;
-start(saved?.garden || 0, saved);
+start(saved?.level || 0, saved);
 requestAnimationFrame(t => { last = t; frame(t); });
 </script>
 </body>
