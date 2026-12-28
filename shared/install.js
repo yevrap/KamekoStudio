@@ -1,10 +1,10 @@
 /**
- * install.js — the "Install & back up" panel, loaded when someone opens it.
+ * install.js — the "Install the arcade" panel, loaded when someone opens it.
  *
  * Opened from the ☰ drawer, the home page's install row, or any page's
- * #install link. Steps for each device, whether the arcade is saved for
- * offline play, and a backup file for saves: on an iPhone a home-screen app
- * keeps its own saves, and removing it deletes them.
+ * #install link. Steps for each device, and whether the arcade is saved for
+ * offline play. On an iPhone a home-screen app keeps its own saves, and removing
+ * it deletes them, so the panel leads to Export and import (saves-panel.js).
  */
 
 const DEVICES = {
@@ -34,80 +34,14 @@ const DEVICES = {
   }
 };
 
-function thisDevice() {
+export function thisDevice() {
   const ua = navigator.userAgent;
   // An iPad calls itself a Mac, but only the iPad has a touch screen.
   if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'iphone';
   return /Android/.test(ua) ? 'android' : 'computer';
 }
 
-const isInstalled = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-
-// ─── Backup ──────────────────────────────────────────────────────────────────
-
-export function makeBackup(storage, now = new Date()) {
-  const saves = {};
-  for (let i = 0; i < storage.length; i++) {
-    const key = storage.key(i);
-    saves[key] = storage.getItem(key);
-  }
-  return { app: 'kameko-arcade', format: 1, savedAt: now.toISOString(), saves };
-}
-
-export function readBackup(text) {
-  let data;
-  try { data = JSON.parse(text); } catch { data = null; }
-  const saves = data && data.app === 'kameko-arcade' && data.format === 1 && data.saves;
-  if (!saves || typeof saves !== 'object' || Array.isArray(saves) ||
-      !Object.values(saves).every(v => typeof v === 'string')) {
-    throw new Error('That file isn’t an arcade backup.');
-  }
-  return data;
-}
-
-// All or nothing: if the browser refuses one save, the old ones come back.
-// Keys that aren't in the backup stay, since other sites can share this storage.
-export function restoreBackup(storage, saves) {
-  const before = Object.keys(saves).map(key => [key, storage.getItem(key)]);
-  try {
-    Object.entries(saves).forEach(([key, value]) => storage.setItem(key, value));
-  } catch (err) {
-    before.forEach(([key, value]) => { if (value === null) storage.removeItem(key); });
-    before.forEach(([key, value]) => { if (value !== null) storage.setItem(key, value); });
-    throw err;
-  }
-}
-
-async function saveBackupFile() {
-  const backup = makeBackup(localStorage);
-  const name = 'vibe-arcade-saves-' + backup.savedAt.slice(0, 10) + '.json';
-  const file = new File([JSON.stringify(backup)], name, { type: 'application/json' });
-  // Phones: the share sheet, because a home-screen app has no downloads list.
-  if (thisDevice() !== 'computer' && navigator.canShare && navigator.canShare({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file] });
-    } catch (err) {
-      if (err.name === 'AbortError') return 'Not saved.';
-      throw err;
-    }
-    return 'Check the file is where you put it before you remove the app.';
-  }
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(file);
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-  return 'Look for ' + name + ' in your downloads.';
-}
-
-async function restoreFrom(file) {
-  const backup = readBackup(await file.text());
-  const day = new Date(backup.savedAt).toLocaleDateString(undefined, { dateStyle: 'medium' });
-  if (!confirm('Replace the saves on this device with your backup from ' + day + '?')) return 'Nothing changed.';
-  restoreBackup(localStorage, backup.saves);
-  location.reload();
-  return 'Restored.';
-}
+export const isInstalled = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
 // ─── Panel ───────────────────────────────────────────────────────────────────
 
@@ -123,19 +57,14 @@ const HTML = `
   <h3>Your saves</h3>
   <p>Scores and settings live only on this device. A home-screen app on an iPhone keeps its own,
      separate from Safari.</p>
-  <div class="settings-row-pair">
-    <button type="button" class="settings-btn compact ks-install-save">Save a backup</button>
-    <button type="button" class="settings-btn compact ks-install-restore">Restore</button>
-  </div>
-  <input type="file" accept=".json,application/json" hidden>
-  <p class="ks-install-result" role="status"></p>
+  <button type="button" class="settings-btn ks-install-saves">Export and import</button>
   <details class="ks-disclosure ks-install-again">
     <summary>Already on your home screen with an old icon?</summary>
     <ol>
-      <li>Open it from the home screen and tap <b>Save a backup</b> here. On an iPhone, pick <b>Save to Files</b>.</li>
-      <li>Check the backup is there. Removing the app deletes its saves.</li>
+      <li>Open it from the home screen and tap <b>Export and import</b> here, then <b>File</b>. On an iPhone, pick <b>Save to Files</b>.</li>
+      <li>Check the file is there. Removing the app deletes its saves.</li>
       <li>Remove the old icon, then add the arcade again with the steps above.</li>
-      <li>Open the new one, come back to this panel and tap <b>Restore</b>.</li>
+      <li>Open the new one, come back to <b>Export and import</b> and tap <b>Open a file</b>.</li>
     </ol>
   </details>`;
 
@@ -174,16 +103,9 @@ function build() {
     await prompt.prompt();
   });
 
-  const result = $('.ks-install-result');
-  const report = work => work
-    .then(text => { result.textContent = text; })
-    .catch(err => { result.textContent = 'That didn’t work: ' + err.message; });
-  const picker = $('input[type=file]');
-  $('.ks-install-save').addEventListener('click', () => report(saveBackupFile()));
-  $('.ks-install-restore').addEventListener('click', () => picker.click());
-  picker.addEventListener('change', () => {
-    if (picker.files[0]) report(restoreFrom(picker.files[0]));
-    picker.value = '';
+  $('.ks-install-saves').addEventListener('click', () => {
+    dialog.close();
+    window.KamekoSettings.openSaves();
   });
 }
 
@@ -209,7 +131,6 @@ export function openInstall() {
   const installed = isInstalled();
   dialog.querySelector('#ks-install-title').textContent = installed ? 'The arcade is installed' : 'Install the arcade';
   dialog.querySelector('.ks-install-now').hidden = installed || !window.KamekoInstallPrompt;
-  dialog.querySelector('.ks-install-result').textContent = '';
   dialog.querySelector('.ks-install-again').open = installed;
   showOfflineState();
   if (!dialog.open) dialog.showModal();

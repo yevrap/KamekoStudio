@@ -1,6 +1,7 @@
 // ─── Deck Manager — storage, CRUD, selector UI, manager UI ───────────────────
 
 import { state } from './state.js';
+import { packDeck } from './deck-link.js';
 import { BUILTIN_DECKS, DEFAULT_DECK_IDS } from './constants.js';
 
 // ─── Storage ──────────────────────────────────────────────────────────────────
@@ -33,8 +34,7 @@ export function saveDecks() {
 }
 
 export function deckToShareUrl(deck) {
-  const payload = btoa(JSON.stringify({ name: deck.name, pairs: deck.pairs }));
-  return location.origin + location.pathname + '?import=' + payload;
+  return location.origin + location.pathname + '?import=' + packDeck(deck);
 }
 
 export function saveActiveDeckIds() {
