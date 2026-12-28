@@ -247,7 +247,10 @@
 .ks-sections { display: flex; flex-direction: column; gap: 20px; }
 .ks-sections:empty,
 #settings-music-section:empty { display: none; }
-#settings-music-section > .ks-section-title { display: none; }     /* the tab says it */
+#settings-panel:not(.ks-one-page) #settings-music-section > .ks-section-title { display: none; }     /* the tab says it */
+#settings-panel.ks-one-page #settings-page-game:empty,
+#settings-tabs[hidden] { display: none; }
+#settings-panel.ks-one-page #settings-drawer-body { display: flex; flex-direction: column; gap: 20px; }
 .ks-note { margin: 0; padding: 0 4px; font-size: 15px; color: var(--ks-muted); }
 
 .ks-section, .ks-section-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
@@ -348,35 +351,21 @@
 .kameko-switch input:checked + .kameko-slider { background: var(--ks-accent, #ff9a4d); }
 .kameko-switch input:checked + .kameko-slider::before { transform: translateX(20px); }
 
-/* ─── Row of games ─── */
-#settings-game-switcher {
-  position: relative;
-  display: flex;
-  gap: 10px;
-  margin: 0 -14px;
-  padding: 2px 14px 6px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  touch-action: pan-x pan-y;
-  scrollbar-width: none;
-}
-#settings-game-switcher::-webkit-scrollbar { display: none; }
+/* ─── The games ─── */
+#settings-game-switcher { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .kameko-switcher-icon {
-  flex: none;
-  width: 120px;
   color: var(--ks-text);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.2;
-  white-space: nowrap;
+  text-align: center;
   text-decoration: none;
 }
 .kameko-switcher-icon img {
   display: block;
   width: 100%;
-  height: 86px;
-  margin-bottom: 5px;
-  box-sizing: border-box;
+  aspect-ratio: 4 / 3;
+  margin-bottom: 4px;
   object-fit: cover;
   border-radius: 12px;
 }

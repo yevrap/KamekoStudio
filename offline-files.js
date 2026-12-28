@@ -193,8 +193,8 @@ self.OFFLINE_FILES = {
   "shared/music.js": "9a58d063088c90c7",
   "shared/music/lava-music.mp3": "173bd5302eddbb7f",
   "shared/season.js": "875eb10f88a5448b",
-  "shared/settings.css": "14eaa299936289c7",
-  "shared/settings.js": "c171ae229436110b",
+  "shared/settings.css": "94c0a255714f7aac",
+  "shared/settings.js": "ee2240921d73ee94",
   "shared/synth.js": "dc4b0a3e5fd15666",
   "shared/utils.js": "11334871fc28b33e",
   "shared/vendor/three-r128.min.js": "9274bbcec8d96168",
@@ -205,5 +205,5 @@ self.OFFLINE_FILES = {
   "shared/vr/game-tab.js": "5724ba4194f69427",
   "shared/vr/handheld.js": "a3ce3f76f7110ac3",
   "shared/vr/menu.js": "eb8e2693e1ad42bc",
-  "version.json": "54b6ca505229ee23"
+  "version.json": "70815da7890c949f"
 };

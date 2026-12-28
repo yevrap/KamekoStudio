@@ -8,6 +8,8 @@
 
 ## Log
 
+2026-12-28 — the ☰ menu (arcade, on a phone) — iterate — **Yev's own read** on p1-89: "on the phone, the settings open to the games which scrolls sideways and wastes all of the vertical space and doesn't offer any settings. in durak for example i like the new restart option". Fixed the same day (p1-90).
+
 2026-12-28 — the ☰ menu (arcade) — iterate — **Yev's own read:** "the menu system seems clunky. it's hard to know what the features do and bunch of the games have watch options that don't make much sense", and "restarting a game of durak is somewhat hard and the options are crowded and hard to discover or find useful". Became p1-89.
 
 2026-12-28 — [durak](games/durak/README.md) (arcade, on a phone) — iterate — **Yev's own read:** "on the phone the cards and suits are too small. i want it easier to play and see and know what's going on", and "the highlight for the trump suits are also pretty hard to see". Became p1-88, for [tysiacha](games/tysiacha/README.md) too.
