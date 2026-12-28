@@ -576,6 +576,7 @@ export function draw() {
   stampAt('gate', SPAWN, 1.1, drawGate);
   var weak = state.coreHp / metaStartCoreHp() <= 0.4;
   stampAt(weak ? 'core-weak' : 'core', CORE, 1.1, function (c) { paintCore(c, weak); });
+  drawHum();
   for (var key in state.towers) drawTower(state.towers[key]);
   drawSelected();
   drawGhost();
@@ -609,6 +610,28 @@ function stamp(key, x, y, cells, scale, paint) { // cells: how wide, glow includ
   var s = img.width / dpr * scale;
   var left = Math.round((x - s / 2) * dpr) / dpr, top = Math.round((y - s / 2) * dpr) / dpr;
   dom.ctx.drawImage(img, left, top, s, s);
+}
+
+// A surprise nobody is told about: between waves the core answers a tap with a note of a
+// little tune and a ring. All five notes are the find.
+var HUM_MS = 700, hum = { at: -Infinity, note: 0 };
+function humBack() {
+  hum = { at: performance.now(), note: performance.now() - hum.at < 3000 ? hum.note + 1 : 0 };
+  audio.hum[hum.note % audio.hum.length]();
+  if (hum.note === audio.hum.length - 1) globalThis.KamekoFinds?.found('maze-hum');
+}
+function drawHum() {
+  var t = (performance.now() - hum.at) / HUM_MS;
+  if (t >= 1) return;
+  var ctx = dom.ctx, p = cellCenterPx(CORE.col, CORE.row);
+  ctx.save();
+  ctx.globalAlpha = 1 - t;
+  ctx.strokeStyle = look === NIGHT ? '#6ff5d0' : '#0b7a68';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, cellSize * (0.5 + t * 0.9), 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function stampAt(key, cell, cells, paint) {
@@ -931,6 +954,7 @@ export function boardUp(id, x, y) {
   boardCancel(id);
   if (state.paused || state.phase === 'gameover') return;
   var cell = cellAt(x, y);
+  if (cell && cell.col === CORE.col && cell.row === CORE.row && state.phase === 'build') humBack();
   if (!cell || isSpecialCell(cell.col, cell.row)) { closeTower(); return; }
   if (towerAt(cell.col, cell.row)) { state.selectedCell = cell; updateTray(); return; }
   // With a tower open, a tap on the floor only puts it away.

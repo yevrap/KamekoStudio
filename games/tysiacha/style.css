@@ -96,6 +96,8 @@ body {
     padding: 0.45rem 0.6rem;
     transition: border-color .2s, box-shadow .2s;
 }
+.fidget { position: fixed; z-index: 5; pointer-events: none; }
+.fidget svg { position: absolute; left: -21px; width: 42px; height: auto; border-radius: 5px; transform-origin: 50% 110%; box-shadow: 0 2px 5px rgba(0, 0, 0, .35); }
 .opp.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .opp .o-name { font-size: 0.8rem; font-weight: 700; }
 .opp .o-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; column-gap: 0.4rem; }

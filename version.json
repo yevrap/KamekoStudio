@@ -1,8 +1,12 @@
 {
-  "version": 151,
+  "version": 153,
   "buildDate": "2026-12-28",
-  "timestamp": 1798499431861,
+  "timestamp": 1798500067569,
   "news": [
+    {
+      "version": 153,
+      "text": "small surprises in five more games"
+    },
     {
       "version": 151,
       "text": "small surprises in the games, and River Run counts its bubbles"
@@ -38,10 +42,6 @@
     {
       "version": 143,
       "text": "Medals: earn one in every game, then pick it up and look at it"
-    },
-    {
-      "version": 142,
-      "text": "Three calm puzzles are in the arcade: Line Up, Drop & Merge and Block Fall"
     }
   ]
 }

@@ -12,7 +12,12 @@ export const FINDS = [
   { id: 'river-ducks', name: 'A family of ducks', where: 'River Run' },
   { id: 'river-whale', name: 'A tail in the river', where: 'River Run' },
   { id: 'durak-fan', name: 'Somebody’s nervous cards', where: 'Durak' },
-  { id: 'hidden-somersault', name: 'A ticklish object', where: 'Hidden Object' }
+  { id: 'hidden-somersault', name: 'A ticklish object', where: 'Hidden Object' },
+  { id: 'dropMerge-hop', name: 'A jar that hops', where: 'Drop & Merge' },
+  { id: 'lineUp-twins', name: 'Shapes that answer', where: 'Line Up' },
+  { id: 'blackHole-star', name: 'A shooting star, caught', where: 'Black Hole in One' },
+  { id: 'maze-hum', name: 'The core’s little tune', where: 'Maze Warden' },
+  { id: 'tysiacha-fan', name: 'Somebody counting their cards', where: 'Tysiacha' }
 ];
 
 function read(storage) {

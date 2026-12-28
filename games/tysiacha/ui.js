@@ -13,6 +13,7 @@ import {
     state, legalMoves, wouldWinNow, trickPts, canDeclare, trickWinnerSlot
 } from './state.js';
 import { eventText } from './log.js';
+import { riffle } from './sfx.js';
 import { faceSvg, backSvg, PIPS } from '../../shared/deck.js';
 import { fitHand } from '../../shared/hand-fit.js';
 import { t, playerName, rankText, cardText } from './i18n.js';
@@ -20,6 +21,32 @@ import { t, playerName, rankText, cardText } from './i18n.js';
 // ── DOM ref cache ────────────────────────────────────────────────────────
 
 const $ = id => document.getElementById(id);
+
+// A surprise nobody is told about: tap an opponent and they fan out their cards for a
+// moment. Only backs, so nothing is given away.
+export function fidget(event) {
+    const tile = event.target.closest('.opp');
+    if (!tile || document.querySelector('.fidget')) return;
+    const cards = Math.min(5, state.players[1 + [...tile.parentNode.children].indexOf(tile)].hand.length);
+    if (cards < 2) return;
+    riffle();
+    globalThis.KamekoFinds?.found('tysiacha-fan');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const fan = document.createElement('div');
+    fan.className = 'fidget';
+    fan.innerHTML = backSvg('teal').repeat(cards);
+    // On the page, not in the tile: every move draws the tiles again.
+    const box = tile.getBoundingClientRect();
+    fan.style.left = box.left + box.width / 2 + 'px';
+    fan.style.top = box.bottom - 16 + 'px';
+    document.body.append(fan);
+    [...fan.children].forEach((back, i) => {
+        const turn = k => `translateY(0) rotate(${(i - (cards - 1) / 2) * k}deg)`, away = 'translateY(-14px) rotate(0deg)';
+        back.animate([{ transform: away, opacity: 0 }, { transform: turn(16), opacity: 1, offset: 0.25 }, { transform: turn(12), offset: 0.5 },
+            { transform: turn(16), opacity: 1, offset: 0.75 }, { transform: away, opacity: 0 }], { duration: 1200, easing: 'ease-in-out', fill: 'both' });
+    });
+    setTimeout(() => fan.remove(), 1200);
+}
 
 export function animateSweepToWinner(winnerPlayerIdx, onComplete) {
     if (typeof document === 'undefined') return onComplete();

@@ -959,6 +959,47 @@ await test('small surprises: poking a wrong object three times, and tapping an o
   await page.waitForFunction(() => !document.querySelector('.fidget'), { timeout: 5000 });
 });
 
+await test('small surprises: 1000 fans its cards, the maze hums between waves only, and a falling star can be caught', async page => {
+  const kept = () => page.evaluate(() => localStorage.getItem('small_finds') || '');
+  await page.goto(base + '/games/tysiacha/', { waitUntil: 'load' });
+  await page.waitForFunction(() => window.KamekoFinds);
+  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(async () => (await import('/games/tysiacha/gameplay.js')).newMatch());
+  await page.waitForSelector('.opp');
+  await page.evaluate(() => document.querySelector('.opp').click());
+  assert(await page.$$eval('.fidget svg', all => all.length) === 5, 'five backs should fan out');
+  assert(/tysiacha-fan/.test(await kept()), 'not remembered');
+
+  await page.goto(base + '/games/maze-warden/', { waitUntil: 'load' });
+  await page.waitForFunction(() => window.KamekoFinds);
+  const hums = await page.evaluate(async () => {
+    const [game, { state, dom }, { CORE, COLS, ROWS }] = await Promise.all(['gameplay', 'state', 'constants'].map(n => import(`/games/maze-warden/${n}.js`)));
+    const box = dom.canvas.getBoundingClientRect(), x = box.left + (CORE.col + 0.5) / COLS * box.width, y = box.top + (CORE.row + 0.5) / ROWS * box.height;
+    const tap = n => { for (let i = 0; i < n; i++) { game.boardDown(1, x, y); game.boardUp(1, x, y); } return /maze-hum/.test(localStorage.getItem('small_finds')); };
+    state.paused = false;
+    state.phase = 'wave';
+    const during = tap(5);
+    state.phase = 'build';
+    return { during, four: tap(4), five: tap(1), towers: Object.keys(state.towers).length };
+  });
+  assert(!hums.during && !hums.four && hums.five && !hums.towers, JSON.stringify(hums));
+
+  await page.goto(base + '/games/black-hole-in-one/', { waitUntil: 'load' });
+  await page.waitForFunction(() => window.KamekoFinds);
+  await page.click('#modeEndless');
+  await sleep(300);
+  const star = await page.evaluate(async () => {
+    const [ui, { S }] = await Promise.all(['ui', 'state'].map(n => import(`/games/black-hole-in-one/${n}.js`)));
+    const canvas = document.querySelector('canvas'), box = canvas.getBoundingClientRect(), phase = S.phase;
+    ui.fallingStar();
+    const press = (x, y) => canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: box.left + x * ui.view.scale, clientY: box.top + y * ui.view.scale, pointerId: 1, bubbles: true }));
+    const [x, y] = ui.starAt();
+    press(x, y);
+    return { gone: !ui.starAt(), same: S.phase === phase };
+  });
+  assert(star.gone && star.same && /blackHole-star/.test(await kept()), JSON.stringify(star));
+});
+
 await test('river-run: a new drawing never changes what counts as a hit (p1-79)', async page => {
   await page.goto(RR, { waitUntil: 'load' });
   await sleep(400);

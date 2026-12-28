@@ -64,6 +64,6 @@ export function draw(ctx, g, palette) {
     const left = g.aim > JAR.w * 0.6;
     g.queue.forEach((level, i) => piece(ctx, palette, level, left ? 14 + i * 32 : JAR.w - 14 - i * 32, 16 - HEADROOM, 13, 0, i ? 0.55 : 0.95));
 
-    for (const p of g.jar.pieces) piece(ctx, palette, p.level, p.x, p.y, p.r * pulse(p), p.level === BIGGEST ? 0 : p.turn);
+    for (const p of g.jar.pieces) piece(ctx, palette, p.level, p.x, p.y - g.lifted(p), p.r * pulse(p), p.level === BIGGEST ? 0 : p.turn);
     for (const p of g.leaving) piece(ctx, palette, p.level, p.x, p.y, p.r, p.turn);
 }

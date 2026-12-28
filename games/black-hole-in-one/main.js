@@ -103,6 +103,8 @@ canvas.addEventListener('pointerdown', e => {
     if (S.phase === 'menu') return;  // the ☰ menu overlay owns this tap
     if (S.phase === 'result') { game.advance(); return; }
 
+    if (!drag && ui.catchStar(e)) return;
+
     // INV-3b: the Thruster's floating stick takes over touch/drag entirely in
     // Explore while the item is on (T6) — the old drag-to-flick path below never runs.
     if (S.mode === 'explore' && S.inventory.thruster?.enabled) {
@@ -531,6 +533,7 @@ function frame(now) {
     
     if (S.mode !== 'explore') ui.updateCamera(dtRaw);   // Explore moves its own
     ui.stepParticles(dtRaw);
+    ui.stepStar(dtRaw);
     ui.updateZoom(dtRaw);
     ui.stepStick(dtRaw);
     ui.render(drag);

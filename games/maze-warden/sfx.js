@@ -37,5 +37,6 @@ export const audio = {
   waveStart: blip('waveStart', [500, 0.18, 'triangle', 0.13, 900]),
   waveClear: blip('waveClear', [660, 0.22, 'triangle', 0.14, 1100]),
   reject: blip('reject', [180, 0.12, 'square', 0.08, 120]),
+  hum: [392, 494, 587, 784, 659].map((freq, i) => blip('hum' + i, [freq, 0.35, 'sine', 0.13], [freq / 2, 0.45, 'triangle', 0.06])),
   gameover: blip('gameover', [220, 0.5, 'sawtooth', 0.14, 40])
 };

@@ -17,7 +17,7 @@ import { picture, powerColor } from './art.js';
 import { stepBody } from './physics.js';
 import * as explore from './explore.js';
 import * as editor from './editor.js';
-import { setMuted, isMuted } from './sfx.js';
+import { setMuted, isMuted, sfx } from './sfx.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -205,6 +205,45 @@ export function stepParticles(dt) {
     }
 }
 
+// A surprise nobody is told about: now and then a star falls across the sky, and a tap near
+// it catches it. Placed on the screen (view units), behind everything in the game.
+const STAR_FALLS = 2.8, STAR_REACH = 11;
+let star = null, nextStar = rand(25, 50);
+export function fallingStar() { star = { t: 0, x: rand(0.05, 0.35) * view.vw, y: rand(0.12, 0.3) * view.vh, vx: view.vw * 0.2, vy: view.vh * 0.055 }; }
+export function stepStar(dt) {
+    if (star && (star.t += dt) > STAR_FALLS) star = null;
+    if (star || editing() || (nextStar -= dt) > 0) return;
+    nextStar = rand(45, 90);
+    fallingStar();
+}
+export const starAt = () => star && [star.x + star.vx * star.t, star.y + star.vy * star.t];
+/** True when a press at this event caught it. That press aims nothing. */
+export function catchStar(e) {
+    const at = starAt(), [x, y] = toView(e);
+    if (!at || Math.hypot(at[0] - x, at[1] - y) > STAR_REACH) return false;
+    star = null;
+    const [wx, wy] = toWorld(e);
+    burst(wx, wy, 26, '#ffd166', 26);
+    burst(wx, wy, 12, '#ffffff', 16);
+    sfx.wish();
+    globalThis.KamekoFinds?.found('blackHole-star');
+    return true;
+}
+function drawStar() {
+    const [x, y] = starAt(), show = Math.min(1, star.t * 4, (STAR_FALLS - star.t) * 2), long = Math.hypot(star.vx, star.vy);
+    const tx = x - star.vx / long * 15, ty = y - star.vy / long * 15;
+    const tail = ctx.createLinearGradient(x, y, tx, ty);
+    tail.addColorStop(0, 'rgba(255, 233, 168, 0.9)');
+    tail.addColorStop(1, 'rgba(255, 233, 168, 0)');
+    ctx.save();
+    ctx.globalAlpha = show;
+    ctx.strokeStyle = tail; ctx.lineWidth = 0.9; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(tx, ty); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(x, y, 0.9, 0, 7); ctx.fill();
+    ctx.restore();
+}
+
 export function clearParticles() { particles = []; }
 
 /* ============================== RENDER ============================== */
@@ -215,6 +254,8 @@ export function render(drag) {
     ctx.setTransform(view.dpr * view.scale, 0, 0, view.dpr * view.scale, 0, 0);
     const cam = S.mode === 'explore' ? explore.camera : camera;
     art.drawSky(ctx, sky, view.vw, view.vh, cam.x, cam.y);
+
+    if (star) drawStar();
 
     // World layer — apply the STAB-2 temporary zoom-out about the screen centre.
     ctx.save();

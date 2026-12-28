@@ -8,6 +8,7 @@ import { goalFor, JAR, RADII, BIGGEST, pickPiece, newJar, addPiece, dropPiece, s
 
 export const HEADROOM = 96;      // above the rim, for the piece in hand
 const STEP = 1 / 60, READY = 0.4;
+const HOP = 0.7, HOP_CHAIN = 4;
 
 export function createGame(fx) {
     const g = {
@@ -17,6 +18,7 @@ export function createGame(fx) {
         aim: JAR.w / 2,
         cooldown: 0,
         chain: 0, chainLeft: 0,
+        hop: 0,                  // time left of a hop
         leaving: [],             // pieces floating out of a full jar
         restartHint: 'A fresh jar. Your count stays',
         picture,
@@ -42,6 +44,11 @@ export function createGame(fx) {
             globalThis.KamekoSeason?.report('dropMerge', { merges: 1, chain: g.chain });
             fx.burst(e.x, e.y, e.level, 5 + e.level);
             g.count(e.level);
+            // A surprise nobody is told about: on a long chain the whole jar hops for joy.
+            if (g.chain === HOP_CHAIN) {
+                g.hop = HOP;
+                globalThis.KamekoFinds?.found('dropMerge-hop');
+            }
             if (g.chain > 2) fx.word(`Chain of ${g.chain}!`, e.x, e.y - 20);
         } else if (e.type === 'glow') {
             g.total++;
@@ -74,6 +81,7 @@ export function createGame(fx) {
         g.cooldown = Math.max(0, g.cooldown - dt);
         g.chainLeft = Math.max(0, g.chainLeft - dt);
         if (!g.chainLeft) g.chain = 0;
+        g.hop = Math.max(0, g.hop - dt);
         spare = Math.min(spare + dt, 0.1);
         while (spare >= STEP) {
             spare -= STEP;
@@ -85,7 +93,13 @@ export function createGame(fx) {
         }
         if (g.leaving.length) g.leaving = g.leaving.filter(p => p.y > -HEADROOM - 150);
     };
-    g.busy = () => g.jar.still < 1 || g.cooldown > 0 || g.leaving.length > 0;
+    g.busy = () => g.jar.still < 1 || g.cooldown > 0 || g.hop > 0 || g.leaving.length > 0;
+
+    // How far up a piece is drawn, as a wave from left to right. It is only drawn: the pile never notices.
+    g.lifted = p => {
+        const t = (1 - g.hop / HOP) * 1.4 - p.x / JAR.w * 0.4;
+        return g.hop && t > 0 && t < 1 ? Math.sin(t * Math.PI) * 26 : 0;
+    };
 
     const aimAt = x => { g.aim = Math.max(0, Math.min(JAR.w, x)); };
     // How ready the piece in hand is, 0 to 1, and where it hangs.

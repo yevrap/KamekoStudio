@@ -127,3 +127,20 @@ test('a saved game comes back as it was, and a broken or older save keeps the le
   assert.equal(ahead.status(), 'Level 6');
   assert.deepEqual(ahead.squares, newSquares(0, 0));
 });
+
+test('a shape tapped three times makes its twins wave, and the board stays as it was', () => {
+  const g = createGame({ burst() {}, word() {}, list: [] });
+  g.load(null, {});
+  for (let i = 0; i < 600 && g.phase !== 'idle'; i++) g.update(1 / 60);
+  const board = [...g.board], tap = () => { g.press({ x: 2.5, y: 2.5 }); g.lift(); };
+  tap(); tap();
+  assert.equal(g.wave, null);
+  tap();
+  g.update(0.3);
+  const kind = g.board[g.wave.from];
+  assert.ok(g.busy() && g.board.some((k, i) => k === kind && i !== g.wave.from && g.waving(i)));
+  assert.ok(g.board.every((k, i) => k === kind || !g.waving(i)));
+  for (let i = 0; i < 120; i++) g.update(1 / 60);
+  assert.equal(g.wave, null);
+  assert.deepEqual(g.board, board);
+});

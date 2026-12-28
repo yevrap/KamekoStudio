@@ -47,7 +47,7 @@ export function build(group, palette) {
         }
         const left = g.aim > JAR.w * 0.6;
         g.queue.forEach((level, i) => ball(level, left ? 14 + i * 34 : JAR.w - 14 - i * 34, 18 - HEADROOM, i ? 10 : 14));
-        for (const p of g.jar.pieces) ball(p.level, p.x, p.y, p.r * pulse(p), p.turn);
+        for (const p of g.jar.pieces) ball(p.level, p.x, p.y - g.lifted(p), p.r * pulse(p), p.turn);
         for (const p of g.leaving) ball(p.level, p.x, p.y, p.r, p.turn);
         [balls, dots, ...signs].forEach(m => m.done());
     };

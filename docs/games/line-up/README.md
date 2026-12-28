@@ -68,3 +68,7 @@ The sizes come from a simulation, not from play. All of this but the weekly rese
 ## Left out for now
 
 A theme, and more. They are in [ideas](ideas.md).
+
+## A small surprise
+
+Nobody is told about it (p1-99): tap one shape three times and all its twins wave back, the nearest first. It is listed on Your stats once found.

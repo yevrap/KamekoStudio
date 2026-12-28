@@ -7,12 +7,7 @@
 
 - [ ] **Music visualizers.** Yev, 2026-12-28: "i like the idea of visualizers for the music but that's not the current state of things". Watching a game play itself isn't one, except River Run for now. Something made to be looked at that moves with the song: the river, the town's sky, or a page of its own. Not asked for yet.
 
-- [ ] **More small surprises in the games** (Claude's suggestions, after p1-98). Rules so far: never explained, never in the way, no tickets, one line in `shared/finds.js`.
-  - Drop & Merge: a long chain makes the whole jar hop once.
-  - Line Up: tap the same shape a few times and its twins wiggle back.
-  - Black Hole in One: a shooting star now and then; aim at it and it leaves a trail.
-  - Maze Warden: the core hums back when you tap it between waves.
-  - Tysiacha: opponents fidget with their cards, as in Durak.
+- [x] **Small surprises in more games** (p1-98, p1-99): River Run, Durak, Hidden Object, Drop & Merge, Line Up, Black Hole in One, Maze Warden and Tysiacha have one. The rules for a new one: never explained, never in the way, no tickets, one line in `shared/finds.js`. Still without: Keypad Quest, Materials Run, Astro Salon, Pachinko Bazaar, Block Fall.
 
 ## Backlog
 
