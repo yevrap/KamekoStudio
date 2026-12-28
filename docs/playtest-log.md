@@ -8,6 +8,8 @@
 
 ## Log
 
+2026-12-28 — [Drop & Merge](games/rain-jar/README.md) and [Line Up](games/bee-garden/README.md) (drafts) — keep going — **Yev's own read:** "i like the games but want another one with geometric shapes like tetris". Became [Block Fall](games/block-fall/README.md) (p3-47).
+
 2026-12-28 — the ☰ menu (arcade, on a phone) — iterate — **Yev's own read** on p1-89: "on the phone, the settings open to the games which scrolls sideways and wastes all of the vertical space and doesn't offer any settings. in durak for example i like the new restart option". Fixed the same day (p1-90).
 
 2026-12-28 — [Drop & Merge](games/rain-jar/README.md) and [Line Up](games/bee-garden/README.md) (drafts, then named Rain Jar and Bee Garden) — meh — **Yev's own read:** "the bee garden icons are too complex and hard to look at. i want it to be simple and not overwhelming to look at. I don't love the garden theme in both games but they play okay". Both got plain shapes and lost the theme the same day (p3-47).

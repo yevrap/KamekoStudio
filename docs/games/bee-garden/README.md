@@ -15,7 +15,7 @@ tags: [game, puzzle, match-3]
 
 Swap two neighbours to line up three. The squares under a match light up, and a level is finished when every square is lit. Seven level shapes, then they repeat.
 
-**Where it stands:** a rough Lab prototype from 2026-12-28 (p3-47), one of two made to compare; the other is [Drop & Merge](../rain-jar/README.md). Waiting on Yevster's verdict. [Play it](https://yevrap.github.io/KamekoStudio/drafts/bee-garden/).
+**Where it stands:** a rough Lab prototype from 2026-12-28 (p3-47), one of three made to compare, beside [Drop & Merge](../rain-jar/README.md) and [Block Fall](../block-fall/README.md). Waiting on Yevster's verdict. [Play it](https://yevrap.github.io/KamekoStudio/drafts/bee-garden/).
 
 ## What was asked for
 

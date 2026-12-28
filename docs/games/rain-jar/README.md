@@ -15,7 +15,7 @@ tags: [game, puzzle, merge]
 
 Drop circles into a glass jar. Two of the same join into the next size up, through seven sizes.
 
-**Where it stands:** a rough Lab prototype from 2026-12-28 (p3-47), one of two made to compare; the other is [Line Up](../bee-garden/README.md). Waiting on Yevster's verdict. [Play it](https://yevrap.github.io/KamekoStudio/drafts/rain-jar/).
+**Where it stands:** a rough Lab prototype from 2026-12-28 (p3-47), one of three made to compare, beside [Line Up](../bee-garden/README.md) and [Block Fall](../block-fall/README.md). Waiting on Yevster's verdict. [Play it](https://yevrap.github.io/KamekoStudio/drafts/rain-jar/).
 
 ## What was asked for
 
