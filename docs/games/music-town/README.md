@@ -43,6 +43,7 @@ If the headset can't hold 72 after tuning, the fallback is an installed app, mos
 - **‹ Back**, beside ☰, closes the map or the shop's choices if they are open, then takes you out of a building to the square, then leaves the town. In VR, the row below your view has ← Outside while you are in a building, a page on the big screen has its own ‹ Back, and the Durak table has ← Town. Yev, 2026-12-28: "really other pages too need back buttons so people know how to get back. on web and vr as well".
 - **Coming back:** a game opened from the town has 🏘️ Town in its ☰ menu, which puts you back at the same cabinet. Going to the arcade's home page ends that.
 - **The camera** follows from above, closer indoors. A house in the way goes away until you have passed, and so do the arcade's front and roof while you are in it.
+- **A prize stall** stands on the square, with your tickets' worth of things to choose. Two spots beside the paths hold the decorations you picked, such as a giant duck or a sign with your name. How it works and why: [tickets and prizes](../../planning/prizes.md).
 - **Day and night** follow the arcade's light and dark mode, unless you choose day, sunset or night in the Workshop. The arcade is lit the same in both.
 - **Finding it:** first on the arcade's home page, on every device, and behind the 3D button at the top. A phone or computer is in the town at once, with a small VR button beside ☰. It opens a card that says how to play in VR, with "Send this page to a Quest". Only a headset's own browser gets the large Enter VR button first.
 - **The flat page in a headset's browser window:** point at the ground and pull the trigger or pinch to walk there, or hold the large stick at the bottom left. Quest's browser passes a thumbstick on as scrolling, so there scrolling walks you; ↶ and ↷ beside the stick turn the view. Yev, 2026-12-28: "when not in vr and doing the flat browser i have no way of moving. i can use the thumb controllers to look around but cannot move. let alone with just hands".
@@ -67,7 +68,7 @@ If the headset can't hold 72 after tuning, the fallback is an installed app, mos
 
 ## Decisions and why
 
-- **A look is a list of choices.** Yev, 2026-12-27: "i want to add some character customization options. shapes, colors, accessories, stuff like that". `shared/3d/look.js` holds the choices and `people.js` draws them, so a new hat is one line and one shape. Every combination has to work together; `npm test` draws them. All of it is free from the start, nothing to unlock.
+- **A look is a list of choices.** Yev, 2026-12-27: "i want to add some character customization options. shapes, colors, accessories, stuff like that". `shared/3d/look.js` holds the choices and `people.js` draws them, so a new hat is one line and one shape. Every combination has to work together; `npm test` draws them. All of that is free from the start. Since 2026-12-28 there are also [prizes](../../planning/prizes.md) you get with tickets from levels and medals; you can try them on first.
 - **A theme is one full set of choices.** Yev, 2026-12-27: "i also want the town to be customizable. themes and individual options". Picking a theme sets everything, and any part can be changed after. `shared/3d/style.js` holds them; `world.js` and `hall.js` paint them onto the same models, so nothing moves and the paths stay the same.
 - **One drawing for every map.** Yev, 2026-12-27: "i want a mini map option in the town. it can be toggleable on and off", and "maybe even a map option where you spawn. like a landmark you can click on". `shared/3d/map.js` draws it from the plan in `town.js`, in the colors chosen in the Workshop, so it can't go out of date. That it is on at first, and that a place on it takes you there, were Claude's choices.
 - **Customizing happens in buildings.** Yev, 2026-12-27: "i think those options could be in its own building. like transmog in other games. maybe one for the town and one for the char". For an hour it was a Customize button on the screen. The panel is the same one.
@@ -111,6 +112,7 @@ Everything you see is AI-made, drawn in code (◐). Nothing here is Yev's yet. M
 | ◐ Three neighbors | The same body in other colors | `NEIGHBORS` in `people.js` |
 | ◐ The Wardrobe's room | Mirror, curtains, rails of clothes, six dressed figures | `buildRooms` in `shops.js` |
 | ◐ The six outfits | Put together by Claude from the clothes above; Yev may want to choose their own | `OUTFITS` in `look.js` |
+| ◐ The prize stall and the decorations | A striped stall, a snowman, a giant duck and fourteen more | `pieces.js` |
 | ◐ The Workshop's room and its little towns | Bench, paint pots, a model per theme | `buildRooms`, `miniTown` in `shops.js` |
 | ◐ Both shops' emblems | A coat and a paint roller | `makeEmblem` in `shops.js` |
 | ◐ Houses | One shape, two chosen roof colors | `buildHouse` in `world.js` |

@@ -15,6 +15,12 @@ export const PLACES = [
     { name: 'The garden', x: 14, z: -28.5, reach: 8, sign: { x: 11.4, z: -21.6 } }
 ];
 
+// Where your decorations stand, on either side of the arcade's door (pieces.js).
+export const STANDS = [{ key: 'standLeft', x: -5.2, z: -6.7, r: 0.9 }, { key: 'standRight', x: 5.2, z: -6.7, r: 0.9 }];
+
+// The stall on the square with what you can get for tickets.
+export const PRIZE_STALL = { x: 5.8, z: -1.2, r: 1.2 };
+
 // The chair on the porch.
 export const CHAIR = { x: -16, z: 16.6 };
 
@@ -143,7 +149,7 @@ export const HOUSES = [
     { x: 26.5, z: -28.5, w: 7, d: 10, h: 3.8, roof: 2, door: 'w' }
 ];
 
-const ROUND_THINGS = [BOARD, FOUNTAIN, POND, MEDAL_STAND, ...TABLES, ...TREES, ...STATIONS.filter(s => s.r)];
+const ROUND_THINGS = [BOARD, FOUNTAIN, POND, MEDAL_STAND, PRIZE_STALL, ...STANDS, ...TABLES, ...TREES, ...STATIONS.filter(s => s.r)];
 // Each shop's doorstep, then the rooms.
 const OPEN_GROUND = [...GROUND, ...SHOPS.map(s => ({ x0: s.x - 0.8, x1: s.x + 0.8, z0: s.z - 0.8, z1: s.z + 0.8 })), ...ROOM_GROUND];
 
@@ -255,6 +261,10 @@ export function doorOf(at) {
     if (at === 'medals') {
         const { x, z, r } = MEDAL_STAND, stand = { x, z: z + r + 0.5 };
         return { ...stand, reach: 1.4, stand, sign: { x, y: 2.15, z: z - 0.6 } };
+    }
+    if (at === 'prizes') {
+        const { x, z, r } = PRIZE_STALL, stand = { x, z: z + r + 0.5 };
+        return { ...stand, reach: 1.5, stand, sign: { x, y: 3.35, z: z + 0.6 } };
     }
     const station = STATIONS.find(s => s.name === at);
     if (station) {

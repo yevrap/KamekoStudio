@@ -40,6 +40,7 @@ See `docs/mission.md` for the full studio philosophy.
 index.html          — Arcade home
 season.html         — The current season's levels (code in shared/season.js)
 medals.html         — Every medal you can earn, to pick up and turn over (code in shared/medals.js)
+prizes.html         — Prizes to get with the tickets levels and medals earn (code in shared/prizes.js)
 stats.html          — Your stats: time played, wins and bests, a picture to share (code in shared/stats.js)
 3d.html             — Arcade Town: a 3D town with an arcade you walk into, a cabinet per game (code in shared/3d/)
 shared/             — Drawer, theme and utilities used by every page (see shared/CLAUDE.md)

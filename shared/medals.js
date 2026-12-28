@@ -165,9 +165,10 @@ export function report(game, stats, { storage = localStorage, now = new Date() }
     // Only what this game just earned. Older things wait on the medals page. The best grade of each is enough.
     const best = new Map(fresh.filter(f => !f.medal.game || f.medal.game === game).map(f => [f.medal.id, f]));
     for (const { medal, grade } of best.values()) {
+      const worth = fresh.filter(f => f.medal === medal).reduce((n, f) => n + f.grade.tickets, 0);
       note({
         coin: coinSvg(medal.art, grade.id, true), big: true, title: `${grade.name} medal: ${medal.name}`,
-        detail: medal.text(medal.steps[MEDALS.indexOf(grade)])
+        detail: `${medal.text(medal.steps[MEDALS.indexOf(grade)])} · +${worth} tickets`
       });
     }
   }

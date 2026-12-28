@@ -201,7 +201,7 @@
             .big-tile img { object-position: center 70%; }
         }
 
-        /* ── The season (shared/season.js, season.html) and the medals (shared/medals.js, medals.html) ── */
+        /* ── The season (shared/season.js, season.html) and the medals (shared/medals.js, medals.html), prizes and stats ── */
         .season-row { display: grid; grid-template-columns: 1fr 104px; gap: 0.85rem; }
         .season-row[hidden] { display: none; }
         .medals-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.55rem 0.4rem; text-align: center; font-size: 0.8rem; line-height: 1.3; color: var(--text-muted); }
@@ -210,9 +210,12 @@
         .medals-tile .new { margin-top: 0.1rem; padding: 0 0.5rem; border-radius: 8px; background: var(--pick); color: var(--on-pick); font-weight: 700; }
         @media (max-width: 519px) { .season-coin { display: none; } .season-tile.season-tile { padding-left: 1.1rem; } }
         @media (min-width: 700px) { .season-row { grid-template-columns: 1fr 1fr; gap: 1.1rem; } .medals-tile { flex-direction: row; gap: 1rem; } .medals-tile svg { width: 68px; margin: 0; } .medals-tile span { text-align: left; } .medals-tile .new { width: max-content; } }
-        .stats-tile { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.8rem; min-height: 56px; padding: 0.5rem 1.1rem; font-size: 0.86rem; color: var(--text-muted); }
-        .stats-tile svg { width: 28px; flex: none; fill: var(--go); }
-        .stats-tile strong { flex: 1; font-size: 1rem; color: var(--text); }
+        .pair { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: inherit; }
+        .small-tile { display: flex; align-items: center; gap: 0.7rem; min-height: 64px; padding: 0.4rem 0.8rem; font-size: 0.82rem; line-height: 1.3; color: var(--text-muted); }
+        .small-tile svg { width: 30px; flex: none; fill: var(--go); }
+        #prizesTile svg { width: 38px; }
+        .small-tile img { width: 48px; height: 48px; flex: none; border-radius: 50%; background: color-mix(in srgb, var(--text-muted) 25%, transparent); }
+        .small-tile strong { display: block; font-size: 0.98rem; color: var(--text); }
         .season-tile { display: flex; align-items: center; gap: 1rem; min-height: 92px; padding: 0.75rem 1.1rem 0.75rem 0.9rem; }
         .season-coin { width: 68px; flex: none; }
         .season-coin svg { display: block; }
@@ -299,7 +302,10 @@
         <section id="seasonSection" class="season-row" hidden>
             <a href="season.html" class="tile season-tile" id="seasonTile"></a>
             <a href="medals.html" class="tile medals-tile" id="medalsTile"></a>
-            <a href="stats.html" class="tile stats-tile" id="statsTile"></a>
+            <div class="pair">
+                <a href="prizes.html" class="tile small-tile" id="prizesTile"></a>
+                <a href="stats.html" class="tile small-tile" id="statsTile"></a>
+            </div>
         </section>
 
         <!-- Hidden until there is more than one game to show -->
@@ -579,6 +585,7 @@
         import { GAMES as SEASON_GAMES, seasonAt, timeLeft, themeOf, levels, medalFor, medalSvg } from './shared/season.js';
         import { collection, faceSvg } from './shared/medals.js';
         import { week, playTime, timeText } from './shared/stats.js';
+        import { tickets, ticketText, TICKET } from './shared/prizes.js';
 
         function drawSeason() {
             const season = seasonAt();
@@ -593,7 +600,11 @@
             document.getElementById('medalsTile').innerHTML = `${faceSvg(top)}<span><strong>Medals</strong><br>` +
                 (fresh ? `<b class="new">${fresh} new</b>` : `${all.filter(m => m.grade).length} earned`) + '</span>';
             document.getElementById('statsTile').innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 40V27h8v13zM20 40V8h8v32zM32 40V18h8v22z"/></svg>' +
-                `<strong>Your stats</strong><span>${playTime().total ? timeText(week().today) + ' today' : 'Time played, wins and bests'}</span>`;
+                `<span><strong>Your stats</strong>${playTime().total ? timeText(week().today) + ' today' : 'Time and wins'}</span>`;
+            let you = '';
+            try { you = JSON.parse(localStorage.getItem('arcade_portrait')).picture; } catch { /* no picture yet */ }
+            document.getElementById('prizesTile').innerHTML = (/^data:image\/png;base64,[\w+/=]+$/.test(you) ? `<img src="${you}" alt="">` : TICKET) +
+                `<span><strong>Prizes</strong>${ticketText(tickets())}</span>`;
             document.getElementById('seasonSection').hidden = false;
         }
         drawSeason();

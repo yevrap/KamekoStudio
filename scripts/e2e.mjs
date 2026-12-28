@@ -1848,6 +1848,107 @@ await test('medals: in VR they show on the big screen', async page => {
   await page.waitForFunction(() => !gamePage().document.getElementById('one').open, { timeout: 3000 });
 });
 
+// ── Prizes: tickets from medals, spent on the page, in the Wardrobe and in VR ──────────────
+
+const richSaves = page => page.evaluate(() => { localStorage.clear(); localStorage.setItem('durak_wins', '10'); });       // bronze and silver: 50 tickets
+const paidFor = page => page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('prize_saves') || '{"paid":{}}').paid).join());
+
+await test('prizes: get one on a phone, wear it, and give it back for all it cost', async page => {
+  await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
+  await page.goto(base + '/', { waitUntil: 'load' });
+  await richSaves(page);
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => /50 tickets/.test(document.getElementById('prizesTile').textContent));
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#prizesTile')]);
+  await page.waitForSelector('[data-id="hat-earmuffs"]');
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page is wider than the phone');
+  const press = text => page.evaluate(t => [...document.querySelectorAll('#buttons .button')].find(b => b.textContent.startsWith(t)).click(), text);
+  const count = () => page.$eval('#count', c => c.textContent);
+  const hat = () => page.evaluate(() => JSON.parse(localStorage.getItem('arcadeTown_look') || '{}').hat);
+  await page.click('[data-id="hat-earmuffs"]');
+  await press('Get it for 40');
+  assert(await count() === '10 tickets' && await hat() === 'earmuffs', 'after getting it: ' + await count() + ', ' + await hat());
+  await press('Take it off');
+  assert(await hat() === 'none' && await count() === '10 tickets', 'taking it off should cost nothing and keep it');
+  await press('Put it on');
+  await page.goBack();
+  await page.waitForFunction(() => !document.getElementById('one').open);
+  await page.click('[data-id="stand-duck"]');
+  assert(/40 tickets to go/.test(await page.$eval('#about', a => a.textContent)), 'it does not say how many are missing');
+  assert(!await page.evaluate(() => /Get it/.test(document.getElementById('buttons').textContent)), 'you can get what you cannot pay for');
+  await page.click('#shut');
+  await page.waitForFunction(() => !document.getElementById('one').open);
+  await page.click('[data-id="hat-earmuffs"]');
+  await press('Give it back');
+  assert(await count() === '50 tickets' && await hat() === 'none' && await paidFor(page) === '', 'giving back: ' + await count() + ', ' + await hat());
+  await page.goBack();
+  await page.waitForFunction(() => !document.getElementById('one').open);
+  await page.click('[data-id="sky-aurora"]');
+  await press('Get it for 30');
+  await page.goto(base + '/', { waitUntil: 'load' });
+  assert(await page.evaluate(() => document.documentElement.dataset.sky === 'aurora' && /#071a2e|7, 26, 46/.test(getComputedStyle(document.querySelector('.sky')).backgroundImage)), 'the sky is not on Home');
+  assert(await page.$('#prizesTile img'), 'your picture is not on Home');
+});
+
+await test('prizes: in the Wardrobe you try one on first, and only getting it keeps it', async page => {
+  await page.setViewport({ width: 390, height: 844 });
+  await page.goto(base + '/', { waitUntil: 'load' });
+  await richSaves(page);
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  await goInto(page, 'wardrobe');
+  await page.evaluate(() => [...document.querySelectorAll('#customize .groups button')].find(b => b.textContent === 'Extras').click());
+  const pick = value => page.evaluate(v => document.querySelector(`#customize input[value="${v}"]`).click(), value);
+  const kept = () => page.evaluate(() => (JSON.parse(localStorage.getItem('arcadeTown_look')) || {}).hat || 'none');
+  await pick('earmuffs');
+  assert(await page.$eval('#customize .offer', o => o.checkVisibility()) && await kept() === 'none', 'trying it on should not keep it');
+  await pick('cap');
+  assert(await page.$eval('#customize .offer', o => !o.checkVisibility()) && await kept() === 'cap' && await paidFor(page) === '', 'a free one after trying');
+  await pick('earmuffs');
+  await page.evaluate(() => document.querySelector('#customize .x').click());
+  await page.waitForSelector('#customize', { hidden: true });
+  assert(await kept() === 'cap', 'closing kept what you only tried on');
+  await page.evaluate(() => document.getElementById('play').click());
+  await page.waitForSelector('#customize', { visible: true });
+  await page.evaluate(() => [...document.querySelectorAll('#customize .groups button')].find(b => b.textContent === 'Extras').click());
+  await pick('earmuffs');
+  await page.click('#customize .get');
+  assert(await kept() === 'earmuffs' && await paidFor(page) === 'hat-earmuffs', 'getting it: ' + await kept());
+});
+
+await test('prizes: the stall in the town opens them over it, and what you got stands there after', async page => {
+  await page.setViewport({ width: 390, height: 844 });
+  await page.goto(base + '/', { waitUntil: 'load' });
+  await richSaves(page);
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  await standAt(page, 'prizes');
+  await page.waitForFunction(() => /See the prizes/.test(document.getElementById('play').textContent), { timeout: 5000 });
+  const before = await page.evaluate(() => arcadeTown.me.parent.children.length);
+  await page.click('#play');
+  await page.waitForFunction(() => document.querySelector('#game-layer iframe')?.contentDocument?.querySelector('#buttons') && document.querySelector('#game-layer iframe').contentDocument.querySelectorAll('.prize').length > 10, { timeout: 8000 });
+  await page.evaluate(() => {
+    const doc = document.querySelector('#game-layer iframe').contentDocument;
+    doc.querySelector('[data-id="stand-duck"]').click();
+    doc.querySelector('#buttons .main-one').click();
+  });
+  await page.evaluate(() => document.getElementById('game-close').click());
+  await page.waitForFunction(() => document.getElementById('game-layer').hidden, { timeout: 5000 });
+  assert(await page.evaluate(() => arcadeTown.me.parent.children.length) === before + 1, 'the duck does not stand in the town');
+});
+
+await test('prizes: in VR they show on the big screen, and you get one there', async page => {
+  const { press } = await playInVR(page, 'prizes');
+  await page.evaluate(() => {
+    localStorage.setItem('durak_wins', '10');
+    gamePage().document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await press('.prize', 'Earmuffs');
+  await press('#buttons .button', 'Get it');
+  await page.waitForFunction(() => /10 tickets/.test(gamePage().document.getElementById('count').textContent), { timeout: 3000 });
+  assert(await paidFor(page) === 'hat-earmuffs', 'nothing was got in VR');
+});
+
 // ── Back: beside ☰ on every page but Home, and out of every place in VR ─────────────────────
 
 const pressBack = async page => { await page.waitForSelector('#ks-back', { visible: true }); await page.click('#ks-back'); };
@@ -1859,7 +1960,7 @@ await test('back: on every page but Home, big enough to tap, and it leads up whe
   await page.goto(base + '/', { waitUntil: 'load' });
   await sleep(300);
   assert(await page.$('#ks-back') === null, 'Home has a Back');
-  for (const [path, up] of [['/medals.html', '/'], ['/season.html', '/'], ['/stats.html', '/'], ['/3d.html', '/'], ['/drafts/', '/'], ['/games/durak/', '/'], ['/games/line-up/', '/'], ['/drafts/flow-glider/', '/drafts/'], ['/drafts/skazka-trail/', '/drafts/']]) {
+  for (const [path, up] of [['/medals.html', '/'], ['/season.html', '/'], ['/stats.html', '/'], ['/prizes.html', '/'], ['/3d.html', '/'], ['/drafts/', '/'], ['/games/durak/', '/'], ['/games/line-up/', '/'], ['/drafts/flow-glider/', '/drafts/'], ['/drafts/skazka-trail/', '/drafts/']]) {
     await page.goto(base + path, { waitUntil: 'load' });
     await page.waitForSelector('#ks-back', { visible: true });
     const size = await page.$eval('#ks-back', b => b.getBoundingClientRect().toJSON());
@@ -1994,8 +2095,11 @@ await test('stats: time counts in a game and not on Home, the note comes once, a
   await page.goto(base + '/', { waitUntil: 'load' });
   await page.waitForFunction(() => window.KamekoStats);
   await sleep(2500);
+  // Read on a page with no clock of its own: a slow machine takes over a second to open Durak.
+  await page.goto(base + '/version.json');
+  const { games } = await page.evaluate(() => JSON.parse(localStorage.getItem('play_stats')).here);
+  assert(JSON.stringify(games) === '{"durak":1799}', 'time on the home page counted: ' + JSON.stringify(games));
   await page.goto(base + '/games/durak/', { waitUntil: 'load' });
-  assert(await secondsOf(page, 'durak') === 1799, 'time on the home page counted');
   await sleep(3200);
   await page.evaluate(() => { localStorage.setItem('durak_wins', '3'); KamekoSettings.openDrawer('game'); });
   await page.waitForFunction(() => /You’ve played 30 min today/.test(document.getElementById('season-note')?.textContent), { timeout: 5000 });
@@ -2293,6 +2397,13 @@ await test('town: in VR the Wardrobe and the Workshop change things without leav
   await press('tab hair');
   await press('hair long');
   assert((await saved('arcadeTown_look')).hair === 'long', 'the hair was not saved');
+  // What costs tickets is only tried on until you get it.
+  await page.evaluate(() => { localStorage.setItem('durak_wins', '10'); });
+  await press('tab extras');
+  await press('hat earmuffs');
+  assert((await saved('arcadeTown_look')).hat !== 'earmuffs', 'trying one on kept it');
+  await press('get');
+  assert((await saved('arcadeTown_look')).hat === 'earmuffs' && 'hat-earmuffs' in (await saved('prize_saves')).paid, 'getting one in VR did not keep it');
   await press('close');
   assert(!await page.evaluate(() => arcadeTown.vr.panel.showing()), 'the X did not close the choices');
   await goTo('wardrobe-out');
@@ -4115,7 +4226,9 @@ await test('gallery: every game has a cover, the last game leads, and arrow keys
   assert(await walk('ArrowRight') === '3d.html', 'right should reach the town');
   assert(await walk('ArrowLeft') === 'games/maze-warden/', 'left should come back');
   assert(await walk('ArrowDown') === 'season.html', 'down should reach the season');
-  assert(await walk('ArrowDown') === 'stats.html', 'down should reach your stats');
+  assert(await walk('ArrowDown') === 'prizes.html', 'down should reach the prizes');
+  assert(await walk('ArrowRight') === 'stats.html', 'right should reach your stats');
+  await walk('ArrowLeft');
   await walk('ArrowDown');
   assert(await walk('ArrowDown') === 'games/hidden-object/', 'down should reach the games');
   assert(await walk('ArrowRight') === 'games/keypad-quest/', 'right should reach the next game');

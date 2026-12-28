@@ -10,6 +10,7 @@ const KINDS = {
     leaves: { colors: [0xf08a35, 0xc8452f], fall: 0.9, sway: 1.1, size: 0.2, shape: 1 },
     snow: { colors: [0xffffff, 0xe3f0ff], fall: 1, sway: 0.4, size: 0.1, shape: 0 },
     bubbles: { colors: [0xffffff, 0xbdf5ff], fall: -0.35, sway: 0.5, size: 0.2, shape: 3 },
+    sparks: { colors: [0xffb347, 0xff6fa8], fall: -0.8, sway: 0.7, size: 0.17, shape: 2 },
     fireflies: { colors: [0xffe27a, 0x8affd8], fall: 0.05, sway: 1.6, size: 0.2, shape: 2 }
 };
 

@@ -1,5 +1,6 @@
 // What you look like in the town: the choices, and saving them. No drawing here, so tests
-// can check it; people.js draws a look.
+// can check it; people.js draws a look. An option with a third part costs tickets: prizes.js.
+import { prizeOptions } from '../prizes.js';
 
 const SAVED = 'arcadeTown_look';
 
@@ -41,11 +42,11 @@ export const LOOK_GROUPS = [
     ] },
     { id: 'extras', title: 'Extras', fields: [
         pick('hat', 'On your head', [['none', 'Nothing'], ['cap', 'Cap'], ['beanie', 'Beanie'], ['sunhat', 'Sun hat'], ['wizard', 'Pointed hat'],
-            ['crown', 'Crown'], ['ears', 'Cat ears'], ['headphones', 'Headphones'], ['flower', 'Flower']]),
+            ['crown', 'Crown'], ['ears', 'Cat ears'], ['headphones', 'Headphones'], ['flower', 'Flower'], ...prizeOptions('hat')]),
         color('hatColor', 'Its color', PAINTS, worn('hat')),
-        pick('neck', 'Round your neck', [['none', 'Nothing'], ['scarf', 'Scarf'], ['bow', 'Bow tie'], ['medal', 'Medal']]),
+        pick('neck', 'Round your neck', [['none', 'Nothing'], ['scarf', 'Scarf'], ['bow', 'Bow tie'], ['medal', 'Medal'], ...prizeOptions('neck')]),
         color('neckColor', 'Its color', PAINTS, worn('neck')),
-        pick('back', 'On your back', [['none', 'Nothing'], ['guitar', 'Guitar'], ['backpack', 'Backpack'], ['cape', 'Cape'], ['wings', 'Wings']]),
+        pick('back', 'On your back', [['none', 'Nothing'], ['guitar', 'Guitar'], ['backpack', 'Backpack'], ['cape', 'Cape'], ['wings', 'Wings'], ...prizeOptions('back')]),
         color('backColor', 'Its color', PAINTS, worn('back'))
     ] }
 ];
@@ -83,10 +84,11 @@ export function clean(groups, defaults, saved) {
     return result;
 }
 
-export function shuffled(groups, roll = Math.random) {
+// mine(prize): whether one that costs tickets may be in it.
+export function shuffled(groups, roll = Math.random, mine = () => false) {
     const any = list => list[Math.floor(roll() * list.length)];
     const result = {};
-    for (const { key, options, colors } of groups.flatMap(g => g.fields)) result[key] = options ? any(options)[0] : any(colors);
+    for (const { key, options, colors } of groups.flatMap(g => g.fields)) result[key] = options ? any(options.filter(o => !o[2] || mine(o[2])))[0] : any(colors);
     return result;
 }
 

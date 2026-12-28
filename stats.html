@@ -143,7 +143,9 @@
             const me = profile(), w = week();
             $('name').textContent = me.name || 'Player';
             $('rename').textContent = me.name ? 'Change name' : 'Add your name';
-            $('face').src = me.favorite ? `shared/covers/${me.favorite.slug}.svg` : 'shared/covers/town.svg';
+            let you = '';
+            try { you = JSON.parse(localStorage.getItem('arcade_portrait')).picture; } catch { /* no picture yet */ }
+            $('face').src = /^data:image\/png;base64,[\w+/=]+$/.test(you) ? you : me.favorite ? `shared/covers/${me.favorite.slug}.svg` : 'shared/covers/town.svg';
             $('most').textContent = me.favorite ? `Plays ${me.favorite.name} most` : 'No games played yet';
             $('share').hidden = !me.games.length;
             $('tiles').innerHTML = [[timeText(me.total), 'played'], [`${me.games.length} of ${me.ofGames}`, 'games played'], [me.medals, me.medals === 1 ? 'medal' : 'medals']]

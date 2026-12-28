@@ -22,7 +22,7 @@ Yev asked for a way to see medals and for them to be interesting. The rest are C
 
 - **One medal with three grades per game, not a long list.** Each means something, and there is always one next step to see.
 - **Old play counts.** Where a game already saved its wins or best, the medal reads that. Those medals carry the date they were first counted.
-- **Nothing is locked behind them.** Outfits and themes stay free for everyone.
+- **They pay out tickets.** Since later that day a bronze is worth 20, a silver 30 and a gold 50, for [prizes](prizes.md). Every outfit and theme from before stays free.
 - **New until you look.** Opening it is the moment, so a medal earned in the middle of a game isn't missed.
 
 ## Changing it
@@ -30,7 +30,3 @@ Yev asked for a way to see medals and for them to be interesting. The rest are C
 `GAME_MEDALS` and `WIDE_MEDALS` in `shared/medals.js` hold the names, goals and pictures. A new arcade game needs an entry there; `tests/medals.test.mjs` fails without one, or if a medal counts something its game never reports. The numbers come from reading the code, not from play, so expect to tune them. A medal already earned stays when its goal changes.
 
 The pictures are AI-made stand-ins, listed in [readiness](readiness.md).
-
-## For later
-
-- A currency for changing the town and your character, in VR and on the phone. Yev wants that in a session of its own. `medal_saves` keeps when each grade was earned, so medals could pay out for the past too.

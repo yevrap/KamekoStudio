@@ -5,11 +5,14 @@ import * as THREE from '../vendor/three-r185/three.module.min.js';
 import { START, PLACES, HALL, TABLES, CABINETS, walk, findPath, placeAt, inHall, doorOf, doorNear, nearestOpen, landing, SHOPS, ROOMS, STATIONS, areaAt, insideOf, outsideOf, throughDoor } from './town.js';
 import { GAMES } from './games.js';
 import { makeMedalStand } from './medal-stand.js';
+import { makeStall } from './pieces.js';
+import { keepPortrait } from './portrait.js';
+import { tickets, ticketText, shortBy, owns, isHere, get } from '../prizes.js';
 import { buildWorld, fadeHouses } from './world.js';
 import { makeCabinet, makeGameSign, makePointer } from './hall.js';
 import { makePerson, dress, stride } from './people.js';
 import { LOOK_GROUPS, DEFAULT_LOOK, OUTFITS, wears, loadLook, saveLook, shuffled } from './look.js';
-import { TOWN_GROUPS, THEMES, loadStyle, saveStyle, themeOf, mixed } from './style.js';
+import { TOWN_GROUPS, THEMES, DEFAULT_STYLE, loadStyle, saveStyle, themeOf, mixed } from './style.js';
 import { createCustomize } from './customize.js';
 import { ROOM, mirrored } from './shops.js';
 import { createMaps, makeBoard } from './map.js';
@@ -44,6 +47,7 @@ const VIEWS = {
 // While you change the town: the part you are changing, wherever you stand yourself.
 const SIGHTS = {
     theme: { from: [0.3, 8, 17.5], at: [0, 1.5, -6] },
+    stands: { from: [0, 3.2, 4.5], at: [0, 1.7, -6.7] },
     houses: { from: [-9.8, 6, 28.5], at: [-10.2, 2.4, 12] },
     outdoors: { from: [15, 5, -16.5], at: [17, 1.3, -29] },
     arcade: { from: [0, 4, 5.5], at: [0, 3.4, -8] },
@@ -166,6 +170,9 @@ function run() {
     const medalStand = makeMedalStand();
     scene.add(medalStand.stand);
     const medals = { slug: 'medals', at: 'medals', name: 'Medals', says: 'See your medals', color: '#ffd166', url: 'medals.html', over: true, best: medalStand.count };
+    const stall = makeStall();
+    scene.add(stall);
+    const prizes = { slug: 'prizes', at: 'prizes', name: 'Prizes', says: 'See the prizes', color: '#ff5570', url: 'prizes.html', over: true, best: () => `You have ${ticketText(tickets())}` };
     // In a shop's room, what each thing does: an outfit or a theme is on you, or on the town, at
     // once; the mirror and the bench have every choice there is.
     const inside = STATIONS.map(({ name: at, room }) => {
@@ -178,18 +185,19 @@ function run() {
         if (kind === 'theme') {
             const id = Object.keys(THEMES)[n - 1];
             const name = TOWN_GROUPS[0].fields[0].options.find(o => o[0] === id)[1];
-            return { ...use, name, verb: 'Use this theme', done: 'The town looks like this', hint: 'Go outside to see it', isOn: () => themeOf(style) === id, act() { decorate({ ...THEMES[id] }); saveStyle(style); } };
+            return { ...use, name, verb: 'Use this theme', done: 'The town looks like this', hint: 'Go outside to see it', isOn: () => themeOf(style) === id, act() { decorate({ ...style, ...THEMES[id] }); saveStyle(style); } };
         }
         if (n === 'out') return { ...use, name: 'Way out', verb: 'Go outside', hint: 'Or walk over the mat', act: () => goThrough({ slug: room, into: false }) };
         const shop = SHOPS.find(s => s.slug === room);
         return { ...use, name: kind === 'mirror' ? 'Mirror' : 'Your town', verb: shop.verb, hint: 'Your choices are on a board', act: () => inVR ? visitInVR(shop) : visit(shop) };
     });
-    const doors = [...GAMES, medals, ...shops, mapBoard, ...inside].map(game => {
+    const doors = [...GAMES, medals, prizes, ...shops, mapBoard, ...inside].map(game => {
         const place = doorOf(game.at);
         const sign = makeGameSign(game, place.sign);
         scene.add(sign);
         if (game.map) return { ...place, game, sign, targets: [sign, ...board.targets] };
         if (game === medals) return { ...place, game, sign, targets: [sign, ...medalStand.stand.children] };
+        if (game === prizes) return { ...place, game, sign, targets: [sign, ...stall.children] };
         if (game.shop) {
             const front = new THREE.Mesh(new THREE.BoxGeometry(1, 3.4, 3));
             front.position.set(game.x, 1.7, game.z);
@@ -267,7 +275,7 @@ function run() {
     }
     let durakTable = null;    // made when you first sit down at it
     // Where the handheld menu in VR can take you: the places of the town, then the games.
-    const notGames = stops.filter(s => s.game.shop || s.game.map || s.game === medals);
+    const notGames = stops.filter(s => s.game.shop || s.game.map || s.game === medals || s.game === prizes);
     const square = { ...START, aim: HALL };
     const shortcuts = [
         { id: 'square', text: 'The square', group: 'Places', to: square },
@@ -311,6 +319,7 @@ function run() {
         heading = Math.atan2(to.x - to.aim.x, to.z - to.aim.z);
         showArea();
         cut();
+        if (!into) keepPortrait(look);
     }
 
     // The view of where you are now, at once.
@@ -426,8 +435,7 @@ function run() {
             menu: () => vr.toggleMenu(),
             left() {
                 gameScreen = null;
-                door = null;                             // shows the new best score
-                medalStand.draw();
+                refresh();
             },
             lend: async guest => {
                 await vr.lend(guest);
@@ -502,8 +510,15 @@ function run() {
         playing.frame.remove();
         playing = null;
         $('game-layer').hidden = true;
-        door = null;                                     // shows the new best score
+        refresh();
+    }
+
+    // What a page over the town may have changed: scores, medals, what you wear, the decorations.
+    function refresh() {
+        door = null;
         medalStand.draw();
+        wear(loadLook());
+        decorate(loadStyle());
     }
 
     $('game-close').addEventListener('click', () => history.back());
@@ -751,22 +766,54 @@ function run() {
         get: () => look,
         set(next, key) {
             wear(next);
-            saveLook(next);
+            if (!trial) saveLook(next);
             if (changing && key.startsWith('back')) changing.turn = 2.5;       // it is behind you
         },
-        shuffle() { this.set(shuffled(LOOK_GROUPS), 'all'); },
+        shuffle() { this.set(shuffled(LOOK_GROUPS, Math.random, p => owns(p)), 'all'); },
         reset() { this.set({ ...DEFAULT_LOOK }, 'all'); }
     }, {
         id: 'town', title: 'Workshop', groups: TOWN_GROUPS,
         get: () => ({ ...style, theme: themeOf(style) }),
         set({ theme, ...next }, key) {
-            decorate(key === 'theme' ? { ...THEMES[theme] } : next);
-            saveStyle(style);
+            decorate(key === 'theme' ? { ...next, ...THEMES[theme] } : next);
+            if (!trial) saveStyle(style);
         },
-        shuffle() { this.set(mixed(), 'all'); },
-        reset() { this.set({ ...THEMES.sunny }, 'all'); }
+        shuffle() { this.set({ ...style, ...mixed() }, 'all'); },
+        reset() { this.set({ ...DEFAULT_STYLE }, 'all'); }
     }];
-    const customize = createCustomize(sheet, tabs, {
+    // Something that costs tickets is only tried on until you get it: shown, but not saved.
+    let trial = null;         // { tab, prize, key, before }
+    const trying = {
+        now: () => trial && trial.prize,
+        words: () => shortBy(trial.prize) || `Yours for ${ticketText(trial.prize.price)}. You have ${tickets()}.`,
+        canGet: () => !shortBy(trial.prize),
+        price: prize => owns(prize) ? 0 : prize.price,
+        choose(tab, field, value) {
+            // Its own color can be tried with it.
+            if (trial && field.key === trial.key + 'Color') return tab.set({ ...tab.get(), [field.key]: value }, field.key);
+            trying.stop();
+            const [, , prize] = (field.options || []).find(o => o[0] === value) || [];
+            const next = { ...tab.get(), [field.key]: value };
+            if (prize && !owns(prize)) {
+                trial = { tab, prize, key: field.key, before: tab.get() };
+                if (prize.color) next[field.key + 'Color'] = prize.color;
+            }
+            tab.set(next, field.key);
+        },
+        get() {
+            const { tab, prize } = trial;
+            if (!get(prize)) return;
+            trial = null;
+            tab.set(tab.get(), 'all');
+        },
+        stop() {
+            if (!trial) return;
+            const { tab, before } = trial;
+            tab.set(before, 'all');
+            trial = null;
+        }
+    };
+    const customize = createCustomize(sheet, tabs, trying, {
         onGroup(tab, group) {
             changing.sight = tab === 'town' ? SIGHTS[group] : null;
             changing.view = tab === 'town' ? null : group === 'hair' || group === 'face' ? 'face' : 'whole';
@@ -826,8 +873,10 @@ function run() {
 
     function stopChanging() {
         if (!changing || inVR) return;
+        trying.stop();
         changing = null;
         customize.close();
+        keepPortrait(look);
         document.body.classList.remove('changing');
         door = null;               // its words may have changed
         cut();
@@ -839,18 +888,22 @@ function run() {
         let group = tab.groups[0];
         const make = () => {
             const now = tab.get();
-            const option = (field, value, looks) => ({ value, ...looks, on: now[field.key] === value, act: () => tab.set({ ...tab.get(), [field.key]: value }, field.key) });
+            const option = (field, value, looks) => ({ value, ...looks, on: now[field.key] === value, act: () => trying.choose(tab, field, value) });
             return {
                 title: tab.title,
                 close() {
+                    trying.stop();
                     vr.panel.setHome(null);
                     showPrompt();
                 },
-                tabs: tab.groups.map(g => ({ id: g.id, text: g.title, on: g === group, act: () => { group = g; } })),
+                tabs: tab.groups.map(g => ({ id: g.id, text: g.title, on: g === group, act: () => { trying.stop(); group = g; } })),
                 fields: group.fields.filter(f => !f.when || f.when(now)).map(f => ({ ...f, options: f.options
-                    ? f.options.map(([value, text]) => option(f, value, { text }))
+                    ? f.options.filter(o => !o[2] || isHere(o[2])).map(([value, text, prize]) => option(f, value, { text: prize && trying.price(prize) ? `${text} · ${prize.price}` : text }))
                     : f.colors.map(color => option(f, color, { color })) })),
-                buttons: [
+                buttons: trying.now() ? [
+                    { id: 'get', text: trying.canGet() ? `Get it for ${ticketText(trying.now().price)}` : shortBy(trying.now()).split('.')[0], on: trying.canGet(), act: () => trying.get() },
+                    { id: 'noThanks', text: 'No thanks', act: () => trying.stop() }
+                ] : [
                     { id: 'surprise', text: 'Surprise me', act: () => tab.shuffle() },
                     { id: 'startOver', text: 'Start over', act: () => tab.reset() }
                 ]
@@ -1045,7 +1098,10 @@ function run() {
                 if (through) goThrough(through);
                 showDoor();
                 vr.panel.inside(areaAt(spot.x, spot.z) !== 'town');
-                if (vr.panel.showing() && vr.panel.showing() !== areaAt(spot.x, spot.z)) vr.panel.setHome(null);
+                if (vr.panel.showing() && vr.panel.showing() !== areaAt(spot.x, spot.z)) {
+                    trying.stop();
+                    vr.panel.setHome(null);
+                }
             }
             light(1);
             showTwin(spot, heading);
@@ -1195,6 +1251,8 @@ function run() {
         if (headset) $('start').hidden = false;
         else $('vr-how').textContent = 'With a headset connected to this device, press Enter VR. Or open this page in the headset’s own browser.';
     });
+
+    setTimeout(() => inVR || keepPortrait(look), 2500);
 
     // For tests.
     window.arcadeTown = { spot, me, board, doors, walkTo, tap, table: () => durakTable, screen: () => gameScreen, openGame, closeGame, vr, rig, camera, renderer, state: () => ({ entered, inVR, door: door && door.game.slug, heading, ...rate }) };

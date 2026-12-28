@@ -12,10 +12,12 @@
 
 export const SAVE_KEY = 'season_saves';
 export const SEASON_DAYS = 28;
+// tickets: what a medal of this grade is worth, here and in medals.js. What for: prizes.js.
+export const LEVEL_TICKETS = 10;
 export const MEDALS = [
-  { id: 'bronze', name: 'Bronze', at: 3, coin: '#e09a5f', shade: '#b56a3c' },
-  { id: 'silver', name: 'Silver', at: 6, coin: '#dfe6f5', shade: '#a3aecb' },
-  { id: 'gold', name: 'Gold', at: 10, coin: '#ffd166', shade: '#dd9a35' }
+  { id: 'bronze', name: 'Bronze', at: 3, tickets: 20, coin: '#e09a5f', shade: '#b56a3c' },
+  { id: 'silver', name: 'Silver', at: 6, tickets: 30, coin: '#dfe6f5', shade: '#a3aecb' },
+  { id: 'gold', name: 'Gold', at: 10, tickets: 50, coin: '#ffd166', shade: '#dd9a35' }
 ];
 
 const DAY = 86400000;
@@ -266,10 +268,11 @@ export function report(game, stats, { storage = localStorage, now = new Date() }
 /* ── The note that says so ──────────────────────────────────────────────────── */
 
 function announce({ season, text, cleared, medal }) {
+  const won = MEDALS.find(m => m.id === medal);
   note({
     coin: medalSvg(season, medal || medalFor(cleared)),
-    title: medal ? MEDALS.find(m => m.id === medal).name + ' season medal!' : 'Season level cleared',
-    detail: `${text} · ${cleared} of ${GAMES.length}`,
+    title: won ? won.name + ' season medal!' : 'Season level cleared',
+    detail: `${text} · ${cleared} of ${GAMES.length} · +${LEVEL_TICKETS + (won ? won.tickets : 0)} tickets`,
     big: !!medal
   });
 }

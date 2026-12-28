@@ -136,11 +136,12 @@ const SAVES = [
   [higherWave, 'keypadQuestCheckpoint'],
   [seasons, 'season_saves'],
   [medals, 'medal_saves'],
+  [each, 'prize_saves'],    // what either device got; prizes.js forgives tickets that were spent on both
   [playedLast('lineUp'), 'lineUp_save'],
   [playedLast('dropMerge'), 'dropMerge_save'],
   [playedLast('blockFall'), 'blockFall_save'],
   [playedLast('blackHoleInOne'), 'blackHoleInOne_exploreHome'],
-  [setting, `theme player_name play_reminder music_song music_volume medal_muted
+  [setting, `theme player_name play_reminder arcade_sky music_song music_volume medal_muted
     arcadeTown_look arcadeTown_style arcadeTown_moving arcadeTown_minimap arcadeTown_tableHeight
     hiddenObject_muted materialsRun_muted pachinkoBazaar_muted muted
     riverRun_invertDrag riverRun_autoFire riverRun_fireSide riverRun_aimCross riverRun_sawAim
@@ -151,7 +152,7 @@ const SAVES = [
     astroSalon_lang astroSalon_mySign astroSalon_muted
     blackHoleInOne_mode blackHoleInOne_muted blackHoleInOne_freezeAim mazeWarden_speed mazeWarden_muted`],
   [ours, 'studio_*'], // Shadow Studio's games. Clear all game data leaves them.
-  [here, `play_device play_reminded arcade_seenVersion arcade_undoImport devMode music_on music_position riverRun_autoPlay
+  [here, `arcade_portrait play_device play_reminded arcade_seenVersion arcade_undoImport devMode music_on music_position riverRun_autoPlay
     tokens tokenHistory riverRun_autoShoot riverRun_autoAvoid riverRun_invertControls riverRun_autoPlaySpeed
     riverRun_autoRestart blobZapper_autoPlay blobZapper_autoRestart durak_autoPlay durak_autoPlaySpeed
     durak_revealHands durak_autoRestart keypadQuest_autoPlay keypadQuest_autoPlaySpeed keypadQuest_autoRestart

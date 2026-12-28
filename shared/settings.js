@@ -308,6 +308,10 @@ if (window.parent !== window) {
     }
   }
 
+  // The sky you chose for the arcade's pages (shared/prizes.js); its colors are in settings.css.
+  const chosenSky = localStorage.getItem('arcade_sky');
+  if (chosenSky) document.documentElement.dataset.sky = chosenSky;
+
   function setTheme(theme) {
     localStorage.setItem('theme', theme);
     applyTheme(theme);

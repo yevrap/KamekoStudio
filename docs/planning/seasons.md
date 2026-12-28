@@ -10,7 +10,7 @@ tags: [planning, arcade]
 
 Yev, 2026-12-27: "ive been playig block blast + on apple arcade and i like this idea of having a timed season that has achivment rewards for clearing levels before the reset. it would be cool to integrate some sort of timed and seasonal elements to the arcade".
 
-**What it is:** a season lasts four weeks and has a level in every arcade game, thirteen since 2026-12-28. Clearing 3 earns a bronze medal, 6 silver, 10 gold, so nobody has to play every game. When the season ends the levels reset and the medal stays, on the [medals page](medals.md). The home page has a tile with the time left, and `season.html` lists the levels. Clearing one shows a short note in the game.
+**What it is:** a season lasts four weeks and has a level in every arcade game, thirteen since 2026-12-28. Clearing 3 earns a bronze medal, 6 silver, 10 gold, so nobody has to play every game. When the season ends the levels reset and the medal stays, on the [medals page](medals.md). The home page has a tile with the time left, and `season.html` lists the levels. Clearing one shows a short note in the game, and earns 10 tickets for [prizes](prizes.md). Every season brings two prizes of its own.
 
 **Season 1, First Snow,** runs from 2026-12-28 to 2027-01-24, and was playable from the day it shipped.
 
@@ -35,5 +35,4 @@ The thirteen pictures are AI-made stand-ins, listed in [readiness](readiness.md)
 
 ## Ideas, not asked for
 
-- Medals that unlock an outfit or a town decoration. `KamekoSeason.medals()` already tells any page what was earned.
 - The town dressed for the season.

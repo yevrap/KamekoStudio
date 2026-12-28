@@ -120,6 +120,9 @@ A new key gets a row here and an entry in `SAVES` (`shared/saves.js`), under the
 | `devMode` | settings.js | `'true'`\|`'false'` | Enables developer tools in settings panel |
 | `season_saves` | season.js | JSON `{[season]: {counts, cleared}}` | Season progress and medals; past seasons stay |
 | `medal_saves` | medals.js | JSON `{totals: {[game]: {[stat]: [sum, best]}}, got: {[medal]: {bronze: time, …}}, seen: {[medal]: grade}}` | The medals that stay. Several medals also read a game's own best score or wins |
+| `prize_saves` | prizes.js | JSON `{paid: {[prize]: price}, gift}` | The prizes you have. Tickets are worked out from season_saves and medal_saves |
+| `arcade_sky` | prizes.js | string | The sky on the arcade's pages; absent for the usual one |
+| `arcade_portrait` | 3d/portrait.js | JSON `{look, picture}` | Your character's picture for Home and Your stats. Redrawn on each device, never exported |
 | `play_stats` | stats.js | JSON `{[device]: {since, games: {[game]: seconds}, days: {[day]: seconds}}}` | Time played, a part for each device; days go back two weeks |
 | `play_device` | stats.js | string | Which part is this device's. Random, made here, never exported |
 | `play_reminder` | stats.js | `0`\|`30`\|`60`\|`120` | Minutes a day until the reminder; off until chosen |
