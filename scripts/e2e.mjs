@@ -1002,6 +1002,34 @@ await test('every game: its start button is in view without scrolling', async pa
     }
   }
 });
+// Yev's Pixel (2026-12-28): Chrome said 100dvh was 54px more than the installed app had, and Pass was off the bottom.
+await test('durak: installed on Android, Pass stays on the screen when Chrome reports too tall a height', async page => {
+  const height = 969;
+  await page.setViewport({ width: 484, height });
+  // Headless Chrome can't pretend to be installed, so the served styles stand in for it.
+  const installed = '(display-mode: standalone), (display-mode: fullscreen)';
+  const file = await fs.readFile(path.join(ROOT, 'games/durak/style.css'), 'utf8');
+  assert(file.includes(installed), 'Durak has no styles for the installed app');
+  const css = file.replace(installed, 'all').replaceAll('100dvh', `${height + 54}px`);
+  await page.setRequestInterception(true);
+  page.on('request', r => r.url().endsWith('/games/durak/style.css')
+    ? r.respond({ contentType: 'text/css', body: css }) : r.continue());
+  await page.goto(base + '/games/durak/', { waitUntil: 'load' });
+  await page.click('#btn-play');
+  const bottom = await page.evaluate(async () => {
+    const { state } = await import('/games/durak/state.js');
+    const { renderAll } = await import('/games/durak/ui.js');
+    const { clearAiTimeout } = await import('/games/durak/ai.js');
+    clearAiTimeout();
+    const card = (id, value, suit) => ({ id, value, suit });
+    Object.assign(state, { attackerSeat: 0, defenderSeat: 1, prioritySeat: 0, phase: 'playing', trumpSuit: 4, attacksThisGame: 1 });
+    state.field = { attacks: [card('a', 9, 3)], defenses: [card('b', 13, 3)] };
+    state.players[0].hand = [card('c', 13, 4), card('d', 11, 3)];
+    renderAll();
+    return document.getElementById('btn-pass').getBoundingClientRect().bottom;
+  });
+  assert(bottom > 0 && bottom <= height, `Pass ends at ${bottom} on a ${height}px screen`);
+});
 await test('keypad-quest: every key is on the screen, on short phones and wide windows', async page => {
   for (const [width, height] of [[390, 664], [375, 553], [1280, 640], [1024, 560], [844, 340]]) {
     await page.setViewport({ width, height });

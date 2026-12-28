@@ -70,7 +70,7 @@ self.OFFLINE_FILES = {
   "games/durak/main.js": "ee928710b18e4641",
   "games/durak/sfx.js": "f1d132ae40fd4f9d",
   "games/durak/state.js": "4982c3f513bfad5b",
-  "games/durak/style.css": "7f74743b27db064c",
+  "games/durak/style.css": "a786498306b7e732",
   "games/durak/ui.js": "60beca3bde4c0b53",
   "games/hidden-object/art.js": "d26d73f3fe2802a3",
   "games/hidden-object/constants.js": "eb5f4f86a3bdfd08",
@@ -191,7 +191,7 @@ self.OFFLINE_FILES = {
   "shared/music/lava-music.mp3": "173bd5302eddbb7f",
   "shared/season.js": "875eb10f88a5448b",
   "shared/settings.css": "aacb1ffbee3cab86",
-  "shared/settings.js": "d3f3ffc60f7b68a7",
+  "shared/settings.js": "9817fb000d16e143",
   "shared/synth.js": "dc4b0a3e5fd15666",
   "shared/utils.js": "11334871fc28b33e",
   "shared/vendor/three-r128.min.js": "9274bbcec8d96168",
@@ -201,5 +201,5 @@ self.OFFLINE_FILES = {
   "shared/vr/actions.js": "6c685edc4590d384",
   "shared/vr/handheld.js": "4f75087873d4754b",
   "shared/vr/menu.js": "6e1408fff16bec30",
-  "version.json": "5cf440c8bd16b87f"
+  "version.json": "0108e3ec57015e64"
 };

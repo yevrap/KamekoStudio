@@ -216,6 +216,10 @@ await test('in a game, an update waits for the menu, and Update runs it', async 
     'a game should be left alone until the menu opens');
   await page.evaluate(() => KamekoSettings.openDrawer());
   await until('the update offer', () => page.$('#kameko-update-banner'));
+  await page.evaluate(() => KamekoSettings.closeDrawer());
+  assert(!await page.$('#kameko-update-banner'), 'closing the menu should take the offer off the game’s buttons');
+  await page.evaluate(() => KamekoSettings.openDrawer());
+  await until('the update offer again', () => page.$('#kameko-update-banner'));
   await page.evaluate(() => document.querySelector('#kameko-update-banner button').click());
   await until('the reload', () => page.evaluate(() => !window.sameVisit && document.readyState === 'complete'));
   assert(await runningVersion(page) === version, 'the game should run the new version');
