@@ -1,7 +1,7 @@
 // The town outside: sky, ground, houses, trees and the places between them. The arcade
 // itself is hall.js. What stands where is town.js.
 import * as THREE from '../vendor/three-r185/three.module.min.js';
-import { HOUSES, HALL, GROUND, FOUNTAIN, POND, TREES, PLACES, CHAIR, inHall } from './town.js';
+import { HOUSES, HALL, GROUND, FOUNTAIN, POND, TREES, LAMPS, PLACES, CHAIR, inHall } from './town.js';
 import { COLOR, DAY, NIGHT, SUNSET, paint, plain, shapes, picture, dice, slot, recolor, mix } from './paint.js';
 import { makePerson, NEIGHBORS } from './people.js';
 import { buildHall, cabinetPaint } from './hall.js';
@@ -290,8 +290,6 @@ function buildHills(scene) {
 
 // ─── Places ────────────────────────────────────────────────────────────────
 
-const LAMPS = [[-3.4, 9.2], [3.4, 9.2], [-8.7, -3.6], [8.8, 2.4], [-3.2, 17.5], [-9.2, 17.9], [11.2, -7], [16.8, -12], [11.2, -18], [7, -23], [21, -23], [-20.4, 18]];
-
 function buildPlaces(scene) {
     const still = shapes();
     // The porch, with someone in the chair.
@@ -341,7 +339,7 @@ function buildPlaces(scene) {
     // Street lamps: the bulbs and the light on the ground come on at night.
     const bulbs = shapes();
     const pools = new THREE.MeshBasicMaterial({ map: glow(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
-    for (const [x, z] of LAMPS) {
+    for (const { x, z } of LAMPS) {
         still.tube(COLOR.plum, 0.05, 0.08, 2.7, x, 1.35, z, 8).tube(COLOR.plum, 0.02, 0.24, 0.18, x, 3.02, z, 10);
         bulbs.ball(0xffffff, 0.17, x, 2.82, z);
         const pool = new THREE.Mesh(new THREE.PlaneGeometry(6, 6).rotateX(-Math.PI / 2), pools);
@@ -361,7 +359,7 @@ function buildPlaces(scene) {
         post.position.set(sign.x, 0, sign.z);
         scene.add(post);
     }
-    return { bulb, pools, water, solids };
+    return { bulb, pools, water, solids, sitter };
 }
 
 const glow = () => picture(128, 128, (g, w) => {
@@ -401,7 +399,7 @@ export function buildWorld() {
     const sky = buildSky(scene);
     const ground = buildGround(scene);
     const hills = buildHills(scene);
-    const { bulb, pools, water, solids } = buildPlaces(scene);
+    const { bulb, pools, water, solids, sitter } = buildPlaces(scene);
     const homes = HOUSES.map(spec => buildHouse(scene, spec));
     const hall = buildHall(scene);
     const houses = [...homes, hall];
@@ -414,7 +412,7 @@ export function buildWorld() {
     let green = null, greenKind = '', pavingKind = '';
 
     const world = {
-        scene, houses, hallLight, air, rooms, dark: false,
+        scene, houses, hallLight, air, rooms, sitter, pieceAt: stands.pieceAt, dark: false,
         // Paints the town in this style (style.js). dark: whether the arcade is in dark mode.
         // Returns true if a shape changed, so the shadow has to be drawn again.
         setStyle(style, dark) {

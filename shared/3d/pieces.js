@@ -196,7 +196,7 @@ export function makeStands(scene) {
     scene.add(stone.mesh(lamp));
     const now = {};
     // True when something else stands there, so the shadow has to be drawn again.
-    return { setStyle(style) {
+    return { pieceAt: key => now[key] && now[key].piece, setStyle(style) {
         let changed = false;
         for (const { key, x, z } of STANDS) {
             const kind = style[key], color = style[key + 'Color'], wanted = kind + color + (kind === 'sign' ? nameOnSign() : '');

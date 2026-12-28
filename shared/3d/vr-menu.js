@@ -34,9 +34,9 @@ const MENU_HELP = {
 };
 
 // places: [{ id, text, group, here }]. go(id) takes you to one. moving: { get, set }.
-// music: { isOn, toggle }. kind(): 'hand' or 'controller'. seated(): a game's tabs are there too,
+// music: { isOn, toggle }. effects: { isOn, set }. kind(): 'hand' or 'controller'. seated(): a game's tabs are there too,
 // and one of them is called Settings. stats: { text, open }: your numbers, and the page with all of them.
-export function townTabs({ stats, places, go, moving, music, kind, seated = () => false }) {
+export function townTabs({ stats, places, go, moving, music, effects, kind, seated = () => false }) {
     const onOff = (key, label, isOn, set) => ({ key, label, options: [['off', 'Off', false], ['on', 'On', true]]
         .map(([value, text, on]) => ({ value, text, on: isOn() === on, act: () => { if (isOn() !== on) set(on); } })) });
 
@@ -54,6 +54,7 @@ export function townTabs({ stats, places, go, moving, music, kind, seated = () =
             return {
                 fields: [
                     onOff('music', 'Music', music.isOn, music.toggle),
+                    onOff('effects', 'Sounds', effects.isOn, effects.set),
                     onOff('lowMotion', 'Low motion', () => isLowMotion(moving.get()), on => moving.set(lowMotion(moving.get(), on))),
                     ...MOVING.filter(f => !f.when || f.when(now)).map(f => ({
                         ...f, options: f.options.map(([value, text]) => ({ value, text, on: now[f.key] === value, act: () => moving.set({ ...moving.get(), [f.key]: value }) }))

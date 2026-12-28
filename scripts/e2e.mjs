@@ -1671,6 +1671,95 @@ await test('town: a phone that can open VR walks at once, and VR is a small butt
   assert(await page.$eval('#vrRiverRun', a => a.hidden), 'the arcade puts VR first on a phone');
 });
 
+await test('town: the fountain, the pond, a lamp and a tree do something when you touch them, and the sounds can be off', async page => {
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  const played = name => page.waitForFunction(name => arcadeTown.wonders.played[name], { timeout: 5000 }, name).catch(() => { throw new Error(name + ' did nothing'); });
+  await standAt(page, 'fountain');
+  await page.waitForFunction(() => document.getElementById('play-name').textContent === 'Toss a coin', { timeout: 5000 });
+  await page.click('#play');
+  await played('fountain');
+  await standAt(page, 'pond');
+  await page.waitForFunction(() => arcadeTown.state().door === 'pond', { timeout: 5000 });
+  await page.keyboard.press('e');
+  await played('pond');
+  // A lamp and a tree have no button: click them, from where you are.
+  for (const [name, spot] of [['lamp 1', { x: -1, z: 7 }], ['tree 1', { x: -5, z: -2.5 }]]) {
+    await page.evaluate(spot => Object.assign(arcadeTown.spot, spot), { ...spot, z: spot.z + (name === 'lamp 1' ? 5 : 0) });
+    await sleep(1800);
+    const at = await page.evaluate(name => {
+      const { wonders, camera } = arcadeTown, target = wonders.targets.find(t => wonders.nameOf(t) === name);
+      const p = target.position.clone().project(camera);
+      return { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight, spot: { ...arcadeTown.spot } };
+    }, name);
+    await page.mouse.click(at.x, at.y);
+    await played(name);
+    await sleep(300);
+    assert(await page.evaluate(s => Math.hypot(arcadeTown.spot.x - s.x, arcadeTown.spot.z - s.z) < 0.05, at.spot), 'tapping it walked you away');
+  }
+  await page.click('#settings-hamburger-btn');
+  await page.waitForSelector('#town-sounds');
+  await page.evaluate(() => document.getElementById('town-sounds').click());
+  assert(await page.evaluate(() => localStorage.getItem('arcadeTown_muted')) === 'true', 'the sounds could not be switched off');
+  await page.evaluate(() => localStorage.removeItem('arcadeTown_muted'));
+});
+
+await test('town: in VR a coin, a pointed pinch and a hand in the water work too', async page => {
+  await wearHeadset(page);
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#start .vr-button', { visible: true });
+  await page.evaluate(() => {
+    quest.position.set(0, 1.6, 0);
+    window.reachFor = async (input, target, from = [0.1, 1.3, -0.1]) => {
+      const THREE = await import('/shared/vendor/three-r185/three.module.min.js');
+      const start = new THREE.Vector3(...from), to = arcadeTown.rig.worldToLocal(new THREE.Vector3().copy(target));
+      const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(start, to, new THREE.Vector3(0, 1, 0)));
+      input.position.set(start.x, start.y, start.z);
+      input.quaternion.set(q.x, q.y, q.z, q.w);
+    };
+  });
+  await page.click('#start .vr-button');
+  await page.waitForFunction(() => arcadeTown.state().inVR, { timeout: 5000 });
+  await sleep(500);
+  const count = name => page.evaluate(name => arcadeTown.wonders.played[name] || 0, name);
+  const played = (name, n = 1) => page.waitForFunction((name, n) => arcadeTown.wonders.played[name] >= n, { timeout: 5000 }, name, n).catch(() => { throw new Error(name + ' did nothing'); });
+  await page.evaluate(() => { arcadeTown.vr.menu.press('close'); arcadeTown.vr.hopTo({ x: -5.2, z: 3.4, aim: { x: -5.2, z: 1 } }); });
+  await page.waitForFunction(() => arcadeTown.state().door === 'fountain', { timeout: 5000 });
+  await page.evaluate(() => arcadeTown.vr.panel.press('play'));
+  await played('fountain');
+
+  // Point at a lamp and pull the trigger. It does not hop you anywhere.
+  const target = name => `arcadeTown.wonders.targets.find(t => arcadeTown.wonders.nameOf(t) === '${name}').position`;
+  await page.evaluate(`reachFor(quest.controllers.right, ${target('lamp 3')})`);
+  await sleep(400);
+  const before = await page.evaluate(() => ({ ...arcadeTown.spot }));
+  await page.evaluate(() => quest.controllers.right.updateButtonValue('trigger', 1));
+  await sleep(200);
+  await page.evaluate(() => quest.controllers.right.updateButtonValue('trigger', 0));
+  await played('lamp 3');
+  await sleep(500);
+  assert(await page.evaluate(s => Math.hypot(arcadeTown.spot.x - s.x, arcadeTown.spot.z - s.z) < 0.05, before), 'the trigger hopped you as well');
+
+  // A bare hand: a quick pinch at the same lamp, then the hand in the fountain's water.
+  await page.evaluate(() => { quest.primaryInputMode = 'hand'; });
+  await sleep(400);
+  await page.evaluate(`reachFor(quest.hands.right, ${target('lamp 3')})`);
+  await sleep(400);
+  await page.evaluate(() => quest.hands.right.updatePinchValue(1));
+  await sleep(200);
+  await page.evaluate(() => quest.hands.right.updatePinchValue(0));
+  await played('lamp 3', 2);
+  assert(!await count('fountain water'), 'the water splashed with no hand in it');
+  await page.evaluate(() => reachFor(quest.hands.right, { x: -5.2, y: 0.4, z: 1 }, [0, 0.55, -0.9]));
+  await played('fountain water');
+  // With low motion on it still works.
+  await page.evaluate(() => { const { menu } = arcadeTown.vr; menu.open(null, 'settings'); menu.press('lowMotion on'); menu.press('close'); });
+  await page.evaluate(() => arcadeTown.wonders.play('pond', arcadeTown.vr.head.position));
+  await page.evaluate(() => { for (let i = 0; i < 3; i++) arcadeTown.wonders.play('fountain', arcadeTown.vr.head.position); });
+  await sleep(2500);
+  await page.evaluate(() => localStorage.removeItem('arcadeTown_moving'));
+});
+
 await test('town: in VR, point at a far sign to go to its cabinet, then press Play', async page => {
   await wearHeadset(page);
   await page.goto(TOWN, { waitUntil: 'load' });

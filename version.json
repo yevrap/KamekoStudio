@@ -1,8 +1,12 @@
 {
-  "version": 150,
+  "version": 151,
   "buildDate": "2026-12-28",
-  "timestamp": 1798497714948,
+  "timestamp": 1798499810764,
   "news": [
+    {
+      "version": 151,
+      "text": "Little surprises in the town: toss a coin in the fountain, and touch other things too"
+    },
     {
       "version": 150,
       "text": "Tickets and prizes: earn them with levels and medals, dress up your character and town"
@@ -38,10 +42,6 @@
     {
       "version": 142,
       "text": "Three calm puzzles are in the arcade: Line Up, Drop & Merge and Block Fall"
-    },
-    {
-      "version": 140,
-      "text": "Line Up has sharper, calmer shapes"
     }
   ]
 }
