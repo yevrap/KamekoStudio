@@ -2095,8 +2095,11 @@ await test('stats: time counts in a game and not on Home, the note comes once, a
   await page.goto(base + '/', { waitUntil: 'load' });
   await page.waitForFunction(() => window.KamekoStats);
   await sleep(2500);
+  // Read on a page with no clock of its own: a slow machine takes over a second to open Durak.
+  await page.goto(base + '/version.json');
+  const { games } = await page.evaluate(() => JSON.parse(localStorage.getItem('play_stats')).here);
+  assert(JSON.stringify(games) === '{"durak":1799}', 'time on the home page counted: ' + JSON.stringify(games));
   await page.goto(base + '/games/durak/', { waitUntil: 'load' });
-  assert(await secondsOf(page, 'durak') === 1799, 'time on the home page counted');
   await sleep(3200);
   await page.evaluate(() => { localStorage.setItem('durak_wins', '3'); KamekoSettings.openDrawer('game'); });
   await page.waitForFunction(() => /You’ve played 30 min today/.test(document.getElementById('season-note')?.textContent), { timeout: 5000 });
