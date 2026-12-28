@@ -44,6 +44,13 @@ export const GROUND = [
 
 export const FOUNTAIN = { x: -5.2, z: 1, r: 1.8 };
 export const POND = { x: 14, z: -29, r: 3 };
+
+// The street lamps.
+export const LAMPS = [[-3.4, 9.2], [3.4, 9.2], [-8.7, -3.6], [8.8, 2.4], [-3.2, 17.5], [-9.2, 17.9], [11.2, -7], [16.8, -12], [11.2, -18], [7, -23], [21, -23], [-20.4, 18]].map(([x, z]) => ({ x, z }));
+
+// What does something when you touch it, and is big enough to have a button when you walk up
+// to it. Lamps, trees and decorations react too, without one: wonders.js.
+export const TOUCHABLE = ['fountain', 'pond', 'neighbor'];
 export const TABLES = [
     { name: 'left table', x: -5.6, z: -12, r: 1.7 },
     { name: 'right table', x: 5.6, z: -12, r: 1.7 }
@@ -265,6 +272,15 @@ export function doorOf(at) {
     if (at === 'prizes') {
         const { x, z, r } = PRIZE_STALL, stand = { x, z: z + r + 0.5 };
         return { ...stand, reach: 1.5, stand, sign: { x, y: 3.35, z: z + 0.6 } };
+    }
+    const round = { fountain: [FOUNTAIN, 1.9], pond: [POND, 0.4] }[at];
+    if (round) {
+        const [{ x, z, r }, y] = round;
+        return { x, z, reach: r + 1.2, stand: { x, z: z + r + 0.5 }, sign: { x, y, z } };
+    }
+    if (at === 'neighbor') {
+        const stand = { x: CHAIR.x, z: 19 };
+        return { ...stand, reach: 1.7, stand, sign: { x: CHAIR.x, y: 1.6, z: CHAIR.z } };
     }
     const station = STATIONS.find(s => s.name === at);
     if (station) {

@@ -1,11 +1,15 @@
 {
   "version": 153,
   "buildDate": "2026-12-28",
-  "timestamp": 1798500067569,
+  "timestamp": 1798500237977,
   "news": [
     {
       "version": 153,
-      "text": "small surprises in five more games"
+      "text": "Small surprises in five more games"
+    },
+    {
+      "version": 152,
+      "text": "Little surprises in the town: toss a coin in the fountain, and touch other things too"
     },
     {
       "version": 151,
@@ -38,10 +42,6 @@
     {
       "version": 144,
       "text": "Export and import: take your saves to another device by QR code, link or file"
-    },
-    {
-      "version": 143,
-      "text": "Medals: earn one in every game, then pick it up and look at it"
     }
   ]
 }

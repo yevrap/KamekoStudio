@@ -17,7 +17,14 @@ export const FINDS = [
   { id: 'lineUp-twins', name: 'Shapes that answer', where: 'Line Up' },
   { id: 'blackHole-star', name: 'A shooting star, caught', where: 'Black Hole in One' },
   { id: 'maze-hum', name: 'The core’s little tune', where: 'Maze Warden' },
-  { id: 'tysiacha-fan', name: 'Somebody counting their cards', where: 'Tysiacha' }
+  { id: 'tysiacha-fan', name: 'Somebody counting their cards', where: 'Tysiacha' },
+  { id: 'town-fountain', name: 'A dancing fountain', where: 'Arcade Town' },
+  { id: 'town-fireworks', name: 'Fireworks', where: 'Arcade Town' },
+  { id: 'town-pond', name: 'A fish in the pond', where: 'Arcade Town' },
+  { id: 'town-neighbor', name: 'A friendly neighbor', where: 'Arcade Town' },
+  { id: 'town-lamp', name: 'Fireflies in a lamp', where: 'Arcade Town' },
+  { id: 'town-tree', name: 'A bird in a tree', where: 'Arcade Town' },
+  { id: 'town-stand', name: 'A jumping decoration', where: 'Arcade Town' }
 ];
 
 function read(storage) {
