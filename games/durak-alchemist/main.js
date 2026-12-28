@@ -368,3 +368,6 @@ document.addEventListener('pointercancel', (e) => {
 
 initGrid();
 render();
+
+// Back is there before and after a run (shared/settings.js).
+window.KamekoSettings?.registerBack({ when: () => ['start-screen', 'game-over-screen'].some(id => document.getElementById(id).checkVisibility()) });

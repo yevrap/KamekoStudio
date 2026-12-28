@@ -78,6 +78,12 @@ Conventions: settings are **instant-apply, persisted** controls only, the ones y
 
 **Where ☰ sits:** 8px from the top and left, plus the safe area, 44×44. Give a top bar 60px so it lands in the middle, with the first 62px left free; another height sets `--menu-top` (and `--menu-left`, `--menu-size`) on `:root` in the game's CSS. Never restyle the button itself. Controls in the opposite corner go 8px in too, so the two line up. `npm run e2e` checks every gallery page for anything under the button, and that its icon is centered.
 
+**Back (`#ks-back`):** beside ☰ on every page but Home, put there by `settings.js`, also on Lab prototypes without ☰. In a game it is gone while `playing()` is true, since one stray tap would end the run; ☰ has Home then. The three calm puzzles save as you go, so theirs stays.
+- **Where it leads:** to the page you came from, through the browser's history; from game to game, or from a game to the town or Lab, it goes up instead (the town if you came from there, the Lab for a prototype, else Home), so it never goes round in circles.
+- **A game says more with `back` in `registerGame`**, a page without that with `registerBack`: `{ when, steps }`. `steps` are the close buttons Back presses first, or functions that answer true when they went a step back themselves. A new screen opened from a start screen needs its close button in there.
+- **Room for it:** pad a top bar with `var(--back-space, 0px)` after the room for ☰; it is 0 while Back is away. A crowded bar sets `--back-text: none; --back-width: 52px` on `:root` for the arrow alone.
+- **In the town:** hidden on a page over the flat town, which has ← Town above it. On the big screen in VR it goes to the page before on that screen, then to the town (`townBack` in `3d/game-screen.js`).
+
 ## Music player: `music.js`
 
 `settings.js` loads it on every page outside `studio/`, except games opened in a layer over the 3D town, which keeps its own player. In such a layer the drawer's links leave the whole page (`<base target="_top">`). It fills the drawer's Music tab: a song list with play/pause, position and volume, separate from every game's own sound effects and mute.

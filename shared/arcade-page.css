@@ -52,8 +52,8 @@ body:not(.dark-mode) {
     margin: 0 auto;
     min-height: 60px;
     padding: 0 1.5rem;
-    /* Clears the menu button, as on the home page */
-    padding-left: max(1.5rem, calc(64px - max(0px, (100vw - 1100px) / 2)));
+    /* Clears the menu and Back buttons */
+    padding-left: max(1.5rem, calc(64px + var(--back-space, 92px) - max(0px, (100vw - 1100px) / 2)));
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -78,6 +78,9 @@ section { margin-bottom: 1.9rem; }
 h2 { font-size: 1.05rem; font-weight: 700; color: var(--sky-text); margin-bottom: 0.75rem; }
 .panel { background: var(--panel); border: 1px solid var(--edge); border-radius: 16px; box-shadow: var(--shadow); }
 nav { display: flex; gap: 0.4rem; }
+/* A phone has no room for it beside Back; ☰ has Home */
+@media (max-width: 640px) { .wide-only { display: none; } }
+@media (max-width: 380px) { .roomy { display: none; } }
 @media (max-width: 520px) {
     .main { padding: 1rem; }
     .header-inner { padding-right: 0.9rem; }

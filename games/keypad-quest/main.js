@@ -222,6 +222,11 @@ function injectKeypadSettings() {
     restart: () => startGame(state.chillMode ? 'chill' : 'play', false),
     restartHint: 'From wave 1, with the same questions',
     setup: showMenu,
+    back: {
+      // The deck screens have a Back of their own.
+      when: () => !['paused', 'playing'].includes(state.gameState) && ['deck-overlay', 'deck-selector-overlay'].every(id => document.getElementById(id).classList.contains('hidden')),
+      steps: ['#btn-help-close']
+    },
     setupHint: 'To change the questions or slow things down',
     help: openHelp
   });

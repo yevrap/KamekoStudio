@@ -195,6 +195,8 @@ export function openPuzzle({ id, title, game, fx, draw, rules }) {
 
     window.KamekoSettings?.registerGame({
         playing: () => true,
+        // Always there: the board is saved as you go, so leaving costs nothing.
+        back: { when: () => true, steps: ['.over button'] },
         restart: () => { finger = null; game.restart(); },
         restartHint: game.restartHint,
         help: () => { document.body.append(rulesEl); rulesEl.querySelector('button').focus(); }

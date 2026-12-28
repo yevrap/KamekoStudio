@@ -63,7 +63,7 @@ header {
     align-items: center;
     gap: 8px;
     min-height: 60px;
-    padding: env(safe-area-inset-top) calc(8px + env(safe-area-inset-right)) 0 62px; /* clears the menu button */
+    padding: env(safe-area-inset-top) calc(8px + env(safe-area-inset-right)) 0 calc(62px + var(--back-space, 0px)); /* clears the menu and Back buttons */
     background: var(--bar);
     flex: 0 0 auto;
 }
@@ -250,7 +250,7 @@ canvas { display: block; }
 @media (max-height: 520px) and (orientation: landscape) {
     .title, .cover { display: none; }
     header { position: fixed; inset: 0 0 auto auto; padding-left: 0; background: none; z-index: 5; }
-    #hud { padding: 8px 116px 8px 62px; }
+    #hud { padding: 8px 116px 8px calc(62px + var(--back-space, 0px)); }
     #bag { position: fixed; left: 8px; top: 58px; bottom: 8px; padding: 0; flex-direction: column; flex-wrap: wrap; justify-content: flex-start; }
 }
 

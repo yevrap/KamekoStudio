@@ -25,6 +25,8 @@ body {
   }
 }
 header { flex: 0 0 76px; display: flex; align-items: center; justify-content: center; padding: 0 62px; }
+/* The arrow alone beside ☰ on a phone, and the week moves over for it */
+@media (max-width: 480px) { :root { --back-text: none; --back-width: 52px; } header { padding: 0 8px 0 112px; } }
 #week { display: flex; flex-direction: column; align-items: center; min-height: 44px; padding: 4px 0; border: 0; border-radius: 14px; background: none; }
 #week canvas { display: block; }
 #status { font-size: 20px; line-height: 28px; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }

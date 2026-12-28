@@ -67,7 +67,7 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.5rem 0.75rem 0.5rem 64px;
+    padding: 0.5rem 0.75rem 0.5rem calc(64px + var(--back-space, 0px));
     border-bottom: 1px solid var(--border);
 }
 #topbar .title { font-weight: 700; font-size: 0.95rem; letter-spacing: 0.05em; }

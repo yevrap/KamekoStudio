@@ -34,8 +34,8 @@
             margin: 0 auto;
             min-height: 60px;
             padding: 0 1.5rem;
-            /* Clears the menu button until the centered column does */
-            padding-left: max(1.5rem, calc(64px - max(0px, (100vw - 720px) / 2)));
+            /* Clears the menu and Back buttons until the centered column does */
+            padding-left: max(1.5rem, calc(64px + var(--back-space, 92px) - max(0px, (100vw - 720px) / 2)));
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -46,22 +46,6 @@
             letter-spacing: 0.06em;
             text-transform: uppercase;
         }
-        .back-link {
-            background: #2a1a6622;
-            border: 1px solid #6644ff55;
-            color: #a88aff;
-            border-radius: 8px;
-            display: flex;
-            align-items: center;
-            min-height: 44px;
-            padding: 0 0.8rem;
-            font-size: 0.8rem;
-            font-weight: 500;
-            text-decoration: none;
-            transition: background 0.2s;
-            white-space: nowrap;
-        }
-        .back-link:hover { background: #6644ff33; }
 
         .main {
             max-width: 720px;
@@ -138,7 +122,6 @@
     <header class="site-header">
         <div class="header-inner">
             <div class="lab-title">🧪 The Lab</div>
-            <a href="../" class="back-link">← Arcade</a>
         </div>
     </header>
 

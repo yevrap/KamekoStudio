@@ -56,9 +56,10 @@ document.getElementById('closeTowerBtn').addEventListener('click', closeTower);
 document.getElementById('pauseBtn').addEventListener('click', pauseGame);
 document.getElementById('resumeBtn').addEventListener('click', resumeGame);
 document.getElementById('helpBtn').addEventListener('click', openHelp);
-document.getElementById('howtoCloseBtn').addEventListener('click', closeHelp);
+let begun = false;
+document.getElementById('howtoCloseBtn').addEventListener('click', function () { begun = true; closeHelp(); });
 dom.howtoOverlay.addEventListener('click', function (ev) {
-  if (ev.target === dom.howtoOverlay) closeHelp();
+  if (ev.target === dom.howtoOverlay) { begun = true; closeHelp(); }
 });
 dom.speedBtn.addEventListener('click', handleSpeedBtnClick);
 document.getElementById('mirrorBtn').addEventListener('click', function () { openMirror(false); });
@@ -97,6 +98,8 @@ if (window.KamekoSettings) {
   window.KamekoSettings.registerGame({
     playing: function () { return state.phase !== 'gameover' && !dom.howtoOverlay.classList.contains('show'); },
     restart: function () { resumeGame(); resetGame(); },
+    // The help is also the start card. Once you have played, Back only closes it.
+    back: { steps: ['#mirrorCloseBtn', function () { return begun && dom.howtoOverlay.classList.contains('show') && (closeHelp(), true); }] },
     restartHint: 'From wave 1, with an empty board',
     help: openHelp,
     more: function () { return [state.phase !== 'gameover' && { id: 'upgrades', icon: 'list', label: 'Upgrades', hint: 'Spend essence, and keep what you buy', act: function () { openMirror(false); } }]; }

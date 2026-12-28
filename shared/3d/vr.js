@@ -29,8 +29,8 @@ const EYES = 1.55;            // how high your eyes are lifted when you play sit
 // Dark edges: how far from the middle of your view they begin and are black, in radians.
 const EDGES = { some: [0.62, 0.95], strong: [0.36, 0.62] };
 
-// inView(from): what you can point at from there. shortcuts: () => the places on the menu, and travel(id) takes you to one. standUp leaves the table.
-export function createVR({ renderer, scene, camera, rig, music, stats, inView, places, placeOf, exact, shortcuts, travel: goThere, standUp, onPlay, onSign, onPlace }) {
+// inView(from): what you can point at from there. shortcuts: () => the places on the menu, and travel(id) takes you to one. standUp leaves the table. onOutside: out of the building, to the square.
+export function createVR({ renderer, scene, camera, rig, music, stats, inView, places, placeOf, exact, shortcuts, travel: goThere, standUp, onPlay, onOutside, onSign, onPlace }) {
     const xr = renderer.xr;
     xr.enabled = true;
     xr.setReferenceSpaceType('local-floor');
@@ -57,7 +57,8 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
         turnLeft: () => turnStep(1),
         turnRight: () => turnStep(-1),
         menu: () => toggleMenu(),
-        play: onPlay
+        play: onPlay,
+        outside: onOutside
     });
     let kind = 'controller';
     const choices = {
@@ -77,7 +78,7 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
         THREE, rig,
         tabs: () => [...ofGame(), ...ofTown()],
         footer: () => [
-            ...table ? [{ id: 'standUp', text: table.wayOut || 'Stand up', act() { menu.close(); standUp(); } }] : [],
+            ...table ? [{ id: 'standUp', text: table.wayOut || 'Back to the town', act() { menu.close(); standUp(); } }] : [],
             { id: 'leave', text: 'Leave VR', act: () => xr.getSession().end() }
         ]
     });

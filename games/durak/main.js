@@ -467,6 +467,7 @@ function injectDurakSettings() {
   window.KamekoSettings.registerGame({
     lang: getLang,
     playing: inMatch,
+    back: { steps: ['#btn-close-rules', '#btn-close-log', '#btn-names-done'] },
     restart: startMatch,
     restartHint: function() { return t('act.restartHint'); },
     setup: showSetup,

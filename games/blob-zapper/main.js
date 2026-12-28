@@ -58,5 +58,6 @@ if (!dom.ctx) {
 
 window.KamekoSettings?.registerGame({
     playing: () => !state.isGameOver,
-    restart: init
+    restart: init,
+    back: { when: () => true }          // it has no start screen
 });

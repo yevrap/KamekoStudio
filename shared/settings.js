@@ -35,6 +35,7 @@ if (window.parent !== window) {
   const ICONS = {
     menu: 'M4 7h16M4 12h16M4 17h16',
     close: 'M6 6l12 12M18 6L6 18',
+    back: 'M15 5l-7 7 7 7',
     home: 'M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-6h4v6',
     town: 'M3 20V10l5-4 5 4v10M13 20h8v-9l-4-3-4 3M7 20v-5h2v5M17 13v2',
     look: 'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z',
@@ -557,10 +558,10 @@ if (window.parent !== window) {
   // start screen, How to play, then whatever else the game has.
 
   const WORDS = {
-    en: { game: 'Game', settings: 'Settings', music: 'Music', keep: 'Keep playing', restart: 'Restart',
+    en: { back: 'Back', game: 'Game', settings: 'Settings', music: 'Music', keep: 'Keep playing', restart: 'Restart',
       sure: 'Sure? Press again', lost: 'You lose the game you are in', setup: 'Back to the start screen', help: 'How to play',
       stats: 'Your stats', allStats: 'All your stats' },
-    ru: { game: 'Игра', settings: 'Настройки', music: 'Музыка', keep: 'Продолжить', restart: 'Начать заново',
+    ru: { back: 'Назад', game: 'Игра', settings: 'Настройки', music: 'Музыка', keep: 'Продолжить', restart: 'Начать заново',
       sure: 'Точно? Нажмите ещё раз', lost: 'Текущая игра пропадёт', setup: 'На начальный экран', help: 'Как играть',
       stats: 'Ваша статистика', allStats: 'Вся статистика' }
   };
@@ -775,12 +776,14 @@ if (window.parent !== window) {
         catch (e) { console.error('KamekoSettings: section "' + id + '" failed to render', e); }
       }
     },
-    // registerGame({ playing(), restart(), restartHint?, setup()?, setupLabel?, setupHint?, help()?, more()?, lang()? })
+    // registerGame({ playing(), restart(), restartHint?, setup()?, setupLabel?, setupHint?, help()?, more()?, lang()?, back? })
     // setupKeeps: going to the set-up screen doesn't end the game. more: [{ id, icon, label, hint?, act, ends? }]
     registerGame: function (options) {
       game = options;
       this.registerSection('game', { tab: 'game', render: renderGameActions });
     },
+    // For a page without registerGame: { when()?, steps? }, as in registerGame's back.
+    registerBack: function (options) { backWay = options; },
     describe: describe,
     // A game that plays itself while the music is on. It flips <gamePrefix>_autoPlay.
     registerWatchSection: function(gamePrefix, watchOptions) {
@@ -812,6 +815,97 @@ if (window.parent !== window) {
       });
     }
   };
+
+  // ─── Back ────────────────────────────────────────────────────────────────────
+  // Beside ☰ on every page but Home. In a game it goes away while you play, because one stray
+  // tap would end the run; ☰ has Home then. A game or page can say more:
+  //   when()   is it there now?
+  //   steps    what closes first: selectors of close buttons, or functions that answer true
+  //            when they went a step back themselves. With none open, Back leaves the page.
+  let backWay = null;
+  let leaving = false;
+
+  const rootURL = () => new URL('./' + getGalleryPath().replace('index.html', ''), location.href);
+
+  function backShows() {
+    const way = backWay || (game && game.back) || {};
+    if (way.when) return way.when();
+    return !(game && game.playing && game.playing());
+  }
+
+  // Did the browser come here from a page of the arcade that Back should return to? From one
+  // game to the next, or from a game to the town or the Lab, Back goes up instead of round.
+  function cameFromHere() {
+    if (!document.referrer || history.length < 2) return false;
+    const from = new URL(document.referrer), root = rootURL();
+    if (from.origin !== root.origin || !from.pathname.startsWith(root.pathname)) return false;
+    const isInfo = /(^|\/)(medals|season|stats)(\.html)?$/.test(location.pathname);
+    return isInfo || !from.pathname.includes('/games/');
+  }
+
+  function pageAbove() {
+    const root = rootURL().href;
+    if (inGame && sessionStorage.getItem('arcadeTown_spot')) return root + '3d.html';
+    if (/\/drafts\/[^/]+\//.test(location.pathname)) return root + 'drafts/';
+    return root;
+  }
+
+  function goBack() {
+    const { steps = [] } = backWay || (game && game.back) || {};
+    for (const step of steps) {
+      if (typeof step === 'function') {
+        if (step()) return;
+        continue;
+      }
+      const button = [...document.querySelectorAll(step)].find(b => b.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
+      if (button) return button.click();
+    }
+    // On the big screen in VR the town keeps the way back: shared/3d/game-screen.js.
+    if (window.townBack) return window.townBack();
+    if (!cameFromHere()) { location.href = pageAbove(); return; }
+    leaving = true;
+    history.back();
+    setTimeout(function () { if (leaving) location.href = pageAbove(); }, 1200);
+  }
+  // A step in the history that was only a card or #saves on this page: go on to the page before.
+  window.addEventListener('popstate', function () { if (leaving) history.back(); });
+  window.addEventListener('pagehide', function () { leaving = false; });
+
+  function injectBack() {
+    // Over the flat town, the bar above the page has ← Town. The tabled studio has its own pages.
+    if (isHome() || location.pathname.includes('/studio/') || (window.parent !== window && !window.townFrames)) {
+      document.documentElement.style.setProperty('--back-space', '0px');
+      return;
+    }
+    const btn = el('button');
+    btn.id = 'ks-back';
+    btn.type = 'button';
+    if (!hasMenu) btn.className = 'ks-alone';
+    const text = el('span');
+    btn.append(icon('back'), text);
+    btn.addEventListener('click', function (e) {
+      if (e.detail) btn.blur();
+      goBack();
+    });
+    document.body.appendChild(btn);
+
+    let was = '';
+    const look = function () {
+      const on = Boolean(backShows());
+      const now = on + word('back');
+      if (now === was) return;
+      was = now;
+      text.textContent = word('back');
+      btn.setAttribute('aria-label', word('back'));
+      btn.hidden = !on;
+      // Top bars leave this much room for it, beside the room for ☰.
+      if (on) document.documentElement.style.removeProperty('--back-space');
+      else document.documentElement.style.setProperty('--back-space', '0px');
+      document.documentElement.classList.toggle('ks-has-back', on);
+    };
+    look();
+    setInterval(look, 250);
+  }
 
   // ─── Inject UI ───────────────────────────────────────────────────────────────
 
@@ -1162,10 +1256,13 @@ if (window.parent !== window) {
     if (e.target.closest && e.target.closest('a, img')) e.preventDefault();
   });
 
-  if (!hasMenu) return;
+  const start = function () {
+    injectBack();
+    if (hasMenu) injectUI();
+  };
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', injectUI);
+    document.addEventListener('DOMContentLoaded', start);
   } else {
-    injectUI();
+    start();
   }
 })();

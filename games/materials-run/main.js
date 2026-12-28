@@ -72,6 +72,7 @@ document.addEventListener('DOMContentLoaded', () => {
     window.KamekoSettings?.registerGame({
         playing: () => state.gameState === 'playing',
         restart: () => startGame(state.currentGameMode),
+        back: { steps: ['#close-howto-button', '#close-top-scores-button'] },
         setup: goToStartScreen,
         help: openHowto,
         more: () => [{ id: 'scores', icon: 'list', label: 'Best scores', act: showTopScores }]

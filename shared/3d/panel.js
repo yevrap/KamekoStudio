@@ -10,17 +10,25 @@ const FOLLOW_ANGLE = 0.9;     // radians you can look away before the buttons co
 // actions: what the buttons do.
 export function createPanel(rig, actions) {
     const buttons = [
+        { id: 'outside', text: () => '← Outside', w: 0.17, when: () => indoors },
         { id: 'turnLeft', text: () => '↶ Turn', w: 0.13 },
         { id: 'menu', text: () => 'Menu', w: 0.16 },
         { id: 'turnRight', text: () => 'Turn ↷', w: 0.13 }
     ];
     const GAP = 0.012, HEIGHT = 0.08;
     const width = buttons.reduce((sum, b) => sum + b.w + GAP, GAP);
-    let left = GAP;
-    for (const b of buttons) {
-        b.x = left;
-        left += b.w + GAP;
+    let indoors = false, shown = [], span = [0, 0];      // the buttons there are now, and from where to where
+    function layOut() {
+        shown = buttons.filter(b => !b.when || b.when());
+        const all = shown.reduce((sum, b) => sum + b.w + GAP, GAP);
+        let left = (width - all) / 2;
+        span = [left, left + all];
+        for (const b of shown) {
+            b.x = left + GAP;
+            left += b.w + GAP;
+        }
     }
+    layOut();
 
     const row = board(THREE, width, HEIGHT + GAP * 2);
     const menu = createMenu(THREE);
@@ -39,11 +47,11 @@ export function createPanel(rig, actions) {
     function drawRow() {
         const { g, texture } = row.userData;
         g.clearRect(0, 0, g.canvas.width, g.canvas.height);
-        rounded(g, 0, 0, g.canvas.width, g.canvas.height, 24, '#180f38cc');
+        rounded(g, span[0] * PIXELS, 0, (span[1] - span[0]) * PIXELS, g.canvas.height, 24, '#180f38cc');
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         g.font = `600 29px ${FONT}`;
-        for (const b of buttons) {
+        for (const b of shown) {
             rounded(g, b.x * PIXELS, GAP * PIXELS, b.w * PIXELS, HEIGHT * PIXELS, 14, hovered.split(' ').includes(b.id) ? '#ffffff' : '#4a3390');
             g.fillStyle = hovered.split(' ').includes(b.id) ? '#24304f' : '#f1edff';
             g.fillText(b.text(), (b.x + b.w / 2) * PIXELS, (GAP + HEIGHT / 2) * PIXELS);
@@ -87,6 +95,14 @@ export function createPanel(rig, actions) {
         close() {
             row.visible = play.visible = menu.mesh.visible = false;
             showing = '';
+        },
+
+        // In a building there is a way out in the row.
+        inside(now) {
+            if (now === indoors) return;
+            indoors = now;
+            layOut();
+            drawRow();
         },
 
         // The Play button, or null to put it away.
@@ -135,9 +151,9 @@ export function createPanel(rig, actions) {
             const onPlay = meets(THREE, play, origin, direction);
             if (onPlay) return { id: 'play', distance: onPlay.distance };
             const at = !bare && meets(THREE, row, origin, direction);
-            if (at) {
+            if (at && at.x >= span[0] && at.x <= span[1]) {
                 const off = b => Math.abs(at.x - b.x - b.w / 2) - b.w / 2;
-                return { id: buttons.reduce((a, b) => off(b) < off(a) ? b : a).id, distance: at.distance };
+                return { id: shown.reduce((a, b) => off(b) < off(a) ? b : a).id, distance: at.distance };
             }
             const onMenu = meets(THREE, menu.mesh, origin, direction);
             return onMenu && { id: menu.at(onMenu.x, onMenu.y), distance: onMenu.distance };
@@ -150,7 +166,7 @@ export function createPanel(rig, actions) {
             const onMenu = pushedThrough(THREE, menu.mesh, tip, finger);
             if (onMenu) return menu.at(onMenu.x, onMenu.y);
             const at = pushedThrough(THREE, row, tip, finger);
-            const b = at && buttons.find(b => at.x >= b.x && at.x <= b.x + b.w);
+            const b = at && shown.find(b => at.x >= b.x && at.x <= b.x + b.w);
             return b ? b.id : null;
         },
 
@@ -172,7 +188,7 @@ export function createPanel(rig, actions) {
             const inMenu = menu.shown() && menu.center(id);
             if (inMenu) return inMenu;
             if (id === 'play') return play.localToWorld(new THREE.Vector3());
-            const b = buttons.find(b => b.id === id);
+            const b = shown.find(b => b.id === id);
             return row.localToWorld(new THREE.Vector3(b.x + b.w / 2 - width / 2, 0, 0));
         }
     };

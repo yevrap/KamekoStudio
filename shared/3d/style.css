@@ -105,7 +105,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
 @media (min-width: 700px) and (min-height: 600px) { #mini:not(.off) { width: 160px; height: 160px; } #hud .vr-button { right: 180px; } }
 #vr-open {
     top: calc(env(safe-area-inset-top) + 8px);
-    left: calc(env(safe-area-inset-left) + 60px);
+    left: calc(env(safe-area-inset-left) + 60px + var(--back-space, 92px));
     min-width: 48px;
     min-height: 44px;
     border: 1px solid var(--edge);

@@ -51,3 +51,6 @@ document.getElementById('btn-end-turn').addEventListener('click', () => {
 
 window.addEventListener('settingsOpened', () => { /* pause timers if added later */ });
 window.addEventListener('settingsClosed', () => { /* resume timers if added later */ });
+
+// Back is there before and after a run (shared/settings.js).
+window.KamekoSettings?.registerBack({ when: () => ['start-screen', 'game-over-screen'].some(id => document.getElementById(id).checkVisibility()) });
