@@ -62,8 +62,9 @@ function findChrome() {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // A tab of the ☰ menu, by its id: game, settings or music.
+// Outside a game it is all one page.
 async function menuTab(page, id) {
-  await page.click('#settings-tab-' + id);
+  if (!await page.$eval('#settings-tabs', t => t.hidden)) await page.click('#settings-tab-' + id);
   await sleep(100);
 }
 
@@ -2291,7 +2292,7 @@ await test('menu: every game opens on its own actions, with three tabs that fit 
     await sleep(350);
     const tabs = [];
     for (const id of ['game', 'settings', 'music']) {
-      if (id !== 'game') await page.tap('#settings-tab-' + id);
+      await page.tap('#settings-tab-' + id);
       tabs.push(await page.evaluate(id => {
         const panel = document.getElementById('settings-panel');
         const pages = [...panel.querySelectorAll('.ks-page')].filter(p => p.offsetHeight);
@@ -2308,6 +2309,36 @@ await test('menu: every game opens on its own actions, with three tabs that fit 
     }
     assert(tabs[0].text.includes('Other games'), slug + ': no way to the other games');
   }
+});
+
+await test('menu: settings are in view when it opens before a game or outside one, and the games never scroll sideways', async page => {
+  await page.setViewport({ width: 390, height: 664, hasTouch: true, isMobile: true });
+  const open = async url => {
+    await page.goto(base + url, { waitUntil: 'load' });
+    await page.waitForFunction(() => window.KamekoSettings && window.KamekoMusic);
+    await page.evaluate(() => KamekoSettings.openDrawer());
+    await sleep(350);
+    return page.evaluate(() => {
+      const seen = s => { const n = document.querySelector(s), r = n && n.getBoundingClientRect(); return !!r && r.height > 0 && r.bottom <= innerHeight; };
+      const games = document.getElementById('settings-game-switcher');
+      return { look: seen('#settings-look-row'), music: seen('.ks-song'), restart: seen('#settings-do-restart'),
+        settings: seen('#settings-settings-sections .ks-row'), games: !!games, sideways: !!games && games.scrollWidth > games.clientWidth };
+    });
+  };
+  for (const url of ['/', '/season.html', '/3d.html']) {
+    const s = await open(url);
+    assert(s.look && s.music && !s.sideways, url + ' opens on ' + JSON.stringify(s));
+    assert(s.games === (url !== '/'), url + ' games: ' + s.games);
+  }
+  for (const slug of ['durak', 'river-run', 'maze-warden']) {
+    const s = await open('/games/' + slug + '/');
+    assert(s.settings && !s.sideways, slug + ' opens on ' + JSON.stringify(s));
+  }
+  await page.goto(base + '/games/durak/', { waitUntil: 'load' });
+  await page.click('#btn-play');
+  await page.evaluate(() => KamekoSettings.openDrawer());
+  await sleep(350);
+  assert(await page.$eval('#settings-do-restart', b => b.offsetHeight > 0), 'during a game it should open on Restart');
 });
 
 await test('menu: Durak starts over from it, asks before it throws a game away, and keeps the players and rules', async page => {
