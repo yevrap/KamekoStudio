@@ -55,8 +55,8 @@ Off the main page, still playable from [the Lab](https://yevrap.github.io/Kameko
 
 | Game | Where it stands | Docs |
 |---|---|---|
-| Rain Jar | Draft, drop and merge beside an audiobook; awaiting a verdict | [Rain Jar](games/rain-jar/README.md) · [ideas](games/rain-jar/ideas.md) |
-| Bee Garden | Draft, match three beside an audiobook; awaiting a verdict | [Bee Garden](games/bee-garden/README.md) · [ideas](games/bee-garden/ideas.md) |
+| Drop & Merge | Draft, drop and merge beside an audiobook; awaiting a verdict | [Drop & Merge](games/rain-jar/README.md) · [ideas](games/rain-jar/ideas.md) |
+| Line Up | Draft, match three beside an audiobook; awaiting a verdict | [Line Up](games/bee-garden/README.md) · [ideas](games/bee-garden/ideas.md) |
 | Skazka Trail | Draft, a choice-driven folk-tale anthology; keep verdicts in the playtest log | [concept](games/skazka-trail/plans/concept-and-directions.md) · [backlog](games/skazka-trail/backlog.md) · [ideas](games/skazka-trail/ideas.md) |
 | Durak Alchemist · Durak Dungeon · Durak Tactics | Shelved from the arcade 2026-07-12 (p1-29) | [Durak Alchemist ideas](games/durak-alchemist/ideas.md) · design history in [the durak-like docs](durak-like/new-durak-game.md) |
 | Blob Zapper | Shelved 2026-07-15; a controls rework (p1-31) is the way back | none yet |
@@ -70,7 +70,7 @@ questions are still open. The status here matches each file's frontmatter (a tes
 
 | Questionnaire | Game | Status | Gates |
 |---|---|---|---|
-| [Relaxing Puzzle: Rain Jar or Bee Garden](questionnaires/relaxing-puzzle-verdict.md) | studio-wide | open | p3-47 |
+| [Relaxing Puzzle: Drop & Merge or Line Up](questionnaires/relaxing-puzzle-verdict.md) | studio-wide | open | p3-47 |
 | [In-Game Rule Checks](questionnaires/in-game-checks.md) | studio-wide | open | p1-59, p1-60, p1-61, p2-53 |
 | [Keypad Quest: Sprint Direction](questionnaires/keypad-quest-sprint-direction.md) | Keypad Quest | partly-answered | p2-04, p2-47 |
 | [Materials Run: Modernization Direction](questionnaires/materials-run-modernization.md) | Materials Run | partly-answered | p2-06, p2-37, p2-38 |

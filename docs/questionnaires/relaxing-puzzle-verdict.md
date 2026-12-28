@@ -1,5 +1,5 @@
 ---
-title: "Relaxing Puzzle Questionnaire — Rain Jar or Bee Garden"
+title: "Relaxing Puzzle Questionnaire — Drop & Merge or Line Up"
 type: questionnaire
 status: open
 created: 2026-12-28
@@ -7,22 +7,22 @@ gates: [p3-47]
 tags: [questionnaire, studio-wide]
 ---
 
-# Relaxing Puzzle Questionnaire — Rain Jar or Bee Garden
+# Relaxing Puzzle Questionnaire — Drop & Merge or Line Up
 
-**Related:** [Studio Dashboard](../README.md) · [Rain Jar](../games/rain-jar/README.md) · [Bee Garden](../games/bee-garden/README.md) · [Roadmap](../roadmap.md) · [Playtest log](../playtest-log.md)
+**Related:** [Studio Dashboard](../README.md) · [Drop & Merge](../games/rain-jar/README.md) · [Line Up](../games/bee-garden/README.md) · [Roadmap](../roadmap.md) · [Playtest log](../playtest-log.md)
 
 Two rough games for playing beside an audiobook. Play each for a few minutes with one on.
 
 ## Q1. Which one should become the real game?
 
-- [ ] Rain Jar: drop and merge. **Recommended before any playtest**, because each turn is one easy choice and it suits VR best.
-- [ ] Bee Garden: match three. It has more cascades and natural weekly levels, but you scan the board for each move.
+- [ ] Drop & Merge: drop and merge. **Recommended before any playtest**, because each turn is one easy choice and it suits VR best.
+- [ ] Line Up: match three. It has more cascades and natural weekly levels, but you scan the board for each move.
 - [ ] Both
 - [ ] Neither
 
 ## Q2. What should having played before give you?
 
-- [ ] A garden that keeps what you grew and can be visited. **Recommended.**
+- [ ] A place that keeps what you did and can be visited, such as a star for each level in the sky over the town. **Recommended.**
 - [ ] A new look for the pieces, earned over time
 - [ ] A record of each week's levels
 - [ ] Something else:

@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Rain Jar — The Lab</title>
+<title>Drop &amp; Merge — The Lab</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; overflow: hidden; }
   body {
     display: flex; flex-direction: column;
     font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-    color: #f4f1ff; background: linear-gradient(#232a55, #3d3a6e 55%, #6b4f79);
+    color: #f4f1ff; background: #11142a;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
   }
@@ -21,7 +21,7 @@
     font: 600 15px/1 inherit; font-family: inherit; color: inherit; text-decoration: none;
     background: rgba(255,255,255,.14); cursor: pointer; touch-action: manipulation;
   }
-  #trees { flex: 1; text-align: center; font-size: 20px; font-weight: 700; }
+  #total { flex: 1; text-align: center; font-size: 20px; font-weight: 700; }
   #stage { flex: 1; min-height: 0; position: relative; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: pointer; }
   #hint { min-height: 44px; padding: 4px 16px 10px; text-align: center; font-size: 16px; line-height: 1.35; }
@@ -30,31 +30,31 @@
 <body>
 <header>
   <a href="../" aria-label="Back to the Lab">← Lab</a>
-  <div id="trees" aria-live="polite">🌳 0</div>
+  <div id="total" aria-live="polite">◯ 0</div>
   <button id="restart" type="button">New jar</button>
 </header>
-<div id="stage"><canvas id="c" aria-label="A glass jar. Tap above it to drop a plant."></canvas></div>
+<div id="stage"><canvas id="c" aria-label="A glass jar. Tap above it to drop a piece."></canvas></div>
 <p id="hint"></p>
 
 <script id="logic">
 // The rules and the physics, with nothing about the screen in them.
 const JAR = { w: 360, h: 500, line: 0 };
 const RADII = [20, 28, 37, 47, 58, 70, 85];
-const TREE = RADII.length - 1;
+const BIGGEST = RADII.length - 1;
 const GRAVITY = 1500;
-const RAIN_REACH = 14;
+const GLOW_REACH = 14;
 
 // Every piece is an even pick of the three smallest. It never looks at the jar.
 const pickPiece = (random = Math.random) => Math.floor(random() * 3);
 
 function newJar() {
-  return { pieces: [], trees: 0, drops: 0, full: 0, harvest: 0, still: 0, nextId: 1 };
+  return { pieces: [], made: 0, drops: 0, full: 0, still: 0, nextId: 1 };
 }
 
 function addPiece(jar, level, x, y, from) {
   const p = {
     id: jar.nextId++, level, x, y, px: x, py: y, vx: 0, vy: 0, turn: 0,
-    r: from || RADII[level], age: 0, wait: 0.16, rain: level === TREE ? 0.9 : 0
+    r: from || RADII[level], age: 0, wait: 0.16, fuse: level === BIGGEST ? 0.9 : 0
   };
   jar.pieces.push(p);
   jar.still = 0;
@@ -70,7 +70,7 @@ function dropPiece(jar, level, x) {
 function grow(p) {
   p.level++;
   p.wait = 0.3;
-  if (p.level === TREE) p.rain = 0.9;
+  if (p.level === BIGGEST) p.fuse = 0.9;
 }
 
 function move(jar, h) {
@@ -128,7 +128,7 @@ function stepJar(jar) {
   const all = jar.pieces;
   for (let i = 0; i < all.length; i++) {
     const a = all[i];
-    if (gone.has(a) || a.wait > 0 || a.level === TREE) continue;
+    if (gone.has(a) || a.wait > 0 || a.level === BIGGEST) continue;
     for (let j = i + 1; j < all.length; j++) {
       const b = all[j];
       if (gone.has(b) || b.wait > 0 || b.level !== a.level) continue;
@@ -139,17 +139,17 @@ function stepJar(jar) {
     }
   }
 
-  // A tree rains on everything it touches, then leaves the jar.
+  // The biggest piece grows everything it touches, then leaves the jar.
   for (const t of all) {
-    if (t.level !== TREE || gone.has(t)) continue;
-    t.rain -= dt;
-    if (t.rain > 0) continue;
+    if (t.level !== BIGGEST || gone.has(t)) continue;
+    t.fuse -= dt;
+    if (t.fuse > 0) continue;
     gone.add(t);
-    jar.trees++;
-    const watered = all.filter(p => p !== t && !gone.has(p) && p.level < TREE &&
-      Math.hypot(p.x - t.x, p.y - t.y) < p.r + t.r + RAIN_REACH);
-    watered.forEach(grow);
-    events.push({ type: 'rain', x: t.x, y: t.y, watered: watered.map(p => ({ x: p.x, y: p.y })) });
+    jar.made++;
+    const lit = all.filter(p => p !== t && !gone.has(p) && p.level < BIGGEST &&
+      Math.hypot(p.x - t.x, p.y - t.y) < p.r + t.r + GLOW_REACH);
+    lit.forEach(grow);
+    events.push({ type: 'glow', x: t.x, y: t.y, lit: lit.map(p => ({ x: p.x, y: p.y })) });
   }
 
   if (gone.size) jar.pieces = all.filter(p => !gone.has(p));
@@ -160,11 +160,11 @@ function stepJar(jar) {
 
   // Full only counts once the pile has settled above the rim.
   const over = jar.pieces.some(p => p.age > 1 && p.y - p.r < JAR.line);
-  const raining = jar.pieces.some(p => p.level === TREE);
-  jar.full = over && !raining ? jar.full + dt : 0;
+  const fusing = jar.pieces.some(p => p.level === BIGGEST);
+  jar.full = over && !fusing ? jar.full + dt : 0;
   if (jar.full > 1.2) events.push({ type: 'full' });
 
-  jar.still = fastest < 14 && !events.length && !raining && !over ? jar.still + dt : 0;
+  jar.still = fastest < 14 && !events.length && !fusing && !over ? jar.still + dt : 0;
   return events;
 }
 </script>
@@ -173,23 +173,20 @@ function stepJar(jar) {
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 const hintEl = document.getElementById('hint');
-const treesEl = document.getElementById('trees');
-const LOOKS = [
-  ['🌰', '#d9a066'], ['🌱', '#b8e06a'], ['🍀', '#5fcf80'], ['🌷', '#ff9ec4'],
-  ['🌻', '#ffd75e'], ['🪴', '#ff9d6b'], ['🌳', '#7fe0d0']
-];
-const SAVE = 'rainJar';
+const totalEl = document.getElementById('total');
+const COLORS = ['#5cc8ff', '#7be39a', '#ffd35c', '#ff9d5c', '#ff7d8e', '#c39bff', '#ffffff'];
+const SAVE = 'dropMerge';
 const TOP = 96; // room above the rim for the piece in hand
 
 let jar = newJar();
 let held = pickPiece();
 let queue = [pickPiece(), pickPiece()];
-let total = 0;        // trees grown since the page was first opened
+let total = 0;        // biggest pieces made since the page was first opened
 let aim = JAR.w / 2;
 let cooldown = 0;
-let bits = [];        // sparkles, raindrops, floating words
+let bits = [];        // sparkles and floating words
 let chain = 0, chainLeft = 0;
-let leaving = [];     // plants floating out of a full jar
+let leaving = [];     // pieces floating out of a full jar
 let view = { s: 1, x: 0, y: 0, w: 0, h: 0, dpr: 1 };
 let sprites = {};
 let last = 0, spare = 0, dirty = true;
@@ -222,6 +219,7 @@ function resize() {
   dirty = true;
 }
 
+// Flat circles. Size, colour and the mark in the middle all say which one it is.
 function sprite(level) {
   if (sprites[level]) return sprites[level];
   const r = RADII[level], k = view.s * view.dpr;
@@ -230,17 +228,24 @@ function sprite(level) {
   const g = el.getContext('2d');
   g.translate(el.width / 2, el.height / 2);
   g.scale(k, k);
-  g.fillStyle = LOOKS[level][1];
-  g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
-  const shade = g.createRadialGradient(-r * .3, -r * .4, r * .1, 0, 0, r);
-  shade.addColorStop(0, 'rgba(255,255,255,.65)');
-  shade.addColorStop(.6, 'rgba(255,255,255,.08)');
-  shade.addColorStop(1, 'rgba(40,20,70,.3)');
-  g.fillStyle = shade; g.fill();
-  g.font = `${r * 1.15}px serif`;
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = '#000';
-  g.fillText(LOOKS[level][0], 0, r * .07);
+  g.fillStyle = g.strokeStyle = COLORS[level];
+  g.lineWidth = 3.5;
+  g.beginPath(); g.arc(0, 0, r - 2, 0, 7);
+  g.globalAlpha = level === BIGGEST ? .9 : .4; g.fill();
+  g.globalAlpha = 1; g.stroke();
+  const m = r * .36;
+  g.beginPath();
+  if (level === 0) g.arc(0, 0, m * .6, 0, 7);
+  else if (level === 1) g.arc(0, 0, m, 0, 7);
+  else if (level < BIGGEST) {
+    for (let i = 0; i <= level; i++) {
+      const a = i * 2 * Math.PI / (level + 1) - Math.PI / 2;
+      g.lineTo(Math.cos(a) * m, Math.sin(a) * m);
+    }
+    g.closePath();
+  }
+  g.lineJoin = 'round';
+  if (level === 0) g.fill(); else g.stroke();
   return (sprites[level] = el);
 }
 
@@ -267,28 +272,23 @@ function handle(e) {
   if (e.type === 'merge') {
     chain = chainLeft > 0 ? chain + 1 : 1;
     chainLeft = 1;
-    burst(e.x, e.y, LOOKS[e.level][1], 8 + e.level * 3, 120 + e.level * 25);
-    if (chain >= 3) word(`Chain of ${chain}!`, e.x, e.y - 20, 20 + Math.min(chain, 8) * 2);
+    burst(e.x, e.y, COLORS[e.level], 5 + e.level, 120 + e.level * 25);
+    if (chain > 2) word(`Chain of ${chain}!`, e.x, e.y - 20, 20 + Math.min(chain, 8) * 2);
     save();
-  } else if (e.type === 'rain') {
+  } else if (e.type === 'glow') {
     total++;
     chainLeft = 1.4;
-    burst(e.x, e.y, '#7fe0d0', 26, 260);
-    for (const p of e.watered) {
-      for (let i = 0; i < 7; i++) {
-        bits.push({ x: p.x + (Math.random() - .5) * 40, y: p.y - 70 - Math.random() * 40, vx: 0, vy: 160, g: 300, life: .55, max: .55, color: '#9fdcff', size: 4 });
-      }
-    }
-    word('🌳 It rained!', e.x, e.y, 28);
-    showTrees();
+    burst(e.x, e.y, '#ffffff', 16, 260);
+    for (const p of e.lit) burst(p.x, p.y, '#dfe6ff', 5, 130);
+    showTotal();
     save();
-  } else if (e.type === 'full') harvest();
+  } else if (e.type === 'full') freshJar();
 }
 
-// A full jar is a good thing: everything floats out and a fresh jar starts.
-function harvest() {
+// A full jar is not a loss: everything floats out and a fresh jar starts.
+function freshJar() {
   leaving = jar.pieces.map(p => ({ ...p, delay: (p.y / JAR.h) * .7 + Math.random() * .2, t: 0 }));
-  word(`Harvest! ${leaving.length} plants`, JAR.w / 2, JAR.h * .4, 32);
+  word('Fresh jar!', JAR.w / 2, JAR.h * .4, 32);
   jar = newJar();
   cooldown = 1.4;
   save();
@@ -304,10 +304,10 @@ function drop() {
   showHint();
 }
 
-function showTrees() { treesEl.textContent = `🌳 ${total}`; }
+function showTotal() { totalEl.textContent = `◯ ${total}`; }
 function showHint() {
-  hintEl.textContent = jar.drops < 4 && total === 0 ? 'Tap to drop. Two of the same grow into the next one.'
-    : total === 0 ? 'Grow a tree 🌳 and it rains: everything it touches grows too.' : '';
+  hintEl.textContent = jar.drops < 4 && total === 0 ? 'Tap to drop. Two of the same join into a bigger one.'
+    : total === 0 ? 'Make the big white one: everything it touches grows too.' : '';
 }
 
 function update(dt) {
@@ -348,11 +348,13 @@ function draw() {
     const ready = Math.max(0, Math.min(1, 1 - cooldown / .4));
     drawPiece(held, ax, -r - 14, r * (.5 + ready * .5), 0, .3 + ready * .7);
   }
-  queue.forEach((level, i) => drawPiece(level, JAR.w - 14 - i * 32, -80, 13, 0, i ? .55 : .9));
+  // What comes next, on the side the piece in hand isn't.
+  const left = aim > JAR.w * .6;
+  queue.forEach((level, i) => drawPiece(level, left ? 14 + i * 32 : JAR.w - 14 - i * 32, -80, 13, 0, i ? .55 : .9));
 
   for (const p of jar.pieces) {
-    const pulse = p.level === TREE ? 1 + Math.sin(p.rain * 22) * .04 : 1;
-    drawPiece(p.level, p.x, p.y, p.r * pulse, p.level === TREE ? 0 : p.turn);
+    const pulse = p.level === BIGGEST ? 1 + Math.sin(p.fuse * 22) * .04 : 1;
+    drawPiece(p.level, p.x, p.y, p.r * pulse, p.level === BIGGEST ? 0 : p.turn);
   }
   for (const p of leaving) drawPiece(p.level, p.x, p.y, p.r, p.turn);
 
@@ -405,11 +407,11 @@ window.addEventListener('keydown', e => {
 });
 document.getElementById('restart').addEventListener('click', e => {
   e.currentTarget.blur();
-  if (jar.pieces.length && !leaving.length) harvest();
+  if (jar.pieces.length && !leaving.length) freshJar();
 });
 new ResizeObserver(resize).observe(canvas);
 
-load(); resize(); showTrees(); showHint();
+load(); resize(); showTotal(); showHint();
 requestAnimationFrame(t => { last = t; frame(t); });
 </script>
 </body>
