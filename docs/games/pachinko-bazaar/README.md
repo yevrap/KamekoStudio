@@ -29,6 +29,7 @@ The **C3 pick** from [Kameko Studio — New Game Directions (July 2026)](../../p
 - **Buckets multiply:** the slot you land in (×1/×2/×5/×2/×1) multiplies the entire drop. Aiming the *landing*, not just the first bounce, is the skill.
 - **Quota rounds:** beat the round's score quota (800 → 1,160 → 1,680 → … roughly ×1.45) within 5 orbs or the run ends. Clearing early converts leftover orbs to bonus coins.
 - **The bazaar:** between rounds, 3 of 9 modifiers are offered for coins — Split Orb (gold pegs split your orb), Magnet, Extra Orb, Golden Touch, Heavy Orb (+1 all buckets), Bouncy, Coin Doubler, plus **Ghost Orb** and **Peg Upgrader** (added at promotion). Each is a one-time purchase.
+- **Sound can be turned off** under Settings in the ☰ menu, and the board stands still while that menu is open (p1-89, 2026-12-28).
 - A run is 5–10 minutes; in testing an unaided run died around round 4, so items + aim should carry a good run to round 6–8.
 
 ## Design decisions and why

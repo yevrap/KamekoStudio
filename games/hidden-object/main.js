@@ -50,8 +50,13 @@ window.addEventListener('settingsClosed', () => {
     if (state.phase === 'playing' || state.phase === 'reveal') run();
 });
 
+window.KamekoSettings?.registerGame({
+    playing: () => state.phase === 'playing' || state.phase === 'reveal',
+    restart: start,
+    restartHint: 'From round 1',
+    setup: goToMenu
+});
 window.KamekoSettings?.registerSection('ho-sound', {
-    title: 'Sound',
     render: container => container.appendChild(window.KamekoSettings.ui.toggle({
         id: 'ho-sound-toggle',
         label: 'Sound effects',

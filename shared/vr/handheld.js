@@ -73,9 +73,9 @@ export function createHandheld({ THREE, rig, tabs, footer = () => [] }) {
             held = null;
             menu.show(make);
         },
-        toggle(from) {
+        toggle(from, tab) {
             if (menu.shown()) close();
-            else this.open(from);
+            else this.open(from, tab);
         },
         redraw: () => menu.redraw(),
 

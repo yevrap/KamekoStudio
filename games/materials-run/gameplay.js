@@ -140,8 +140,6 @@ function resetGame() {
     state.clock = 0;
     state.material = null;
     state.lastCrossingTime = 0;
-    state.lastManualTakeoverTime = -Infinity;
-    state.lastAutoPinTime = 0;
     state.gridData = [];
     state.bullets = [];
     state.enemies = [];
@@ -287,15 +285,13 @@ export function handlePointerDown(event) {
     const pos = getPointerPosOnGrid(event);
     if (pos && pos.x >= 0 && pos.x <= state.gridPixelWidth && pos.y >= 0 && pos.y <= state.gridPixelHeight) {
         event.preventDefault(); // Prevent default actions like text selection
-        state.lastManualTakeoverTime = state.clock;
-
         dropPin(pos.x, pos.y);
     }
 }
 
-function dropPin(x, y, byBot = false) {
+function dropPin(x, y) {
     const element = document.createElement('div');
-    element.className = byBot ? 'pin bot' : 'pin';
+    element.className = 'pin';
     element.style.left = `${x}px`;
     element.style.top = `${y}px`;
     element.innerHTML = PIN;
@@ -334,9 +330,7 @@ function showEndScreen(isWin, delay = 0) {
     const priorTop = getTopScore(state.currentGameMode);
     updateTopScore(state.currentGameMode, finalScore); // Update score for the mode played
     const isNewRecord = finalScore > priorTop;
-    if (localStorage.getItem('materialsRun_autoPlay') !== 'true') {
-        globalThis.KamekoSeason?.report('materialsRun', { targets: finalScore, survived: isWin && state.currentGameMode === 'survival' ? 1 : 0 });
-    }
+    globalThis.KamekoSeason?.report('materialsRun', { targets: finalScore, survived: isWin && state.currentGameMode === 'survival' ? 1 : 0 });
 
     const mode = state.currentGameMode, run = state.runId;
     if (!dom.gameOverOverlay) return; // no page: the unit tests run the rules alone
@@ -347,15 +341,6 @@ function showEndScreen(isWin, delay = 0) {
     setTimeout(() => {
         if (state.runId === run && (state.gameState === 'gameover' || state.gameState === 'won')) dom.gameOverOverlay.style.display = 'flex';
     }, delay);
-
-    if (localStorage.getItem('materialsRun_autoRestart') === 'true') {
-        setTimeout(() => {
-            if (state.gameState === 'gameover' || state.gameState === 'won') {
-                goToStartScreen();
-                startGame(state.currentGameMode);
-            }
-        }, 2500);
-    }
 }
 
 /** The best scores on the start card's two buttons, and in the scores card. */
@@ -511,68 +496,12 @@ export function hideTopScores() {
     state.paused = false;
 }
 
-function autoPlayBot(now) {
-    if (localStorage.getItem('materialsRun_autoPlay') !== 'true') return;
-    if (now - state.lastManualTakeoverTime < 3000) return;
-    if (now - state.lastAutoPinTime < 500) return;
-
-    let bestScore = -Infinity;
-    let bestX = state.playerPos.x + state.playerSize / 2;
-    let bestY = state.playerPos.y + state.playerSize / 2;
-
-    for (let y = 0; y < state.rows; y += 2) {
-        for (let x = 0; x < state.cols; x += 2) {
-            const px = x * state.cellSize + state.cellSize / 2;
-            const py = y * state.cellSize + state.cellSize / 2;
-
-            let cellScore = 0;
-
-            if (state.isDangerZoneActive) {
-                if (x >= state.dangerZone.x && x < state.dangerZone.x + state.dangerZone.size &&
-                    y >= state.dangerZone.y && y < state.dangerZone.y + state.dangerZone.size) {
-                    cellScore -= 10000;
-                }
-            }
-
-            let minEnemyDist = Infinity;
-            state.enemies.forEach(e => {
-                const dist = Math.sqrt((e.x - px) ** 2 + (e.y - py) ** 2);
-                if (dist < minEnemyDist) minEnemyDist = dist;
-            });
-            
-            if (minEnemyDist < state.cellSize * 4) {
-                cellScore -= (state.cellSize * 4 - minEnemyDist) * 100;
-            }
-
-            if (state.currentGameMode === 'score' && state.targetTile.x !== null) {
-                const targetPx = state.targetTile.x * state.cellSize + state.cellSize / 2;
-                const targetPy = state.targetTile.y * state.cellSize + state.cellSize / 2;
-                const distToTarget = Math.sqrt((targetPx - px) ** 2 + (targetPy - py) ** 2);
-                cellScore -= distToTarget;
-            } else if (state.currentGameMode === 'survival') {
-                cellScore += minEnemyDist;
-            }
-
-            if (cellScore > bestScore) {
-                bestScore = cellScore;
-                bestX = px;
-                bestY = py;
-            }
-        }
-    }
-
-    dropPin(bestX, bestY, true);
-    state.lastAutoPinTime = now;
-}
-
 /** Main game update loop */
 export function update(deltaTime) {
     if (state.gameState !== 'playing' || state.paused) return;
     if (!deltaTime || deltaTime > 0.1) { deltaTime = 0.016; } // Prevent large jumps
     state.clock += deltaTime * 1000;
     const now = state.clock;
-
-    autoPlayBot(now);
 
     // --- Update and Remove Expired Pins ---
     state.activePins = state.activePins.filter(pin => {

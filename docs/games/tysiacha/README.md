@@ -36,17 +36,15 @@ A 3-player trick-taking card game from the Russian/Belarusian card canon — the
 
 Everything match-scoped lives on a **New Match screen**, not in the drawer (same pattern as durak's start screen; your questionnaire pick Q1=A). The game boots to this screen — no more auto-spending a token on page load. It holds **player names** (rename any seat, persists), **target score**, and the classic rules below. The Play button is honest about cost: `▶ Play · 1 🪙` when starting fresh; changing rules mid-session restarts **free** (Q2=A). The ↺ button and the drawer's "🔁 New match / rules…" quick action both open it. Match settings persist across reloads now (they used to silently reset).
 
-The ☰ drawer keeps only instant, persisted settings — language, AI difficulty, sound, 1-tap play — plus quick actions (rules, new match) and a Coach hints switch (a switch since 2026-10-01, p1-54 — same control as Durak's) and the shared arcade chrome (game switcher, tokens, theme).
+The ☰ menu's Settings tab keeps only instant, persisted settings: coach hints, 1-tap play, opponents, sound and language. Its Game tab has Restart, Change names and rules, the rules and the game log.
 
 **Simpler first screen** *(2026-12-27, p1-79)*: a first visit used to open on the full rules text. It now opens on New Match like every other visit, with the rules one tap away; names and classic rules are folded, so Play is always in view. The cards are the arcade's shared deck (`shared/deck.js`), an AI-made stand-in, and are bigger in your hand where the screen allows.
 
-## Watch Mode (unified 2026-07-12 — Settings & Automation Cleanup Sprint 3)
+## Restart, and no Watch Mode (p1-89, 2026-12-28)
 
-A single **▶ Watch** entry point lets you watch the AI play against itself. The original "Simulated Tournament" / "Auto Play Visualizer" naming and its separate binary Fast Forward toggle are gone — every game's automation now shares one drawer section, visible only while watching:
-- **Speed** — Slow / Normal / Fast, a 3-way segmented picker (not the old binary Fast Forward).
-- **Reveal all hands** — toggle to see every seat's cards face-up while watching.
-- **Take over / stop** — tap any card to seamlessly take over the human seat mid-watch; if you're faster than the AI, your action executes. A stop action ends the watch and hands control back.
-- **Auto-restart** — starts a new match automatically when the current one ends.
+Restart is the first row of the ☰ menu: two presses start a new match with the same names and rules. Change names and rules opens the New Match screen, as ↺ in the corner does. Watch Mode, with its speeds, revealed hands and auto-restart, was taken out: Yev found that the watch options "don't make much sense".
+
+## Rules you can choose
 
 Classic tournament rules, toggled on the New Match screen:
 - **Target Score**: Default is 500 (Quick Match) but can be set to the classic 1000.

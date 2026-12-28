@@ -5,6 +5,7 @@ import * as THREE from '../vendor/three-r185/three.module.min.js';
 import { buildCardFaceSvg, buildCardBackSvg } from '../../games/durak/cards.js';
 import { SUIT_IDS, RANK_MIN, RANK_MAX } from '../../games/durak/constants.js';
 import { t } from '../../games/durak/i18n.js';
+import { isMuted, setMuted } from '../../games/durak/sfx.js';
 import { createDurak, defenseTargets, state, ME } from './durak-game.js';
 import { board, rounded, FONT, pushedThrough } from '../vr/menu.js';
 
@@ -145,6 +146,7 @@ export function createDurakTable(scene, spot, on) {
     });
 
     let drawn = false;
+    let sureUntil = 0;         // Restart was pressed once, and waits this long for the second press
     let held = null;           // { item, hand, near, reach, time, from, at }
     let learned = false;       // you have played a card: the how-to line goes away
     let note = { text: '', time: 0 };
@@ -301,6 +303,32 @@ export function createDurakTable(scene, spot, on) {
         height: () => height,
 
         head: { x: spot.x, z: spot.z + SEAT },
+
+        // For the handheld menu, in the shape of KamekoSettings.describe().
+        describe() {
+            const asking = performance.now() < sureUntil;
+            const deal = () => {
+                sureUntil = 0;
+                held = null;
+                game.start();
+                arrange();
+            };
+            const onOff = [{ value: false, label: 'Off' }, { value: true, label: 'On' }];
+            return {
+                actions: [
+                    asking ? { id: 'restart', label: 'Sure? Press again', hint: 'You lose the game you are in', armed: true, act: deal }
+                        : { id: 'restart', label: 'Restart', hint: 'Same rules, new cards', act: game.inPlay() ? () => { sureUntil = performance.now() + 5000; return false; } : deal },
+                    { id: 'higher', label: 'Table up', hint: 'Brings the cards closer to your eyes', act: () => { press(higher); return false; } },
+                    { id: 'lower', label: 'Table down', hint: 'Leaves more room above the cards', act: () => { press(lower); return false; } }
+                ],
+                settings: [
+                    { label: 'Opponent', value: localStorage.getItem('durak_difficulty') || 'normal', options: [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']].map(([value, label]) => ({ value, label })),
+                        onChange: value => localStorage.setItem('durak_difficulty', value) },
+                    { label: 'Transfers (next deal)', value: localStorage.getItem('durak_perevodnoy') === 'true', options: onOff, onChange: on => localStorage.setItem('durak_perevodnoy', on) },
+                    { label: 'Sound effects', value: !isMuted(), options: onOff, onChange: on => setMuted(!on) }
+                ]
+            };
+        },
 
         sit() {
             if (!drawn) drawCards(texture);

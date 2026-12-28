@@ -210,30 +210,6 @@ body:not(.dark-mode) #status-display.is-pile-on { color: #6a3fb5; }
 }
 .seat-card > svg { display: block; border-radius: 5px; }
 
-.seat-tile .seat-card.revealed {
-  width: auto;
-  height: auto;
-  min-height: 45px;
-  border: none;
-  background: none;
-  box-shadow: none;
-  display: flex;
-  align-items: flex-end;
-  padding: 0 4px;
-}
-.seat-card.revealed .card-btn.opponent {
-  position: relative;
-  width: 32px;
-  height: 45px;
-  border-radius: 4px;
-  cursor: default;
-  pointer-events: none;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-}
-.seat-card.revealed .card-btn.opponent + .card-btn.opponent {
-  margin-left: -14px;
-}
-
 .seat-count {
   position: absolute;
   top: -6px;
@@ -790,10 +766,10 @@ body:not(.dark-mode) .placement-row.is-durak .placement-rank { color: #d32f2f; }
 .start-setup { display: flex; flex-direction: column; gap: 6px; }
 .setup-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; color: var(--text); font-size: 1rem; font-weight: 600; }
 .setup-row .mode-btn { padding: 8px 12px; }
-.start-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+.start-buttons { display: grid; gap: 8px; margin-top: 4px; }
 .start-buttons .mbtn { min-height: 44px; padding: 6px 12px; font-size: 1rem; }
-.start-buttons #btn-play { grid-column: 1 / -1; min-height: 54px; font-size: 1.2rem; }
-.start-buttons #btn-vr { grid-column: 1 / -1; display: grid; place-items: center; min-height: 54px; border: 2px solid var(--pick); font-size: 1.2rem; text-decoration: none; }
+.start-buttons #btn-play { min-height: 54px; font-size: 1.2rem; }
+.start-buttons #btn-vr { display: grid; place-items: center; min-height: 54px; border: 2px solid var(--pick); font-size: 1.2rem; text-decoration: none; }
 .start-buttons #btn-vr[hidden] { display: none; }
 @media (max-height: 560px) { .g-cover { display: none; } }
 @media (max-height: 779px) { .start-about .g-rules { display: none; } }

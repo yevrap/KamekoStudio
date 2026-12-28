@@ -8,7 +8,7 @@ import * as explore from './explore.js';
 import * as editor from './editor.js';
 import * as ui from './ui.js';
 import { picture } from './art.js';
-import { sfx, audio, setMuted } from './sfx.js';
+import { sfx, audio, isMuted, setMuted } from './sfx.js';
 
 const canvas = document.getElementById('game');
 const restartBtn = document.getElementById('restartBtn');
@@ -435,6 +435,34 @@ window.addEventListener('focus', () => wait('blur', false));
 window.addEventListener('pointerdown', () => wait('blur', false), true);
 window.addEventListener('settingsOpened', () => wait('panel', true));
 window.addEventListener('settingsClosed', () => wait('panel', false));
+
+/* ============================== THE ☰ MENU ============================== */
+
+function openGameMenu(tab) {
+    ui.showHowto();
+    ui.showHowtoTab(tab);
+}
+const running = () => S.phase !== 'menu' && !S.menuOpen;
+window.KamekoSettings?.registerGame({
+    playing: running,
+    // In the Map Maker a restart would throw the map away.
+    get restart() { return S.mode === 'editor' ? null : doRestart; },
+    setup: () => openGameMenu('play'),
+    setupKeeps: true,
+    setupLabel: 'Other ways to play',
+    setupHint: 'Golf, Explore, Map Maker, My maps',
+    help: () => openGameMenu('glossary'),
+    helpLabel: 'Guide'
+});
+window.KamekoSettings?.registerSection('bh-settings', {
+    render(container) {
+        const { ui: rows, closeDrawer } = window.KamekoSettings;
+        container.appendChild(rows.group([
+            rows.toggle({ id: 'bh-sound-toggle', label: 'Sound effects', checked: !isMuted(), onChange: on => setMuted(!on) }),
+            running() && rows.action({ icon: 'list', label: 'Gear and aiming', onClick: () => { closeDrawer(); openGameMenu('settings'); } })
+        ]));
+    }
+});
 
 /* ============================== MAIN LOOP ============================== */
 

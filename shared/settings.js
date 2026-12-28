@@ -38,7 +38,10 @@ if (window.parent !== window) {
     list: 'M9 6h11M9 12h11M9 18h11M4.5 6v.01M4.5 12v.01M4.5 18v.01',
     restart: 'M4 12a8 8 0 1 0 2.5-5.800M4 4v5h5',
     watch: 'M8 5.5l10 6.5-10 6.5z',
-    next: 'M9 6l6 6-6 6'
+    next: 'M9 6l6 6-6 6',
+    game: 'M7.5 8h9a4.5 4.5 0 0 1 4.4 5.5l-.6 2.7a2.3 2.3 0 0 1-4 1L14.5 15h-5l-1.8 2.2a2.3 2.3 0 0 1-4-1l-.6-2.7A4.5 4.5 0 0 1 7.5 8zM8 10.5v3M6.5 12h3M16 11.5v.01M17.5 13v.01',
+    settings: 'M4 8h8M18 8h2M4 16h2M12 16h8M15 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM9 13.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
+    music: 'M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z'
   };
   function icon(name) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -293,7 +296,7 @@ if (window.parent !== window) {
       // High scores / progress
       'gridGameTopScoreScore', 'gridGameTopScoreSurvival',
       'riverRunHighScore', 'keypadQuestHighWave', 'blobZapperHighScore',
-      'alchemistHighScore', 'tysiachaHighScore', 'astroSalon_bestStars', 'astroSalon_bestStarsChart', 'bestScore_pachinkoBazaar',
+      'alchemistHighScore', 'tysiachaHighScore', 'astroSalon_bestStars', 'astroSalon_bestStarsChart', 'bestScore_pachinkoBazaar', 'pachinkoBazaar_muted',
       'blackHoleInOne_bestRound',
       // Last played timestamps
       'lastPlayed_hiddenObject', 'hiddenObject_best', 'hiddenObject_muted', 'lastPlayed_materialsRun',
@@ -403,7 +406,8 @@ if (window.parent !== window) {
   let closeTimer = 0;
   let openedFrom = null; // what had the keyboard before the menu opened
 
-  function openSettings() {
+  // tab: 'game', 'settings' or 'music'. The menu always opens on the first one.
+  function openSettings(tab) {
     const overlay = document.getElementById('settings-overlay');
     if (overlay) {
       clearTimeout(closeTimer);
@@ -412,23 +416,17 @@ if (window.parent !== window) {
       // Force reflow for transition
       void overlay.offsetWidth;
       overlay.classList.add('open');
+      disarm();
       renderLookRow();
       updateDevModeUI();
       renderAllGameSections();
+      showTab(tab || 'game');
 
       if (window.KamekoPendingUpdate) {
         showUpdateBanner(window.KamekoPendingUpdate);
         window.KamekoPendingUpdate = null;
       }
 
-      const body = document.getElementById('settings-drawer-body');
-      if (body) {
-        body.scrollTop = 0;
-        body.dispatchEvent(new Event('scroll'));
-      }
-      // Bring the game you're in into view in the row of covers.
-      const here = overlay.querySelector('.kameko-switcher-icon.current');
-      if (here) here.parentElement.scrollLeft = here.offsetLeft - 16;
       document.getElementById('settings-panel').focus({ preventScroll: true });
     }
     window.dispatchEvent(new CustomEvent('settingsOpened'));
@@ -449,6 +447,31 @@ if (window.parent !== window) {
     }
     shelveUpdateOffer();
     window.dispatchEvent(new CustomEvent('settingsClosed'));
+  }
+
+  // ─── Tabs ────────────────────────────────────────────────────────────────────
+
+  const TABS = ['game', 'settings', 'music'];
+
+  // A tab with nothing on it isn't offered: the town plays the music for the games inside it.
+  function showTab(name) {
+    let shown = 'game';
+    TABS.forEach(function (id) {
+      const button = document.getElementById('settings-tab-' + id);
+      const page = document.getElementById('settings-page-' + id);
+      button.lastChild.textContent = tabName(id);
+      button.hidden = ![...page.querySelectorAll('.ks-section')].some(n => n.childElementCount);
+      if (id === name && !button.hidden) shown = id;
+    });
+    TABS.forEach(function (id) {
+      const on = id === shown;
+      document.getElementById('settings-tab-' + id).setAttribute('aria-selected', String(on));
+      document.getElementById('settings-tab-' + id).tabIndex = on ? 0 : -1;
+      document.getElementById('settings-page-' + id).hidden = !on;
+    });
+    const body = document.getElementById('settings-drawer-body');
+    body.scrollTop = 0;
+    body.dispatchEvent(new Event('scroll'));
   }
 
   // Rebuilt on every open, because the home page and the games can change it too.
@@ -477,10 +500,11 @@ if (window.parent !== window) {
   //   title:  string, or function returning a string (re-evaluated per open)
   //   when:   optional function returning boolean — section is skipped when false
   //   render: function(container) — build the section's controls
+  //   tab:    'settings' (the default), 'game' or 'music'
   const gameSectionRegistry = []; // {id, options} in registration order
 
   function renderGameSection(entry) {
-    const gameSection = document.getElementById('settings-game-section');
+    const gameSection = document.getElementById('settings-' + (entry.options.tab || 'settings') + '-sections');
     if (!gameSection) return;
 
     let wrapper = document.getElementById('game-settings-' + entry.id);
@@ -528,6 +552,82 @@ if (window.parent !== window) {
     if (body) body.scrollTop = st;
   }
 
+  // ─── The game's own actions (KamekoSettings.registerGame) ────────────────────
+  // The same rows in the same order in every game: Keep playing, Restart, the
+  // start screen, How to play, then whatever else the game has.
+
+  const WORDS = {
+    en: { game: 'Game', games: 'Games', settings: 'Settings', music: 'Music', keep: 'Keep playing', restart: 'Restart',
+      sure: 'Sure? Press again', lost: 'You lose the game you are in', setup: 'Back to the start screen', help: 'How to play' },
+    ru: { game: 'Игра', games: 'Игры', settings: 'Настройки', music: 'Музыка', keep: 'Продолжить', restart: 'Начать заново',
+      sure: 'Точно? Нажмите ещё раз', lost: 'Текущая игра пропадёт', setup: 'На начальный экран', help: 'Как играть' }
+  };
+  let game = null;        // what registerGame was given
+  let armed = null;       // { id, at }: a row pressed once, waiting for its second press
+
+  const ask = value => typeof value === 'function' ? value() : value;
+  const word = key => (WORDS[game && ask(game.lang)] || WORDS.en)[key];
+  const tabName = id => word(id === 'game' && !/\/(games|drafts)\//.test(location.pathname) ? 'games' : id);
+  const isArmed = id => armed !== null && armed.id === id && performance.now() - armed.at < 5000;
+  function disarm() { armed = null; }
+
+  // The rows of the Game tab as plain data, so the menu in VR can show them too. act() gives
+  // false when it only asked: anything that ends the game you are in wants a second press.
+  function gameActions() {
+    if (!game) return [];
+    const playing = !game.playing || game.playing();
+    const row = o => ({ ...o, label: ask(o.label), hint: ask(o.hint) });
+    const rows = [];
+    if (playing && game.restart) rows.push(row({ id: 'restart', icon: 'restart', ends: true, label: game.restartLabel || word('restart'), hint: game.restartHint, act: game.restart }));
+    if (playing && game.setup) rows.push(row({ id: 'setup', icon: 'settings', ends: !game.setupKeeps, label: game.setupLabel || word('setup'), hint: game.setupHint, act: game.setup }));
+    if (game.help) rows.push(row({ id: 'help', icon: 'rules', label: game.helpLabel || word('help'), act: game.help }));
+    (ask(game.more) || []).forEach(o => { if (o) rows.push(row(o)); });
+    return rows.map(function (o) {
+      if (!o.ends) return o;
+      if (isArmed(o.id)) return { ...o, armed: true, label: word('sure'), hint: o.label + '. ' + word('lost'), act: function () { disarm(); o.act(); } };
+      return { ...o, asks: true, act: function () { armed = { id: o.id, at: performance.now() }; return false; } };
+    });
+  }
+
+  function renderGameActions(container) {
+    if (game.playing && game.playing()) {
+      const keep = el('button', 'settings-primary-btn', word('keep'));
+      keep.id = 'settings-keep-btn';
+      keep.addEventListener('click', closeSettings);
+      container.appendChild(keep);
+    }
+    container.appendChild(ui.group(gameActions().map(function (row) {
+      const made = ui.action({
+        id: 'settings-do-' + row.id, icon: row.icon, label: row.label, hint: row.hint,
+        onClick: function () {
+          if (row.asks) {
+            row.act();
+            renderAllGameSections();
+            document.getElementById('settings-do-' + row.id).focus({ preventScroll: true });
+            return;
+          }
+          closeSettings();
+          row.act();
+        }
+      });
+      if (row.armed) made.classList.add('ks-row-armed');
+      return made;
+    })));
+  }
+
+  // Everything a menu outside the page needs (shared/vr/game-tab.js): the actions, and the settings as choices.
+  function describe() {
+    const settings = [];
+    gameSectionRegistry.forEach(function (entry) {
+      const o = entry.options;
+      if ((o.tab || 'settings') !== 'settings' || (o.when && !o.when())) return;
+      const box = el('div');
+      o.render(box);
+      box.querySelectorAll('.ks-row').forEach(row => { if (row.setting) settings.push(row.setting); });
+    });
+    return { actions: gameActions(), settings: settings };
+  }
+
   // ─── Section building blocks (KamekoSettings.ui) ─────────────────────────────
   // So every game's drawer reads the same way: rows in a grouped card, label
   // (+ optional hint) on the left, the control on the right. A switch shows
@@ -558,6 +658,7 @@ if (window.parent !== window) {
     // row is a <label>, so a tap anywhere on it flips the switch.
     toggle: function (opts) {
       const row = el('label', 'ks-row ks-row-toggle');
+      row.setting = { label: opts.label, value: !!opts.checked, onChange: opts.onChange, options: [{ value: false, label: 'Off' }, { value: true, label: 'On' }] };
       row.appendChild(rowText(opts.label, opts.hint));
       const sw = el('span', 'kameko-switch');
       const input = document.createElement('input');
@@ -573,6 +674,7 @@ if (window.parent !== window) {
     // segmented({ label, hint?, options: [{ value, label }], value, onChange(value) })
     segmented: function (opts) {
       const row = el('div', 'ks-row ks-row-stack');
+      row.setting = { label: opts.label, value: opts.value, onChange: opts.onChange, options: opts.options };
       row.appendChild(rowText(opts.label, opts.hint));
       const seg = el('div', 'ks-seg');
       seg.setAttribute('role', 'radiogroup');
@@ -638,16 +740,22 @@ if (window.parent !== window) {
         catch (e) { console.error('KamekoSettings: section "' + id + '" failed to render', e); }
       }
     },
+    // registerGame({ playing(), restart(), restartHint?, setup()?, setupLabel?, setupHint?, help()?, more()?, lang()? })
+    // setupKeeps: going to the set-up screen doesn't end the game. more: [{ id, icon, label, hint?, act, ends? }]
+    registerGame: function (options) {
+      game = options;
+      this.registerSection('game', { tab: 'game', render: renderGameActions });
+    },
+    describe: describe,
+    // A game that plays itself while the music is on. It flips <gamePrefix>_autoPlay.
     registerWatchSection: function(gamePrefix, watchOptions) {
       this.registerSection(gamePrefix + '-watch', {
-        title: 'Watch it play',
+        title: watchOptions.title || 'Watch it play',
+        tab: 'music',
         render: function(container) {
           const isWatching = localStorage.getItem(gamePrefix + '_autoPlay') === 'true';
-
-          // The action comes first: while watching, Take Over is the one
-          // thing you opened the drawer for.
-          const btnAction = document.createElement('button');
-          btnAction.className = isWatching ? 'settings-primary-btn' : 'settings-btn compact';
+          if (watchOptions.hint) container.appendChild(el('p', 'ks-note', watchOptions.hint));
+          const btnAction = el('button', isWatching ? 'settings-primary-btn' : 'settings-btn');
           if (!isWatching) {
             btnAction.appendChild(icon('watch'));
             // Hidden: phones may draw this one as an emoji. The studio's checks find the button by it.
@@ -655,58 +763,16 @@ if (window.parent !== window) {
             glyph.hidden = true;
             btnAction.appendChild(glyph);
           }
-          btnAction.append(isWatching ? 'Take Over / Stop' : 'Watch');
+          btnAction.append(isWatching ? watchOptions.stopLabel || 'Take Over / Stop' : 'Watch');
           btnAction.addEventListener('click', function() {
             localStorage.setItem(gamePrefix + '_autoPlay', isWatching ? 'false' : 'true');
-            // Games that mirror the flag in live state sync it in these hooks —
-            // localStorage alone is invisible to games that don't re-read it per frame.
+            // A game that keeps the flag in memory hears about it here.
             if (isWatching && watchOptions.onStop) watchOptions.onStop();
             if (!isWatching && watchOptions.onStart) watchOptions.onStart();
-            window.KamekoSettings.closeDrawer();
+            closeSettings();
             renderAllGameSections();
           });
           container.appendChild(btnAction);
-
-          function flag(key) { return localStorage.getItem(gamePrefix + key) === 'true'; }
-          function setFlag(key) {
-            return function (on) { localStorage.setItem(gamePrefix + key, on ? 'true' : 'false'); };
-          }
-          const rows = [];
-          if (watchOptions.hasSpeed !== false) {
-            rows.push(ui.segmented({
-              label: 'Speed',
-              options: [
-                { value: 'slow', label: 'Slow' },
-                { value: 'normal', label: 'Normal' },
-                { value: 'fast', label: 'Fast' }
-              ],
-              value: localStorage.getItem(gamePrefix + '_autoPlaySpeed') || 'normal',
-              onChange: function (s) { localStorage.setItem(gamePrefix + '_autoPlaySpeed', s); }
-            }));
-          }
-          if (watchOptions.hasRevealHands) {
-            rows.push(ui.toggle({
-              label: 'Reveal all hands', checked: flag('_revealHands'), onChange: setFlag('_revealHands')
-            }));
-          }
-          // Auto-restart is opt-out: games that don't implement it (keypad-quest,
-          // river-run — no discrete game-over/restart to loop) pass hasAutoRestart:false
-          // so the drawer doesn't show a dead switch (b-26).
-          if (watchOptions.hasAutoRestart !== false) {
-            rows.push(ui.toggle({
-              label: 'Auto-restart match', checked: flag('_autoRestart'), onChange: setFlag('_autoRestart')
-            }));
-          }
-          if (!rows.length) return;
-          // Most players never watch: until they do, the options fold away.
-          if (isWatching) {
-            container.appendChild(ui.group(rows));
-          } else {
-            const more = el('details', 'ks-disclosure');
-            more.appendChild(el('summary', null, 'Watch options'));
-            more.appendChild(ui.group(rows));
-            container.appendChild(more);
-          }
         }
       });
     }
@@ -817,9 +883,10 @@ if (window.parent !== window) {
       base.target = '_top';
       document.head.appendChild(base);
     }
+    let nav = null;
     const pagePath = url => url.pathname.replace(/index(\.html)?$/, '');
     if (pagePath(new URL(galleryPath, location.href)) !== pagePath(location)) {
-      const nav = el('nav');
+      nav = el('nav');
       nav.id = 'settings-nav';
       const navLink = function (id, href, iconName, label) {
         const link = el('a', 'ks-nav-link');
@@ -833,8 +900,30 @@ if (window.parent !== window) {
       if (!overTown && sessionStorage.getItem('arcadeTown_spot') && !document.getElementById('town')) {
         navLink('settings-town-link', basePath + '3d.html', 'town', 'Town');
       }
-      panel.appendChild(nav);
     }
+
+    const tabs = el('div');
+    tabs.id = 'settings-tabs';
+    tabs.setAttribute('role', 'tablist');
+    TABS.forEach(function (id) {
+      const tab = el('button', 'ks-tab');
+      tab.id = 'settings-tab-' + id;
+      tab.type = 'button';
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-controls', 'settings-page-' + id);
+      tab.append(icon(id), el('span', null, tabName(id)));
+      tab.addEventListener('click', function () { showTab(id); });
+      tabs.appendChild(tab);
+    });
+    tabs.addEventListener('keydown', function (e) {
+      const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!step) return;
+      const all = [...tabs.children].filter(t => !t.hidden);
+      const next = all[(all.indexOf(document.activeElement) + step + all.length) % all.length];
+      next.click();
+      next.focus();
+    });
+    panel.appendChild(tabs);
 
     // Body (scrollable)
     const body = document.createElement('div');
@@ -849,25 +938,32 @@ if (window.parent !== window) {
       affordance.style.opacity = isAtBottom ? '0' : '1';
     });
 
-    // Game Specific Section Container
-    const gameSection = document.createElement('div');
-    gameSection.id = 'settings-game-section';
-    body.appendChild(gameSection);
+    // One page per tab, each with the game's own sections first.
+    const pages = {};
+    TABS.forEach(function (id) {
+      const page = pages[id] = el('div', 'ks-page');
+      page.id = 'settings-page-' + id;
+      page.setAttribute('role', 'tabpanel');
+      page.setAttribute('aria-labelledby', 'settings-tab-' + id);
+      const sections = el('div', 'ks-sections');
+      sections.id = 'settings-' + id + '-sections';
+      page.appendChild(sections);
+      body.appendChild(page);
+    });
 
     // ─── Quick game switcher ──────────────────────────────────────────────
     // One-tap jumps between games without going through the gallery.
-    const section = function (title) {
+    const section = function (tab, title) {
       const wrap = el('div', 'ks-section');
       wrap.appendChild(el('h3', 'ks-section-title', title));
-      body.appendChild(wrap);
+      pages[tab].appendChild(wrap);
       return wrap;
     };
     const switcher = document.createElement('div');
     switcher.id = 'settings-game-switcher';
-    GAMES.forEach(function (g) {
+    GAMES.filter(g => g !== currentGame).forEach(function (g) {
       const tile = document.createElement('a');
-      tile.className = 'kameko-switcher-icon' + (g.slug === currentSlug ? ' current' : '');
-      if (g.slug === currentSlug) tile.setAttribute('aria-current', 'page');
+      tile.className = 'kameko-switcher-icon';
       tile.href = basePath + 'games/' + g.slug + '/';
       const cover = document.createElement('img');
       cover.src = basePath + 'shared/covers/' + g.slug + '.svg';
@@ -876,12 +972,12 @@ if (window.parent !== window) {
       tile.append(cover, el('span', null, g.title));
       switcher.appendChild(tile);
     });
-    section('Games').appendChild(switcher);
+    section('game', currentSlug ? 'Other games' : 'Games').appendChild(switcher);
 
     const musicSection = document.createElement('div');
     musicSection.id = 'settings-music-section';
     musicSection.className = 'ks-section';
-    body.appendChild(musicSection);
+    pages.music.prepend(musicSection);
 
     const lookRow = el('div');
     lookRow.id = 'settings-look-row';
@@ -902,7 +998,7 @@ if (window.parent !== window) {
     appDetails.id = 'settings-app-details';
     appDetails.hidden = true;
 
-    section('Arcade').appendChild(ui.group([
+    section('settings', 'Arcade').appendChild(ui.group([
       lookRow,
       ui.action({ id: 'settings-install-btn', icon: 'install', label: 'Install and back up', onClick: openInstall }),
       about,
@@ -946,8 +1042,11 @@ if (window.parent !== window) {
       id: 'dev-mode-checkbox', label: 'Developer mode', checked: isDevMode(), onChange: setDevMode
     }), devToolsContainer);
 
-    panel.appendChild(body);
-    panel.appendChild(affordance);
+    const middle = el('div');
+    middle.id = 'settings-middle';
+    middle.append(body, affordance);
+    panel.appendChild(middle);
+    if (nav) panel.appendChild(nav);
     overlay.appendChild(panel);
 
     // Close on backdrop click

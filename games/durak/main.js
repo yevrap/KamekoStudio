@@ -53,7 +53,6 @@ localizeStatic();
 var $modeToggle   = document.getElementById('mode-toggle');
 var $countToggle  = document.getElementById('count-toggle');
 var $btnPlay      = document.getElementById('btn-play');
-var $btnWatch     = document.getElementById('btn-watch');
 var $btnReplay    = document.getElementById('btn-replay');
 var $passOverlay  = document.getElementById('pass-device-overlay');
 var $humanHand    = document.getElementById('human-hand');
@@ -221,11 +220,6 @@ function tick() {
     showGameOver(state.winnerOutcome, getMatchStats());
     matchOver(state.mode === 'ai' && !!state.winnerOutcome.isYou);
     renderAll();
-    if (localStorage.getItem('durak_autoRestart') === 'true') {
-      setTimeout(function() {
-        if (state.phase === 'gameover') startMatch();
-      }, 2500);
-    }
     return;
   }
   if (state.phase === 'passDevice') return;      // waiting on user tap
@@ -237,7 +231,7 @@ function tick() {
   // Head to head every move hands you the turn, so the nudge is for bigger tables.
   if (p.isHuman && state.mode === 'ai' && state.players.length > 2 && turnSeat !== null && turnSeat !== p.seat) yourTurn();
   turnSeat = p.seat;
-  if (p.isHuman && localStorage.getItem('durak_autoPlay') !== 'true') {
+  if (p.isHuman) {
     if (forcedAction(state.prioritySeat)) scheduleForcedAction(state.prioritySeat, handleAfterAction);
     return;
   }
@@ -281,12 +275,6 @@ $passOverlay.addEventListener('pointerdown', function (e) {
   tick();
 });
 
-function abortDurakAutoPlay() {
-  if (localStorage.getItem('durak_autoPlay') === 'true') {
-    localStorage.setItem('durak_autoPlay', 'false');
-  }
-}
-
 // ── Action buttons ─────────────────────────────────────────────────────────
 
 $humanOptions.addEventListener('pointerdown', function (e) {
@@ -304,7 +292,6 @@ $humanOptions.addEventListener('pointerdown', function (e) {
   else if (action === 'pass') ok = passAttack(seat);
   else if (action === 'done') ok = pileOnPass(seat);
   if (!ok) return;
-  abortDurakAutoPlay();
   handleAfterAction(seat);
 });
 
@@ -333,7 +320,6 @@ wireHandTap($humanHand, '.card-btn', function (data) {
     ok = playAttack(seat, data.cardId);
   }
   if (!ok) return;
-  abortDurakAutoPlay();
   handleAfterAction(seat);
 });
 
@@ -370,7 +356,6 @@ function resolveSelection(action, target) {
   var ok = action === 'transfer' ? playTransfer(sel.seat, sel.cardId)
                                  : playDefense(sel.seat, sel.cardId, target);
   if (!ok) { renderAll(); return; }
-  abortDurakAutoPlay();
   handleAfterAction(sel.seat);
 }
 
@@ -436,27 +421,28 @@ function startMatch() {
 
 $btnPlay.addEventListener('pointerdown', function (e) {
   e.preventDefault();
-  localStorage.setItem('durak_autoPlay', 'false');
   startMatch();
 });
-
-if ($btnWatch) {
-  $btnWatch.addEventListener('pointerdown', function (e) {
-    e.preventDefault();
-    localStorage.setItem('durak_autoPlay', 'true');
-    startMatch();
-  });
-}
 
 $btnReplay.addEventListener('pointerdown', function (e) {
   e.preventDefault();
   startMatch();
 });
 
-// ── Settings panel integration ─────────────────────────────────────────────
+// Back to the start screen, to change the players or the rules.
+function showSetup() {
+  clearAiTimeout();
+  state.phase = 'start';
+  hideOverlays();
+  document.getElementById('start-overlay').classList.remove('hidden');
+  renderAll();
+}
+
+document.getElementById('btn-change-setup').addEventListener('click', showSetup);
+
+// ── The ☰ menu ─────────────────────────────────────────────────────────────
 
 function openLog() {
-  window.KamekoSettings.closeDrawer();
   import('./log.js').then(logModule => {
     var html = '';
     var lastBout = 0;
@@ -478,22 +464,21 @@ function injectDurakSettings() {
   var ui = window.KamekoSettings.ui;
   function inMatch() { return state.phase !== 'start' && state.phase !== 'gameover'; }
 
-  window.KamekoSettings.registerSection('durak-quick-actions', {
-    render: function(container) {
-      container.appendChild(ui.group([
-        ui.action({ icon: 'rules', label: t('act.rulesShort'), onClick: function() {
-          window.KamekoSettings.closeDrawer();
-          window.$rulesOverlay.classList.remove('hidden');
-        } }),
-        ui.action({ icon: 'list', label: t('act.log'), onClick: openLog })
-      ]));
+  window.KamekoSettings.registerGame({
+    lang: getLang,
+    playing: inMatch,
+    restart: startMatch,
+    restartHint: function() { return t('act.restartHint'); },
+    setup: showSetup,
+    setupLabel: function() { return t('act.setup'); },
+    help: function() { window.$rulesOverlay.classList.remove('hidden'); },
+    helpLabel: function() { return t('act.rulesShort'); },
+    more: function() {
+      return [inMatch() && { id: 'log', icon: 'list', label: t('act.log'), act: openLog }];
     }
   });
 
-  // Aids you flip mid-game sit right under the quick actions (drawer-UX Q5),
-  // as switches so their state shows at a glance.
-  window.KamekoSettings.registerSection('durak-aids', {
-    title: function() { return t('set.aids'); },
+  window.KamekoSettings.registerSection('durak-settings', {
     render: function(container) {
       container.appendChild(ui.group([
         ui.toggle({
@@ -513,18 +498,7 @@ function injectDurakSettings() {
             localStorage.setItem('durak_coach', on ? 'true' : 'false');
             renderAll();
           }
-        })
-      ]));
-    }
-  });
-
-  // Persisted preferences. Mode, players and rules are match-scoped and live
-  // on the setup screen (drawer-UX p1-18); AI difficulty shows only during a
-  // match against the computer.
-  window.KamekoSettings.registerSection('durak-settings', {
-    title: function() { return t('set.title'); },
-    render: function(container) {
-      container.appendChild(ui.group([
+        }),
         ui.segmented({
           label: t('set.handSort'),
           options: [
@@ -538,7 +512,7 @@ function injectDurakSettings() {
             renderAll();
           }
         }),
-        (state.mode === 'ai' && inMatch()) ? ui.segmented({
+        (inMatch() ? state.mode : setupMode) === 'ai' ? ui.segmented({
           label: t('set.aiDifficulty'),
           options: [
             { value: 'easy', label: t('set.diffEasy') },
@@ -572,27 +546,6 @@ function injectDurakSettings() {
     }
   });
 
-  window.KamekoSettings.registerWatchSection('durak', { hasRevealHands: true });
-
-  window.KamekoSettings.registerSection('durak-end-round', {
-    when: inMatch,
-    render: function(container) {
-      var btnEnd = document.createElement('button');
-      btnEnd.className = 'settings-danger-btn quiet';
-      btnEnd.textContent = t('act.endRound');
-      btnEnd.addEventListener('click', function(e) {
-        e.preventDefault();
-        window.KamekoSettings.closeDrawer();
-        clearAiTimeout();
-        state.phase = 'gameover';
-        var startOverlay = document.getElementById('start-overlay');
-        if (startOverlay) startOverlay.classList.remove('hidden');
-        var gameoverOverlay = document.getElementById('gameover-overlay');
-        if (gameoverOverlay) gameoverOverlay.classList.add('hidden');
-      });
-      container.appendChild(btnEnd);
-    }
-  });
 }
 
 // Sections are registered once at boot; the drawer re-renders them on every

@@ -2,7 +2,7 @@
 //
 // Complements smoke.mjs (which only checks page load): drives real clicks in
 // headless Chrome and asserts game behavior. Started as the regression suite
-// for the July 2026 Watch Mode fixes; grow it per-flow as bugs teach us where
+// for the July 2026 autoplay fixes; grow it per-flow as bugs teach us where
 // coverage is missing.
 //
 // Run:  npm run e2e        (needs `npm install` once, and Google Chrome)
@@ -61,16 +61,23 @@ function findChrome() {
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-// Click the action button inside a registered watch section
-// ("▶ Watch" when idle, "Take Over / Stop" while watching).
+// A tab of the ☰ menu, by its id: game, settings or music.
+async function menuTab(page, id) {
+  await page.click('#settings-tab-' + id);
+  await sleep(100);
+}
+
+// Click the action button inside a registered watch section, on the Music tab
+// ("▶ Watch" when idle, the way to take over while watching).
 async function clickWatchSectionButton(page, gamePrefix) {
   await page.click('#settings-hamburger-btn');
   await sleep(400);
+  await menuTab(page, 'music');
   const clicked = await page.evaluate(prefix => {
     const section = document.getElementById('game-settings-' + prefix + '-watch');
     if (!section) return 'no-section';
     const btn = [...section.querySelectorAll('button')]
-      .find(b => /Watch|Take Over|Stop/i.test(b.textContent));
+      .find(b => /Watch|Steer it myself/.test(b.textContent));
     if (!btn) return 'no-button';
     const label = btn.textContent.trim();
     btn.click();
@@ -240,24 +247,11 @@ const KQ = base + '/games/keypad-quest/';
 const kqState = page => page.evaluate(async () => {
   const { state } = await import('/games/keypad-quest/state.js');
   return {
-    autoPlay: state.autoPlay, gameState: state.gameState, mode: state.inputMode,
+    gameState: state.gameState, mode: state.inputMode,
     t9buf: state.t9buf, kiLen: (document.getElementById('keyboard-input') || { value: '' }).value.length,
     score: state.score, towers: state.towers.length, wave: state.wave
   };
 });
-// Autoplay progress = it typed ≥2 chars, or already scored / placed a tower.
-const kqProgressed = s => s.t9buf.length >= 2 || s.kiLen >= 2 || s.score > 0 || s.towers > 0;
-
-async function kqWaitForProgress(page, timeoutMs) {
-  const deadline = Date.now() + timeoutMs;
-  let last;
-  while (Date.now() < deadline) {
-    last = await kqState(page);
-    if (kqProgressed(last)) return last;
-    await sleep(500);
-  }
-  throw new Error('no autoplay progress within ' + timeoutMs + 'ms: ' + JSON.stringify(last));
-}
 
 // ── Materials Run ────────────────────────────────────────────────────────────
 
@@ -467,47 +461,6 @@ await test('materials-run: the menu and the scores stop the clock, and the sound
   assert(await page.evaluate(() => window.sounds) === 0, 'muted, but still making sounds');
 });
 
-await test('keypad-quest: menu ▶ Watch starts autoplay (scroll mode)', async page => {
-  await page.goto(KQ, { waitUntil: 'load' });
-  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('keypadQuest_autoPlaySpeed', 'fast'); });
-  await page.click('#btn-spectate');
-  const s = await kqWaitForProgress(page, 10000);
-  assert(s.autoPlay === true, 'state.autoPlay should be true, got ' + JSON.stringify(s));
-});
-
-await test('keypad-quest: drawer "Take Over / Stop" actually stops the typist', async page => {
-  await page.goto(KQ, { waitUntil: 'load' });
-  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('keypadQuest_autoPlaySpeed', 'fast'); });
-  await page.click('#btn-spectate');
-  await kqWaitForProgress(page, 10000);
-
-  const label = await clickWatchSectionButton(page, 'keypadQuest');
-  assert(/Take Over|Stop/i.test(label), 'expected stop button while watching, got: ' + label);
-
-  const s = await kqState(page);
-  assert(s.autoPlay === false, 'state.autoPlay should be false after stop');
-  const ls = await page.evaluate(() => localStorage.getItem('keypadQuest_autoPlay'));
-  assert(ls === 'false', 'localStorage should be false after stop');
-
-  // The typist must be idle now: no input progress over 2.5s of play time.
-  const before = await kqState(page);
-  await sleep(2500);
-  const after = await kqState(page);
-  assert(after.t9buf === before.t9buf && after.score === before.score && after.towers === before.towers,
-    'autoplay kept playing after stop: ' + JSON.stringify({ before, after }));
-});
-
-await test('keypad-quest: drawer "▶ Watch" starts autoplay mid-game', async page => {
-  await page.goto(KQ, { waitUntil: 'load' });
-  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('keypadQuest_autoPlaySpeed', 'fast'); });
-  await page.click('#btn-play'); // manual game, autoplay off
-  await sleep(1000);
-  const label = await clickWatchSectionButton(page, 'keypadQuest');
-  assert(/Watch/i.test(label) && !/Stop/i.test(label), 'expected ▶ Watch button while idle, got: ' + label);
-  const s = await kqWaitForProgress(page, 10000);
-  assert(s.autoPlay === true, 'state.autoPlay should be true after drawer start');
-});
-
 await test('keypad-quest: the help pauses the run and gives it back as it was (p1-52)', async page => {
   await page.goto(KQ, { waitUntil: 'load' });
   await sleep(400);
@@ -541,9 +494,22 @@ await test('keypad-quest: answers and towers make sounds, and the drawer switch 
     AudioScheduledSourceNode.prototype.start = function (...args) { window.sounds++; return start.apply(this, args); };
   });
   await page.goto(KQ, { waitUntil: 'load' });
-  await page.evaluate(() => localStorage.setItem('keypadQuest_autoPlaySpeed', 'fast'));
-  await page.click('#btn-spectate');
-  await page.waitForFunction(() => window.sounds > 8, { timeout: 15000 });
+  await page.evaluate(() => localStorage.setItem('keypadQuest_inputMode', 'keyboard'));
+  await page.reload({ waitUntil: 'load' });
+  await page.click('#btn-play');
+  // Answers the question on the screen, as a player with a keyboard does.
+  const answer = async () => {
+    const [word, before] = await page.evaluate(async () => {
+      const { state } = await import('/games/keypad-quest/state.js');
+      return [state.currentPair.v, state.towers.length];
+    });
+    await page.type('#keyboard-input', word);
+    await page.click('#keyboard-submit');
+    await page.waitForFunction(n => import('/games/keypad-quest/state.js').then(m => m.state.towers.length > n), { timeout: 5000, polling: 100 }, before);
+  };
+  await page.waitForFunction(() => import('/games/keypad-quest/state.js').then(m => m.state.currentPair), { polling: 100 });
+  await answer();
+  await page.waitForFunction(() => window.sounds > 1, { timeout: 15000 });
   await page.evaluate(() => window.KamekoSettings.openDrawer());
   await sleep(300);
   const toggled = await page.evaluate(() => {
@@ -555,23 +521,9 @@ await test('keypad-quest: answers and towers make sounds, and the drawer switch 
   assert(toggled, 'no sound switch, or it was off to begin with');
   assert(await page.evaluate(() => localStorage.getItem('keypadQuest_muted')) === 'true', 'the switch was not saved');
   await page.evaluate(() => { window.KamekoSettings.closeDrawer(); window.sounds = 0; });
-  const towers = (await kqState(page)).towers;
-  await page.waitForFunction(n => import('/games/keypad-quest/state.js').then(m => m.state.towers.length > n), { timeout: 15000, polling: 200 }, towers);
+  await sleep(400);   // the drawer's fade covers the page
+  await answer();
   assert(await page.evaluate(() => window.sounds) === 0, 'muted, but still making sounds');
-});
-
-await test('keypad-quest: keyboard-mode autoplay does not cancel itself', async page => {
-  await page.goto(KQ, { waitUntil: 'load' });
-  await page.evaluate(() => {
-    localStorage.clear();
-    localStorage.setItem('keypadQuest_inputMode', 'keyboard');
-    localStorage.setItem('keypadQuest_autoPlaySpeed', 'fast');
-  });
-  await page.reload({ waitUntil: 'load' });
-  await page.click('#btn-spectate');
-  const s = await kqWaitForProgress(page, 10000);
-  assert(s.autoPlay === true,
-    'autoPlay flipped off — synthetic input events are aborting the typist: ' + JSON.stringify(s));
 });
 
 // ── River Run ────────────────────────────────────────────────────────────────
@@ -593,7 +545,7 @@ await test('river-run: watch + settings sections are registered in the drawer', 
   assert(sections.settings, 'riverRun settings (invert drag) section missing from drawer');
 });
 
-await test('river-run: start-screen ▶ Watch engages autoplay', async page => {
+await test('river-run: start-screen Just watch engages autoplay', async page => {
   await page.goto(RR, { waitUntil: 'load' });
   await sleep(1000);
   await page.evaluate(() => localStorage.clear());
@@ -604,13 +556,13 @@ await test('river-run: start-screen ▶ Watch engages autoplay', async page => {
   assert(started, 'game should have started (start screen still visible)');
 });
 
-await test('river-run: drawer "Take Over / Stop" disengages autoplay', async page => {
+await test('river-run: "Steer it myself" in the menu disengages autoplay', async page => {
   await page.goto(RR, { waitUntil: 'load' });
   await sleep(1000);
   await page.click('#start-watch-button');
   await sleep(1000);
   const label = await clickWatchSectionButton(page, 'riverRun');
-  assert(/Take Over|Stop/i.test(label), 'expected stop button while watching, got: ' + label);
+  assert(label === 'Steer it myself', 'expected the way to take over while watching, got: ' + label);
   assert(await rrAutoPlay(page) === false, 'in-memory autoPlay should be false after stop');
 });
 
@@ -1632,6 +1584,7 @@ await test('town: Durak opens over the town, your music goes on, and Back or its
 
   await page.click('#settings-hamburger-btn');
   await sleep(400);
+  await menuTab(page, 'music');
   await page.click('.ks-song-btn');
   await page.waitForFunction(() => KamekoMusic.isPlaying(), { timeout: 5000 });
   await page.evaluate(() => KamekoSettings.closeDrawer());
@@ -2288,6 +2241,108 @@ await test('town: in VR you sit down at the Durak table, put a card down, and st
   await page.waitForFunction(() => !arcadeTown.vr.isSeated() && arcadeTown.state().door === 'durak', { timeout: 5000 });
 });
 
+await test('town: in VR the menu puts the game first: Durak starts over after a second press, and a page has its own settings', async page => {
+  await playInVR(page, 'keypad-quest');
+  const pick = id => page.evaluate(id => arcadeTown.vr.menu.press(id), id);
+  await page.evaluate(() => arcadeTown.vr.toggleMenu());
+  assert(await page.evaluate(() => arcadeTown.vr.menu.showing()) === 'game', 'the menu does not open on the game');
+  assert(!await pick('do restart'), 'Restart is offered before a run');
+  await pick('close');
+  await page.evaluate(() => gamePage().document.getElementById('btn-play').click());
+  await page.evaluate(() => arcadeTown.vr.toggleMenu());
+  assert(await pick('do restart'), 'no Restart during a run');
+  assert(await page.evaluate(() => arcadeTown.vr.menu.isOpen()), 'Restart did not ask first');
+  await pick('do restart');
+  assert(!await page.evaluate(() => arcadeTown.vr.menu.isOpen()), 'the menu stayed after the second press');
+  await page.evaluate(() => arcadeTown.vr.toggleMenu());
+  await pick('tab options');
+  assert(await pick('set0 keyboard'), 'no choice of how to type');
+  assert(await page.evaluate(() => gamePage().localStorage.getItem('keypadQuest_inputMode')) === 'keyboard', 'the choice did not reach the game');
+  await pick('standUp');
+  await page.waitForFunction(() => !arcadeTown.vr.isSeated(), { timeout: 5000 });
+
+  await page.evaluate(() => { arcadeTown.vr.menu.open(); arcadeTown.vr.menu.press('go durak'); });
+  await page.waitForFunction(() => arcadeTown.state().door === 'durak', { timeout: 5000 });
+  await page.evaluate(() => arcadeTown.vr.panel.press('play'));
+  await page.waitForFunction(() => arcadeTown.vr.isSeated(), { timeout: 5000 });
+  const deck = () => page.evaluate(async () => (await import('/games/durak/state.js')).state.deck.map(c => c.id).join());
+  const first = await deck();
+  await page.evaluate(() => arcadeTown.vr.toggleMenu());
+  await pick('do restart');
+  assert(await deck() === first && await page.evaluate(() => arcadeTown.vr.menu.isOpen()), 'one press already dealt again');
+  await pick('do restart');
+  assert(await deck() !== first && !await page.evaluate(() => arcadeTown.vr.menu.isOpen()), 'the second press did not deal again');
+  await page.evaluate(() => arcadeTown.vr.toggleMenu());
+  await pick('tab options');
+  await pick('set0 hard');
+  assert(await page.evaluate(() => localStorage.getItem('durak_difficulty')) === 'hard', 'the opponent did not change');
+});
+
+// ── The ☰ menu (shared/settings.js) ─────────────────────────────────────────
+
+const GAME_SLUGS = ['durak', 'tysiacha', 'keypad-quest', 'materials-run', 'hidden-object', 'river-run', 'astro-salon', 'pachinko-bazaar',
+  'black-hole-in-one', 'maze-warden', 'blob-zapper'];
+await test('menu: every game opens on its own actions, with three tabs that fit a phone, and only River Run plays itself', async page => {
+  await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
+  for (const slug of GAME_SLUGS) {
+    await page.goto(base + '/games/' + slug + '/', { waitUntil: 'load' });
+    await page.waitForFunction(() => window.KamekoSettings);
+    await page.evaluate(() => KamekoSettings.openDrawer());
+    await sleep(350);
+    const tabs = [];
+    for (const id of ['game', 'settings', 'music']) {
+      if (id !== 'game') await page.tap('#settings-tab-' + id);
+      tabs.push(await page.evaluate(id => {
+        const panel = document.getElementById('settings-panel');
+        const pages = [...panel.querySelectorAll('.ks-page')].filter(p => p.offsetHeight);
+        const small = [...panel.querySelectorAll('button, a, label')].filter(b => b.offsetHeight && b.offsetHeight < 44).map(b => b.textContent.trim());
+        const body = document.getElementById('settings-drawer-body');
+        return { id, up: pages.map(p => p.id).join(), text: pages[0].textContent, small, wide: body.scrollWidth > body.clientWidth };
+      }, id));
+    }
+    for (const tab of tabs) {
+      assert(tab.up === 'settings-page-' + tab.id, `${slug}: ${tab.id} shows ${tab.up}`);
+      assert(!tab.wide, `${slug}: ${tab.id} is too wide`);
+      assert(!tab.small.length, `${slug}: hard to tap: ${tab.small}`);
+      assert(/Watch/.test(tab.text) === (slug === 'river-run' && tab.id === 'music'), `${slug}: Watch on ${tab.id}`);
+    }
+    assert(tabs[0].text.includes('Other games'), slug + ': no way to the other games');
+  }
+});
+
+await test('menu: Durak starts over from it, asks before it throws a game away, and keeps the players and rules', async page => {
+  await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
+  await page.goto(base + '/games/durak/', { waitUntil: 'load' });
+  await page.click('#mode-toggle [data-mode="ai"]');
+  await page.click('#count-toggle [data-count="4"]');
+  await page.click('#btn-play');
+  const look = () => page.evaluate(async () => {
+    const { state } = await import('/games/durak/state.js');
+    return { trump: state.trumpCard.id + state.deck.map(c => c.id), phase: state.phase, players: state.players.length, cards: document.querySelectorAll('#human-hand .card-btn').length };
+  });
+  const first = await look();
+  await page.tap('#settings-hamburger-btn');
+  await sleep(350);
+  await page.tap('#settings-do-restart');
+  assert(/Sure/.test(await page.$eval('#settings-do-restart', b => b.textContent)), 'Restart did not ask');
+  await page.tap('#settings-keep-btn');
+  await sleep(350);
+  assert((await look()).trump === first.trump, 'Keep playing dealt again');
+  await page.tap('#settings-hamburger-btn');
+  await sleep(350);
+  assert(/^Restart/.test(await page.$eval('#settings-do-restart', b => b.textContent.trim())), 'the question was still there');
+  await page.tap('#settings-do-restart');
+  await page.tap('#settings-do-restart');
+  await sleep(350);
+  const next = await look();
+  assert(next.trump !== first.trump && next.players === 4 && next.phase === 'playing' && next.cards === 6, 'a new game: ' + JSON.stringify(next));
+  await page.tap('#settings-hamburger-btn');
+  await sleep(350);
+  await page.tap('#settings-do-setup');
+  await page.tap('#settings-do-setup');
+  await page.waitForSelector('#btn-play', { visible: true, timeout: 3000 });
+});
+
 // ── Shared drawer: Clear All Game Data must not crash (post-token removal) ──
 
 await test('gallery: Clear All Game Data completes without throwing', async page => {
@@ -2297,6 +2352,7 @@ await test('gallery: Clear All Game Data completes without throwing', async page
   page.on('dialog', d => d.accept());
   await page.click('#settings-hamburger-btn');
   await sleep(400);
+  await menuTab(page, 'settings');
   await page.click('#settings-about-btn');
   await sleep(400);
   await page.click('#clear-data-btn');
@@ -2320,9 +2376,6 @@ await test('season: winning at Durak clears its level, the note takes no taps, a
     checkGameOver();
     return KamekoSeason.levels().find(l => l.id === 'durak').cleared;
   });
-  await page.evaluate(() => localStorage.setItem('durak_autoPlay', 'true'));
-  assert(!(await win()), 'a game Watch Mode won must not count');
-  await page.evaluate(() => localStorage.setItem('durak_autoPlay', 'false'));
   assert(await win(), 'the win did not clear the level');
   assert(await page.$eval('#season-note', n => getComputedStyle(n).pointerEvents) === 'none', 'the note is in the way of taps');
 
@@ -2354,6 +2407,7 @@ await test('music: a song plays from the drawer, carries into a game, and stays 
 
   await page.click('#settings-hamburger-btn');
   await sleep(400);
+  await menuTab(page, 'music');
   await page.click('.ks-song-btn');
   await page.waitForFunction(() => window.KamekoMusic.isPlaying(), { timeout: 5000 });
   await page.evaluate(() => {
@@ -2374,6 +2428,7 @@ await test('music: a song plays from the drawer, carries into a game, and stays 
 
   await page.click('#settings-hamburger-btn');
   await sleep(400);
+  await menuTab(page, 'music');
   await page.click('.ks-song-btn');
   const paused = await songState(page);
   assert(!paused.playing && paused.on === 'false', 'tapping the playing song should pause it: ' + JSON.stringify(paused));
@@ -2399,6 +2454,7 @@ await test('music: the volume slider works where the browser ignores audio.volum
   await page.goto(base + '/', { waitUntil: 'load' });
   await page.click('#settings-hamburger-btn');
   await sleep(400);
+  await menuTab(page, 'music');
   await page.click('.ks-song-btn');
   await page.waitForFunction(() => window.KamekoMusic.isPlaying(), { timeout: 5000 });
   const loudness = volume => page.evaluate(async v => {
@@ -2429,6 +2485,7 @@ await test('music: a song that will not load says so and does not break the page
   await page.goto(base + '/', { waitUntil: 'load' });
   await page.click('#settings-hamburger-btn');
   await sleep(400);
+  await menuTab(page, 'music');
   await page.click('.ks-song-btn');
   await sleep(500);
   const s = await songState(page);
@@ -3440,10 +3497,8 @@ await test('durak: moves make a sound, and the drawer switch turns it off for go
     const start = AudioScheduledSourceNode.prototype.start;
     AudioScheduledSourceNode.prototype.start = function (...args) { window.sounds++; return start.apply(this, args); };
   });
-  await page.goto(base + '/games/durak/', { waitUntil: 'load' });
-  await sleep(500);
-  await page.click('#btn-watch');
-  await page.waitForFunction(() => window.sounds > 8, { timeout: 10000 });
+  await durakPlayPinnedDeal(page, 'ai');       // the computers open the game
+  await page.waitForFunction(() => window.sounds > 1, { timeout: 10000 });
   await page.click('#settings-hamburger-btn');
   await sleep(500);
   const toggled = await page.evaluate(() => {
@@ -3456,8 +3511,12 @@ await test('durak: moves make a sound, and the drawer switch turns it off for go
   assert(await page.evaluate(() => localStorage.getItem('durak_muted')) === 'true', 'the switch was not saved');
   await page.keyboard.press('Escape');
   await page.evaluate(() => { window.KamekoSettings.closeDrawer(); window.sounds = 0; });
-  const moves = await page.evaluate(() => import('/games/durak/state.js').then(m => m.state.log.length));
-  await page.waitForFunction(n => import('/games/durak/state.js').then(m => m.state.log.length > n + 2), { timeout: 15000, polling: 300 }, moves);
+  // A new deal, up to your first move or the computer's.
+  await page.evaluate(() => { document.getElementById('settings-do-restart').click(); document.getElementById('settings-do-restart').click(); });
+  await page.waitForFunction(async () => {
+    const { state } = await import('/games/durak/state.js');
+    return state.phase === 'playing' && state.log.length > 0;
+  }, { timeout: 15000, polling: 200 });
   assert(await page.evaluate(() => window.sounds) === 0, 'muted, but still making sounds');
 });
 
@@ -3683,16 +3742,15 @@ await test('durak: shut out after a transfer — the line above your hand names 
 
 // Math.random pinned to 0.3 for the shuffle deals 3 players a hand where
 // CPU 1 holds the lowest trump, 6❤ (8❤ is face up under the deck).
-async function durakPlayPinnedDeal(page, mode, button = '#btn-play') {
+async function durakPlayPinnedDeal(page, mode) {
   await page.goto(DURAK, { waitUntil: 'load' });
   await page.evaluate(() => {
     localStorage.setItem('durak_perevodnoy', 'false');
-    localStorage.removeItem('durak_autoPlaySpeed');
   });
   await page.click('#mode-toggle [data-mode="' + mode + '"]');
   await page.click('#count-toggle [data-count="3"]');
   await page.evaluate(() => { window.__random = Math.random; Math.random = () => 0.3; });
-  await page.click(button);
+  await page.click('#btn-play');
   await page.evaluate(() => { Math.random = window.__random; });
 }
 
@@ -3732,19 +3790,6 @@ await test('durak: the lowest trump leads — a computer holding it attacks firs
   assert(first && first.seat === 1, 'CPU 1 never made the first attack: ' + JSON.stringify(s));
   assert(answered(s.log), 'CPU 2 never answered the opening attack: ' + JSON.stringify(s));
   assert(!/lowest trump/.test(s.status), 'the opening line outlived the first attack: "' + s.status + '"');
-});
-
-await test('durak: Watch Mode — a computer leader opens and the first bout plays out (p1-57)', async page => {
-  await durakPlayPinnedDeal(page, 'ai', '#btn-watch');
-  let s;
-  for (const deadline = Date.now() + 10000; Date.now() < deadline; await sleep(100)) {
-    s = await durakLog(page);
-    if (s.bout >= 2) break;
-  }
-  await page.evaluate(() => localStorage.setItem('durak_autoPlay', 'false'));
-  const first = s.log.find(e => e.type === 'attack');
-  assert(first && first.seat === 1, 'CPU 1 should open the watched match: ' + JSON.stringify(s));
-  assert(s.bout >= 2, 'the first watched bout never finished: ' + JSON.stringify(s));
 });
 
 await test('durak: hot-seat — the pass-device cover goes to the player holding the lowest trump (p1-57)', async page => {

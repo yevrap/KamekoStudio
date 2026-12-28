@@ -7,7 +7,7 @@ import { resizeCanvas, startLoop } from './rendering.js';
 import { startWave, showMenu, clearCP, loadCP, makeTower, getBT } from './gameplay.js';
 import { towerPicture } from './art.js';
 import { isMuted, setMuted } from './sfx.js';
-import { buildT9Pad, buildTowerStrip, setInputMode, updateInputDisplay, updateStreakDisplay, showNextPrompt, handleT9, submitAnswer, buildKeyboardAnswer, showHint, abortKeypadQuestAutoPlay } from './input.js';
+import { buildT9Pad, buildTowerStrip, setInputMode, updateInputDisplay, updateStreakDisplay, showNextPrompt, handleT9, submitAnswer, buildKeyboardAnswer, showHint } from './input.js';
 
 // ─── Start / continue game ────────────────────────────────────────────────────
 
@@ -81,15 +81,13 @@ state.canvas.addEventListener('pointerdown', e => {
 // Keyboard shortcuts (physical keyboard → T9)
 window.addEventListener('keydown', e => {
   if (state.gameState !== 'playing' || state.inputMode === 'keyboard') return;
-  if (e.key === 'Backspace') { abortKeypadQuestAutoPlay(); handleT9('back'); e.preventDefault(); return; }
-  if (e.key === 'Enter' || e.key === ' ') { abortKeypadQuestAutoPlay(); handleT9('ok'); e.preventDefault(); return; }
-  if (/^[0-9]$/.test(e.key)) { abortKeypadQuestAutoPlay(); handleT9(e.key); e.preventDefault(); }
+  if (e.key === 'Backspace') { handleT9('back'); e.preventDefault(); return; }
+  if (e.key === 'Enter' || e.key === ' ') { handleT9('ok'); e.preventDefault(); return; }
+  if (/^[0-9]$/.test(e.key)) { handleT9(e.key); e.preventDefault(); }
 });
 
 // Keyboard mode submit
 document.getElementById('keyboard-submit').addEventListener('click', (e) => {
-  // Auto-typist submits via a synthetic click — only a real tap takes over.
-  if (e.isTrusted) abortKeypadQuestAutoPlay();
   const ki = document.getElementById('keyboard-input');
   const typed = ki.value; ki.value = '';
   submitAnswer(buildKeyboardAnswer(typed)); updateInputDisplay(); ki.focus();
@@ -98,16 +96,12 @@ document.getElementById('keyboard-submit').addEventListener('click', (e) => {
 document.getElementById('keyboard-input').addEventListener('keydown', e => {
   if (e.key === 'Enter') {
     e.preventDefault();
-    abortKeypadQuestAutoPlay();
     const typed = e.target.value; e.target.value = '';
     submitAnswer(buildKeyboardAnswer(typed)); updateInputDisplay(); e.target.focus();
   }
 });
 
 document.getElementById('keyboard-input').addEventListener('input', (e) => {
-  // Only real user typing takes over — the auto-typist dispatches synthetic
-  // (isTrusted=false) input events and must not cancel itself.
-  if (e.isTrusted) abortKeypadQuestAutoPlay();
   const ki = document.getElementById('keyboard-input');
   const filtered = ki.value.replace(/[^a-z0-9]/gi, '');
   if (ki.value !== filtered) ki.value = filtered;
@@ -134,17 +128,10 @@ document.addEventListener('click', e => { const btn = e.target.closest('.mode-bt
 
 // Menu buttons
 document.getElementById('btn-play').addEventListener('click',          () => {
-  state.autoPlay = false; localStorage.setItem('keypadQuest_autoPlay', false);
   startGame('play', false);
 });
 document.getElementById('btn-chill').addEventListener('click',         () => {
-  state.autoPlay = false; localStorage.setItem('keypadQuest_autoPlay', false);
   startGame('chill', false);
-});
-document.getElementById('btn-spectate').addEventListener('click',      () => {
-  state.autoPlay = true; localStorage.setItem('keypadQuest_autoPlay', true);
-  // Auto-play might look better in fast 'play' mode instead of 'chill'
-  startGame('play', false);
 });
 document.getElementById('continue-btn').addEventListener('click',      () => startGame('play', true));
 document.getElementById('btn-choose-decks').addEventListener('click',  showDeckSelector);
@@ -229,6 +216,15 @@ window.addEventListener('keydown', e => {
 function injectKeypadSettings() {
   if (!window.KamekoSettings) return;
 
+  window.KamekoSettings.registerGame({
+    playing: () => state.gameState === 'paused' || state.gameState === 'playing',
+    restart: () => startGame(state.chillMode ? 'chill' : 'play', false),
+    restartHint: 'From wave 1, with the same questions',
+    setup: showMenu,
+    setupHint: 'To change the questions or slow things down',
+    help: openHelp
+  });
+
   window.KamekoSettings.registerSection('kq-input-mode', {
     render: function(container) {
       const ui = window.KamekoSettings.ui;
@@ -242,7 +238,6 @@ function injectKeypadSettings() {
   });
 
   window.KamekoSettings.registerSection('kq-sound', {
-    title: 'Sound',
     render: function(container) {
       container.appendChild(window.KamekoSettings.ui.toggle({
         id: 'kq-sound-toggle',
@@ -253,18 +248,9 @@ function injectKeypadSettings() {
     }
   });
 
-  window.KamekoSettings.registerWatchSection('keypadQuest', {
-    hasRevealHands: false,
-    hasAutoRestart: false,
-    onStart: () => {
-      state.autoPlay = true;
-      if (state.gameState === 'menu') startGame('play', false);
-    },
-    onStop: () => { state.autoPlay = false; }
-  });
-
   window.KamekoSettings.registerSection('kq-game-stats', {
     title: 'This run',
+    tab: 'game',
     when: () => state.gameState === 'paused' || state.gameState === 'playing',
     render: function(container) {
         const acc = state.correctW + state.wrongW > 0 ? Math.round(state.correctW / (state.correctW + state.wrongW) * 100) : 100;
@@ -279,15 +265,6 @@ function injectKeypadSettings() {
         
         const ui = window.KamekoSettings.ui;
         container.appendChild(ui.group(data.map(([label, value]) => ui.value({ label, value }))));
-
-        const quitBtn = document.createElement('button');
-        quitBtn.className = 'settings-danger-btn quiet';
-        quitBtn.textContent = 'End this round';
-        quitBtn.addEventListener('click', () => {
-          window.KamekoSettings.closeDrawer();
-          showMenu();
-        });
-        container.appendChild(quitBtn);
       }
     });
 }

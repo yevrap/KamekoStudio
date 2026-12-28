@@ -8,6 +8,8 @@
 
 ## Log
 
+2026-12-28 — the ☰ menu (arcade) — iterate — **Yev's own read:** "the menu system seems clunky. it's hard to know what the features do and bunch of the games have watch options that don't make much sense", and "restarting a game of durak is somewhat hard and the options are crowded and hard to discover or find useful". Became p1-89.
+
 2026-12-28 — [durak](games/durak/README.md) (arcade, on a phone) — iterate — **Yev's own read:** "on the phone the cards and suits are too small. i want it easier to play and see and know what's going on", and "the highlight for the trump suits are also pretty hard to see". Became p1-88, for [tysiacha](games/tysiacha/README.md) too.
 
 2026-12-28 — [durak](games/durak/README.md) (arcade, installed on a Pixel phone) — bug — **Yev's own read:** "i didn't see a pass option when there should have been one and then later it came back". Pass was cut off below the screen; fixed the same day (p0-20), and confirmed on the Pixel: "it fixed it. it seems like i was closing the app and reopening it and that made it hidden". The other games got the same fix (p1-86).

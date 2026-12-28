@@ -4,7 +4,10 @@ import { buildPegs, assignSpecials, stepPhysics, stepEffects, setSoundCallback }
 import { paintStall, drawTrays, drawPeg, drawOrb, drawClaw, picture, pegPicture } from './art.js';
 
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+const MUTED = 'pachinkoBazaar_muted';
+const isMuted = () => localStorage.getItem(MUTED) === 'true';
 function playSynth(freq, type, duration, vol) {
+    if (isMuted()) return;
     if (audioCtx.state === 'suspended') audioCtx.resume();
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
@@ -377,11 +380,14 @@ $('btn-keep').addEventListener('click', () => {
     $('confirm').classList.add('hidden');
     state.paused = false;
 });
-$('btn-help').addEventListener('click', () => {
-    state.paused = true;
-    $('btn-start').textContent = 'Back to the game';
+function openHelp() {
+    if (state.mode !== 'howto') {
+        state.paused = true;
+        $('btn-start').textContent = 'Back to the game';
+    }
     $('howto').classList.remove('hidden');
-});
+}
+$('btn-help').addEventListener('click', openHelp);
 $('btn-resume').addEventListener('click', () => {
     state.paused = false;
     $('paused').classList.add('hidden');
@@ -394,11 +400,29 @@ document.addEventListener('visibilitychange', () => {
     }
 });
 
-document.addEventListener('settingsOpened', () => {
-    if (state.mode === 'drop') {
-        state.paused = true;
-        $('paused').classList.remove('hidden');
-    }
+let menuPaused = false;
+window.addEventListener('settingsOpened', () => {
+    menuPaused = !state.paused;
+    state.paused = true;
+});
+window.addEventListener('settingsClosed', () => {
+    if (menuPaused) state.paused = false;
+    menuPaused = false;
+});
+
+window.KamekoSettings?.registerGame({
+    playing: () => state.mode !== 'howto' && state.mode !== 'over',
+    restart,
+    restartHint: 'From round 1, with an empty bag',
+    help: openHelp
+});
+window.KamekoSettings?.registerSection('pb-sound', {
+    render: container => container.appendChild(window.KamekoSettings.ui.toggle({
+        id: 'pb-sound-toggle',
+        label: 'Sound effects',
+        checked: !isMuted(),
+        onChange: on => localStorage.setItem(MUTED, String(!on))
+    }))
 });
 
 function init() {

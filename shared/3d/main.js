@@ -374,7 +374,7 @@ function run() {
         const here = nearestOpen(spot);
         gameScreen = createGameScreen(scene, game, here, {
             back: closeGame,
-            menu: () => vr.menu.toggle(),
+            menu: () => vr.toggleMenu(),
             left() {
                 gameScreen = null;
                 door = null;                             // shows the new best score
@@ -396,7 +396,7 @@ function run() {
         if (!durakTable) {
             const at = doors.find(d => d.game.slug === 'durak');
             durakTable = createDurakTable(scene, at, {
-                stand: () => vr.hopTo(nearestOpen(at.stand)), menu: () => vr.menu.toggle(), height: vr.fitTable
+                stand: () => vr.hopTo(nearestOpen(at.stand)), menu: () => vr.toggleMenu(), height: vr.fitTable
             });
         }
         vr.sit(durakTable);
@@ -713,6 +713,7 @@ function run() {
     // The same without walking there, from the ☰ menu.
     if (window.KamekoSettings) window.KamekoSettings.registerSection('town-changes', {
         title: 'Town',
+        tab: 'game',
         when: () => entered && !changing && !playing && !reading,
         render(container) {
             const { ui, closeDrawer } = window.KamekoSettings;

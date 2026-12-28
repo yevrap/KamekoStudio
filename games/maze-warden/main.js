@@ -94,8 +94,15 @@ window.addEventListener('settingsClosed', function () {
 });
 
 if (window.KamekoSettings) {
+  window.KamekoSettings.registerGame({
+    playing: function () { return state.phase !== 'gameover' && !dom.howtoOverlay.classList.contains('show'); },
+    restart: function () { resumeGame(); resetGame(); },
+    restartHint: 'From wave 1, with an empty board',
+    help: openHelp,
+    more: function () { return [state.phase !== 'gameover' && { id: 'upgrades', icon: 'list', label: 'Upgrades', hint: 'Spend essence, and keep what you buy', act: function () { openMirror(false); } }]; }
+  });
+
   window.KamekoSettings.registerSection('mw-sound', {
-    title: 'Sound',
     render: function (container) {
       container.appendChild(window.KamekoSettings.ui.toggle({
         id: 'mw-sound-toggle',

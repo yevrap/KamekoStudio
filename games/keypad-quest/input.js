@@ -370,72 +370,9 @@ export function buildT9Pad() {
     if (key.id) btn.id = key.id;
     btn.innerHTML = '<span class="kn">'+key.n+'</span>' + (key.l ? '<span class="kl">'+key.l+'</span>' : '');
     const k = key.a || key.n;
-    btn.addEventListener('pointerdown', e => { e.preventDefault(); btn.classList.add('pressed'); abortKeypadQuestAutoPlay(); handleT9(k); });
+    btn.addEventListener('pointerdown', e => { e.preventDefault(); btn.classList.add('pressed'); handleT9(k); });
     btn.addEventListener('pointerup',    () => btn.classList.remove('pressed'));
     btn.addEventListener('pointerleave', () => btn.classList.remove('pressed'));
     pad.appendChild(btn);
-  }
-}
-
-// ─── Auto Play ────────────────────────────────────────────────────────────────
-
-export function abortKeypadQuestAutoPlay() {
-  if (state.autoPlay) {
-    state.autoPlay = false;
-    localStorage.setItem('keypadQuest_autoPlay', 'false');
-  }
-}
-
-export function updateAutoPlay(ts) {
-  if (!state.currentPair || state.gameState !== 'playing') return;
-  const hasEnemies = state.enemies.some(e => !e.dead);
-  if (!hasEnemies) return;
-
-  const speed = localStorage.getItem('keypadQuest_autoPlaySpeed') || 'normal';
-  const delay = speed === 'slow' ? 350 : (speed === 'fast' ? 40 : 120);
-  if (ts - state.lastAutoTypeTs > delay) {
-    state.lastAutoTypeTs = ts;
-    const v = state.currentPair.v;
-    
-    if (state.inputMode === 'keyboard') {
-      const ki = document.getElementById('keyboard-input');
-      const typed = ki.value;
-      const expected = v.toLowerCase();
-      const alphanumExpected = expected.replace(/[^a-z0-9]/gi, '');
-      if (typed.length < alphanumExpected.length) {
-        ki.value += alphanumExpected[typed.length];
-        ki.dispatchEvent(new Event('input'));
-      } else {
-        document.getElementById('keyboard-submit').click();
-      }
-    } else if (state.inputMode === 'predict') {
-      if (state.t9pos < v.length) {
-        let expected = v[state.t9pos].toLowerCase();
-        if (!/[a-z0-9]/.test(expected)) {
-          state.t9pos++;
-          updateInputDisplay();
-        } else {
-          if (/^[0-9]$/.test(expected)) {
-            handleT9(expected);
-          } else {
-            let foundKey = '';
-            for (const k in T9_MAP) {
-              if (T9_MAP[k].includes(expected)) { foundKey = k; break; }
-            }
-            if (foundKey) handleT9(foundKey);
-            else { state.t9pos++; updateInputDisplay(); }
-          }
-        }
-      } else {
-        handleT9('ok');
-      }
-    } else if (state.inputMode === 'scroll') {
-      if (state.t9buf.length < v.length) {
-        state.t9buf += v[state.t9buf.length];
-        autoFillScrollSpecials();
-      } else {
-        submitAnswer(state.t9buf);
-      }
-    }
   }
 }
