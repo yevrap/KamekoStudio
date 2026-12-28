@@ -100,7 +100,7 @@ export function newDeal() {
     }
     
     render();
-    later(bidStep, getDelay(400, 1400));
+    later(bidStep, getDelay(1400));
 }
 
 // ── Bidding ──────────────────────────────────────────────────────────────
@@ -121,7 +121,7 @@ export function bidStep() {
         state.talon = []; // Discard talon in Raspasy
         announce('raspasy', {});
         render();
-        later(step, getDelay(400, 1400));
+        later(step, getDelay(1400));
         return;
     }
     
@@ -132,10 +132,9 @@ export function bidStep() {
 
     if (state.bidTurn === 0) {
         logHumanHint();
-        if (state.autoPlay) later(() => aiDoBid(0), getDelay(200, 900) + Math.random() * 500);
     }
     render();
-    if (state.bidTurn !== 0) later(() => aiDoBid(state.bidTurn), getDelay(200, 900) + Math.random() * 500);
+    if (state.bidTurn !== 0) later(() => aiDoBid(state.bidTurn), getDelay(900) + Math.random() * 500);
 }
 
 export function humanBid(pass) {
@@ -170,10 +169,9 @@ function winBidding(p) {
         if (p === 0) { 
             logHumanHint(); 
             render(); 
-            if (state.autoPlay) later(() => aiDoExchange(0), getDelay(200, 1200));
         }
-        else { render(); later(() => aiDoExchange(p), getDelay(200, 1200)); }
-    }, getDelay(500, 2200));
+        else { render(); later(() => aiDoExchange(p), getDelay(1200)); }
+    }, getDelay(2200));
 }
 
 // ── Exchange ─────────────────────────────────────────────────────────────
@@ -202,7 +200,7 @@ export function startPlay() {
     state.trick = [];
     state.trickNum = 1;
     render();
-    later(step, getDelay(300, 900));
+    later(step, getDelay(900));
 }
 
 // ── Play ─────────────────────────────────────────────────────────────────
@@ -211,11 +209,10 @@ export function step() {
     if (state.phase !== 'play') return;
     if (state.trick.length < 3 && state.turn === 0) {
         logHumanHint();
-        if (state.autoPlay) later(() => aiDoMove(0), getDelay(200, 800) + Math.random() * 450);
     }
     render();
-    if (state.trick.length === 3) { later(resolveTrick, getDelay(400, 1250)); return; }
-    if (state.turn !== 0) later(() => aiDoMove(state.turn), getDelay(200, 800) + Math.random() * 450);
+    if (state.trick.length === 3) { later(resolveTrick, getDelay(1250)); return; }
+    if (state.turn !== 0) later(() => aiDoMove(state.turn), getDelay(800) + Math.random() * 450);
 }
 
 export function playCard(p, card, declare) {
@@ -228,7 +225,7 @@ export function playCard(p, card, declare) {
         state.players[p].marriages.push(card.s);
         announce('marriage', { p, suit: card.s });
         chime();
-        if (p === 0 && !state.autoPlay) globalThis.KamekoSeason?.report('tysiacha', { marriage: 1 });
+        if (p === 0) globalThis.KamekoSeason?.report('tysiacha', { marriage: 1 });
     }
     logEvent('play', { p, card, isLead: state.trick.length === 0, trump: state.trump });
     state.trick.push({ p, card });
@@ -252,7 +249,7 @@ export function resolveTrick() {
         state.leader = winner;
         state.turn = winner;
         state.trickNum++;
-        if (state.trickNum > 8) { later(endDeal, getDelay(400, 1000)); render(); return; }
+        if (state.trickNum > 8) { later(endDeal, getDelay(1000)); render(); return; }
         step();
     });
 }

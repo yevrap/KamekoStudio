@@ -3,7 +3,7 @@
 
 ## Inbox
 
-*(empty)*
+- [ ] **Music visualizers.** Yev, 2026-12-28: "i like the idea of visualizers for the music but that's not the current state of things". Watching a game play itself isn't one, except River Run for now. Something made to be looked at that moves with the song: the river, the town's sky, or a page of its own. Not asked for yet.
 
 ## Backlog
 

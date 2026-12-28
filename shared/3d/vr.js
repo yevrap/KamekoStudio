@@ -6,6 +6,7 @@ import { hopArc, groundAt, groundToward, walk, canStand, nearestOpen, findPath }
 import { createHandheld } from '../vr/handheld.js';
 import { createPanel } from './panel.js';
 import { createLender } from './lend.js';
+import { gameTabs } from '../vr/game-tab.js';
 import { townTabs } from './vr-menu.js';
 import { loadMoving, saveMoving, readSticks, snapTo, CLOSE_BY, PACE, RUN } from './moving.js';
 import { createHandSticks } from './hand-stick.js';
@@ -54,7 +55,7 @@ export function createVR({ renderer, scene, camera, rig, music, inView, places, 
     const panel = createPanel(rig, {
         turnLeft: () => turnStep(1),
         turnRight: () => turnStep(-1),
-        menu: () => menu.toggle(),
+        menu: () => toggleMenu(),
         play: onPlay
     });
     let kind = 'controller';
@@ -68,14 +69,18 @@ export function createVR({ renderer, scene, camera, rig, music, inView, places, 
             if (height && !table) blinkThen(() => { sitOrStand(); standAt(head.position.x, head.position.z); });
         }
     };
+    // At a table or a game's screen, the menu is about that game first. describe: see game-tab.js.
+    const ofTown = townTabs({ places: shortcuts, moving: choices, music, kind: () => kind, go(id) { menu.close(); goThere(id); }, seated: () => Boolean(table) });
+    const ofGame = () => table && table.describe && table.describe() ? gameTabs({ describe: table.describe, close: () => menu.close(), redraw: () => menu.redraw() }) : [];
     const menu = createHandheld({
         THREE, rig,
-        tabs: townTabs({ places: shortcuts, moving: choices, music, kind: () => kind, go(id) { menu.close(); goThere(id); } }),
+        tabs: () => [...ofGame(), ...ofTown()],
         footer: () => [
             ...table ? [{ id: 'standUp', text: table.wayOut || 'Stand up', act() { menu.close(); standUp(); } }] : [],
             { id: 'leave', text: 'Leave VR', act: () => xr.getSession().end() }
         ]
     });
+    const toggleMenu = from => { const [first] = ofGame(); menu.toggle(from, first && first.id); };
     const hideHelp = () => { if (menu.showing() === 'help') menu.close(); };
 
     const sticks = createHandSticks(rig);
@@ -314,7 +319,7 @@ export function createVR({ renderer, scene, camera, rig, music, inView, places, 
     function act(hand, action) {
         const grabbed = action.grab && !hand.grabbing, letGo = !action.grab && hand.grabbing;
         hand.grabbing = action.grab;
-        if (action.menu) menu.toggle(hand.pointer);
+        if (action.menu) toggleMenu(hand.pointer);
         if (letGo && menu.holds(hand.pointer)) return menu.drop(hand.pointer);
         if (grabbed && hand.on && hand.on.menu) return menu.grab(hand.pointer);
         if (table) {
@@ -561,6 +566,7 @@ export function createVR({ renderer, scene, camera, rig, music, inView, places, 
         head,
         panel,
         menu,
+        toggleMenu,
 
         // Sit down at a card table (durak-table.js), facing north, and stand up from it.
         sit(at) {

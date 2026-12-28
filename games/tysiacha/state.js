@@ -11,8 +11,6 @@ export function newPlayer(name) {
 export const state = {
     session: 0,
     coach: false,
-    autoPlay: false,
-    autoRestart: false,
     difficulty: 'normal',   // easy | normal | hard — applies live, persisted in main.js
     settings: {
         targetScore: 500,
@@ -100,10 +98,6 @@ export function nextActive(from) {
     return t;
 }
 
-export function getDelay(fastMs, normalMs, slowMs = normalMs * 1.5) {
-    if (typeof localStorage === 'undefined') return 0;
-    const speed = localStorage.getItem('tysiacha_autoPlaySpeed') || 'normal';
-    if (speed === 'fast') return fastMs;
-    if (speed === 'slow') return slowMs;
-    return normalMs;
+export function getDelay(ms) {
+    return typeof localStorage === 'undefined' ? 0 : ms;   // no waiting in the unit tests
 }

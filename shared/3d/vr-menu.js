@@ -33,8 +33,9 @@ const MENU_HELP = {
 };
 
 // places: [{ id, text, group, here }]. go(id) takes you to one. moving: { get, set }.
-// music: { isOn, toggle }. kind(): 'hand' or 'controller'.
-export function townTabs({ places, go, moving, music, kind }) {
+// music: { isOn, toggle }. kind(): 'hand' or 'controller'. seated(): a game's tabs are there too,
+// and one of them is called Settings.
+export function townTabs({ places, go, moving, music, kind, seated = () => false }) {
     const onOff = (key, label, isOn, set) => ({ key, label, options: [['off', 'Off', false], ['on', 'On', true]]
         .map(([value, text, on]) => ({ value, text, on: isOn() === on, act: () => { if (isOn() !== on) set(on); } })) });
 
@@ -44,7 +45,7 @@ export function townTabs({ places, go, moving, music, kind }) {
             return { fields: [...new Set(all.map(p => p.group))].map(group => ({ key: 'go', label: group,
                 options: all.filter(p => p.group === group).map(p => ({ value: p.id, text: p.text, on: p.here, act: () => go(p.id) })) })) };
         } },
-        { id: 'settings', text: 'Settings', make() {
+        { id: 'settings', text: seated() ? 'Town' : 'Settings', make() {
             const now = moving.get();
             return {
                 fields: [

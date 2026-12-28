@@ -31,7 +31,7 @@ A trivia-typing tower defense hybrid: answer flashcard-style Q&A pairs (World Ca
 - **Tower placement is fully automatic** (`bestSlot()` greedily maximizes distance from existing towers); the player can drag-reposition an already-placed tower by tapping it then tapping an empty slot, but can't choose where a new one lands.
 - **Upgrades are automatic and random** — `upgradeRandom()` bumps one random tower's level every 10th correct answer, free, no player choice of target or stat.
 - **Waves scale forever**: enemy HP ×1.2/wave, speed ×1.03/wave, more enemies per wave (`5 + wave×2`). **There is no lose condition** — enemies that aren't killed in time just keep orbiting; nothing costs the player anything. This was a deliberate 2026-07-11 call (Dev Log: "Keypad Quest operates on continuous, endless waves and has no discrete game-over state"), made in the context of removing a dead Auto-Restart toggle, not a considered "should this game have stakes" design decision.
-- **Chill/Practice mode** halves enemy speed, otherwise identical. **Watch/Spectate mode** runs a "Virtual Typist" auto-player that types real answers into whichever input mode is active.
+- **Chill/Practice mode** halves enemy speed, otherwise identical.
 - **Progress persists**: high wave, best-clear-time per wave, and a checkpoint (every 5th wave, resumable from the menu) all save to `localStorage`.
 - **Sound** (p2-48): right and wrong answers, tower shots, enemies going down, a cleared wave and a new best time. The right-answer sound climbs with the streak. A switch in the drawer turns it off.
 - **Help** (p1-52): the ? in the header or *How to play* on the start screen. It pauses the run.
@@ -70,4 +70,4 @@ How the code in `games/keypad-quest/` works, for anyone changing it:
 - **Active deck selection:** `keypadQuest_activeDeckIds` — array of IDs from built-in + user decks.
 - **Deck share/import:** Plain text format (`# Name\nkey: value`). Share links use `?import=<base64-json>` — parsed on `init()`, URL cleaned with `history.replaceState`.
 - **Wave flow:** Continuous — `endWave()` calls `startWave(wave+1)` immediately. No summary screen. `startWave` only calls `showNextPrompt()` if `currentPair === null` (i.e. game start / checkpoint resume) — wave transitions never disturb the active question.
-- **Drawer:** `main.js` registers the input mode selector, the Watch Mode section and a "Current Run" stats section that shows only during a run. The drawer rebuilds them each time it opens.
+- **☰ menu:** Game has Restart, the start screen and how the run is going; Settings has how you type and sound. The auto-player that typed answers by itself was taken out on 2026-12-28 (p1-89): Yev found that the watch options "don't make much sense".

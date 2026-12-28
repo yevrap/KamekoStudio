@@ -25,7 +25,6 @@ document.addEventListener('DOMContentLoaded', () => {
     dom.ground = document.getElementById('ground');
     dom.pull = document.getElementById('pull');
     dom.playAgainButtonLose = document.getElementById('play-again-button-lose');
-    dom.startSpectateButton = document.getElementById('start-spectate-button');
     dom.menuButton = document.getElementById('menu-button');
     dom.topScoresButton = document.getElementById('top-scores-button');
     dom.topScoresOverlay = document.getElementById('top-scores-overlay');
@@ -44,33 +43,39 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('back-button').addEventListener('click', goToStartScreen);
     dom.startScoreButton.addEventListener('click', () => {
         localStorage.setItem('lastPlayed_materialsRun', Date.now());
-        localStorage.setItem('materialsRun_autoPlay', 'false');
         startGame('score');
     });
     dom.startSurvivalButton.addEventListener('click', () => {
         localStorage.setItem('lastPlayed_materialsRun', Date.now());
-        localStorage.setItem('materialsRun_autoPlay', 'false');
         startGame('survival');
     });
-    if (dom.startSpectateButton) {
-        dom.startSpectateButton.addEventListener('click', () => {
-            localStorage.setItem('lastPlayed_materialsRun', Date.now());
-            localStorage.setItem('materialsRun_autoPlay', 'true');
-            startGame('score'); // Spectate defaults to Score Attack
-        });
-    }
     dom.menuButton.addEventListener('click', goToStartScreen);
     dom.topScoresButton.addEventListener('click', showTopScores);
     dom.closeTopScoresButton.addEventListener('click', hideTopScores);
 
     const howto = document.getElementById('howto-overlay');
-    document.getElementById('howto-button').addEventListener('click', () => { howto.style.display = 'flex'; });
-    document.getElementById('close-howto-button').addEventListener('click', () => { howto.style.display = 'none'; });
+    const openHowto = () => {
+        howto.style.display = 'flex';
+        state.paused = state.gameState === 'playing';
+    };
+    document.getElementById('howto-button').addEventListener('click', openHowto);
+    document.getElementById('close-howto-button').addEventListener('click', () => {
+        howto.style.display = 'none';
+        state.paused = false;
+    });
 
     new MutationObserver(drawGround).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
     fitBoard({ reshape: true });
     goToStartScreen(); // Show the initial menu
+
+    window.KamekoSettings?.registerGame({
+        playing: () => state.gameState === 'playing',
+        restart: () => startGame(state.currentGameMode),
+        setup: goToStartScreen,
+        help: openHowto,
+        more: () => [{ id: 'scores', icon: 'list', label: 'Best scores', act: showTopScores }]
+    });
 });
 
 // --- Settings pause/resume ---
@@ -84,11 +89,7 @@ window.addEventListener('settingsClosed', () => {
 
 // --- Register Settings Drawer Section ---
 if (window.KamekoSettings) {
-    window.KamekoSettings.registerWatchSection('materialsRun', {
-        hasRevealHands: false
-    });
     window.KamekoSettings.registerSection('mr-sound', {
-        title: 'Sound',
         render: container => container.appendChild(window.KamekoSettings.ui.toggle({
             id: 'mr-sound-toggle',
             label: 'Sound effects',

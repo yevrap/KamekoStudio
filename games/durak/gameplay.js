@@ -439,7 +439,7 @@ function recordMatchResult(outcome) {
   var key = outcome === 'win' ? 'durak_wins' : outcome === 'loss' ? 'durak_losses' : 'durak_draws';
   var count = parseInt(localStorage.getItem(key), 10) || 0;
   localStorage.setItem(key, String(count + 1));
-  if (outcome === 'win' && localStorage.getItem('durak_autoPlay') !== 'true') {
+  if (outcome === 'win') {
     globalThis.KamekoSeason?.report('durak', { win: 1, bigWin: state.players.length >= 4 ? 1 : 0 });
   }
 }

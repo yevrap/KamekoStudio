@@ -59,6 +59,7 @@ export function pushedThrough(THREE, mesh, tip, finger) {
 
 const W = 1200, H = 900;
 const EDGE = 40, LABEL = 220, GAP = 12, CHIP = 68, SWATCH = 54;
+const ACTION = 450;                  // the least a button with its explanation beside it takes
 const TOP = 124, FOOT = 112;         // the title's strip, and the buttons' strip
 
 export function createMenu(THREE) {
@@ -108,14 +109,19 @@ export function createMenu(THREE) {
         }
     }
 
-    // Puts a field's options in lines, and says how tall it is.
-    function layField(field) {
+    // Puts a field's options in lines, and says how tall it is. A field with a hint is one
+    // button, with the hint beside it. label: how much room the labels get.
+    function layField(field, label) {
+        if (field.hint) {
+            const [option] = field.options;
+            return { field, chips: [{ option, x: EDGE, y: 0, w: Math.max(ACTION, wide(option.text)) }], h: CHIP + 20 };
+        }
         const chips = [];
-        let x = EDGE + LABEL, y = 0;
+        let x = EDGE + label, y = 0;
         for (const option of field.options) {
             const w = option.color ? SWATCH : wide(option.text);
             if (x + w > W - EDGE) {
-                x = EDGE + LABEL;
+                x = EDGE + label;
                 y += CHIP + GAP;
             }
             chips.push({ option, x, y, w });
@@ -167,9 +173,10 @@ export function createMenu(THREE) {
         tab = now;
 
         // As many fields as fit; the rest are on the next page.
+        const label = spec.labels || LABEL;
         const pages = [[]];
         let left = H - FOOT - y;
-        for (const laid of (spec.fields || []).map(layField)) {
+        for (const laid of (spec.fields || []).map(field => layField(field, label))) {
             if (laid.h > left && pages.at(-1).length) {
                 pages.push([]);
                 left = H - FOOT - y;
@@ -181,7 +188,14 @@ export function createMenu(THREE) {
         for (const { field, chips, h } of pages[page]) {
             g.textAlign = 'left';
             g.fillStyle = '#d9d0ff';
-            g.fillText(field.label, EDGE, y + CHIP / 2 + 2, LABEL - 16);
+            if (field.hint) {
+                const from = EDGE + chips[0].w + 28;
+                font(29, 400);
+                g.fillText(field.hint, from, y + CHIP / 2 + 2, W - EDGE - from);
+                font(32);
+            } else {
+                g.fillText(field.label, EDGE, y + CHIP / 2 + 2, label - 16);
+            }
             for (const { option, x, y: down, w } of chips) chip(`${field.key} ${option.value}`, x, y + down, w, option);
             y += h;
         }
@@ -201,7 +215,8 @@ export function createMenu(THREE) {
     return {
         mesh,
         shown: () => mesh.visible,
-        // make() returns { title, close, text, tabs, fields, buttons, footer }; every choice has an act.
+        // make() returns { title, close, text, tabs, fields, labels, buttons, footer }; every choice has an act.
+        // fields: [{ key, label, options }], or [{ key, hint, options: [one] }] for a button with its explanation.
         show(next) {
             make = next;
             page = 0;

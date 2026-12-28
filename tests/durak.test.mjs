@@ -11,7 +11,7 @@ import {
   legalTransfer, playTransfer, defenseTargetIndex, defenseTargets, forcedAction, playForcedAction,
   shutOutOfThrowIn
 } from '../games/durak/gameplay.js';
-import { _test_aiTurn, speedMultiplier, aiThinkMs, AI_FORCED_MS } from '../games/durak/ai.js';
+import { _test_aiTurn, aiThinkMs, AI_FORCED_MS } from '../games/durak/ai.js';
 import { fieldLayout, pairHeight } from '../games/durak/layout.js';
 import { eventText, leadText } from '../games/durak/log.js';
 
@@ -949,22 +949,14 @@ test('AI Hard: Protects self in endgame by defending with highest trump if force
   assert.equal(state.field.defenses[0].value, 11);
 });
 
-test('speedMultiplier: slow/normal/fast scale the Auto Play delay distinctly (p2-27)', () => {
-  assert.equal(speedMultiplier('slow'), 2);
-  assert.equal(speedMultiplier('normal'), 1);
-  assert.equal(speedMultiplier('fast'), 0.3);
-  assert.equal(speedMultiplier(undefined), 1); // unknown/missing speed falls back to normal pacing
-});
-
 // ─── Pacing: a forced AI move doesn't "think" (p1-55) ───────────────────────
 
 test('aiThinkMs: a forced Pass/Done/Take is a short beat; a real decision takes 400–700ms', () => {
-  assert.equal(aiThinkMs(true, 'normal', 0.99), AI_FORCED_MS);
+  assert.equal(aiThinkMs(true, 0.99), AI_FORCED_MS);
   assert.ok(AI_FORCED_MS < 400);
-  assert.equal(aiThinkMs(false, 'normal', 0), 400);
-  assert.equal(aiThinkMs(false, 'normal', 0.999), 699);
-  assert.ok(aiThinkMs(false, 'normal', 0) > 300, 'must outlast the 300ms card flight');
-  assert.equal(aiThinkMs(true, 'fast', 0), Math.round(AI_FORCED_MS * 0.3));   // Watch speed still scales it
+  assert.equal(aiThinkMs(false, 0), 400);
+  assert.equal(aiThinkMs(false, 0.999), 699);
+  assert.ok(aiThinkMs(false, 0) > 300, 'must outlast the 300ms card flight');
 });
 
 // ─── Field layout: pairs never overlap and always fit (p1-55) ───────────────

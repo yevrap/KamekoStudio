@@ -24,7 +24,7 @@ All of these are Claude's proposals; Yev asked for the idea, not the details.
 - **Three goals per game, taking turns,** so a season's set returns after twelve weeks.
 - **Starts and ends by the device's own calendar.** There is no server. Changing the clock cheats only yourself.
 - **Nothing is lost by missing one.** No streaks, no "last chance" messages. A medal stays in the save even if a goal changes later.
-- **Watch Mode earns nothing.** Playing Durak at the VR table counts.
+- **River Run steering itself earns nothing.** Playing Durak at the VR table counts.
 
 ## Changing it
 

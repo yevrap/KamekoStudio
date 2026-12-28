@@ -56,19 +56,7 @@ if (!dom.ctx) {
     init(); // Initial call
 }
 
-function injectBlobZapperSettings() {
-    if (!window.KamekoSettings) return;
-    window.KamekoSettings.registerWatchSection('blobZapper', {
-        hasRevealHands: false
-    });
-}
-
-injectBlobZapperSettings();
-
-const btnWatch = document.getElementById('btn-watch');
-if (btnWatch) {
-    btnWatch.addEventListener('click', () => {
-        localStorage.setItem('blobZapper_autoPlay', 'true');
-        init(); // Restart game in auto-play
-    });
-}
+window.KamekoSettings?.registerGame({
+    playing: () => !state.isGameOver,
+    restart: init
+});

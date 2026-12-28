@@ -36,8 +36,6 @@ export const state = {
   t9pos: 0,
   
   // Auto Play
-  autoPlay: localStorage.getItem('keypadQuest_autoPlay') === 'true',
-  lastAutoTypeTs: 0,
 
   // Canvas / geometry
   canvas: canvas,

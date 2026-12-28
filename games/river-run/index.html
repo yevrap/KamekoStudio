@@ -270,9 +270,9 @@
                     <button id="start-button">Start</button>
                     <button id="start-vr-button" style="display: none">Play in VR</button>
                     <button id="start-mode">Endless</button>
-                    <button id="start-watch-button">▶ Watch</button>
+                    <button id="start-watch-button">Just watch</button>
                     <button id="start-sound"></button>
-                    <button id="start-controls">Controls</button>
+                    <button id="start-controls">Settings</button>
                 </div>
             </div>
         </div>
@@ -1580,15 +1580,18 @@
         const save = (key, value) => localStorage.setItem(key, value);
         const placeFire = side => { fireSide = side === 'left' ? 'left' : 'right'; controlsBar.classList.toggle('fire-left', fireSide === 'left'); };
         function setAutoFire(on) { autoFire = on; save('riverRun_autoFire', on); explain(); }
-        /** The start card's three lines, for the controls this player has. */
         function explain() {
+            howTo.replaceChildren(...howToLines().map(text => Object.assign(document.createElement('span'), { textContent: text })));
+        }
+        /** How to play in three lines, for the controls this player has. */
+        function howToLines() {
             const touch = window.matchMedia('(pointer: coarse)').matches;
-            howTo.replaceChildren(...[
+            return [
                 'Get to the sea. Pick a side at each fork.',
                 'Dodge what floats, or shoot it for 5 points.',
                 (touch ? 'Drag to steer. ' : 'Steer with the mouse or ← →. ') + (autoFire ? 'The boat shoots by itself.'
                     : touch ? 'Tap Fire, or the river, to shoot.' : 'Click or press Space to shoot.')
-            ].map(text => Object.assign(document.createElement('span'), { textContent: text })));
+            ];
         }
 
         // --- Settings panel registration ---
@@ -1596,9 +1599,30 @@
         // script, so window.KamekoSettings does not exist yet at parse time.
         window.addEventListener('DOMContentLoaded', () => {
         if (window.KamekoSettings) {
+            window.KamekoSettings.registerGame({
+                playing: () => !isGameOver,
+                restart: () => { gameOver(); startRun(false); },
+                restartHint: () => mode === 'trip' ? `River ${river}, from the start` : 'Endless, from the start',
+                setup: gameOver,
+                setupLabel: 'End this run',
+                more: () => [{
+                    id: 'mode', icon: 'list', ends: !isGameOver,
+                    label: mode === 'trip' ? 'Switch to Endless' : `Switch to River ${river}`,
+                    hint: mode === 'trip' ? 'No forks and no end: how far can you get?' : 'A trip with forks that ends at the sea',
+                    act: () => { if (!isGameOver) gameOver(); mode = mode === 'trip' ? 'endless' : 'trip'; startRun(false); }
+                }]
+            });
+
+            window.KamekoSettings.registerSection('riverrun-howto', {
+                title: 'How to play',
+                tab: 'game',
+                render: container => container.append(...howToLines().map(text => Object.assign(document.createElement('p'), { className: 'ks-note', textContent: text })))
+            });
+
             window.KamekoSettings.registerWatchSection('riverRun', {
-                hasSpeed: false,
-                hasAutoRestart: false,
+                title: 'Watch the river',
+                hint: 'The boat steers itself, so you can sit back while a song plays. Touch the river to take over.',
+                stopLabel: 'Steer it myself',
                 onStart: () => {
                     autoPlay = true;
                     // From the start/game-over screen, Watch also starts the run.
@@ -1608,10 +1632,10 @@
             });
 
             window.KamekoSettings.registerSection('riverrun-settings-section', {
-                title: 'Controls',
                 render: function(container) {
                     const ui = window.KamekoSettings.ui;
                     container.appendChild(ui.group([
+                        ui.toggle({ label: 'Sound', checked: !isMuted, onChange: toggleMute }),
                         ui.toggle({
                             label: 'Auto-fire',
                             hint: 'The boat shoots by itself, so one thumb is enough',
@@ -1640,8 +1664,7 @@
                 }
             });
             document.getElementById('start-controls').addEventListener('click', () => {
-                window.KamekoSettings.openDrawer();
-                document.getElementById('game-settings-riverrun-settings-section')?.scrollIntoView({ block: 'nearest' });
+                window.KamekoSettings.openDrawer('settings');
             });
         }
         });

@@ -71,8 +71,6 @@ export function init() {
         state.lastZapTime = -Infinity;
         state.comboFlashIntensity = 0;
         state.isNewBest = false;
-        state.autoPlayTarget = null;
-        state.autoPlayLaser = null;
 
         // Use calculated speed (with fallback)
         const initialSpeedX = (Math.random() - 0.5) * (state.destructionZoneSpeed || 0.1) * 2;
@@ -232,64 +230,6 @@ function drawParticles() {
     } catch (error) { console.error("Error drawing particles:", error); }
 }
 
-function drawAutoPlayVisuals() {
-    if (!state.autoPlayTarget && !state.autoPlayLaser) return;
-    try {
-        dom.ctx.globalCompositeOperation = 'source-over';
-        
-        // Draw Reticle
-        if (state.autoPlayTarget && state.blobs.includes(state.autoPlayTarget)) {
-            const timeSinceLock = performance.now() - state.autoPlayLockTime;
-            const progress = Math.min(1, timeSinceLock / 300); // 300ms lock time
-            
-            dom.ctx.save();
-            dom.ctx.translate(state.autoPlayTarget.x, state.autoPlayTarget.y);
-            // Spin and shrink
-            dom.ctx.rotate(progress * Math.PI);
-            const scale = 1.5 - progress * 0.5;
-            dom.ctx.scale(scale, scale);
-            
-            dom.ctx.strokeStyle = 'rgba(255, 50, 50, 0.8)';
-            dom.ctx.lineWidth = 2;
-            const r = state.autoPlayTarget.radius + 10;
-            
-            dom.ctx.beginPath();
-            dom.ctx.arc(0, 0, r, 0, Math.PI * 2);
-            dom.ctx.stroke();
-            
-            dom.ctx.beginPath();
-            dom.ctx.moveTo(-r - 5, 0); dom.ctx.lineTo(-r + 5, 0);
-            dom.ctx.moveTo(r - 5, 0); dom.ctx.lineTo(r + 5, 0);
-            dom.ctx.moveTo(0, -r - 5); dom.ctx.lineTo(0, -r + 5);
-            dom.ctx.moveTo(0, r - 5); dom.ctx.lineTo(0, r + 5);
-            dom.ctx.stroke();
-            
-            dom.ctx.restore();
-        }
-        
-        // Draw Laser
-        if (state.autoPlayLaser) {
-            if (state.autoPlayLaser.life > 0) {
-                dom.ctx.save();
-                dom.ctx.strokeStyle = `rgba(255, 100, 100, ${state.autoPlayLaser.life})`;
-                dom.ctx.lineWidth = 4 * state.autoPlayLaser.life;
-                dom.ctx.beginPath();
-                dom.ctx.moveTo(state.destructionZone.x, state.destructionZone.y);
-                dom.ctx.lineTo(state.autoPlayLaser.x, state.autoPlayLaser.y);
-                dom.ctx.stroke();
-                
-                dom.ctx.strokeStyle = `rgba(255, 255, 255, ${state.autoPlayLaser.life})`;
-                dom.ctx.lineWidth = 2 * state.autoPlayLaser.life;
-                dom.ctx.beginPath();
-                dom.ctx.moveTo(state.destructionZone.x, state.destructionZone.y);
-                dom.ctx.lineTo(state.autoPlayLaser.x, state.autoPlayLaser.y);
-                dom.ctx.stroke();
-                dom.ctx.restore();
-            }
-        }
-    } catch (error) { console.error("Error drawing autoplay visuals:", error); }
-}
-
 // --- Drawing ---
 function drawDestructionZone() {
     try {
@@ -435,46 +375,6 @@ export function animate(currentTime = 0) {
                 }
             }
             
-            // --- Auto Play Logic ---
-            if (localStorage.getItem('blobZapper_autoPlay') === 'true') {
-                if (!state.autoPlayLastZap) state.autoPlayLastZap = currentTime;
-                    
-                    if (!state.autoPlayTarget && state.blobs.length > 0) {
-                        const delay = Math.max(100, 800 - (state.score * 5)); // Gets faster
-                        if (currentTime - state.autoPlayLastZap > delay) {
-                            // Find largest blob
-                            let largest = state.blobs[0];
-                            for (let i=1; i<state.blobs.length; i++) {
-                                if (state.blobs[i].radius > largest.radius) {
-                                    largest = state.blobs[i];
-                                }
-                            }
-                            state.autoPlayTarget = largest;
-                            state.autoPlayLockTime = currentTime;
-                        }
-                    } else if (state.autoPlayTarget) {
-                        // We have a target, wait for reticle
-                        if (!state.blobs.includes(state.autoPlayTarget)) {
-                            // Target was zapped manually or by destruction zone
-                            state.autoPlayTarget = null;
-                        } else if (currentTime - state.autoPlayLockTime > 300) {
-                            // Zap it!
-                            const index = state.blobs.indexOf(state.autoPlayTarget);
-                            if (index !== -1) {
-                                spawnZapParticles(state.autoPlayTarget.x, state.autoPlayTarget.y, state.autoPlayTarget.color);
-                                registerZap(currentTime);
-                                state.blobs.splice(index, 1);
-                                state.autoPlayLaser = { x: state.autoPlayTarget.x, y: state.autoPlayTarget.y, life: 1.0 };
-                            }
-                            state.autoPlayTarget = null;
-                            state.autoPlayLastZap = currentTime;
-                        }
-                    }
-            }
-            if (state.autoPlayLaser) {
-                state.autoPlayLaser.life -= 0.05 * deltaTime;
-            }
-
             if (state.blobs.length === 0 && NUM_BLOBS_START > 0) {
                 console.log("Game Over condition met.");
                 state.isGameOver = true;
@@ -484,22 +384,11 @@ export function animate(currentTime = 0) {
                     state.highScore = state.score;
                     localStorage.setItem('blobZapperHighScore', String(state.highScore));
                 }
-
-                
-                if (localStorage.getItem('blobZapper_autoRestart') === 'true') {
-                    setTimeout(() => {
-                        if (state.isGameOver) {
-                            localStorage.setItem('lastPlayed_blobZapper', Date.now());
-                            init();
-                        }
-                    }, 2500);
-                }
             }
 
             drawDestructionZone();
             drawBlobs();
             drawTendrils();
-            drawAutoPlayVisuals();
             drawScoreUI();
         }
 
@@ -515,18 +404,9 @@ export function animate(currentTime = 0) {
     }
 }
 
-function abortBlobZapperAutoPlay() {
-    if (localStorage.getItem('blobZapper_autoPlay') === 'true') {
-        localStorage.setItem('blobZapper_autoPlay', 'false');
-        state.autoPlayTarget = null;
-        if (window.KamekoSettings) window.KamekoSettings.openDrawer = window.KamekoSettings.openDrawer;
-    }
-}
-
 // --- Button Push Logic ---
 export function pushBlobsTowardsCenter() {
     if (state.isGameOver) return;
-    abortBlobZapperAutoPlay();
     console.log("Push button activated");
     state.blobs.forEach(blob => {
         const dx = state.destructionZone.x - blob.x; const dy = state.destructionZone.y - blob.y;
@@ -546,7 +426,6 @@ export function handlePointerDown(id, clientX, clientY) {
 
         localStorage.setItem('lastPlayed_blobZapper', Date.now()); init(); return;
     }
-    abortBlobZapperAutoPlay();
     try {
         const rect = dom.canvas.getBoundingClientRect();
         if (!rect) { console.error("Canvas rect not found in handlePointerDown"); return; }

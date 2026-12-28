@@ -154,6 +154,7 @@ function injectDungeonSettings() {
   if (!window.KamekoSettings) return;
   window.KamekoSettings.registerSection('dungeon-settings', {
     title: 'This run',
+    tab: 'game',
     render: function(container) {
       var ui = window.KamekoSettings.ui, run = state.run;
       var rows = run && run.phase !== 'title' ? [

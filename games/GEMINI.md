@@ -153,19 +153,7 @@ The only full list. A new key gets a row here and an entry in `clearAllGameData`
 | `tysiacha_name_[seat]` | tysiacha | string | Custom name for seat 0–2; unset = localized default |
 | `tysiacha_muted` | tysiacha | `'true'`\|`'false'` | Sound effects off/on (default on) |
 | `tysiacha_settings` | tysiacha | JSON string | Match settings blob: targetScore, classic-rule flags, tapToPlay — loaded at boot, saved from the New Match setup and the 1-tap toggle |
-| `tysiacha_autoPlay` | tysiacha | `'true'`\|`'false'` | Watch Mode on/off |
-| `tysiacha_autoPlaySpeed` | tysiacha | `'slow'`\|`'normal'`\|`'fast'` | Watch Mode speed (replaced `tysiacha_fastForward`) |
-| `tysiacha_revealHands` | tysiacha | `'true'`\|`'false'` | Reveal all hands while watching |
-| `tysiacha_autoRestart` | tysiacha | `'true'`\|`'false'` | Auto-start next match |
-| `durak_autoPlay` | durak | `'true'`\|`'false'` | Watch Mode on/off |
-| `durak_autoPlaySpeed` | durak | `'slow'`\|`'normal'`\|`'fast'` | Watch Mode speed |
-| `durak_revealHands` | durak | `'true'`\|`'false'` | Reveal all hands while watching |
-| `durak_autoRestart` | durak | `'true'`\|`'false'` | Auto-start next match |
-| `materialsRun_autoPlay` | materials-run | `'true'`\|`'false'` | Watch Mode on/off |
 | `materialsRun_muted` | materials-run | `'true'`\|`'false'` | Sound effects off (on until the player turns them off) |
-| `materialsRun_autoRestart` | materials-run | `'true'`\|`'false'` | Auto-restart after game over |
-| `blobZapper_autoPlay` | blob-zapper | `'true'`\|`'false'` | Watch Mode on/off |
-| `blobZapper_autoRestart` | blob-zapper | `'true'`\|`'false'` | Auto-restart after game over |
 | `gridGameTopScoreScore` | materials-run | integer string | Score mode high score |
 | `gridGameTopScoreSurvival` | materials-run | integer string | Survival mode high score |
 | `riverRunHighScore` | river-run | integer string | Endless mode's high score |
@@ -178,9 +166,7 @@ The only full list. A new key gets a row here and an entry in `clearAllGameData`
 | `keypadQuest_activeDeckIds` | keypad-quest | JSON string | Array of selected deck IDs (built-in + custom) |
 | `keypadQuest_inputMode` | keypad-quest | `'scroll'`\|`'predict'`\|`'keyboard'` | Last used T9 input mode |
 | `keypadQuest_muted` | keypad-quest | `'true'`\|`'false'` | Sound effects off (on until the player turns them off) |
-| `keypadQuest_autoPlay` | keypad-quest | `'true'`\|`'false'` | Watch Mode on/off (mirrored in `state.autoPlay` — the drawer's watch section syncs it via `onStart`/`onStop`) |
-| `keypadQuest_autoPlaySpeed` | keypad-quest | `'slow'`\|`'normal'`\|`'fast'` | Watch Mode typing speed |
-| `riverRun_autoPlay` | river-run | `'true'`\|`'false'` | Watch Mode on/off (mirrored in the inline script's `autoPlay` var) |
+| `riverRun_autoPlay` | river-run | `'true'`\|`'false'` | The boat steers itself (mirrored in the inline script's `autoPlay` var). Other games' `*_autoPlay`, `*_autoPlaySpeed`, `*_revealHands` and `*_autoRestart` keys are left over from before v131: nothing reads them, and Clear all game data removes them |
 | `riverRun_autoFire` | river-run | `'true'`\|`'false'` | The boat shoots by itself; off by default |
 | `riverRun_fireSide` | river-run | `'left'`\|`'right'` | Which end of the bar has Fire |
 | `riverRun_aimCross` | river-run | `'true'`\|`'false'` | The aim cross in VR; on by default |
@@ -190,6 +176,7 @@ The only full list. A new key gets a row here and an entry in `clearAllGameData`
 | `lastPlayed_astroSalon` | astro-salon | timestamp (ms) | Set on session start |
 | `astroSalon_lang` | astro-salon | `'en'`\|`'ru'` | UI language; applies live, default `'en'` |
 | `astroSalon_muted` | astro-salon | `'true'`\|`'false'` | Sound effects off (on until the player turns them off) |
+| `pachinkoBazaar_muted` | pachinko-bazaar | `'true'`\|`'false'` | Sound effects off (on until the player turns them off) |
 | `astroSalon_mySign` | astro-salon | integer string (0-11) | Sign picked for the daily horoscope |
 | `astroSalon_bestStars` | astro-salon | integer string | Best salon-session star total |
 | `astroSalon_bestStarsChart` | astro-salon | integer string | Best chart-reading star total |

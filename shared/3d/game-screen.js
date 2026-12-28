@@ -195,6 +195,11 @@ export function createGameScreen(scene, game, where, { back, menu, lend, left })
         eyes: EYES,
         wayOut: 'Back to the town',     // in the handheld menu, instead of Stand up
         head: where,
+        // For the handheld menu: what the game's own ☰ menu offers.
+        describe() {
+            const { KamekoSettings } = picture && frame.contentWindow || {};
+            return KamekoSettings && KamekoSettings.describe ? KamekoSettings.describe() : null;
+        },
 
         sit() {
             group.visible = true;

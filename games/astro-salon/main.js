@@ -4,7 +4,7 @@
 
 import { SIGNS } from './constants.js';
 import { t, getLang } from './i18n.js';
-import { G, setPaused, getBestStars } from './state.js';
+import { G, setPaused } from './state.js';
 import { isMuted, setMuted } from './sfx.js';
 import { newSession, onWheelTap, onChipTap, onContinue } from './gameplay.js';
 import {
@@ -98,18 +98,21 @@ window.addEventListener('settingsClosed', () => setPaused(false));
 
 function registerSettingsSection() {
     if (!window.KamekoSettings) return;
+    const isUp = id => $(id).classList.contains('show');
+    window.KamekoSettings.registerGame({
+        lang: getLang,
+        playing: () => Boolean(G) && !isUp('ov-start') && !isUp('ov-end'),
+        restart: () => play(currentMode())(),
+        setup: home,
+        help: () => show('ov-learn'),
+        helpLabel: () => t('learnBtn')
+    });
     window.KamekoSettings.registerSection('astro-salon-info', {
-        title: () => getLang() === 'ru' ? 'Астро Салон' : 'Astro Salon',
         render(container) {
-            const bests = [];
-            if (getBestStars('salon') > 0) bests.push(t('bestStars')(getBestStars('salon')));
-            if (getBestStars('chart') > 0) bests.push(t('bestStarsChart')(getBestStars('chart')));
-            if (!bests.length) bests.push(getLang() === 'ru' ? 'Лучший результат пока не установлен.' : 'No best score yet.');
             const { ui } = window.KamekoSettings;
             container.appendChild(ui.group([
                 ui.toggle({ id: 'as-sound-toggle', label: t('soundLabel'), checked: !isMuted(), onChange: v => setMuted(!v) }),
-                ui.segmented({ label: t('langLabel'), options: [{ value: 'en', label: 'English' }, { value: 'ru', label: 'Русский' }], value: getLang(), onChange: applyLanguage }),
-                ...bests.map(label => ui.value({ label: label.replace('⭐ ', ''), value: '' })),
+                ui.segmented({ label: t('langLabel'), options: [{ value: 'en', label: 'English' }, { value: 'ru', label: 'Русский' }], value: getLang(), onChange: applyLanguage })
             ]));
         },
     });

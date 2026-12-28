@@ -54,7 +54,7 @@ export function createDurak() {
                 return false;
             }
             if (wait === null) {
-                wait = myTurn() ? FORCED : FLIGHT + aiThinkMs(forced !== null, 'normal', Math.random()) / 1000;
+                wait = myTurn() ? FORCED : FLIGHT + aiThinkMs(forced !== null, Math.random()) / 1000;
                 if (state.attacksThisGame === 0) wait += AI_OPENING_MS / 1000;
             }
             wait -= dt;

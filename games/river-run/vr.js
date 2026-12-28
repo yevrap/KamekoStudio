@@ -43,6 +43,7 @@ let giveBack = null;                              // the town lent us its headse
 let rig, origin, scenery, menu, hud, pauseButton;
 let hands = new Map();                           // XRInputSource → what that hand is doing
 let paused = false;
+let inSettings = false;           // the menu shows its settings
 let aimHintUntil = 0;                            // the first cross a player ever sees is explained
 let started = false;                             // a run has been played since entering VR
 let menuShownAt = 0;
@@ -103,8 +104,10 @@ class Panel {
     for (const line of content.lines || []) {
       ctx.font = `${line.plain ? 500 : 800} ${line.size}px ${FONT}`;
       ctx.fillStyle = line.color || '#ffffff';
+      ctx.textAlign = line.left ? 'left' : 'center';
       ctx.fillText(line.text, line.x ?? width / 2, line.y);
     }
+    ctx.textAlign = 'center';
     for (const b of this.buttons) {
       ctx.fillStyle = b.color || '#4a3390';
       roundRect(ctx, b.x, b.y, b.w, b.h, 24);
@@ -136,7 +139,29 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
+const SETTINGS = [
+  { id: 'sound', label: 'Sound', hint: 'Music and effects', on: () => !game.muted, flip: () => game.toggleMute() },
+  { id: 'autofire', label: 'Auto-fire', hint: 'The boat shoots by itself', on: () => game.autoFire, flip: () => game.setAutoFire(!game.autoFire) },
+  { id: 'aim', label: 'Aim cross', hint: 'Marks what your next shot will hit', on: () => localStorage.getItem('riverRun_aimCross') !== 'false',
+    flip() { localStorage.setItem('riverRun_aimCross', String(!this.on())); } }
+];
+
+function settingsContent() {
+  const row = i => 160 + i * 150;
+  return {
+    background: 'rgba(33, 22, 80, 0.95)',
+    lines: [{ text: 'Settings', size: 60, y: 80 }, ...SETTINGS.flatMap(({ label, hint }, i) => [
+      { text: label, size: 42, x: 62, y: row(i) + 34, left: true },
+      { text: hint, size: 32, x: 62, y: row(i) + 82, left: true, plain: true, color: '#bdb2e6' }])],
+    buttons: [
+      ...SETTINGS.map(({ id, on }, i) => ({ id, label: on() ? 'On' : 'Off', x: 742, y: row(i), w: 220, h: 110, size: 42, ...(on() ? { color: '#6ff5d0', ink: '#2a1238' } : {}) })),
+      { id: 'back', label: 'Back', x: 62, y: 640, w: 900, h: 110, size: 46, color: '#ff9a4d', ink: '#2a1238' }
+    ]
+  };
+}
+
 function menuContent() {
+  if (inSettings) return settingsContent();
   const crashed = started && game.isGameOver;
   const lines = [];
   if (paused) {
@@ -163,13 +188,12 @@ function menuContent() {
         : { id: 'start', label: crashed ? 'Play again' : 'Start', x: 62, y: 390, w: 900, h: 120, size: 52, color: '#ff9a4d', ink: '#2a1238' },
       paused
         ? { id: 'start', label: 'Restart', x: 62, y: 535, w: 435, h: 105 }
-        : { id: 'watch', label: 'Watch', x: 62, y: 535, w: 280, h: 105, size: 34, color: '#4a3390' },
+        : { id: 'watch', label: 'Just watch', x: 62, y: 535, w: 280, h: 105, size: 34, color: '#4a3390' },
       ...(paused ? [] : [{ id: 'mode', label: game.mode === 'trip' ? 'Endless' : `River ${game.river}`, x: 372, y: 535, w: 280, h: 105, size: 34, color: '#4a3390' }]),
       paused
-        ? { id: 'sound', label: game.muted ? 'Sound off' : 'Sound on', x: 527, y: 535, w: 435, h: 105 }
-        : { id: 'sound', label: game.muted ? 'Sound off' : 'Sound on', x: 682, y: 535, w: 280, h: 105, size: 34 },
-      { id: 'autofire', label: game.autoFire ? 'Auto-fire on' : 'Auto-fire off', x: 62, y: 665, w: 435, h: 95, size: 34, color: '#4a3390' },
-      { id: 'leave', label: giveBack ? 'Back to town' : 'Leave VR', x: 527, y: 665, w: 435, h: 95, size: 34, color: '#4a3390' }
+        ? { id: 'settings', label: 'Settings', x: 527, y: 535, w: 435, h: 105 }
+        : { id: 'settings', label: 'Settings', x: 682, y: 535, w: 280, h: 105, size: 34 },
+      { id: 'leave', label: giveBack ? 'Back to town' : 'Leave VR', x: 62, y: 665, w: 900, h: 95, size: 34, color: '#4a3390' }
     ]
   };
 }
@@ -178,8 +202,13 @@ function press(id, h) {
   if (h.source.hand && ['start', 'resume', 'mode'].includes(id)) boatSide = h.source.handedness;
   if (id === 'pause') return setPaused(true);
   if (id === 'resume') return setPaused(false);
-  if (id === 'sound') return game.toggleMute();
-  if (id === 'autofire') return game.setAutoFire(!game.autoFire);
+  if (id === 'settings' || id === 'back') {
+    menuShownAt = performance.now();
+    inSettings = id === 'settings';
+    return;
+  }
+  const setting = SETTINGS.find(s => s.id === id);
+  if (setting) return setting.flip();
   if (id === 'leave') return leave();
   if (id === 'mode') game.mode = game.mode === 'trip' ? 'endless' : 'trip';
   if (id === 'start' || id === 'watch' || id === 'mode') {
@@ -627,7 +656,7 @@ async function enterVR(lent = null, back = null) {
   giveBack = back;
   if (!rig) build();
   hands = new Map();
-  paused = false;
+  paused = inSettings = false;
   started = false;
   needsRecentre = true;
   pointsScaled = false;

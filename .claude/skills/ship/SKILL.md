@@ -71,7 +71,7 @@ phone and desktop widths, light and dark, with zero console errors. Say what you
 - `npm test` — always. It includes the repo hygiene test.
 - `npm run smoke` — when the change touches boot paths, `shared/settings.js`, or any page's
   `index.html` structure.
-- `npm run e2e` — when it touches Watch Mode, the settings drawer, or a game's start flow.
+- `npm run e2e` — when it touches the settings drawer, or a game's start flow.
 - `npm run offline` — when it touches `sw.js`, the update check or the install panel.
 - New pure logic gets unit tests in `tests/`, following the neighbors.
 

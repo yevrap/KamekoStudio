@@ -108,7 +108,7 @@ const EN = {
   'setup.perevodnoy': 'Perevodnoy (Transfers)',
   'setup.firstTransferAllow': 'Allow First-Turn Transfer',
   'setup.modeLabel': 'Mode', 'setup.playersLabel': 'Players', 'setup.rulesLabel': 'Rules',
-  'setup.play': '▶ Play', 'setup.watch': '▶ Watch', 'setup.vr': 'Play in VR',
+  'setup.play': '▶ Play', 'setup.vr': 'Play in VR',
   'setup.editNames': '✎ Edit Names',
 
   'title': 'DURAK',
@@ -128,15 +128,14 @@ const EN = {
   'names.subtitle': (mode, n) => `${modeStr(mode)} — ${n} players`,
 
   'act.rules': '❓ Rules of Durak', 'act.log': 'Game log', 'act.rulesShort': 'Rules',
-  'act.endRound': 'End round & back to menu',
+  'act.setup': 'Change players and rules',
+  'act.restartHint': 'Same players and rules, new cards',
 
-  'set.aids': 'Play aids',
   'set.showPlayable': 'Show playable cards',
   'set.showPlayableHint': 'On your turn, cards you can’t play are dimmed',
   'set.sound': 'Sound effects',
   'set.coach': 'Coach hints',
   'set.coachHint': 'A banner suggests a move on your turn',
-  'set.title': 'Settings',
   'set.aiDifficulty': 'Opponents',
   'set.diffEasy': 'Easy', 'set.diffNormal': 'Normal', 'set.diffHard': 'Hard',
   'set.handSort': 'Sort my hand',
@@ -204,7 +203,7 @@ const RU = {
   'setup.perevodnoy': 'Перевод (переводной)',
   'setup.firstTransferAllow': 'Разрешить перевод на первом ходу',
   'setup.modeLabel': 'Режим', 'setup.playersLabel': 'Игроки', 'setup.rulesLabel': 'Правила',
-  'setup.play': '▶ Играть', 'setup.watch': '▶ Смотреть', 'setup.vr': 'Играть в VR',
+  'setup.play': '▶ Играть', 'setup.vr': 'Играть в VR',
   'setup.editNames': '✎ Изменить имена',
 
   'title': 'ДУРАК',
@@ -224,15 +223,14 @@ const RU = {
   'names.subtitle': (mode, n) => `${modeStr(mode)} — ${n} ${ruPlayerWord(n)}`,
 
   'act.rules': '❓ Правила Дурака', 'act.log': 'Журнал игры', 'act.rulesShort': 'Правила',
-  'act.endRound': 'Завершить раунд и вернуться в меню',
+  'act.setup': 'Сменить игроков и правила',
+  'act.restartHint': 'Те же игроки и правила, новые карты',
 
-  'set.aids': 'Помощь в игре',
   'set.showPlayable': 'Показывать доступные карты',
   'set.showPlayableHint': 'В ваш ход карты, которыми нельзя сыграть, затемнены',
   'set.sound': 'Звуковые эффекты',
   'set.coach': 'Подсказки тренера',
   'set.coachHint': 'Подсказывает ход, когда ваша очередь',
-  'set.title': 'Настройки игры',
   'set.aiDifficulty': 'Сила соперников',
   'set.diffEasy': 'Легко', 'set.diffNormal': 'Нормально', 'set.diffHard': 'Сложно',
   'set.handSort': 'Сортировка руки',
