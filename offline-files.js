@@ -227,7 +227,7 @@ self.OFFLINE_FILES = {
   "shared/saves.js": "c900e6df85ec74ea",
   "shared/season.js": "218738a4f2099c6c",
   "shared/settings.css": "7ffe9b06a41a0802",
-  "shared/settings.js": "90b358d5a5d714b6",
+  "shared/settings.js": "78253e70854ad16a",
   "shared/synth.js": "dc4b0a3e5fd15666",
   "shared/utils.js": "11334871fc28b33e",
   "shared/vendor/qrcode-2.0.4.js": "ea91d7118a539528",
@@ -239,5 +239,5 @@ self.OFFLINE_FILES = {
   "shared/vr/game-tab.js": "5724ba4194f69427",
   "shared/vr/handheld.js": "a3ce3f76f7110ac3",
   "shared/vr/menu.js": "44eb6da8e8dce39f",
-  "version.json": "87772790990ddc6e"
+  "version.json": "5e856b0b1596e429"
 };

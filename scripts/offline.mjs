@@ -120,8 +120,9 @@ await test('every arcade and Lab page opens with the server gone, with nothing m
     }
   }
   const missing = [];
-  // The browser's own guess at /favicon.ico is outside the arcade's folder.
-  const note = url => { if (!url.endsWith('/favicon.ico')) missing.push(home.url() + ' → ' + url); };
+  // The browser's own guess at /favicon.ico is outside the arcade's folder, and the
+  // update check (version.json?t=…) always asks the live site.
+  const note = url => { if (!url.endsWith('/favicon.ico') && !/version\.json\?t=\d+$/.test(url)) missing.push(home.url() + ' → ' + url); };
   home.on('requestfailed', req => note(req.url()));
   home.on('response', res => { if (res.status() >= 400) note(res.url()); });
   for (const url of pages) {
@@ -272,6 +273,51 @@ await test('home in use shows a notice; closing it leaves the dot', async ({ sit
   if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/home.png' });
   await page.click('.ks-update-close');
   assert(!await page.$('#kameko-update-banner') && await page.$('#settings-hamburger-btn.has-update'), 'the dot should stay');
+});
+
+await test('a page left open since the arcade was first saved still hears of an update', async ({ site, open, saved }) => {
+  const page = await open('games/durak/');
+  await saved(page);
+  await site.deploy({ 'index.html': await newHome() });
+  await page.evaluate(() => navigator.serviceWorker.getRegistration().then(r => { r.update(); }));
+  await until('the dot', () => page.$('#settings-hamburger-btn.has-update'));
+});
+
+for (const event of ['focus', 'online']) {
+  await test('a game that only hears “' + event + '” when it comes back finds the update', async ({ site, open, saved }) => {
+    await saved(await open());
+    const page = await open('games/durak/');
+    await sleep(2500); // past the look every page takes when it opens
+    await site.deploy({ 'index.html': await newHome() });
+    await page.evaluate(event => { window.dispatchEvent(new Event(event)); }, event);
+    await until('the dot', () => page.$('#settings-hamburger-btn.has-update'));
+  });
+}
+
+await test('an app window closed for two versions opens into the newest one', async ({ site }) => {
+  const userDataDir = await fs.mkdtemp(path.join((await import('node:os')).tmpdir(), 'kameko-app-'));
+  const launch = async () => {
+    const app = await puppeteer.launch({
+      executablePath: browser.process().spawnfile, headless: 'new', userDataDir, args: ['--app=' + site.base + 'manifest.webmanifest']
+    });
+    const page = (await app.pages())[0];
+    await page.evaluateOnNewDocument(() => { window.KAMEKO_OFFLINE = true; });
+    await page.goto(site.base, { waitUntil: 'load' });
+    return { app, page };
+  };
+  let { app, page } = await launch();
+  try {
+    await until('the arcade to be saved', () => page.evaluate(() => !!navigator.serviceWorker.controller));
+    await app.close();
+    await site.deploy({ 'season.html': '<p>one' });
+    const version = await site.deploy({ 'index.html': await newHome() });
+    ({ app, page } = await launch());
+    await until('the new home page', () => page.evaluate(() => document.body.dataset.new === 'yes'));
+    assert(await runningVersion(page) === version, 'it should skip to the newest version');
+  } finally {
+    await app.close();
+    await fs.rm(userDataDir, { recursive: true, force: true });
+  }
 });
 
 await test('a half-finished deploy changes nothing', async ({ site, open, saved }) => {
