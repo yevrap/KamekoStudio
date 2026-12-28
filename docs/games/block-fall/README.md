@@ -15,7 +15,7 @@ tags: [game, puzzle, blocks]
 
 Place block shapes anywhere on a board and fill rows to clear them. What was above falls, and can clear more.
 
-**Where it stands:** in the arcade since 2026-12-28, for phones, laptops and a headset's own browser. It started as one of three Lab prototypes the same day, beside [Line Up](../line-up/README.md) and [Drop & Merge](../drop-merge/README.md); Yevster liked all three. Playing it in immersive VR comes next (p3-47). [Play it](https://yevrap.github.io/KamekoStudio/games/block-fall/). "Block Fall" is still a working title.
+**Where it stands:** in the arcade since 2026-12-28, for phones, laptops and a headset's own browser. It started as one of three Lab prototypes the same day, beside [Line Up](../line-up/README.md) and [Drop & Merge](../drop-merge/README.md); Yevster liked all three. Playable in immersive VR too. [Play it](https://yevrap.github.io/KamekoStudio/games/block-fall/). "Block Fall" is still a working title.
 
 ## What was asked for
 
@@ -45,6 +45,7 @@ Then, after playing it the same day: "the block game is a good start, i do want 
 - **Season goals:** clear 40 rows, clear rows in a chain, or clear 60 rows. The home page shows all the rows you have cleared.
 - **On a wide screen** the three shapes wait beside the board, so the board can be taller.
 - **A press that drifts,** as a headset's pointer does, still turns a shape.
+- **In VR** the board hangs within reach in a quiet dark place, on the same save. Pick a shape up from beside the board and let go over an open space. A quick press turns it. It works right at the board or by pointing from your lap, with controllers or bare hands. Open it from its cabinet in the town, or with Play in VR on its page in a headset's browser. Tested only in Meta's emulator so far.
 - The three share their page, colors and effects (`shared/puzzle/`). The rules and the play itself know nothing about the page, so the tests play whole games and VR can run the same ones.
 
 ## Left out for now

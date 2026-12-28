@@ -28,6 +28,30 @@ export function rounded(g, x, y, w, h, r, color) {
     g.fill();
 }
 
+// Puts words on a board that is one button or one line, only when they change. size: in pixels.
+export function writeOn(mesh, text, { size, lit = false, plain = false }) {
+    const key = text + lit;
+    mesh.visible = Boolean(text);
+    if (mesh.userData.key === key) return;
+    mesh.userData.key = key;
+    const { g, texture } = mesh.userData;
+    const { width, height } = g.canvas;
+    g.clearRect(0, 0, width, height);
+    rounded(g, 0, 0, width, height, 14, lit ? '#ffffff' : plain ? '#180f38cc' : '#4a3390');
+    g.fillStyle = lit ? '#24304f' : '#f1edff';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = `600 ${size}px ${FONT}`;
+    const lines = [''];
+    for (const word of text.split(' ')) {
+        if (g.measureText(lines.at(-1) + word).width > width - 24 && lines.at(-1)) lines.push('');
+        lines[lines.length - 1] += word + ' ';
+    }
+    if (lines.length > 1) g.font = `600 ${size * 0.86}px ${FONT}`;
+    lines.forEach((line, i) => g.fillText(line.trim(), width / 2, height / 2 + (i - (lines.length - 1) / 2) * size * 1.02));
+    texture.needsUpdate = true;
+}
+
 // Where a pointing ray meets a board: { x, y } in the board's own meters from its top left
 // corner, and how far away; or null. margin: how far past the edges still counts.
 export function meets(THREE, mesh, origin, direction, margin = 0) {

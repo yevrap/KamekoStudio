@@ -7,7 +7,7 @@ import { SUIT_IDS, RANK_MIN, RANK_MAX } from '../../games/durak/constants.js';
 import { t } from '../../games/durak/i18n.js';
 import { isMuted, setMuted } from '../../games/durak/sfx.js';
 import { createDurak, defenseTargets, state, ME } from './durak-game.js';
-import { board, rounded, FONT, pushedThrough } from '../vr/menu.js';
+import { board, rounded, writeOn, pushedThrough } from '../vr/menu.js';
 
 const TOP = 0.772;                       // the table's surface, in meters
 const RADIUS = 0.65;
@@ -153,29 +153,7 @@ export function createDurakTable(scene, spot, on) {
 
     // ─── Words ─────────────────────────────────────────────────────────────
 
-    function write(mesh, text, lit, plain) {
-        const key = text + lit;
-        mesh.visible = Boolean(text);
-        if (mesh.userData.key === key) return;
-        mesh.userData.key = key;
-        const { g, texture: picture, size } = mesh.userData;
-        const { width, height } = g.canvas;
-        g.clearRect(0, 0, width, height);
-        rounded(g, 0, 0, width, height, 14, lit ? '#ffffff' : plain ? '#180f38cc' : '#4a3390');
-        g.fillStyle = lit ? '#24304f' : '#f1edff';
-        g.textAlign = 'center';
-        g.textBaseline = 'middle';
-        g.font = `600 ${size}px ${FONT}`;
-        const words = text.split(' ');
-        const lines = [''];
-        for (const word of words) {
-            if (g.measureText(lines.at(-1) + word).width > width - 24 && lines.at(-1)) lines.push('');
-            lines[lines.length - 1] += word + ' ';
-        }
-        if (lines.length > 1) g.font = `600 ${size * 0.86}px ${FONT}`;
-        lines.forEach((line, i) => g.fillText(line.trim(), width / 2, height / 2 + (i - (lines.length - 1) / 2) * size * 1.02));
-        picture.needsUpdate = true;
-    }
+    const write = (mesh, text, lit, plain) => writeOn(mesh, text, { size: mesh.userData.size, lit, plain });
 
     function writeAll(lit) {
         const text = note.time > 0 ? note.text

@@ -1,0 +1,81 @@
+// Block Fall's board in VR: thick blocks you pick up and put into place.
+// shared/3d/puzzle-room.js puts it in front of you and passes on your hands. Places are in
+// blocks, as in gameplay.js.
+import * as THREE from '../../shared/vendor/three-r185/three.module.min.js';
+import { COLS, ROWS, at, turned, widthOf, heightOf, place, fullRows } from './rules.js';
+import { SMALL, toneOf } from './gameplay.js';
+import { colorOf } from '../../shared/puzzle/palette.js';
+import { many, slab, roundedBox } from '../../shared/3d/solids.js';
+
+export { createGame } from './gameplay.js';
+export const id = 'blockFall', unit = 1, scale = 0.06;
+export const area = { x0: 0, y0: 0, x1: COLS + 4.2, y1: ROWS };
+
+const GAP = 0.045, DEEP = 0.36;
+const SIDES = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+// One block for each way its neighbors can join it: closed sides stop short, open ones reach over.
+function blockShape(joined) {
+    const [l, r, t, b] = SIDES.map((_, i) => Boolean(joined & 1 << i));
+    const near = a => (a ? -0.01 : GAP), round = (a, c) => (a || c ? 0 : 0.12);
+    return slab(roundedBox(near(l), near(t), 1 - near(r), 1 - near(b), [round(l, t), round(r, t), round(r, b), round(l, b)]), DEEP, 0.001).translate(-0.5, 0.5, 0);
+}
+
+export function build(group, palette) {
+    const kinds = Array.from({ length: 16 }, (_, joined) => many(blockShape(joined), COLS * ROWS + 24));
+    const edges = many(slab(roundedBox(-0.56, -0.56, 0.56, 0.56, 0.14), 0.1, 0.01), 8, { flat: true });
+    const rows = many(new THREE.PlaneGeometry(COLS, 1), ROWS, { flat: true, opacity: 0.28 });
+    const cells = many(slab(roundedBox(0.03, 0.03, 0.97, 0.97, 0.1), 0.06, 0.01), COLS * ROWS);
+    const back = many(slab(roundedBox(-0.12, -0.12, COLS + 0.12, ROWS + 0.12, 0.2), 0.2), 1);
+    const moving = [...kinds, edges, rows];
+    group.add(...[...moving, cells, back].map(m => m.mesh));
+    back.add({ x: 0, y: 0, z: -0.09, tone: palette.ground });
+    for (let i = 0; i < COLS * ROWS; i++) cells.add({ x: i % COLS, y: Math.floor(i / COLS), z: -0.04, tone: palette.board });
+    back.done();
+    cells.done();
+
+    // A shape, its blocks run together. list: [x, y] of each block.
+    function blocks(list, tone, z, { x = 0, y = 0, k = 1, turn = 0, midX = 0, midY = 0, edge = false } = {}) {
+        const has = new Set(list.map(([a, b]) => `${a},${b}`)), cos = Math.cos(turn) * k, sin = Math.sin(turn) * k;
+        for (const [a, b] of list) {
+            let joined = 0;
+            SIDES.forEach(([dx, dy], i) => { if (has.has(`${a + dx},${b + dy}`)) joined |= 1 << i; });
+            const px = a + 0.5 - midX, py = b + 0.5 - midY;
+            const spot = { x: x + px * cos - py * sin, y: y + px * sin + py * cos, turn, k };
+            kinds[joined].add({ ...spot, z, tone });
+            if (edge) edges.add({ ...spot, z: z - 0.12, tone: palette.bright });
+        }
+    }
+    const shape = (cells, x, y, k, tone, z, more) => blocks(cells, tone, z, { x, y, k, midX: widthOf(cells) / 2, midY: heightOf(cells) / 2, ...more });
+
+    return function show(g, fx, over) {
+        moving.forEach(m => m.reset());
+        const hand = g.inHand(), target = hand && hand.target;
+        if (target) for (const r of fullRows(place(g.board, target.cells, target.col, target.row, 0, 0))) rows.add({ x: COLS / 2, y: r + 0.5, z: DEEP + 0.02, tone: palette.bright });
+        const pieces = new Map();
+        g.board.forEach((block, i) => {
+            if (!block) return;
+            const c = i % COLS, r = Math.floor(i / COLS);
+            if (g.clearing.includes(r)) {
+                const k = g.goingAt(c);
+                if (k) shape([[0, 0]], c + 0.5, r + 0.5, k, k < 1 ? palette.bright : colorOf(palette, block.color), DEEP);
+                return;
+            }
+            if (!pieces.has(block.id)) pieces.set(block.id, { tone: block.color, fall: g.offset[at(c, r)], list: [] });
+            pieces.get(block.id).list.push([c, r]);
+        });
+        for (const [key, p] of pieces) {
+            const set = g.phase === 'set' && g.justSet?.id === key && g.justSet;
+            blocks(p.list, colorOf(palette, p.tone), DEEP, set ? { x: set.x, y: set.y, midX: set.x, midY: set.y, k: g.bounce() } : { y: p.fall });
+        }
+        const n = over && over.x > COLS + 0.1 ? Math.floor(over.y / ROWS * 3) : -1;
+        g.tray.forEach((t, i) => {
+            if (!t || (g.drag?.moved && g.drag.slot === i)) return;
+            const { x, y, turn, alpha } = g.waitingLook(i);
+            shape(turned(t.shape, t.turns), x, y, SMALL * (n === i ? 1.12 : 1) * (0.5 + alpha / 2), colorOf(palette, toneOf(t.shape)), DEEP, { turn });
+        });
+        // In its place with a white edge means it will go here; otherwise it floats in front.
+        if (hand) shape(hand.cells, hand.x, hand.y, hand.size, colorOf(palette, hand.tone), target ? DEEP + 0.08 : DEEP + 0.7, { edge: Boolean(target) });
+        moving.forEach(m => m.done());
+    };
+}

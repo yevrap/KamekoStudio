@@ -2283,6 +2283,99 @@ await test('town: in VR the menu puts the game first: Durak starts over after a 
   assert(await page.evaluate(() => localStorage.getItem('durak_difficulty')) === 'hard', 'the opponent did not change');
 });
 
+// The calm puzzles have a board of their own in VR (shared/3d/puzzle-room.js). Each is played
+// by its own page's "Play in VR", with a controller that points, and with a hand at the board.
+const ROOMS = {
+  'line-up': async page => {
+    const [a, b] = await page.evaluate(async () => {
+      const { findMove, COLS } = await import('/games/line-up/rules.js');
+      const { a, b } = findMove(room().game.board);
+      return [a, b].map(i => [i % COLS + 0.5, Math.floor(i / COLS) + 0.5]);
+    });
+    return [a, b, () => room().game.moves === 1];
+  },
+  'drop-merge': async () => [[100, -40], [250, 100], () => room().game.jar.drops === 1 && Math.abs(room().game.jar.pieces[0].x - 250) < 25],
+  'block-fall': async page => {
+    const [from, to] = await page.evaluate(async () => {
+      const { spots, widthOf, heightOf } = await import('/games/block-fall/rules.js');
+      const { game } = room(), { shape, turns } = game.tray[0], { x, y } = game.slot(0);
+      const s = [...spots(game.board, shape)].find(s => s.turns === turns);
+      return [[x, y], [s.col + widthOf(s.cells) / 2, s.row + heightOf(s.cells) / 2]];
+    });
+    return [from, to, () => room().game.drops === 1];
+  }
+};
+for (const [slug, plan] of Object.entries(ROOMS)) {
+  for (const hand of [false, true]) {
+    await test(`town: in VR ${slug} is a board in front of you, played ${hand ? 'by hand' : 'by pointing'}`, async page => {
+      await wearHeadset(page);
+      await page.goto(`${base}/games/${slug}/`, { waitUntil: 'load' });
+      await page.waitForSelector('#vr', { visible: true });
+      await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#vr')]);
+      await page.waitForSelector('#start .vr-button', { visible: true });
+      await page.evaluate(async () => {
+        window.THREE = await import('/shared/vendor/three-r185/three.module.min.js');
+        arcadeTown.renderer.render = () => {};     // drawing without a graphics card is slow
+        quest.position.set(0, 1.4, 0);
+        window.room = () => arcadeTown.screen();
+        // Puts the hand right at a place on the board, or points at it from the lap.
+        window.reach = (hand, [x, y]) => {
+          const { field } = room(), { rig } = arcadeTown;
+          rig.updateMatrixWorld(true);
+          const spot = rig.worldToLocal(field.localToWorld(new THREE.Vector3(x, -y, 0)));
+          const out = new THREE.Vector3(0, 0, 1).transformDirection(field.matrixWorld);
+          const from = hand ? spot.clone().addScaledVector(out, 0.09) : new THREE.Vector3(0.15, 1.05, -0.1);
+          const input = hand ? quest.hands.right : quest.controllers.right;
+          const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(from, spot, new THREE.Vector3(0, 1, 0)));
+          // While it holds something the whole hand moves, as far as the thing should.
+          if (hand && input.pinched) {
+            input.position.set(input.position.x + spot.x - input.pinched.x, input.position.y + spot.y - input.pinched.y, input.position.z + spot.z - input.pinched.z);
+            input.pinched = spot;
+            return new Promise(done => setTimeout(done, 200));
+          }
+          input.position.set(from.x, from.y, from.z);
+          input.quaternion.set(q.x, q.y, q.z, q.w);
+          if (!hand) return new Promise(done => setTimeout(done, 200));
+          // It is the fingertip that touches, and it isn't where the hand is.
+          const tip = () => rig.worldToLocal(arcadeTown.vr.tip('right').clone());
+          const seen = async was => { for (let i = 0; i < 40 && tip().distanceTo(was) < 0.001; i++) await new Promise(done => setTimeout(done, 25)); };
+          return (async () => {
+            await new Promise(done => setTimeout(done, 200));
+            for (let i = 0; i < 6 && tip().distanceTo(spot) > 0.004; i++) {
+              const was = tip();
+              input.position.set(input.position.x + spot.x - was.x, input.position.y + spot.y - was.y, input.position.z + spot.z - was.z);
+              await seen(was);
+            }
+            input.pinched = spot;
+          })();
+        };
+        window.grab = (hand, on) => hand ? quest.hands.right.updatePinchValue(on) : quest.controllers.right.updateButtonValue('trigger', on);
+      });
+      if (hand) await page.evaluate(() => { quest.primaryInputMode = 'hand'; });
+      await page.click('#start .vr-button');
+      await page.waitForFunction(() => arcadeTown.vr.isSeated() && room()?.group.visible, { timeout: 8000 });
+      await page.waitForFunction(() => room().game.phase === undefined || room().game.phase === 'idle', { timeout: 8000 });
+      const [from, to, done] = await plan(page);
+      await page.evaluate((h, p) => reach(h, p), hand, from);
+      await sleep(100);
+      await page.evaluate(h => grab(h, 1), hand);
+      await sleep(300);
+      for (const k of [0.34, 0.67, 1]) {
+        await page.evaluate((h, p) => reach(h, p), hand, from.map((v, i) => v + (to[i] - v) * k));
+      }
+      await sleep(150);
+      await page.evaluate(h => grab(h, 0), hand);
+      await page.waitForFunction(done, { timeout: 4000 });
+
+      // The board is saved, and the way out leads back to the town.
+      const saved = await page.evaluate(() => Object.keys(localStorage).filter(k => /_save$|^lastPlayed_/.test(k)));
+      assert(saved.some(k => k.startsWith('lastPlayed_')) && saved.some(k => /(lineUp|dropMerge|blockFall)_save/.test(k)), 'not saved: ' + saved);
+      await page.evaluate(() => room().buttons.out.visible && arcadeTown.closeGame());
+      await page.waitForFunction(() => !arcadeTown.vr.isSeated() && !arcadeTown.screen(), { timeout: 5000 });
+    });
+  }
+}
+
 // ── The ☰ menu (shared/settings.js) ─────────────────────────────────────────
 
 const GAME_SLUGS = ['durak', 'tysiacha', 'keypad-quest', 'materials-run', 'hidden-object', 'river-run', 'astro-salon', 'pachinko-bazaar',

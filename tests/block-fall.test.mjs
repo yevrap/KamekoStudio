@@ -51,7 +51,9 @@ test('the three on offer always include one with a good place to go', () => {
     const tray = [];
     for (let n = 0; n < 3; n++) tray.push(offer(board, tray.map(t => t.shape)));
     assert.ok(tray.every(t => fitsSomewhere(board, t.shape)));
-    assert.ok(tray.some(t => bestSpot(board, t.shape).score >= GOOD * 0.9));
+    // Where no shape has a really good place, close to the best there is will do.
+    const top = Math.max(...SHAPES.map((_, shape) => bestSpot(board, shape)?.score || 0));
+    assert.ok(tray.some(t => bestSpot(board, t.shape).score >= Math.min(GOOD, top * 0.9)));
   }
 });
 

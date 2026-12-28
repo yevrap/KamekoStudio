@@ -26,6 +26,7 @@ body {
 }
 header { flex: 0 0 60px; display: flex; align-items: center; justify-content: center; padding: 0 62px; }
 #status { font-size: 20px; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#vr { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); padding: 0 20px; border-radius: 22px; background: var(--pick); color: var(--on-pick); font-weight: 750; line-height: 44px; text-decoration: none; }
 #stage { flex: 1; min-height: 0; position: relative; }
 #board { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; }
 #board:focus-visible { outline: none; }
@@ -37,7 +38,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .main { min-height: 52px; padding: 0 30px; border: 0; border-radius: 26px; background: var(--pick); color: var(--on-pick); font-size: 18px; font-weight: 800; }
 [hidden] { display: none !important; }
 @media (min-width: 700px), (max-height: 480px) { footer { flex-basis: 56px; } }
-@media (max-height: 480px) { header { flex-basis: 52px; } footer { flex-basis: 34px; padding-bottom: 2px; font-size: 14px; } .main { min-height: 32px; } }
+@media (max-height: 480px) { header { flex-basis: 52px; } footer { flex-basis: 46px; padding-bottom: 2px; font-size: 14px; } .main { min-height: 44px; } }
 
 #rules { position: fixed; inset: 0; z-index: 10; display: flex; overflow-y: auto; padding: 60px 14px 14px; background: color-mix(in srgb, var(--ground) 80%, transparent); }
 #rules > div { width: 100%; max-width: 400px; margin: auto; padding: 20px; border: 2px solid var(--edge); border-radius: 18px; background: var(--panel); }

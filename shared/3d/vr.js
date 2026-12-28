@@ -604,6 +604,7 @@ export function createVR({ renderer, scene, camera, rig, music, inView, places, 
         },
         goTo,
         target: side => (hands.find(h => h.input && h.input.handedness === side) || {}).target || null,       // for tests
+        tip: side => hands.find(h => h.input && h.input.handedness === side)?.tip,       // for tests
         moving: () => moving,
         leave: () => xr.getSession().end(),
 
