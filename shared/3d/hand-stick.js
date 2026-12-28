@@ -2,7 +2,7 @@
 // to walk, sideways to turn, and let go to stop. While you don't hold it, it waits beside you.
 // reach.js says how far it is pushed, and vr.js does the walking.
 import * as THREE from '../vendor/three-r185/three.module.min.js';
-import { board, rounded, FONT } from './menu.js';
+import { board, rounded, FONT } from '../vr/menu.js';
 import { FULL } from './reach.js';
 
 function createStick() {
@@ -29,7 +29,7 @@ function createStick() {
 export function createHandSticks(rig) {
     const held = [createStick(), createStick()], waiting = createStick();
     waiting.group.scale.setScalar(0.6);
-    const label = board(0.4, 0.1);
+    const label = board(THREE, 0.4, 0.1);
     const { g, texture } = label.userData;
     rounded(g, 0, 0, 400, 100, 30, '#180f38e6');
     g.fillStyle = '#f1edff';

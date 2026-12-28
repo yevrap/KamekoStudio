@@ -8,6 +8,8 @@
 
 ## Log
 
+2026-12-28 — [arcade town](games/music-town/README.md) (the bare-hand stick, on a Quest 3) — keep — **Yev's own read:** "i like the joystick and i think it's okay for now".
+
 2026-12-28 — [arcade town](games/music-town/README.md) (the flat page in a Quest 3's browser) — broken — **Yev's own read:** "when not in vr and doing the flat browser i have no way of moving. i can use the thumb controllers to look around but cannot move. let alone with just hands". Fixed the same day (p3-46).
 
 2026-12-28 — [arcade town](games/music-town/README.md) (bare hands, on a Quest 3) — meh — **Yev's own read** on pointing and pinching: "no i feel stuck and could use some real controls", and "i would like to be able to hop around while also having the smooth walk". Became p3-45: a held pinch is a stick, a quick pinch hops.
