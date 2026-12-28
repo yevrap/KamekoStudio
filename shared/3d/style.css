@@ -156,6 +156,25 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
 #pad-stick i:nth-child(3) { transform: rotate(180deg); }
 #pad-stick i:nth-child(4) { transform: rotate(270deg); }
 
+/* For a thumb, clear of the prompt. A keyboard has Space. */
+#jump {
+    right: calc(env(safe-area-inset-right) + 16px);
+    bottom: calc(env(safe-area-inset-bottom) + 126px);
+    width: 76px;
+    height: 76px;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    background: var(--glass);
+    color: var(--ink);
+    font-size: 17px;
+    font-weight: 600;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+#jump:active { background: var(--main); color: var(--on-main); }
+@media (min-width: 700px) { #jump { bottom: calc(env(safe-area-inset-bottom) + 28px); width: 88px; height: 88px; } }
+
 /* The one prompt: what you stand at, and one press to play it. */
 #play {
     left: 50%;

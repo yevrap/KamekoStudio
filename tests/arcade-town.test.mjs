@@ -147,3 +147,57 @@ test('you can walk up to the fountain, the pond and the neighbor, and no game lo
   assert.equal(doorNear(doors, START.x, START.z), null);
   for (const { x, z } of LAMPS) assert.ok(!town.HOUSES.some(h => Math.abs(x - h.x) < h.w / 2 && Math.abs(z - h.z) < h.d / 2), `the lamp at ${x}, ${z} is in a house`);
 });
+
+test('up and down: you can climb to the arcade’s roof one jump at a time, and always land somewhere', () => {
+  const { PLATFORMS, PICKS, ROOF, floorUnder, areaAt: area } = town;
+  const at = name => PLATFORMS.find(p => p.name === name);
+  const climbs = (list, jump = 1.35, apart = 2.6) => list.reduce((from, name) => {
+    const to = at(name);
+    assert.ok(to.top - from.top < jump - 0.2, `${name} is too high`);
+    if (from.r && to.r) assert.ok(Math.hypot(to.x - from.x, to.z - from.z) - to.r - from.r < apart, `${name} is too far`);
+    assert.ok(canStand(to.x, to.z, to.top), name);
+    assert.equal(floorUnder(to.x, to.z, to.top).on, to);
+    return to;
+  }, { top: 0 });
+  climbs(['step 1', 'step 2', 'step 3', 'step 4', 'roof', 'crate', 'tank']);
+  climbs(['garden 1', 'garden 2']);
+  climbs(['porch']);
+  // From the ground a step is a wall, and you can walk round to it.
+  assert.ok(!canStand(at('step 1').x, at('step 1').z));
+  assert.ok(findPath(START, nearestOpen({ x: 10.6, z: -7.8 })), 'no way to the first step');
+  // On the roof you are outside, over a hall you can still walk in.
+  assert.equal(area(0, -15, ROOF), 'town');
+  assert.equal(area(0, -15), 'arcade');
+  assert.ok(canStand(0, -12) && canStand(0, -12, ROOF));
+  // Wherever you walk or fall from the roof, there is something under you.
+  for (let i = 0; i < 400; i++) {
+    let p = { x: (i % 20 - 9.5) * 0.9, z: -20 + Math.floor(i / 20) * 0.5, up: ROOF };
+    if (!canStand(p.x, p.z, p.up)) continue;
+    for (let n = 0; n < 60; n++) {
+      p = { ...p, ...walk(p, Math.sin(i) * 0.2, Math.cos(i) * 0.2) };
+      const under = floorUnder(p.x, p.z, p.up);
+      assert.ok(under, `nothing under ${p.x}, ${p.z}`);
+      p.up = under.up;
+      if (!canStand(p.x, p.z, p.up)) Object.assign(p, nearestOpen(p));       // it slides off what stands there
+    }
+  }
+  assert.equal(new Set(PICKS.map(p => p.id)).size, PICKS.length);
+  // Off an awning there is a way down to the square.
+  let p = { x: 6.8, z: -8.3, up: at('right awning').top };
+  for (let n = 0; n < 40 && p.up; n++) {
+    p = { ...p, ...walk(p, 0, 0.1) };
+    p.up = floorUnder(p.x, p.z, p.up).up;
+  }
+  assert.equal(p.up, 0);
+});
+
+test('in VR an arc or a line lands on top of a step, and goes no further', () => {
+  const { groundAt } = town, step = town.PLATFORMS.find(p => p.name === 'step 1');
+  const from = { x: 13.4, y: 1.4, z: step.z }, down = { x: -0.95, y: -0.16, z: 0 };
+  const line = groundAt(from, down);
+  assert.ok(line.ok && line.up === step.top, 'the line went past it');
+  const arc = hopArc(from, { x: -0.8, y: 0.1, z: 0 });
+  assert.ok(arc.ok);
+  assert.equal(arc.points.length, 24);
+  assert.equal(hopArc({ x: 0, y: 1.4, z: -12 }, { x: 0, y: 0.7, z: -0.7 }).up, undefined, 'from inside the arcade you hopped on its roof');
+});

@@ -138,7 +138,7 @@ const SAVES = [
   [higherWave, 'keypadQuestCheckpoint'],
   [seasons, 'season_saves'],
   [medals, 'medal_saves'],
-  [firsts, 'small_finds'],
+  [firsts, 'small_finds arcadeTown_picks'],
   [each, 'prize_saves'],    // what either device got; prizes.js forgives tickets that were spent on both
   [playedLast('lineUp'), 'lineUp_save'],
   [playedLast('dropMerge'), 'dropMerge_save'],

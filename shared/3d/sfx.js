@@ -14,6 +14,9 @@ export const toss = () => chime([1568, 2093], 0.06, 0.05, 0.25);
 export const wish = () => chime([659, 784, 988, 1319], 0.11, 0.07, 0.8);
 export const twinkle = () => chime([1047, 1319, 1568, 2093, 2637], 0.07, 0.035, 0.45);
 export const hello = () => chime([523, 659], 0.16, 0.09, 0.35);
+export const golden = () => chime([784, 988, 1175, 1568], 0.08, 0.08, 0.6);
+export const jump = () => synth.play(({ tone }) => tone({ freq: 260, sweepTo: 520, vol: 0.05, dur: 0.14 }));
+export const bounce = () => synth.play(({ tone }) => tone({ freq: 180, sweepTo: 720, type: 'triangle', vol: 0.13, dur: 0.28 }));
 export const plop = () => synth.play(({ tone, burst }) => {
     tone({ freq: 320, sweepTo: 780, vol: 0.12, dur: 0.12 });
     burst({ freq: 1300, q: 0.7, vol: 0.18, dur: 0.28 });

@@ -15,6 +15,8 @@ export const PLACES = [
     { name: 'The garden', x: 14, z: -28.5, reach: 8, sign: { x: 11.4, z: -21.6 } }
 ];
 
+const ON_ROOF = { name: 'The arcade’s roof' };
+
 // Where your decorations stand, on either side of the arcade's door (pieces.js).
 export const STANDS = [{ key: 'standLeft', x: -5.2, z: -6.7, r: 0.9 }, { key: 'standRight', x: 5.2, z: -6.7, r: 0.9 }];
 
@@ -39,11 +41,56 @@ export const GROUND = [
     { x0: -8.7, z0: -20.7, x1: 8.7, z1: -9.3 },// the arcade
     { x0: 8.5, z0: -5, x1: 16, z1: -1 },      // out of the square
     { x0: 12, z0: -22.5, x1: 16, z1: -1 },    // up to the garden
-    { x0: 6, z0: -35, x1: 22, z1: -22 }       // garden
+    { x0: 6, z0: -35, x1: 22, z1: -22 },      // garden
+    { x0: 9, z0: -17.6, x1: 12.5, z1: -7.6 }  // beside the arcade, where the way up to its roof is
 ];
 
 export const FOUNTAIN = { x: -5.2, z: 1, r: 1.8 };
 export const POND = { x: 14, z: -29, r: 3 };
+
+// ─── Up high ───────────────────────────────────────────────────────────────
+
+// What you can stand on: round (r) or not (w, d), its top, and where its underside is, if you
+// can walk below it. A bouncy one throws you up again. A roof one stands on the arcade's roof.
+export const ROOF = HALL.h + 0.3;
+const step = (name, x, z, top) => ({ name, step: true, x, z, r: 1, top });
+export const PLATFORMS = [
+    step('step 1', 10.6, -9.2, 0.95), step('step 2', 10.6, -11.5, 1.9), step('step 3', 10.6, -13.8, 2.85), step('step 4', 10.6, -16.1, 3.8),
+    step('garden 1', 10.6, -33.6, 0.95), step('garden 2', 12.9, -33.8, 1.9),
+    step('porch', -19.6, 21.6, 0.95),
+    { name: 'roof', x: HALL.x, z: HALL.z, w: HALL.w + 0.6, d: HALL.d + 0.4, top: ROOF, under: HALL.h },
+    ...[-1, 1].map(side => ({ name: side < 0 ? 'left awning' : 'right awning', x: side * 5.8, z: -7.95, w: 4.9, d: 2.3, top: 3.5, under: 3, bouncy: true })),
+    { name: 'front', x: HALL.x, z: -9, w: 11.3, d: 0.6, top: HALL.h + 1.8, under: HALL.h },
+    { name: 'crate', roof: true, x: -3.7, z: -17.6, w: 1.4, d: 1.4, top: ROOF + 0.95, under: ROOF },
+    { name: 'tank', roof: true, x: -6.2, z: -18, r: 1.35, top: ROOF + 1.9, under: ROOF },
+    { name: 'skylight', roof: true, x: 3.4, z: -14.6, w: 3.6, d: 2.2, top: ROOF + 0.55, under: ROOF },
+    { name: 'chimney', roof: true, x: 6.4, z: -19, w: 1.5, d: 1.5, top: ROOF + 1.8, under: ROOF }
+];
+
+// The golden guitar picks: hidden about the town, each a jump or a climb away. y is its middle.
+export const PICKS = [
+    { id: 'square', x: 3.6, y: 2.5, z: 5 },
+    { id: 'steps', x: 10.6, y: 4.1, z: -13.8 },
+    { id: 'corner', x: 7.6, y: ROOF + 1, z: -20.5 },
+    { id: 'tank', x: -6.2, y: ROOF + 3, z: -18 },
+    { id: 'awning', x: -7.2, y: 5.5, z: -8.2 },
+    { id: 'garden', x: 12.9, y: 3.2, z: -33.8 },
+    { id: 'porch', x: -19.6, y: 3.3, z: 21.6 }
+];
+
+export const PLAYER_HEIGHT = 1.6;
+const STEP_UP = 0.35;            // you step onto anything this much higher
+const OVER_THINGS = 2.4;         // this far up you pass over what stands on the ground
+
+const within = (p, x, z, more = 0) => p.r ? Math.hypot(x - p.x, z - p.z) < p.r + more : Math.abs(x - p.x) < p.w / 2 + more && Math.abs(z - p.z) < p.d / 2 + more;
+
+// What is under your feet when they are this far up: { up, on }, on being the platform, if it
+// is one. Null where there is nothing to land on.
+export function floorUnder(x, z, up = 0) {
+    let best = onGround(x, z) && (up > OVER_THINGS || clearOfThings(x, z)) ? { up: 0, on: null } : null;
+    for (const p of PLATFORMS) if (p.top <= up + STEP_UP && (!best || p.top > best.up) && within(p, x, z)) best = { up: p.top, on: p };
+    return best;
+}
 
 // The street lamps.
 export const LAMPS = [[-3.4, 9.2], [3.4, 9.2], [-8.7, -3.6], [8.8, 2.4], [-3.2, 17.5], [-9.2, 17.9], [11.2, -7], [16.8, -12], [11.2, -18], [7, -23], [21, -23], [-20.4, 18]].map(([x, z]) => ({ x, z }));
@@ -104,7 +151,8 @@ export const STATIONS = [
 ];
 
 // Where you are: in the arcade, in a shop's room, or in the town.
-export function areaAt(x, z) {
+export function areaAt(x, z, up = 0) {
+    if (up > 3) return 'town';             // on the arcade's roof
     if (inHall(x, z)) return 'arcade';
     return Object.keys(ROOMS).find(id => Math.abs(x - ROOMS[id].x) < ROOMS[id].w / 2 + 1) || 'town';
 }
@@ -160,12 +208,21 @@ const ROUND_THINGS = [BOARD, FOUNTAIN, POND, MEDAL_STAND, PRIZE_STALL, ...STANDS
 // Each shop's doorstep, then the rooms.
 const OPEN_GROUND = [...GROUND, ...SHOPS.map(s => ({ x0: s.x - 0.8, x1: s.x + 0.8, z0: s.z - 0.8, z1: s.z + 0.8 })), ...ROOM_GROUND];
 
-export function canStand(x, z) {
+// Whether you can be here with your feet this far up. There is always something below to land on.
+export function canStand(x, z, up = 0) {
+    return !PLATFORMS.some(p => p.top > up + STEP_UP && (p.under || 0) < up + PLAYER_HEIGHT && within(p, x, z, PLAYER_RADIUS)) && Boolean(floorUnder(x, z, up));
+}
+
+function onGround(x, z) {
     const r = PLAYER_RADIUS;
     // Checking the four edges of the body lets rectangles join without a seam.
-    const onGround = (px, pz) => OPEN_GROUND.some(g => px >= g.x0 && px <= g.x1 && pz >= g.z0 && pz <= g.z1);
-    return onGround(x - r, z) && onGround(x + r, z) && onGround(x, z - r) && onGround(x, z + r) &&
-        ROUND_THINGS.every(t => Math.hypot(x - t.x, z - t.z) >= t.r + r) &&
+    const on = (px, pz) => OPEN_GROUND.some(g => px >= g.x0 && px <= g.x1 && pz >= g.z0 && pz <= g.z1);
+    return on(x - r, z) && on(x + r, z) && on(x, z - r) && on(x, z + r);
+}
+
+function clearOfThings(x, z) {
+    const r = PLAYER_RADIUS;
+    return ROUND_THINGS.every(t => Math.hypot(x - t.x, z - t.z) >= t.r + r) &&
         CABINETS.every(c => Math.abs(x - c.x) >= CABINET.w / 2 + r || Math.abs(z - c.z) >= CABINET.d / 2 + r);
 }
 
@@ -174,22 +231,23 @@ export function inHall(x, z) {
 }
 
 // One step of walking. Walls and corners are slid along, not stuck to.
-export function walk(from, dx, dz) {
-    const { x, z } = from;
-    if (canStand(x + dx, z + dz)) return { x: x + dx, z: z + dz };
-    if (dx && canStand(x + dx, z)) return { x: x + dx, z };
-    if (dz && canStand(x, z + dz)) return { x, z: z + dz };
+// up: how far your feet are above the ground.
+export function walk({ x, z, up = 0 }, dx, dz) {
+    if (canStand(x + dx, z + dz, up)) return { x: x + dx, z: z + dz };
+    if (dx && canStand(x + dx, z, up)) return { x: x + dx, z };
+    if (dz && canStand(x, z + dz, up)) return { x, z: z + dz };
     const length = Math.hypot(dx, dz);
     for (const turn of [0.5, -0.5, 1, -1, 1.4, -1.4]) {
         const a = Math.atan2(dz, dx) + turn;
         const step = length * Math.cos(turn);
         const nx = x + Math.cos(a) * step, nz = z + Math.sin(a) * step;
-        if (canStand(nx, nz)) return { x: nx, z: nz };
+        if (canStand(nx, nz, up)) return { x: nx, z: nz };
     }
     return { x, z };
 }
 
-export function placeAt(x, z) {
+export function placeAt(x, z, up = 0) {
+    if (up >= ROOF) return ON_ROOF;
     const shop = SHOPS.find(s => s.slug === areaAt(x, z));
     if (shop) return PLACES.find(p => p.name === shop.name);
     return PLACES.find(p => Math.hypot(x - p.x, z - p.z) <= p.reach) || null;
@@ -325,25 +383,41 @@ export function nearestOpen(p) {
 const POINT_REACH = 14;
 
 // Whether no house and no wall of the arcade is between two places. You see through its door.
-function inSight(a, b) {
+// high: from the roof, or to it, its walls are not in the way.
+function inSight(a, b, high = false) {
     const steps = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.25) || 1;
     let was = a;
     for (let i = 1; i <= steps; i++) {
         const p = { x: a.x + (b.x - a.x) * i / steps, z: a.z + (b.z - a.z) * i / steps };
         if (HOUSES.some(h => Math.abs(p.x - h.x) < h.w / 2 && Math.abs(p.z - h.z) < h.d / 2)) return false;
-        if (inHall(p.x, p.z) !== inHall(was.x, was.z) && (Math.abs(p.x - HALL.x) > HALL.door / 2 || p.z < HALL.z)) return false;
+        if (!high && inHall(p.x, p.z) !== inHall(was.x, was.z) && (Math.abs(p.x - HALL.x) > HALL.door / 2 || p.z < HALL.z)) return false;
         was = p;
     }
     return true;
 }
 
-// The ground a straight line from a pointing hand meets, or the open ground right by it.
+// The platform a line through these two points comes down on, and where, or null.
+function comesDownOn(a, b) {
+    let first = null;
+    for (const on of PLATFORMS) {
+        if (a.y <= on.top || b.y > on.top) continue;
+        const t = (a.y - on.top) / (a.y - b.y), x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t;
+        if ((!first || t < first.t) && within(on, x, z) && canStand(x, z, on.top)) first = { t, x, z, up: on.top };
+    }
+    return first;
+}
+
+// The ground a straight line from a pointing hand meets, or the open ground right by it. up:
+// how high that is, on a platform.
 export function groundAt(origin, direction) {
     const none = { ok: false, x: 0, z: 0 };
     if (direction.y > -0.02) return none;
+    const high = origin.y > ROOF;
+    const top = comesDownOn(origin, { x: origin.x + direction.x * 30, y: origin.y + direction.y * 30, z: origin.z + direction.z * 30 });
+    if (top && Math.hypot(top.x - origin.x, top.z - origin.z) < POINT_REACH && inSight(origin, top, true)) return { ok: true, x: top.x, z: top.z, up: top.up };
     const far = origin.y / -direction.y;
     const p = { x: origin.x + direction.x * far, z: origin.z + direction.z * far };
-    if (Math.hypot(p.x - origin.x, p.z - origin.z) > POINT_REACH || !inSight(origin, p)) return none;
+    if (Math.hypot(p.x - origin.x, p.z - origin.z) > POINT_REACH || !inSight(origin, p, high)) return none;
     if (canStand(p.x, p.z)) return { ok: true, ...p };
     const open = nearestOpen(p);
     return Math.hypot(open.x - p.x, open.z - p.z) < 0.8 ? { ok: true, ...open } : none;
@@ -351,14 +425,15 @@ export function groundAt(origin, direction) {
 
 // The same for a bare hand, which always finds somewhere: pointing at a wall or the horizon
 // goes as far that way as there is open ground in sight.
-export function groundToward(origin, direction) {
+export function groundToward(origin, direction, up = 0) {
     const there = groundAt(origin, direction);
     if (there.ok || direction.y > 0.5) return there;
     const flat = Math.hypot(direction.x, direction.z) || 1;
-    const meets = direction.y < -0.02 ? origin.y / -direction.y * flat : Infinity;
+    const meets = direction.y < -0.02 ? (origin.y - up) / -direction.y * flat : Infinity;
     for (let far = Math.min(9, meets); far >= 1.5; far -= 0.5) {
         const p = { x: origin.x + direction.x / flat * far, z: origin.z + direction.z / flat * far };
-        if (canStand(p.x, p.z) && inSight(origin, p)) return { ok: true, ...p };
+        const floor = canStand(p.x, p.z, up) && floorUnder(p.x, p.z, up);
+        if (floor && Math.abs(floor.up - up) <= STEP_UP && inSight(origin, p, up > 0)) return { ok: true, ...p, up: floor.up };
     }
     return { ok: false, x: 0, z: 0 };
 }
@@ -373,11 +448,18 @@ export function hopArc(origin, direction, steps = 24) {
     const points = [];
     for (let i = 0; i < steps; i++) {
         const t = flight * i / (steps - 1);
-        points.push({
+        const p = {
             x: origin.x + direction.x * THROW_SPEED * t,
             y: origin.y + vy * t - GRAVITY * t * t / 2,
             z: origin.z + direction.z * THROW_SPEED * t
-        });
+        };
+        const on = i && comesDownOn(points[i - 1], p);
+        if (on) {
+            // The rest of the line waits where it lands.
+            while (points.length < steps) points.push({ x: on.x, y: on.up, z: on.z });
+            return { points, x: on.x, z: on.z, up: on.up, ok: true };
+        }
+        points.push(p);
     }
     const end = points[steps - 1];
     return { points, x: end.x, z: end.z, ok: canStand(end.x, end.z) };
