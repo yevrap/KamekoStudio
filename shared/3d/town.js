@@ -116,7 +116,7 @@ export function throughDoor(x, z) {
 export const CABINET = { w: 1.3, d: 1.1 };
 const row = (name, z, xs) => xs.map((x, i) => ({ name: `${name} ${i + 1}`, x, z }));
 export const CABINETS = [
-    ...row('front', -15.7, [-7.4, -4.9, -2.4, 2.4, 4.9, 7.4]),
+    ...row('front', -15.7, [-7.7, -5.3, -2.9, 2.9, 5.3, 7.7]),
     ...row('back', -20, [-7, -4.2, -1.4, 1.4, 4.2, 7])
 ];
 

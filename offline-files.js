@@ -174,7 +174,7 @@ self.OFFLINE_FILES = {
   "shared/3d/shops.js": "fc21b9021fc64f75",
   "shared/3d/style.css": "304bc73b085d117c",
   "shared/3d/style.js": "a4f5601dde5e03ee",
-  "shared/3d/town.js": "5d7a802ac8c011ad",
+  "shared/3d/town.js": "7960916d5bf9ce9e",
   "shared/3d/vr-menu.js": "9637ddf169752d2a",
   "shared/3d/vr.js": "43e4d265c86d1ab3",
   "shared/3d/world.js": "4bd7e3e9088ab3a2",
@@ -225,5 +225,5 @@ self.OFFLINE_FILES = {
   "shared/vr/game-tab.js": "5724ba4194f69427",
   "shared/vr/handheld.js": "a3ce3f76f7110ac3",
   "shared/vr/menu.js": "eb8e2693e1ad42bc",
-  "version.json": "dbe1fe9b22ef48c9"
+  "version.json": "a19624a60e2e95bf"
 };
