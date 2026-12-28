@@ -14,6 +14,8 @@ Black Hole in One's Next Arc Questionnaire answered & archived 2026-07-18 — th
 
 **The 3D page:** [Arcade Town](music-town/README.md), a 3D town with an arcade you walk into and a door to every game, in a browser or in VR.
 
+**In the Lab, awaiting verdict (2026-12-28):** two rough puzzle games for playing beside an audiobook, made to compare: [Rain Jar](rain-jar/README.md) (drop and merge) and [Bee Garden](bee-garden/README.md) (match three). Decision: [which one to keep](../questionnaires/relaxing-puzzle-verdict.md).
+
 **Also in the Lab, awaiting verdict:** **Skazka Trail** — a **turn-based, choice-driven anthology of Slavic/Soviet-origin folk tales** (Morozko, Vasilisa/Baba Yaga, Ivan Tsarevich & the Grey Wolf…) where real choices lead to genuinely different endings. Un-shelved Pitch B from [What to Build Next — Proposals & Questionnaire (July 2026)](../questionnaires/what-to-build-next.md); full design in [Skazka Trail — Concept & Directions](skazka-trail/plans/concept-and-directions.md) and the answered [Skazka Trail Questionnaire — Design Decisions](../archive/questionnaires/skazka-trail-design-decisions.md). Pilot tale jammed 2026-07-22: **Vasilisa the Beautiful** (Q3 overrode the concept doc's own Morozko ⭐ pick) — reusable engine + content-pack architecture (Q10), 3 endings, dev debug graph view + in-fiction "story so far" page (Q12). See [Skazka Trail — Jam Brief (Vasilisa Pilot)](skazka-trail/plans/jam-brief-vasilisa-pilot.md), [Skazka Trail Backlog](skazka-trail/backlog.md), and [Kameko Playtest Log](../playtest-log.md) (agent-verified keep, awaiting Yev's own play).
 
 **Being upgraded:** every game gets a round of better art, sound and controls, in [the arcade upgrade](../planning/arcade-upgrade.md).

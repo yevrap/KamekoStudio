@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Bee Garden — The Lab</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    display: flex; flex-direction: column;
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color: #f4f1ff; background: linear-gradient(#232a55, #3d3a6e 55%, #6b4f79);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+  }
+  header { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 560px; margin: 0 auto; padding: 6px 12px; }
+  a, button {
+    min-width: 44px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font: 600 15px/1 inherit; font-family: inherit; color: inherit; text-decoration: none;
+    background: rgba(255,255,255,.14); cursor: pointer; touch-action: manipulation;
+  }
+  #level { flex: 1; text-align: center; font-size: 18px; font-weight: 700; }
+  #stage { flex: 1; min-height: 0; position: relative; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: pointer; }
+  #foot { min-height: 64px; padding: 6px 16px 12px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 16px; line-height: 1.35; }
+  #next { min-height: 48px; padding: 0 26px; font-size: 18px; color: #2b2450; background: #ffd75e; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <a href="../" aria-label="Back to the Lab">← Lab</a>
+  <div id="level">Garden 1</div>
+  <button id="restart" type="button">Restart</button>
+</header>
+<div id="stage"><canvas id="c" aria-label="A garden of tiles. Swap two neighbours to line up three of the same."></canvas></div>
+<div id="foot"><p id="hint"></p><button id="next" type="button" hidden>Next garden</button></div>
+
+<script id="logic">
+// The rules, with nothing about the screen in them.
+const COLS = 7, ROWS = 8, KINDS = 5, BLOOM = 3;
+const at = (c, r) => r * COLS + c;
+
+// '#' is a bed to bring into bloom, '.' is grass. The board on top is always full.
+const GARDENS = [
+  ['.......', '..###..', '.#####.', '.#####.', '.#####.', '.#####.', '..###..', '.......'],
+  ['.......', '.##.##.', '#######', '#######', '.#####.', '..###..', '...#...', '.......'],
+  ['##...##', '###.###', '.#####.', '..###..', '..###..', '.#####.', '###.###', '##...##'],
+  ['#######', '#.....#', '#.###.#', '#.###.#', '#.###.#', '#.###.#', '#.....#', '#######'],
+  ['...#...', '..###..', '.#####.', '#######', '#######', '...#...', '..###..', '.#####.'],
+  ['#.#.#.#', '#######', '.#####.', '#######', '#######', '.#####.', '#######', '#.#.#.#'],
+  ['#######', '#######', '#######', '#######', '#######', '#######', '#######', '#######']
+];
+const newBeds = n => [...GARDENS[n % GARDENS.length].join('')].map(ch => (ch === '#' ? 0 : -1));
+
+// Every new tile is an even pick of the five. It never looks at the board.
+const pickKind = (random = Math.random) => Math.floor(random() * KINDS);
+
+function findRuns(board) {
+  const runs = [];
+  const scan = (outer, inner, cell) => {
+    for (let o = 0; o < outer; o++) {
+      for (let i = 0; i < inner;) {
+        const kind = board[cell(o, i)];
+        let end = i + 1;
+        while (end < inner && board[cell(o, end)] === kind) end++;
+        if (end - i >= 3) runs.push({ kind, cells: Array.from({ length: end - i }, (_, k) => cell(o, i + k)), row: cell(0, 1) === 1 });
+        i = end;
+      }
+    }
+  };
+  scan(ROWS, COLS, (r, c) => at(c, r));
+  scan(COLS, ROWS, (c, r) => at(c, r));
+  return runs;
+}
+
+const neighbours = (a, b) => {
+  const dc = Math.abs(a % COLS - b % COLS), dr = Math.abs(Math.floor(a / COLS) - Math.floor(b / COLS));
+  return dc + dr === 1;
+};
+const swapped = (board, a, b) => { const next = [...board]; [next[a], next[b]] = [next[b], next[a]]; return next; };
+
+function findMove(board) {
+  let best = null;
+  for (let i = 0; i < board.length; i++) {
+    for (const j of [i + 1, i + COLS]) {
+      if (j >= board.length || !neighbours(i, j)) continue;
+      const size = findRuns(swapped(board, i, j)).reduce((n, run) => n + run.cells.length, 0);
+      if (size && (!best || size > best.size)) best = { a: i, b: j, size };
+    }
+  }
+  return best;
+}
+
+function newBoard(random = Math.random) {
+  for (;;) {
+    const board = [];
+    for (let i = 0; i < COLS * ROWS; i++) {
+      const c = i % COLS;
+      let kind;
+      do kind = pickKind(random);
+      while ((c > 1 && board[i - 1] === kind && board[i - 2] === kind) ||
+             (i >= COLS * 2 && board[i - COLS] === kind && board[i - COLS * 2] === kind));
+      board.push(kind);
+    }
+    if (findMove(board)) return board;
+  }
+}
+
+// What a set of runs clears: four in a line takes the whole line, five takes every one of its kind.
+function cellsToClear(board, runs) {
+  const out = new Set();
+  for (const run of runs) {
+    run.cells.forEach(i => out.add(i));
+    if (run.cells.length >= 5) board.forEach((kind, i) => { if (kind === run.kind) out.add(i); });
+    else if (run.cells.length === 4) {
+      for (let i = 0; i < board.length; i++) {
+        if (run.row ? Math.floor(i / COLS) === Math.floor(run.cells[0] / COLS) : i % COLS === run.cells[0] % COLS) out.add(i);
+      }
+    }
+  }
+  return [...out];
+}
+
+// Each cleared tile grows the bed under it. Where that bed is done or it's grass, a bee
+// carries the growth to a bed that still needs it, so no match is ever wasted.
+function growBeds(beds, cells, random = Math.random) {
+  const grown = [], bees = [];
+  const spare = [];
+  for (const i of cells) {
+    if (beds[i] >= 0 && beds[i] < BLOOM) { beds[i]++; grown.push(i); } else spare.push(i);
+  }
+  for (const from of spare) {
+    const open = beds.map((b, i) => i).filter(i => beds[i] >= 0 && beds[i] < BLOOM);
+    if (!open.length) break;
+    const to = open[Math.floor(random() * open.length)];
+    beds[to]++;
+    bees.push({ from, to });
+  }
+  return { grown, bees };
+}
+const allInBloom = beds => beds.every(b => b < 0 || b >= BLOOM);
+
+// Drops what's left down each column and says how far each tile fell.
+function refill(board, cleared, random = Math.random) {
+  const gone = new Set(cleared), next = Array(board.length), falls = Array(board.length).fill(0);
+  for (let c = 0; c < COLS; c++) {
+    let to = ROWS - 1;
+    for (let r = ROWS - 1; r >= 0; r--) {
+      if (gone.has(at(c, r))) continue;
+      next[at(c, to)] = board[at(c, r)];
+      falls[at(c, to)] = to - r;
+      to--;
+    }
+    for (let r = to; r >= 0; r--) { next[at(c, r)] = pickKind(random); falls[at(c, r)] = to + 1; }
+  }
+  return { board: next, falls };
+}
+</script>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const hintEl = document.getElementById('hint');
+const levelEl = document.getElementById('level');
+const nextBtn = document.getElementById('next');
+const TILES = [['💧', '#7cc4ff'], ['☀️', '#ffd45c'], ['🍃', '#7fdc83'], ['🍓', '#ff8b9d'], ['🍇', '#bf96f5']];
+const PETALS = ['#ff9ec4', '#ffd75e', '#ffffff', '#ffb27a', '#c9a6ff'];
+const SAVE = 'beeGarden';
+
+let garden = 0, board = [], beds = [];
+let tiles = [];          // one per cell: where it is drawn, in cells from home
+let glow = [];           // bed growth as drawn, easing to the real value
+let phase = 'idle';      // idle, swap, back, clear, fall, done
+let clock = 0;
+let swap = null, clearing = [], chain = 0;
+let picked = -1, press = null, idle = 0, moves = 0;
+let bees = [], bits = [], tip = null;
+let view = { size: 40, x: 0, y: 0, w: 0, h: 0, dpr: 1 };
+let sprites = {};
+let last = 0, dirty = true;
+
+const freshTiles = () => board.map(() => ({ dx: 0, dy: 0, v: 0, land: 0 }));
+
+function start(n, saved) {
+  garden = n;
+  board = saved?.board || newBoard();
+  beds = saved?.beds || newBeds(n);
+  tiles = freshTiles();
+  if (!saved) tiles.forEach((t, i) => { t.dy = -ROWS - 1 - (ROWS - Math.floor(i / COLS)) * .25; });
+  glow = beds.map(b => Math.max(0, b));
+  phase = saved ? 'idle' : 'fall';
+  bees = []; bits = []; picked = -1; idle = 0; chain = 0; tip = null; swap = null;
+  levelEl.textContent = `Garden ${n + 1}`;
+  nextBtn.hidden = true;
+  if (saved && allInBloom(beds)) finish();
+  showHint(); save();
+}
+function save() {
+  try { sessionStorage.setItem(SAVE, JSON.stringify({ garden, board, beds, moves })); } catch { /* private mode */ }
+}
+function showHint() {
+  hintEl.hidden = phase === 'done';
+  hintEl.textContent = moves < 3 ? 'Swap two neighbours to line up three. The soil under them grows.'
+    : moves < 7 ? 'Extra matches send a bee 🐝 to a spot that still needs it.' : '';
+}
+
+function resize() {
+  const box = canvas.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.round(box.width * dpr);
+  canvas.height = Math.round(box.height * dpr);
+  const size = Math.min((box.width - 16) / COLS, (box.height - 16) / ROWS, 84);
+  view = { size, dpr, w: box.width, h: box.height, x: (box.width - size * COLS) / 2, y: (box.height - size * ROWS) / 2 };
+  sprites = {};
+  dirty = true;
+}
+const centre = i => [view.x + (i % COLS + .5) * view.size, view.y + (Math.floor(i / COLS) + .5) * view.size];
+
+function sprite(kind) {
+  if (sprites[kind]) return sprites[kind];
+  const px = Math.ceil(view.size * .8 * view.dpr);
+  const el = document.createElement('canvas');
+  el.width = el.height = px;
+  const g = el.getContext('2d');
+  g.fillStyle = TILES[kind][1];
+  g.beginPath(); g.roundRect(0, 0, px, px, px * .32); g.fill();
+  const shade = g.createLinearGradient(0, 0, 0, px);
+  shade.addColorStop(0, 'rgba(255,255,255,.55)');
+  shade.addColorStop(.5, 'rgba(255,255,255,.1)');
+  shade.addColorStop(1, 'rgba(40,20,70,.25)');
+  g.fillStyle = shade; g.fill();
+  g.font = `${px * .62}px serif`;
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000';
+  g.fillText(TILES[kind][0], px / 2, px * .54);
+  return (sprites[kind] = el);
+}
+
+function burst(x, y, color, count) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * 6.3, v = view.size * (1 + Math.random() * 3);
+    bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - view.size, g: view.size * 7, life: .6, max: .6, color, size: view.size * (.05 + Math.random() * .06) });
+  }
+}
+
+function trySwap(a, b) {
+  picked = -1; idle = 0; tip = null;
+  swap = { a, b, good: findRuns(swapped(board, a, b)).length > 0 };
+  phase = 'swap'; clock = 0;
+}
+
+function clearRuns() {
+  const runs = findRuns(board);
+  if (!runs.length) return false;
+  chain++;
+  clearing = cellsToClear(board, runs);
+  const result = growBeds(beds, clearing);
+  for (const i of clearing) { const [x, y] = centre(i); burst(x, y, TILES[board[i]][1], 5); }
+  result.bees.forEach((bee, k) => bees.push({ ...bee, t: -k * .05, bend: (Math.random() - .5) * 3 }));
+  if (chain > 1) {
+    const [x, y] = centre(clearing[Math.floor(clearing.length / 2)]);
+    const half = view.size * 1.4;
+    bits.push({ text: `Chain of ${chain}!`, x: Math.max(half, Math.min(view.w - half, x)), y, vx: 0, vy: -view.size, g: 0, life: 1.1, max: 1.1, size: view.size * Math.min(.5 + chain * .05, .8) });
+  }
+  phase = 'clear'; clock = 0;
+  return true;
+}
+
+function settle() {
+  if (clearRuns()) return;
+  chain = 0;
+  if (allInBloom(beds)) { finish(); save(); return; }
+  if (!findMove(board)) {
+    board = newBoard();
+    tiles = freshTiles();
+    tiles.forEach(t => { t.dy = -ROWS - 1; });
+    bits.push({ text: 'Fresh tiles!', x: view.w / 2, y: view.h / 2, vx: 0, vy: -20, g: 0, life: 1.4, max: 1.4, size: view.size * .6 });
+    phase = 'fall';
+    return;
+  }
+  phase = 'idle'; idle = 0; save();
+}
+
+function finish() {
+  phase = 'done'; clock = 0; picked = -1; tip = null;
+  hintEl.hidden = true; nextBtn.hidden = false;
+}
+
+function update(dt) {
+  clock += dt;
+  if (phase === 'swap' || phase === 'back') {
+    const t = Math.min(1, clock / .16), e = t * t * (3 - 2 * t), k = phase === 'swap' ? e : 1 - e;
+    const dc = swap.b % COLS - swap.a % COLS, dr = Math.floor(swap.b / COLS) - Math.floor(swap.a / COLS);
+    Object.assign(tiles[swap.a], { dx: dc * k, dy: dr * k });
+    Object.assign(tiles[swap.b], { dx: -dc * k, dy: -dr * k });
+    if (t === 1) {
+      if (phase === 'swap' && swap.good) {
+        board = swapped(board, swap.a, swap.b);
+        tiles[swap.a].dx = tiles[swap.a].dy = tiles[swap.b].dx = tiles[swap.b].dy = 0;
+        moves++; chain = 0; showHint();
+        clearRuns();
+      } else if (phase === 'swap') { phase = 'back'; clock = 0; }
+      else phase = 'idle';
+    }
+  } else if (phase === 'clear' && clock > .2) {
+    const result = refill(board, clearing);
+    board = result.board;
+    tiles.forEach((t, i) => { t.dx = 0; t.dy = -result.falls[i]; t.v = 0; });
+    clearing = [];
+    phase = 'fall'; save();
+  } else if (phase === 'fall') {
+    let moving = false;
+    for (const t of tiles) {
+      if (t.dy >= 0) continue;
+      t.v += 46 * dt; t.dy += t.v * dt;
+      if (t.dy >= 0) { t.dy = 0; t.v = 0; t.land = .18; } else moving = true;
+    }
+    if (!moving) settle();
+  } else if (phase === 'idle') {
+    idle += dt;
+    if (idle > 5 && !tip && picked < 0) tip = findMove(board);
+  }
+  for (const t of tiles) t.land = Math.max(0, (t.land || 0) - dt);
+  for (const bee of bees) {
+    bee.t += dt / .75;
+    if (bee.t >= 1) {
+      const [x, y] = centre(bee.to);
+      burst(x, y, '#ffe89a', 6);
+    }
+  }
+  bees = bees.filter(b => b.t < 1);
+  // A bed shows its growth once the bee bringing it has landed.
+  const shown = [...beds];
+  for (const bee of bees) shown[bee.to]--;
+  glow = glow.map((g, i) => (beds[i] < 0 ? 0 : g + (shown[i] - g) * Math.min(1, dt * 9)));
+  if (phase === 'done' && clock < 2.2 && Math.random() < dt * 24) {
+    burst(Math.random() * view.w, view.y + Math.random() * view.size * 4, PETALS[Math.floor(Math.random() * 5)], 7);
+  }
+  for (const b of bits) { b.life -= dt; b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; }
+  bits = bits.filter(b => b.life > 0);
+}
+
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const SOIL = [112, 78, 66], SPROUT = [86, 158, 92], FLOWER = [168, 226, 122];
+
+function flower(x, y, r, color) {
+  ctx.fillStyle = color;
+  for (let i = 0; i < 5; i++) {
+    const a = i * 1.2566 - 1.57;
+    ctx.beginPath(); ctx.arc(x + Math.cos(a) * r * .6, y + Math.sin(a) * r * .6, r * .48, 0, 7); ctx.fill();
+  }
+  ctx.fillStyle = '#e8932f';
+  ctx.beginPath(); ctx.arc(x, y, r * .36, 0, 7); ctx.fill();
+}
+
+function draw() {
+  const { size, x, y, dpr } = view;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, view.w, view.h);
+
+  for (let i = 0; i < beds.length; i++) {
+    const [cx, cy] = centre(i), g = glow[i] * 2 / BLOOM, half = size / 2;
+    if (beds[i] < 0) ctx.fillStyle = 'rgba(255,255,255,.07)';
+    else ctx.fillStyle = `rgb(${g < 1 ? mix(SOIL, SPROUT, g) : mix(SPROUT, FLOWER, g - 1)})`;
+    ctx.beginPath(); ctx.roundRect(cx - half + 1, cy - half + 1, size - 2, size - 2, size * .18); ctx.fill();
+  }
+
+  // Tiles above the garden stay hidden until they fall into it.
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x - 4, y, size * COLS + 8, size * ROWS + 4); ctx.clip();
+  const gone = new Set(clearing);
+  const fade = phase === 'done' ? Math.max(0, 1 - clock / .6) : 1;
+  tiles.forEach((t, i) => {
+    let k = .8 * fade, alpha = fade;
+    if (gone.has(i)) { const p = Math.min(1, clock / .2); k *= p < .3 ? 1 + p * .6 : (1 - p) * 1.6; alpha = Math.min(1, 2 - p * 2); }
+    if (k <= .01) return;
+    let [cx, cy] = centre(i);
+    cx += t.dx * size; cy += t.dy * size;
+    const squash = t.land ? Math.sin(t.land / .18 * Math.PI) * .12 : 0;
+    if (i === picked) k *= 1.12;
+    const wiggle = tip && (i === tip.a || i === tip.b) ? Math.sin(clock * 7) * .1 : 0;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(cx, cy + squash * size * .4);
+    ctx.rotate(wiggle);
+    ctx.scale(k * (1 + squash), k * (1 - squash));
+    if (i === picked) {
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.roundRect(-size * .56, -size * .56, size * 1.12, size * 1.12, size * .36); ctx.fill();
+    }
+    ctx.drawImage(sprite(board[i]), -size / 2, -size / 2, size, size);
+    ctx.restore();
+  });
+  ctx.restore();
+
+  // A bed in bloom pokes a flower out from under its tile; a finished garden shows them whole.
+  for (let i = 0; i < beds.length; i++) {
+    const g = glow[i] * 2 / BLOOM - 1;
+    if (beds[i] < 0 || g <= .02) continue;
+    const [cx, cy] = centre(i), open = 1 - fade;
+    flower(cx - size * .34 * (1 - open), cy + size * .34 * (1 - open), size * (.15 + .2 * open) * g, PETALS[(i * 7 + garden) % 5]);
+  }
+
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const bee of bees) {
+    if (bee.t < 0) continue;
+    const [ax, ay] = centre(bee.from), [bx, by] = centre(bee.to);
+    const t = bee.t * bee.t * (3 - 2 * bee.t), arc = Math.sin(t * Math.PI) * size;
+    ctx.font = `${size * .5}px serif`; ctx.fillStyle = '#000';
+    ctx.fillText('🐝', ax + (bx - ax) * t + arc * bee.bend * .5, ay + (by - ay) * t - arc + Math.sin(bee.t * 30) * 3);
+  }
+  for (const b of bits) {
+    ctx.globalAlpha = Math.min(1, b.life / b.max * 1.6);
+    if (b.text) label(b.text, b.x, b.y, b.size);
+    else { ctx.fillStyle = b.color; ctx.beginPath(); ctx.arc(b.x, b.y, b.size, 0, 7); ctx.fill(); }
+  }
+  ctx.globalAlpha = 1;
+  if (phase === 'done') label('In full bloom!', view.w / 2, y + size * ROWS / 2, Math.min(44, view.w * .1) * Math.min(1, clock * 3));
+}
+function label(text, x, y, size) {
+  ctx.font = `800 ${size}px system-ui, sans-serif`;
+  ctx.lineWidth = size * .24; ctx.lineJoin = 'round';
+  ctx.strokeStyle = 'rgba(35,30,70,.85)'; ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#fff'; ctx.fillText(text, x, y);
+}
+
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, .05);
+  last = now;
+  const settled = phase === 'idle' || (phase === 'done' && clock > 3);
+  const moving = !settled || bees.length || bits.length || idle < .6 || tip;
+  if (moving) { update(dt); draw(); } else {
+    // Nothing moves until the hint is due: this sits open for a whole audiobook.
+    if (phase === 'idle') update(dt);
+    if (dirty) draw();
+  }
+  dirty = false;
+  requestAnimationFrame(frame);
+}
+
+function cellAt(e) {
+  const box = canvas.getBoundingClientRect();
+  const c = Math.floor((e.clientX - box.left - view.x) / view.size), r = Math.floor((e.clientY - box.top - view.y) / view.size);
+  return c >= 0 && r >= 0 && c < COLS && r < ROWS ? at(c, r) : -1;
+}
+canvas.addEventListener('pointerdown', e => {
+  if (press || e.button) return;
+  const cell = cellAt(e);
+  if (phase !== 'idle' || cell < 0) return;
+  press = { id: e.pointerId, cell, x: e.clientX, y: e.clientY };
+  try { canvas.setPointerCapture(e.pointerId); } catch { /* already lifted */ }
+  tip = null; idle = 0; dirty = true;
+  if (picked >= 0 && neighbours(picked, cell)) { trySwap(picked, cell); press.used = true; }
+  else { press.again = picked === cell; picked = cell; }
+});
+canvas.addEventListener('pointermove', e => {
+  if (!press || press.used || e.pointerId !== press.id || phase !== 'idle') return;
+  const dx = e.clientX - press.x, dy = e.clientY - press.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < view.size * .35) return;
+  press.used = true;
+  const to = press.cell + (Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : Math.sign(dy) * COLS);
+  if (to >= 0 && to < board.length && neighbours(press.cell, to)) trySwap(press.cell, to);
+});
+const lift = e => {
+  if (!press || e.pointerId !== press.id) return;
+  if (press.again && !press.used) picked = -1;
+  press = null; idle = 0; dirty = true;
+};
+canvas.addEventListener('pointerup', lift);
+canvas.addEventListener('pointercancel', lift);
+nextBtn.addEventListener('click', () => start(garden + 1));
+document.getElementById('restart').addEventListener('click', () => start(garden));
+new ResizeObserver(resize).observe(canvas);
+
+resize();
+let saved = null;
+try { saved = JSON.parse(sessionStorage.getItem(SAVE)); } catch { /* start fresh */ }
+moves = saved?.moves || 0;
+start(saved?.garden || 0, saved);
+requestAnimationFrame(t => { last = t; frame(t); });
+</script>
+</body>
+</html>
