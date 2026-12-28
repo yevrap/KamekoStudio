@@ -1,12 +1,12 @@
 # Block Fall — Playtest Notes
 
-**Concept:** Drop block shapes onto a board and fill rows to clear them. What was above falls, and can clear more.
+**Concept:** Place block shapes anywhere on a board and fill rows to clear them. What was above falls, and can clear more.
 
 **What to judge:**
 
-- Is dragging a shape up and tapping to turn it comfortable with one thumb?
+- Is it easy to put a shape where you want it, and to see where it will go?
 - Is it calm enough beside an audiobook, or does fitting shapes take too much thought?
-- Does "Making room" feel fair, or does it take away the point?
+- Do the shapes on offer give you real choices, and do the rows that come up from below help or annoy?
 
 **Verdict line for `docs/playtest-log.md`:**
 

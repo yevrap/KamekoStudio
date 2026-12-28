@@ -24,7 +24,7 @@
   #level { flex: 1; text-align: center; font-size: 18px; font-weight: 700; }
   #stage { flex: 1; min-height: 0; position: relative; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
-  #foot { min-height: 52px; padding: 6px 16px 12px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 16px; line-height: 1.35; }
+  #foot { height: 64px; padding: 6px 16px 12px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 16px; line-height: 1.35; }
 </style>
 </head>
 <body>
@@ -33,22 +33,24 @@
   <div id="level" aria-live="polite">Lines 0</div>
   <button id="restart" type="button">Restart</button>
 </header>
-<div id="stage"><canvas id="c" aria-label="A board of blocks with three shapes below it. Drag a shape onto the board to drop it."></canvas></div>
+<div id="stage"><canvas id="c" aria-label="A board of blocks with three shapes below it. Drag a shape into any open space."></canvas></div>
 <div id="foot"><p id="hint"></p></div>
 
 <script id="logic">
 // The rules, with nothing about the screen in them.
 const COLS = 8, ROWS = 10;
-// Each shape is a list of [column, row] blocks. Every one is as likely as the next.
+// Each shape is a list of [column, row] blocks.
 const SHAPES = [
   [[0, 0], [1, 0]], [[0, 0], [1, 0], [2, 0]], [[0, 0], [0, 1], [1, 1]],
   [[0, 0], [1, 0], [2, 0], [3, 0]], [[0, 0], [1, 0], [0, 1], [1, 1]],
   [[0, 0], [0, 1], [1, 1], [2, 1]], [[2, 0], [0, 1], [1, 1], [2, 1]],
   [[1, 0], [0, 1], [1, 1], [2, 1]], [[1, 0], [2, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [1, 1], [2, 1]]
 ];
+const RISING = '#8c98c8'; // one quiet color, so your own shapes stand out
 const ROOM = 3; // rows cleared when nothing fits
 
-const pickShape = (random = Math.random) => Math.floor(random() * SHAPES.length);
+const SNAP = 1.8; // how far, in blocks, a shape will jump to find an open space
+
 const newBoard = () => Array(COLS * ROWS).fill(null);
 const at = (c, r) => r * COLS + c;
 
@@ -66,18 +68,96 @@ const heightOf = cells => Math.max(...cells.map(([, y]) => y)) + 1;
 const free = (board, cells, col, row) => cells.every(([x, y]) =>
   col + x >= 0 && col + x < COLS && row + y >= 0 && row + y < ROWS && !board[at(col + x, row + y)]);
 
-// Straight down from the top. Returns the row it comes to rest in, or -1 if it has no way in.
-function landing(board, cells, col) {
-  let row = -1;
-  while (free(board, cells, col, row + 1)) row++;
-  return row;
-}
-function fitsSomewhere(board, shape) {
+function* spots(board, shape) {
   for (let turns = 0; turns < 4; turns++) {
     const cells = turned(shape, turns);
-    for (let col = 0; col <= COLS - widthOf(cells); col++) if (landing(board, cells, col) >= 0) return true;
+    for (let row = 0; row <= ROWS - heightOf(cells); row++) {
+      for (let col = 0; col <= COLS - widthOf(cells); col++) if (free(board, cells, col, row)) yield { cells, turns, col, row };
+    }
   }
-  return false;
+}
+const fitsSomewhere = (board, shape) => !spots(board, shape).next().done;
+
+// The open space closest to where the shape is held, or null if none is near.
+function nearest(board, cells, col, row) {
+  let best = null, reach = SNAP;
+  for (let r = 0; r <= ROWS - heightOf(cells); r++) {
+    for (let c = 0; c <= COLS - widthOf(cells); c++) {
+      const far = Math.hypot(c - col, r - row);
+      if (far < reach && free(board, cells, c, r)) { reach = far; best = { col: c, row: r }; }
+    }
+  }
+  return best;
+}
+
+// How well a shape sits in a space: the share of its outside that touches something, plus rows filled.
+function rate(board, { cells, col, row }) {
+  let touching = 0, sides = 0;
+  const mine = new Set(cells.map(([x, y]) => at(col + x, row + y)));
+  for (const [x, y] of cells) {
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const c = col + x + dx, r = row + y + dy, wall = c < 0 || r < 0 || c >= COLS || r >= ROWS;
+      if (!wall && mine.has(at(c, r))) continue;
+      sides++;
+      if (wall || board[at(c, r)]) touching++;
+    }
+  }
+  let filled = 0;
+  for (let r = row; r < row + heightOf(cells); r++) {
+    let full = true;
+    for (let c = 0; c < COLS; c++) if (!board[at(c, r)] && !mine.has(at(c, r))) full = false;
+    if (full) filled++;
+  }
+  return { snug: touching / sides, filled, score: touching / sides + filled };
+}
+function bestSpot(board, shape) {
+  let best = null;
+  for (const spot of spots(board, shape)) {
+    const { score } = rate(board, spot);
+    if (!best || score > best.score) best = { ...spot, score };
+  }
+  return best;
+}
+
+// When the board gets empty, three rows come up from below, with gaps cut to the outline of
+// real shapes, so there is always something to fit into.
+const RISE = 3, LOW = 24;
+const canRise = board => board.filter(Boolean).length < LOW && !board.slice(0, COLS * RISE).some(Boolean);
+function risen(board, nextId, random = Math.random) {
+  const pick = n => Math.floor(random() * n);
+  const next = [...board.slice(COLS * RISE), ...Array(COLS * RISE).fill(null)];
+  const gaps = new Set();
+  const everyRowOpen = () => new Set([...gaps].map(i => Math.floor(i / COLS))).size === RISE;
+  for (let side = 0; side < 4 || !everyRowOpen(); side++) {
+    let cells;
+    do cells = turned(pick(SHAPES.length), pick(4)); while (heightOf(cells) > RISE || widthOf(cells) > COLS / 2);
+    const left = side % 2 * COLS / 2 + pick(COLS / 2 - widthOf(cells) + 1), top = pick(RISE - heightOf(cells) + 1);
+    cells.forEach(([x, y]) => gaps.add(at(left + x, ROWS - RISE + top + y)));
+  }
+  for (let r = ROWS - RISE; r < ROWS; r++) {
+    let block = null;
+    for (let c = 0; c < COLS; c++) {
+      if (gaps.has(at(c, r))) { block = null; continue; }
+      block ??= { id: nextId++, color: RISING };
+      next[at(c, r)] = block;
+    }
+  }
+  return { board: next, nextId };
+}
+
+// A new shape is chosen by looking at the board, and only ever to help: one of the three always
+// has the best kind of place to go, and the others are any shapes that fit.
+const GOOD = .75;
+function offer(board, others, random = Math.random) {
+  const pick = list => list[Math.floor(random() * list.length)];
+  const all = SHAPES.map((_, shape) => ({ shape, best: bestSpot(board, shape) })).filter(x => x.best);
+  if (!all.length) return { shape: Math.floor(random() * SHAPES.length), turns: 0 };
+  if (others.some(o => all.some(x => x.shape === o && x.best.score >= GOOD))) {
+    return { shape: pick(all).shape, turns: Math.floor(random() * 4) };
+  }
+  const top = Math.max(...all.map(x => x.best.score));
+  const helper = pick(all.filter(x => x.best.score >= Math.min(GOOD, top * .9)));
+  return { shape: helper.shape, turns: helper.best.turns };
 }
 function place(board, cells, col, row, id, color) {
   const next = [...board];
@@ -91,8 +171,9 @@ function fullRows(board) {
 }
 const without = (board, rows) => board.map((b, i) => (rows.includes(Math.floor(i / COLS)) ? null : b));
 
-// What's left of each shape falls in one piece until something holds it up.
-function settleBlocks(board, nextId) {
+// Everything above a cleared row comes loose. What's left of each shape falls in one piece until
+// something holds it up. Shapes below the row stay where they were put.
+function settleBlocks(board, nextId, clearedRow = ROWS) {
   const chunkOf = Array(board.length).fill(-1), chunks = [];
   board.forEach((block, start) => {
     if (!block || chunkOf[start] >= 0) return;
@@ -110,6 +191,7 @@ function settleBlocks(board, nextId) {
   });
   for (;;) {
     const held = new Set();
+    chunks.forEach((k, n) => { if (Math.floor(k.cells[0] / COLS) > clearedRow) held.add(n); });
     const taken = new Map();
     chunks.forEach((k, n) => k.cells.forEach(i => taken.set(i + k.fall * COLS, n)));
     for (let grew = true; grew;) {
@@ -143,33 +225,39 @@ const TRAY = 3.3; // height of the row of shapes, in blocks
 
 let board = newBoard(), tray = [], lines = 0, drops = 0, nextId = 1;
 let offset = Array(COLS * ROWS).fill(0), speed = Array(COLS * ROWS).fill(0);
-let phase = 'idle';        // idle, fall, clear
-let clock = 0, chain = 0, clearing = [];
+let phase = 'idle';        // idle, set, fall, clear, rise
+let clock = 0, chain = 0, clearing = [], quiet = 0;
+let justSet = null;        // the shape put down last, while it bounces into place
 let drag = null, waiting = null, keys = null;
 let bits = [];
 let view = { size: 40, x: 0, y: 0, w: 0, h: 0, dpr: 1 };
 let last = 0, dirty = true;
 
-const newShape = () => ({ shape: pickShape(), turns: 0, pop: 0 });
+// Fills the empty places below the board, once the board has settled.
+function refill() {
+  tray.forEach((t, n) => {
+    if (t) return;
+    tray[n] = { ...offer(board, tray.filter(Boolean).map(o => o.shape)), pop: 0, spin: 0 };
+  });
+}
 
 function start(saved) {
   board = saved?.board || newBoard();
-  tray = saved?.tray || [newShape(), newShape(), newShape()];
+  tray = saved?.tray || [null, null, null];
   lines = saved?.lines || 0;
   drops = saved?.drops || 0;
   nextId = saved?.nextId || 1;
   offset.fill(0); speed.fill(0);
   phase = 'idle'; clearing = []; chain = 0; drag = waiting = keys = null; bits = [];
-  dirty = true;
-  if (saved) settle(); else save();
-  showText();
+  justSet = null; quiet = 0; dirty = true;
+  settle();
 }
 function save() {
   try { sessionStorage.setItem(SAVE, JSON.stringify({ board, tray, lines, drops, nextId })); } catch { /* private mode */ }
 }
 function showText() {
   linesEl.textContent = `Lines ${lines}`;
-  hintEl.textContent = drops < 3 ? 'Drag a shape up and let go to drop it. Tap a shape to turn it.'
+  hintEl.textContent = drops < 3 ? 'Drag a shape into any open space. Tap a shape to turn it.'
     : lines < 2 ? 'Fill a row to clear it. What was above falls, and can clear more.' : '';
 }
 
@@ -183,36 +271,50 @@ function resize() {
   dirty = true;
 }
 const slotX = n => view.x + view.size * COLS * (n + .5) / 3;
-const slotY = () => view.y + view.size * (ROWS + TRAY / 2 + .15);
+const slotY = () => view.y + view.size * (ROWS + TRAY / 2 + .2);
 
-function word(text, y) {
-  bits.push({ text, x: view.w / 2, y, vx: 0, vy: -view.size * .7, g: 0, life: 1.2, max: 1.2, size: view.size * .62 });
+function word(text, y, x = view.w / 2) {
+  bits.push({ text, x: Math.max(60, Math.min(view.w - 60, x)), y, vx: 0, vy: -view.size * .7, g: 0, life: 1.2, max: 1.2, size: view.size * .62 });
 }
 
-// Where the shape in hand would land. The hand can be anywhere above the row of shapes.
+// Where the shape in hand would go: the open space nearest to it.
 function aimed() {
-  if (keys) return { slot: keys.slot, col: keys.col, cells: turned(tray[keys.slot].shape, tray[keys.slot].turns) };
-  if (!drag?.moved || drag.y > view.y + view.size * (ROWS + .4)) return null;
-  const { shape, turns } = tray[drag.slot], cells = turned(shape, turns), wide = widthOf(cells);
-  const col = Math.max(0, Math.min(COLS - wide, Math.round((drag.x - view.x) / view.size - wide / 2)));
-  return { slot: drag.slot, col, cells };
+  const slot = keys ? keys.slot : drag?.moved ? drag.slot : -1;
+  if (slot < 0 || !tray[slot]) return null;
+  const cells = turned(tray[slot].shape, tray[slot].turns);
+  let col, row;
+  if (keys) ({ col, row } = keys);
+  else {
+    col = (drag.x - view.x) / view.size - widthOf(cells) / 2;
+    row = (drag.y - drag.lift - view.y) / view.size - heightOf(cells) / 2;
+    // Still down by the other shapes: letting go here puts it back.
+    if (row > ROWS - heightOf(cells) + .5) return null;
+  }
+  const spot = nearest(board, cells, col, row);
+  return spot && { slot, cells, ...spot };
 }
 
-function drop({ slot, col, cells }) {
-  const row = landing(board, cells, col);
-  if (row < 0) return;
-  const id = nextId++;
-  const from = drag ? Math.max(-1, Math.min(row, (drag.y - drag.lift - view.y) / view.size - heightOf(cells) / 2)) : -1;
-  board = place(board, cells, col, row, id, COLORS[tray[slot].shape]);
-  board.forEach((b, i) => { if (b?.id === id) { offset[i] = from - row; speed[i] = 6; } });
-  tray[slot] = newShape();
-  drops++; chain = 0;
-  phase = 'fall'; dirty = true;
+function put({ slot, col, row, cells }) {
+  const t = tray[slot], id = nextId++, color = COLORS[t.shape];
+  if (!free(board, cells, col, row)) return;
+  const fit = rate(board, { cells, col, row });
+  board = place(board, cells, col, row, id, color);
+  justSet = { id, x: col + widthOf(cells) / 2, y: row + heightOf(cells) / 2 };
+  tray[slot] = null;
+  drops++; chain = 0; quiet = 0;
+  for (const [x, y] of cells) puff(col + x + .5, row + y + 1, color, 2);
+  if (!fit.filled && fit.snug >= .85) word('Snug!', view.y + view.size * (row + .2), view.x + view.size * justSet.x);
+  phase = 'set'; clock = 0; dirty = true;
   showText(); save();
 }
+function puff(x, y, color, count) {
+  for (let i = 0; i < count; i++) {
+    bits.push({ x: view.x + x * view.size, y: view.y + y * view.size, vx: (Math.random() - .5) * view.size * 5, vy: -Math.random() * view.size * 3.5, g: view.size * 8, life: .55, max: .55, color, size: view.size * (.05 + Math.random() * .04) });
+  }
+}
 
-function letGo(blocks) {
-  const result = settleBlocks(blocks, nextId);
+function letGo(blocks, lowest) {
+  const result = settleBlocks(blocks, nextId, lowest);
   board = result.board; nextId = result.nextId;
   result.falls.forEach((f, i) => { offset[i] = -f; speed[i] = 0; });
   phase = 'fall';
@@ -220,6 +322,14 @@ function letGo(blocks) {
 
 function settle() {
   const rows = fullRows(board);
+  if (!rows.length && canRise(board)) {
+    let by = 0;
+    for (; canRise(board); by += RISE) ({ board, nextId } = risen(board, nextId));
+    offset.fill(by);
+    phase = 'rise'; save();
+    return;
+  }
+  if (!rows.length) refill();
   if (rows.length) {
     chain++;
     lines += rows.length;
@@ -230,50 +340,87 @@ function settle() {
     word('Making room', view.y + view.size * ROWS / 2);
   } else {
     phase = 'idle';
-    if (waiting) { const next = waiting; waiting = null; drop(next); }
+    if (waiting) {
+      const next = waiting, spot = nearest(board, next.cells, next.col, next.row);
+      waiting = null;
+      if (spot) { put({ ...next, ...spot }); return; }
+    }
   }
   showText(); save();
 }
 function clearRows(rows) {
   clearing = rows;
   phase = 'clear'; clock = 0;
-  for (const r of rows) for (let c = 0; c < COLS; c++) {
-    const block = board[at(c, r)];
-    if (block && c % 2) bits.push({ x: view.x + (c + .5) * view.size, y: view.y + (r + .5) * view.size, vx: (Math.random() - .5) * 160, vy: -Math.random() * 130, g: 320, life: .6, max: .6, color: block.color, size: view.size * .07 });
-  }
+}
+
+const SWEEP = .028, CLEAR = SWEEP * COLS + .2;
+// Comes in a little too far and settles back.
+const spring = t => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
+
+// The shape in hand slides into the space it would take, so what you see is what you get.
+function glide(dt) {
+  const target = aimed(), t = tray[drag.slot], cells = turned(t.shape, t.turns);
+  const x = target ? view.x + (target.col + widthOf(cells) / 2) * view.size : drag.x;
+  const y = target ? view.y + (target.row + heightOf(cells) / 2) * view.size : drag.y - drag.lift;
+  const k = 1 - Math.exp(-dt * (target ? 26 : 45));
+  drag.atX += (x - drag.atX) * k;
+  drag.atY += (y - drag.atY) * k;
+  drag.grow = Math.min(1, drag.grow + dt * 8);
 }
 
 function update(dt) {
   clock += dt;
-  if (phase === 'fall') {
+  if (phase === 'rise') {
+    const left = offset[0] * Math.exp(-dt * 11);
+    offset.fill(left < .02 ? 0 : left);
+    if (!offset[0]) settle();
+  } else if (phase === 'set') {
+    if (clock > .2) settle();
+  } else if (phase === 'fall') {
     let moving = false;
     for (let i = 0; i < offset.length; i++) {
-      if (offset[i] >= 0) continue;
+      if (offset[i] >= 0 && !speed[i]) continue;
       speed[i] += 60 * dt; offset[i] += speed[i] * dt;
-      if (offset[i] >= 0) offset[i] = speed[i] = 0; else moving = true;
+      if (offset[i] >= 0) { offset[i] = 0; speed[i] = speed[i] > 7 ? speed[i] * -.24 : 0; }
+      if (speed[i]) moving = true;
     }
     if (!moving) settle();
-  } else if (phase === 'clear' && clock > .26) {
-    const left = without(board, clearing);
+  } else if (phase === 'clear' && clock > CLEAR) {
+    const left = without(board, clearing), lowest = Math.max(...clearing);
     clearing = [];
-    letGo(left); save();
+    letGo(left, lowest); save();
   }
-  for (const t of tray) t.pop = Math.min(1, t.pop + dt * 6);
+  if (phase === 'clear') {
+    // The row goes from left to right, a block at a time.
+    const from = Math.floor((clock - dt) / SWEEP), to = Math.floor(clock / SWEEP);
+    for (let c = Math.max(0, from + 1); c <= Math.min(COLS - 1, to); c++) {
+      for (const r of clearing) if (board[at(c, r)]) puff(c + .5, r + .5, board[at(c, r)].color, 3);
+    }
+  }
+  quiet = phase === 'idle' && !drag && !keys ? quiet + dt : 0;
+  for (const t of tray) {
+    if (!t) continue;
+    t.pop = Math.min(1, t.pop + dt * 3.5);
+    t.spin *= Math.exp(-dt * 16);
+    if (Math.abs(t.spin) < .01) t.spin = 0;
+  }
+  if (drag?.moved) glide(dt);
   for (const b of bits) { b.life -= dt; b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; }
   bits = bits.filter(b => b.life > 0);
 }
 
 // One flat shape: blocks of the same piece run together and only its outside is outlined.
-function drawBlocks(list, size, color, alpha = 1) {
+function drawBlocks(list, size, color, alpha = 1, held = false) {
   const has = new Set(list.map(([x, y]) => `${Math.round(x)},${Math.round(y)}`));
   const gap = size * .05;
   ctx.fillStyle = ctx.strokeStyle = color;
-  ctx.lineWidth = Math.max(1.5, size * .06); ctx.lineCap = 'round';
+  if (held) ctx.strokeStyle = '#fff';
+  ctx.lineWidth = Math.max(1.5, size * (held ? .09 : .06)); ctx.lineCap = 'round';
   for (const [x, y] of list) {
     const near = (dx, dy) => has.has(`${Math.round(x) + dx},${Math.round(y) + dy}`);
     const l = x * size + (near(-1, 0) ? 0 : gap), r = (x + 1) * size - (near(1, 0) ? 0 : gap);
     const t = y * size + (near(0, -1) ? 0 : gap), b = (y + 1) * size - (near(0, 1) ? 0 : gap);
-    ctx.globalAlpha = alpha * .5;
+    ctx.globalAlpha = alpha * (held ? .9 : .5);
     ctx.fillRect(l, t, r - l, b - t);
     ctx.globalAlpha = alpha;
     ctx.beginPath();
@@ -285,10 +432,11 @@ function drawBlocks(list, size, color, alpha = 1) {
   }
   ctx.globalAlpha = 1;
 }
-function drawShape(cells, cx, cy, size, color, alpha) {
+function drawShape(cells, cx, cy, size, color, alpha, spin = 0, held = false) {
   ctx.save();
-  ctx.translate(cx - widthOf(cells) * size / 2, cy - heightOf(cells) * size / 2);
-  drawBlocks(cells, size, color, alpha);
+  ctx.translate(cx, cy); ctx.rotate(spin);
+  ctx.translate(-widthOf(cells) * size / 2, -heightOf(cells) * size / 2);
+  drawBlocks(cells, size, color, alpha, held);
   ctx.restore();
 }
 
@@ -301,43 +449,62 @@ function draw() {
 
   const target = aimed();
   ctx.save();
+  ctx.beginPath(); ctx.rect(x - 3, y - 3, size * COLS + 6, size * ROWS + 6); ctx.clip();
   ctx.translate(x, y);
   if (target) {
-    const row = phase === 'idle' ? landing(board, target.cells, target.col) : -1;
-    if (row >= 0) {
-      ctx.fillStyle = 'rgba(255,255,255,.16)';
-      for (const [cx, cy] of target.cells) ctx.fillRect((target.col + cx) * size + 2, (row + cy) * size + 2, size - 4, size - 4);
-    }
+    // Rows this would fill light up before you let go.
+    const next = place(board, target.cells, target.col, target.row, 0, '');
+    ctx.fillStyle = 'rgba(255,255,255,.14)';
+    for (const r of fullRows(next)) ctx.fillRect(0, r * size, COLS * size, size);
   }
   const pieces = new Map();
   board.forEach((block, i) => {
     if (!block) return;
     const r = Math.floor(i / COLS), going = clearing.includes(r);
     const key = `${block.id}${going ? 'x' : ''}`;
-    if (!pieces.has(key)) pieces.set(key, { color: block.color, going, list: [], fall: offset[i] });
+    if (!pieces.has(key)) pieces.set(key, { id: block.id, color: block.color, going, list: [], fall: offset[i] });
     pieces.get(key).list.push([i % COLS, r]);
   });
   for (const p of pieces.values()) {
+    if (p.going) {
+      for (const [c, r] of p.list) {
+        const t = (clock - c * SWEEP) / .2;
+        if (t >= 1) continue;
+        const k = t < 0 ? 1 : (1 - t) * (1 + t * .8);
+        ctx.save();
+        ctx.translate((c + .5) * size, (r + .5) * size); ctx.scale(k, k);
+        ctx.translate(-size / 2, -size / 2);
+        drawBlocks([[0, 0]], size, t > 0 ? '#ffffff' : p.color);
+        ctx.restore();
+      }
+      continue;
+    }
     ctx.save();
+    if (phase === 'set' && justSet?.id === p.id) {
+      const t = Math.min(1, clock / .2), k = 1 + Math.sin(t * Math.PI) * .09;
+      ctx.translate(justSet.x * size, justSet.y * size); ctx.scale(k, k);
+      ctx.translate(-justSet.x * size, -justSet.y * size);
+    }
     ctx.translate(0, p.fall * size);
-    drawBlocks(p.list, size, p.going && clock < .1 ? '#ffffff' : p.color, p.going ? Math.max(0, 1 - clock / .26) : 1);
+    drawBlocks(p.list, size, p.color);
     ctx.restore();
   }
   ctx.restore();
 
   tray.forEach((t, n) => {
-    if (drag?.moved && drag.slot === n) return;
-    const cells = turned(t.shape, t.turns), chosen = keys?.slot === n;
-    drawShape(cells, slotX(n), slotY(), size * .62 * (.6 + .4 * t.pop), COLORS[t.shape], waiting?.slot === n ? .4 : 1);
-    if (chosen) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(slotX(n), y + size * (ROWS + TRAY) - 5, 3, 0, 7); ctx.fill(); }
+    if (!t || (drag?.moved && drag.slot === n)) return;
+    const up = spring(t.pop), sway = Math.max(0, Math.min(1, quiet - 1, 12 - quiet)) * Math.sin(quiet * 1.6 + n * 1.3) * size * .06;
+    drawShape(turned(t.shape, t.turns), slotX(n), slotY() + (1 - up) * size * 1.5 + sway, size * .66, COLORS[t.shape], (waiting?.slot === n ? .4 : 1) * Math.min(1, t.pop * 2), t.spin);
+    if (keys?.slot === n) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(slotX(n), y + size * (ROWS + TRAY) - 5, 3, 0, 7); ctx.fill(); }
   });
-  if (drag?.moved) {
-    const t = tray[drag.slot];
-    drawShape(turned(t.shape, t.turns), drag.x, drag.y - drag.lift, size, COLORS[t.shape], .9);
-  } else if (keys && target) {
-    ctx.save(); ctx.translate(x, y); ctx.globalAlpha = 1;
-    drawBlocks(target.cells.map(([cx, cy]) => [cx + target.col, cy]), size, COLORS[tray[keys.slot].shape], .45);
-    ctx.restore();
+  const inHand = keys ? tray[keys.slot] : drag?.moved ? tray[drag.slot] : null;
+  if (inHand) {
+    const cells = turned(inHand.shape, inHand.turns), color = COLORS[inHand.shape];
+    const hx = keys ? x + ((target?.col ?? keys.col) + widthOf(cells) / 2) * size : drag.atX;
+    const hy = keys ? y + ((target?.row ?? keys.row) + heightOf(cells) / 2) * size : drag.atY;
+    const big = size * (keys ? 1 : .66 + .34 * drag.grow);
+    // Solid with a white edge means it will go here.
+    drawShape(cells, hx, hy, big, color, target ? 1 : .6, 0, !!target);
   }
 
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -357,7 +524,8 @@ function frame(now) {
   const dt = Math.min((now - last) / 1000, .05);
   last = now;
   // Nothing moving means nothing to draw: this sits open for a whole audiobook.
-  const busy = phase !== 'idle' || bits.length || tray.some(t => t.pop < 1);
+  // The shapes sway for a while after a move, then rest.
+  const busy = phase !== 'idle' || drag?.moved || bits.length || quiet < 12 || tray.some(t => t && (t.pop < 1 || t.spin));
   if (busy) update(dt);
   if (busy || dirty) { dirty = false; draw(); }
   requestAnimationFrame(frame);
@@ -368,13 +536,16 @@ function point(e) {
   return [e.clientX - box.left, e.clientY - box.top];
 }
 canvas.addEventListener('pointerdown', e => {
+  quiet = Math.min(quiet, 11);
   if (drag || waiting || e.button) return;
   const [x, y] = point(e);
   if (y < view.y + view.size * (ROWS + .1)) return;
   keys = null;
   const slot = Math.max(0, Math.min(2, Math.floor((x - view.x) / (view.size * COLS / 3))));
+  if (!tray[slot]) return;
   // A finger hides what is under it, so the shape rides above it.
-  drag = { id: e.pointerId, slot, x, y, fromX: x, fromY: y, lift: e.pointerType === 'mouse' ? 0 : view.size * 1.6, moved: false };
+  const tall = heightOf(turned(tray[slot].shape, tray[slot].turns));
+  drag = { id: e.pointerId, slot, x, y, fromX: x, fromY: y, atX: slotX(slot), atY: slotY(), grow: 0, lift: e.pointerType === 'mouse' ? 0 : view.size * (tall / 2 + .9), moved: false };
   try { canvas.setPointerCapture(e.pointerId); } catch { /* already lifted */ }
   dirty = true;
 });
@@ -387,26 +558,29 @@ canvas.addEventListener('pointermove', e => {
 canvas.addEventListener('pointerup', e => {
   if (!drag || e.pointerId !== drag.id) return;
   const target = aimed();
-  if (!drag.moved) { tray[drag.slot].turns = (tray[drag.slot].turns + 1) % 4; tray[drag.slot].pop = .6; save(); }
-  else if (target && phase === 'idle') drop(target);
+  if (!drag.moved) { tray[drag.slot].turns = (tray[drag.slot].turns + 1) % 4; tray[drag.slot].spin -= Math.PI / 2; save(); }
+  else if (target && phase === 'idle') put(target);
   else if (target) waiting = target;
-  drag = null; dirty = true;
+  drag = null; quiet = 0; dirty = true;
 });
 canvas.addEventListener('pointercancel', e => { if (e.pointerId === drag?.id) { drag = null; dirty = true; } });
 window.addEventListener('keydown', e => {
   if (drag || e.target.closest('a, button')) return;
-  const known = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', '1', '2', '3'];
-  if (!known.includes(e.key)) return;
+  const key = e.key.toLowerCase();
+  if (!['arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' ', 'r', '1', '2', '3'].includes(key) || e.ctrlKey || e.metaKey) return;
   e.preventDefault();
-  if (!keys) keys = { slot: 0, col: 3 };
+  if (!keys) keys = { slot: 0, col: 3, row: 4 };
   const t = tray[keys.slot];
-  if (e.key > '0' && e.key < '4') keys.slot = +e.key - 1;
-  else if (e.key === 'ArrowUp') t.turns = (t.turns + 1) % 4;
-  else if (e.key === 'ArrowLeft') keys.col--;
-  else if (e.key === 'ArrowRight') keys.col++;
-  else if (phase === 'idle') drop(aimed());
-  const now = tray[keys.slot];
-  keys.col = Math.max(0, Math.min(COLS - widthOf(turned(now.shape, now.turns)), keys.col));
+  if (key > '0' && key < '4') keys.slot = +key - 1;
+  else if (key === 'r' && t) t.turns = (t.turns + 1) % 4;
+  else if (key === 'arrowleft') keys.col--;
+  else if (key === 'arrowright') keys.col++;
+  else if (key === 'arrowup') keys.row--;
+  else if (key === 'arrowdown') keys.row++;
+  else if (key === ' ' && phase === 'idle') { const target = aimed(); if (target) put(target); }
+  const cells = tray[keys.slot] ? turned(tray[keys.slot].shape, tray[keys.slot].turns) : [[0, 0]];
+  keys.col = Math.max(0, Math.min(COLS - widthOf(cells), keys.col));
+  keys.row = Math.max(0, Math.min(ROWS - heightOf(cells), keys.row));
   dirty = true;
 });
 document.getElementById('restart').addEventListener('click', e => { e.currentTarget.blur(); start(); });
