@@ -82,6 +82,7 @@ if (window.parent !== window) {
         loadedVersion = data;
         updateSettingsVersionDisplay();
         sayUpdated();
+        checkForUpdates(); // registering the service worker again doesn't make Safari look
       }
     });
 
@@ -90,6 +91,14 @@ if (window.parent !== window) {
     });
     window.addEventListener('pageshow', function(e) {
       if (e.persisted) cameBack();
+    });
+    // An installed app can stay open for days, and a phone or a Mac doesn't always
+    // report its return the same way, so each of these counts.
+    window.addEventListener('focus', cameBack);
+    window.addEventListener('online', function() { checkForUpdates(); });
+    // On the way to a game: a reload now would cancel that.
+    document.addEventListener('click', function(e) {
+      if (e.target.closest && e.target.closest('a[href]')) shownAt = -Infinity;
     });
     // A page can stay open and in front for hours.
     setInterval(function() { if (!document.hidden) checkForUpdates(); }, 10 * 60 * 1000);
@@ -131,13 +140,16 @@ if (window.parent !== window) {
 
   function initOffline() {
     if (!offlineSupported()) return;
-    const hadVersion = !!navigator.serviceWorker.controller;
+    let hadVersion = !!navigator.serviceWorker.controller;
     const url = new URL(getGalleryPath().replace('index.html', '') + 'sw.js', location.href);
     navigator.serviceWorker.register(url, { updateViaCache: 'none' })
       .catch(err => console.warn('Offline support is off:', err));
 
     navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if (!hadVersion || updating) return;
+      // The first one is the arcade being saved for the first time, not an update.
+      const first = !hadVersion;
+      hadVersion = true;
+      if (first || updating) return;
       if (canMoveNow()) location.reload();
       else fetchVersionInfo().then(offerUpdate);
     });
@@ -200,7 +212,7 @@ if (window.parent !== window) {
     });
   }
 
-  async function checkForUpdates() {
+  async function checkForUpdates(again = false) {
     if (!loadedVersion || updating) return;
     if (!offlineSupported() || !navigator.serviceWorker.controller) {
       offerUpdate(await fetchVersionInfo(true));
@@ -211,9 +223,15 @@ if (window.parent !== window) {
     if (isNewer(saved)) {
       if (canMoveNow()) location.reload();
       else offerUpdate(saved);
-    } else if (isNewer(await fetchVersionInfo(true))) {
+      return;
+    }
+    const live = await fetchVersionInfo(true);
+    if (isNewer(live)) {
       // The offer comes from controllerchange, when the new version is saved.
       navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {});
+    } else if (!live && !again) {
+      // A phone that just woke up may need a moment to get its connection back.
+      setTimeout(function() { checkForUpdates(true); }, 5000);
     }
   }
 
