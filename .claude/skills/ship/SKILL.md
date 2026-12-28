@@ -92,7 +92,7 @@ In the same commit:
 ## 7. Commit, open a pull request, merge
 
 ```
-node scripts/bump-version.js                # only when the site changes
+node scripts/bump-version.js "what's new"   # only when the site changes; players see the words
 git add <the specific files> version.json
 git commit -m "<type>: <what changed>"      # feat | fix | refactor | test | docs | chore
 git push -u origin HEAD

@@ -53,10 +53,11 @@ async function openSite() {
 
   // Publishes a new version with these files changed. `lagging` files are in the
   // new list, but the server still hands out the old copy.
-  site.deploy = async (files, lagging = {}) => {
+  site.deploy = async (files, lagging = {}, news = '') => {
     const version = JSON.parse(await read('version.json'));
     version.version++;
     version.timestamp++;
+    if (news) version.news = [{ version: version.version, text: news }];
     const all = { ...files, 'version.json': JSON.stringify(version) };
     let list = String(await read('offline-files.js'));
     for (const [file, body] of Object.entries({ ...all, ...lagging })) {
@@ -206,23 +207,71 @@ await test('right after a deploy, the home-screen name and icon are already the 
   assert(/Vibe Arcade/.test((await ask())[0]), 'offline should fall back to the saved copy');
 });
 
-await test('in a game, an update waits for the menu, and Update runs it', async ({ site, open, saved }) => {
+await test('the Lab’s list moves to the new version by itself and says what’s new', async ({ site, open, saved }) => {
+  const page = await open('drafts/');
+  await saved(page);
+  const lab = String(await fs.readFile(path.join(ROOT, 'drafts/index.html'))).replace('<body>', '<body data-new="yes">');
+  await site.deploy({ 'drafts/index.html': lab }, {}, 'Tile Test, a new puzzle');
+  await page.goto(site.base + 'drafts/', { waitUntil: 'load' });
+  await until('the new list', () => page.evaluate(() => document.body.dataset.new === 'yes'));
+  await until('what’s new', () => page.evaluate(() => /Tile Test/.test(document.querySelector('.ks-toast').textContent)));
+});
+
+await test('a Lab prototype says there is an update, and Update runs it', async ({ site, open, saved }) => {
+  await saved(await open());
+  const page = await open('drafts/block-fall/');
+  const version = await site.deploy({ 'index.html': await newHome() }, {}, 'Tile Test');
+  await page.evaluate(() => { window.sameVisit = true; document.dispatchEvent(new Event('visibilitychange')); });
+  await until('the notice', () => page.evaluate(() => /Tile Test/.test(document.getElementById('kameko-update-banner').textContent)));
+  assert(!await page.$('#settings-hamburger-btn'), 'a prototype has no menu button');
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/prototype.png' });
+  await page.click('.ks-update-go');
+  await until('the reload', () => page.evaluate(() => !window.sameVisit && document.readyState === 'complete'));
+  assert(await runningVersion(page) === version, 'the prototype should run the new version');
+});
+
+await test('a page that was away while another one saved the update still offers it', async ({ site, open, saved }) => {
   await saved(await open());
   const page = await open('games/durak/');
+  // As if it was frozen: it never hears about the new version.
+  await page.evaluate(() => navigator.serviceWorker.addEventListener('controllerchange', e => e.stopImmediatePropagation(), true));
+  await page.evaluate(() => { window.realFetch = window.fetch; window.fetch = () => Promise.reject(new Error('frozen')); });
   const version = await site.deploy({ 'index.html': await newHome() });
+  const other = await open();
+  await until('the other page to update', async () => await runningVersion(other) === version);
+  assert(!await page.$('#settings-hamburger-btn.has-update'), 'it should not know yet');
+  await page.bringToFront();
+  await page.evaluate(() => { window.fetch = window.realFetch; document.dispatchEvent(new Event('visibilitychange')); });
+  await until('the dot', () => page.$('#settings-hamburger-btn.has-update'));
+});
+
+await test('in a game, an update puts a dot on ☰, and Update in the menu runs it', async ({ site, open, saved }) => {
+  await saved(await open());
+  const page = await open('games/durak/');
+  const version = await site.deploy({ 'index.html': await newHome() }, {}, 'Block Fall, a new puzzle in the Lab');
   await page.evaluate(() => { window.sameVisit = true; document.dispatchEvent(new Event('visibilitychange')); });
-  await until('the update to be saved', () => page.evaluate(() => !!window.KamekoPendingUpdate));
+  await until('the dot', () => page.$('#settings-hamburger-btn.has-update'));
   assert(await page.evaluate(() => window.sameVisit && !document.getElementById('kameko-update-banner')),
-    'a game should be left alone until the menu opens');
+    'nothing should cover the game');
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/game.png' });
   await page.evaluate(() => KamekoSettings.openDrawer());
-  await until('the update offer', () => page.$('#kameko-update-banner'));
-  await page.evaluate(() => KamekoSettings.closeDrawer());
-  assert(!await page.$('#kameko-update-banner'), 'closing the menu should take the offer off the game’s buttons');
-  await page.evaluate(() => KamekoSettings.openDrawer());
-  await until('the update offer again', () => page.$('#kameko-update-banner'));
-  await page.evaluate(() => document.querySelector('#kameko-update-banner button').click());
+  await sleep(400);
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/menu.png' });
+  await page.click('#settings-update .ks-update-go');
   await until('the reload', () => page.evaluate(() => !window.sameVisit && document.readyState === 'complete'));
   assert(await runningVersion(page) === version, 'the game should run the new version');
+});
+
+await test('home in use shows a notice; closing it leaves the dot', async ({ site, open, saved }) => {
+  await saved(await open());
+  const page = await open();
+  await page.evaluate(() => { performance.now = () => 1e7; }); // open for a while
+  await site.deploy({ 'index.html': await newHome() }, {}, 'Block Fall, a new puzzle in the Lab');
+  await page.evaluate(() => navigator.serviceWorker.getRegistration().then(r => { r.update(); }));
+  await until('the notice', () => page.$('#kameko-update-banner'));
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/home.png' });
+  await page.click('.ks-update-close');
+  assert(!await page.$('#kameko-update-banner') && await page.$('#settings-hamburger-btn.has-update'), 'the dot should stay');
 });
 
 await test('a half-finished deploy changes nothing', async ({ site, open, saved }) => {

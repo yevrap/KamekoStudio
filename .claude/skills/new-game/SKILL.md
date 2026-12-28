@@ -96,7 +96,7 @@ over, restart — at phone width, with zero console errors. Fix whatever breaks.
 
 ## 8. Ship
 
-1. `node scripts/bump-version.js`
+1. `node scripts/bump-version.js "<Name>, a new prototype in the Lab"` (players see the words on the update notice)
 2. `git add drafts/<slug>/ drafts/index.html docs/ version.json` (plus `drafts/CLAUDE.md` if
    changed — then regenerate with `node scripts/generate-context-docs.js`)
 3. `git commit -m "feat(drafts): add <slug> prototype"` with a one-paragraph body on the concept

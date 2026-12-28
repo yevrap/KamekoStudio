@@ -32,7 +32,10 @@
         .header-inner {
             max-width: 720px;
             margin: 0 auto;
-            padding: 1.1rem 1.5rem;
+            min-height: 60px;
+            padding: 0 1.5rem;
+            /* Clears the menu button until the centered column does */
+            padding-left: max(1.5rem, calc(64px - max(0px, (100vw - 720px) / 2)));
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -48,7 +51,10 @@
             border: 1px solid #6644ff55;
             color: #a88aff;
             border-radius: 8px;
-            padding: 0.35rem 0.8rem;
+            display: flex;
+            align-items: center;
+            min-height: 44px;
+            padding: 0 0.8rem;
             font-size: 0.8rem;
             font-weight: 500;
             text-decoration: none;
@@ -238,6 +244,7 @@
             </div>
         </section>
     </main>
+    <script src="../shared/settings.js" data-gallery-depth="1"></script>
 </body>
 
 </html>

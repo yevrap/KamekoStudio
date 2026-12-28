@@ -110,6 +110,7 @@ The only full list. A new key gets a row here and an entry in `clearAllGameData`
 | `music_on` | music.js | `'true'`\|`'false'` | Whether music plays; the next page resumes it |
 | `music_position` | music.js | number string | Seconds into the song |
 | `music_volume` | music.js | number string (0-1) | Music only; default 0.8 |
+| `arcade_seenVersion` | settings.js | number | The version last seen on Home or the Lab's list; a newer one says what's new |
 | `devMode` | settings.js | `'true'`\|`'false'` | Enables developer tools in settings panel |
 | `season_saves` | season.js | JSON `{[season]: {counts, cleared}}` | Season progress and medals; past seasons stay |
 | `lastPlayed_hiddenObject` | hidden-object | timestamp (ms) | Set on session start |
