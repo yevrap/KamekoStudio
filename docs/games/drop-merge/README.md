@@ -35,6 +35,7 @@ The pieces are flat circles, told apart by size, color and one mark, on a plain 
 
 ## Decisions and why
 
+- **Circles already in the jar count for a new level** (2026-12-29). Yevster, with two orange circles in the jar and a goal at 1 of 2: "i made two here but some before but it doesn't update". A level always leaves at least one to make, and then says "one more", so none finishes by itself.
 - **The biggest circle counts the moment it is made** (2026-12-29), not when it leaves the jar, so its medal comes at once.
 - **The goal is a picture and a number** beside the bar (2026-12-29): the circle to make and how many are left. It came with the same change in [Block Fall](../block-fall/README.md), where the words were too many. VR has only the words, right over the board.
 - **What is borrowed and what is new.** Dropping and merging round things in a jar is a known genre (Suika Game). The neighbors growing is ours: finishing the biggest piece helps everything around it instead of only scoring.

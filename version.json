@@ -1,8 +1,16 @@
 {
-  "version": 176,
+  "version": 178,
   "buildDate": "2026-12-29",
-  "timestamp": 1798521363118,
+  "timestamp": 1798521847849,
   "news": [
+    {
+      "version": 178,
+      "text": "Block Fall shows that shapes turn, goals are pictures, and Drop & Merge counts the circles already in the jar"
+    },
+    {
+      "version": 177,
+      "text": "Block Fall shows that shapes turn, goals in Block Fall and Drop & Merge are pictures, and medals come right when you earn them"
+    },
     {
       "version": 176,
       "text": "Block Fall shows that shapes turn, and Block Fall and Drop & Merge show the goal as a picture"
@@ -34,14 +42,6 @@
     {
       "version": 169,
       "text": "Hidden Object: clear a house of six rooms, with a list in each and an end."
-    },
-    {
-      "version": 168,
-      "text": "Line Up shows how far along the level is"
-    },
-    {
-      "version": 167,
-      "text": "In VR: jump with A, and look at a controller to see what its buttons do"
     }
   ]
 }

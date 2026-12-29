@@ -8,7 +8,7 @@
 
 ## Log
 
-2026-12-29 — [Drop & Merge](games/drop-merge/README.md) (arcade, on an iPhone) — bug — **Yev's own read:** "in drop and merge, i got the achievement for getting the biggest ball a while after getting it. is that intentional?" It wasn't: the medal reads the saved count, and the game reported before it saved, so the medal came with the next join. Now it comes as the circle is made. Block Fall, Line Up and [Maze Warden](games/maze-warden/README.md) had the same delay.
+2026-12-29 — [Drop & Merge](games/drop-merge/README.md) (arcade, on an iPhone) — bug — **Yev's own read:** "in drop and merge, i got the achievement for getting the biggest ball a while after getting it. is that intentional?" It wasn't: the medal reads the saved count, and the game reported before it saved, so the medal came with the next join. Now it comes as the circle is made. Block Fall, Line Up and [Maze Warden](games/maze-warden/README.md) had the same delay. Then, with two orange circles in the jar and "Make 2 orange circles · 1 of 2": "i made two here but some before but it doesn't update. am i not understanding?" One was from the level before, which didn't count. Now a new level counts what is already in the jar.
 
 2026-12-29 — [Block Fall](games/block-fall/README.md) (arcade, on an iPhone) — iterate — **Yev's own read:** "in block fall it's also not obvious that the blocks can be rotated" and, about "Clear two rows at once, 4 times · 3 of 4", "the bottom text is wordy and i don't get what it's trying to tell me". A turn sign under every shape, and the goal as a picture and a number beside the bar, in [Drop & Merge](games/drop-merge/README.md) too.
 
