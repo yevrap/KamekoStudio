@@ -55,7 +55,7 @@ export function townTabs({ stats, arranged, wings, bag, places, go, moving, musi
             return { fields: [...new Set(all.map(p => p.group))].map(group => ({ key: 'go', label: group,
                 options: all.filter(p => p.group === group).map(p => ({ value: p.id, text: p.text, on: p.here, act: () => go(p.id) })) })) };
         } },
-        ...seated() ? [] : [{ id: 'bag', text: 'Bag', make: () => ({ fields: bag() }) }],
+        ...seated() ? [] : [{ id: 'bag', text: 'Wardrobe', make: () => ({ fields: bag() }) }],
         { id: 'settings', text: seated() ? 'Town' : 'Settings', make() {
             const now = moving.get();
             return {
