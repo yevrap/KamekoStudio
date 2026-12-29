@@ -6,7 +6,7 @@ import { THEMES, startOf } from '../shared/season.js';
 import { PRIZES, SKIES, SAVE_KEY, earned, tickets, owns, get, giveBack, isHere, shortBy, findPrize } from '../shared/prizes.js';
 import { combine } from '../shared/saves.js';
 import { LOOK_GROUPS, DEFAULT_LOOK, clean, shuffled } from '../shared/3d/look.js';
-import { cleanStyle, themeOf, DEFAULT_STYLE, THEMES as STYLES } from '../shared/3d/style.js';
+import { cleanStyle, themeOf, DEFAULT_STYLE, THEMES as STYLES, FREE_PIECES } from '../shared/3d/style.js';
 import { PIECES } from '../shared/3d/pieces.js';
 
 const box = (data = {}) => ({ getItem: k => data[k] ?? null, setItem: (k, v) => { data[k] = String(v); }, removeItem: k => { delete data[k]; }, data });
@@ -69,7 +69,7 @@ test('every prize has a name, a fair price and something that draws it', () => {
   assert.equal(new Set(PRIZES.map(p => p.name)).size, PRIZES.length);
   const read = path => readFileSync(new URL('../shared/' + path, import.meta.url), 'utf8');
   for (const p of PRIZES) assert.ok(p.price >= 30 && p.price <= 80, p.name);
-  assert.deepEqual(PRIZES.filter(p => p.field === 'stand').map(p => p.value).sort(), [...PIECES].sort());
+  assert.deepEqual([...PRIZES.filter(p => p.field === 'stand').map(p => p.value), ...FREE_PIECES.map(([id]) => id)].sort(), [...PIECES].sort());
   for (const p of PRIZES.filter(p => ['hat', 'neck', 'back'].includes(p.field))) assert.match(read('3d/people.js'), new RegExp(`${p.field} === '${p.value}'`), p.name);
   for (const p of PRIZES.filter(p => p.field === 'air')) assert.match(read('3d/air.js'), new RegExp(`\\b${p.value}: \\{`));
   for (const p of SKIES) assert.match(read('settings.css'), new RegExp(`\\[data-sky=${p.value}\\]`));

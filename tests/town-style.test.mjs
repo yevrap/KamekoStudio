@@ -9,7 +9,7 @@ test('every theme is a full set of choices that are on offer', () => {
   for (const [name, style] of Object.entries(THEMES)) {
     assert.deepEqual(cleanStyle(style), { ...DEFAULT_STYLE, ...style }, name);
     assert.equal(themeOf(style), name);
-    for (const f of fields.filter(f => f.key !== 'theme' && !f.key.startsWith('stand'))) {
+    for (const f of fields.filter(f => f.key !== 'theme' && f.key !== 'where' && !f.key.startsWith('stand'))) {
       assert.ok(f.options ? f.options.some(o => o[0] === style[f.key]) : f.colors.includes(style[f.key]), `${name}: ${f.key} ${style[f.key]} has no button`);
     }
   }

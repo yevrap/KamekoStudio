@@ -1,5 +1,5 @@
-// What can stand on either side of the arcade's door, and the stall that has it. All of these
-// come from the prizes (shared/prizes.js). AI-made stand-ins: the list is in
+// What can stand on the town's decoration spots, and the stall that has it. All but the free
+// ones come from the prizes (shared/prizes.js). AI-made stand-ins: the list is in
 // docs/games/music-town/README.md.
 import * as THREE from '../vendor/three-r185/three.module.min.js';
 import { COLOR, paint, shapes, picture, mix, dice } from './paint.js';
@@ -146,6 +146,32 @@ const DRAW = {
         for (const [x, y] of [[0.42, 1.95], [0.5, 1.45], [0.25, 1.68]]) lit.add(COLOR.white, new THREE.OctahedronGeometry(0.08).scale(1, 1.4, 0.6).translate(x, y, 0.05));
     }
 };
+// These cost nothing, so there is always something to put up: FREE_PIECES in style.js.
+Object.assign(DRAW, {
+    pots(s, lit, c) {
+        for (const [x, z, size, flower] of [[-0.42, 0.1, 1, c], [0.38, 0.2, 0.8, COLOR.gold], [0.05, -0.35, 1.25, mix(c, COLOR.white, 0.4)]]) {
+            s.tube(COLOR.coral, 0.3 * size, 0.2 * size, 0.42 * size, x, 0.21 * size, z, 18).tube(COLOR.peach, 0.33 * size, 0.33 * size, 0.09 * size, x, 0.43 * size, z, 18)
+                .ball(COLOR.leaf, 0.32 * size, x, 0.62 * size, z, 1, 0.8, 1);
+            for (let i = 0; i < 7; i++) {
+                const a = i * 0.9, out = i ? 0.24 * size : 0, y = (i ? 0.76 : 0.9) * size;
+                s.ball(flower, 0.1 * size, x + Math.sin(a) * out, y, z + Math.cos(a) * out).ball(COLOR.cream, 0.045 * size, x + Math.sin(a) * out * 1.2, y + 0.075 * size, z + Math.cos(a) * out * 1.2);
+            }
+        }
+    },
+    bench(s, lit, c) {
+        for (const z of [-0.14, 0.04, 0.22]) s.box(c, 1.5, 0.07, 0.15, 0, 0.48, z);
+        for (const y of [0.78, 0.98]) s.box(c, 1.5, 0.15, 0.06, 0, y, -0.29);
+        for (const x of [-0.62, 0.62]) s.box(COLOR.plum, 0.09, 0.46, 0.5, x, 0.23, 0.02).box(COLOR.plum, 0.08, 0.66, 0.07, x, 0.75, -0.34).box(COLOR.plum, 0.08, 0.06, 0.5, x, 0.72, 0);
+        s.ball(COLOR.gold, 0.2, 0.42, 0.62, -0.1, 1, 0.9, 0.6);
+    },
+    toadstools(s, lit, c) {
+        for (const [x, z, size] of [[0, -0.2, 1], [-0.55, 0.25, 0.55], [0.55, 0.2, 0.68]]) {
+            s.tube(COLOR.cream, 0.13 * size, 0.22 * size, 1 * size, x, 0.5 * size, z, 14).ball(c, 0.55 * size, x, 1 * size, z, 1, 0.62, 1);
+            for (let i = 0; i < 6; i++) s.ball(COLOR.white, 0.09 * size, x + Math.sin(i * 1.05) * 0.38 * size, 1.22 * size, z + Math.cos(i * 1.05) * 0.38 * size, 1, 0.5, 1);
+            s.ball(COLOR.white, 0.11 * size, x, 1.33 * size, z, 1, 0.4, 1);
+        }
+    }
+});
 export const PIECES = Object.keys(DRAW);
 
 const nameOnSign = () => {
@@ -187,7 +213,7 @@ export function dropPiece(piece) {
     });
 }
 
-// The two low stones beside the arcade's door, with what you put on them.
+// A low stone on every spot, with what you put on it.
 export function makeStands(scene) {
     const stone = shapes(), lamp = paint();
     for (const { x, z, r } of STANDS) {
@@ -198,7 +224,7 @@ export function makeStands(scene) {
     // True when something else stands there, so the shadow has to be drawn again.
     return { pieceAt: key => now[key] && now[key].piece, setStyle(style) {
         let changed = false;
-        for (const { key, x, z } of STANDS) {
+        for (const { key, x, z, turn } of STANDS) {
             const kind = style[key], color = style[key + 'Color'], wanted = kind + color + (kind === 'sign' ? nameOnSign() : '');
             if (now[key] && now[key].wanted === wanted) continue;
             if (!now[key] && kind === 'none') continue;
@@ -206,7 +232,7 @@ export function makeStands(scene) {
             const piece = kind === 'none' ? null : makePiece(kind, color, lamp);
             if (piece) {
                 piece.position.set(x, 0.24, z);
-                piece.rotation.y = -Math.sign(x) * 0.25;      // a little towards the middle of the square
+                piece.rotation.y = turn;
                 scene.add(piece);
             }
             now[key] = { wanted, piece };

@@ -3,6 +3,10 @@
 import * as THREE from '../vendor/three-r185/three.module.min.js';
 import { GROUND, HOUSES, HALL, TREES, FOUNTAIN, POND, PLACES, BOARD, MAP, inHall, onMap, fromMap } from './town.js';
 import { COLOR, paint, shapes, slot, recolor, mix } from './paint.js';
+import { finds } from '../finds.js';
+
+// A secret place has no name on any map until you have been there.
+const isKnown = place => !place.secret || finds().some(f => f.id === 'town-yard');
 
 const css = color => typeof color === 'string' ? color : '#' + color.toString(16).padStart(6, '0');
 
@@ -88,7 +92,7 @@ export function makeBoard() {
             const map = drawMap(style, 14), g = map.getContext('2d');
             g.setTransform(1, 0, 0, 1, 0, 0);
             const at = (p, dy = 0) => [onMap(p).x * map.width, onMap(p).y * map.height + dy];
-            for (const p of PLACES) label(g, p.name.replace('The ', '').toUpperCase(), ...at(p.label || p), 44);
+            for (const p of PLACES.filter(isKnown)) label(g, p.name.replace('The ', '').toUpperCase(), ...at(p.label || p), 44);
             g.fillStyle = '#ff5570';
             g.strokeStyle = '#ffffff';
             g.lineWidth = 7;
@@ -137,7 +141,7 @@ export function createMaps({ mini, full, go, onClose }) {
     });
     showMini();
 
-    for (const place of PLACES) {
+    const names = PLACES.map(place => {
         const button = document.createElement('button');
         button.type = 'button';
         button.textContent = place.name;
@@ -146,7 +150,8 @@ export function createMaps({ mini, full, go, onClose }) {
         button.style.top = at.y * 100 + '%';
         button.addEventListener('click', () => go(place));
         sheet.append(button);
-    }
+        return { place, button };
+    });
     sheet.addEventListener('click', e => {
         if (e.target.tagName !== 'CANVAS') return;
         const box = sheet.getBoundingClientRect();
@@ -201,6 +206,7 @@ export function createMaps({ mini, full, go, onClose }) {
             you.style.left = at.x * 100 + '%';
             you.style.top = at.y * 100 + '%';
             you.style.setProperty('--turn', -heading + 'rad');
+            for (const { place, button } of names) button.hidden = !isKnown(place);
             full.hidden = false;
             full.querySelector('#map-close').focus({ preventScroll: true });
         },
