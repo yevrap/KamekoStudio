@@ -42,7 +42,8 @@ export const GROUND = [
     { x0: 8.5, z0: -5, x1: 16, z1: -1 },      // out of the square
     { x0: 12, z0: -22.5, x1: 16, z1: -1 },    // up to the garden
     { x0: 6, z0: -35, x1: 22, z1: -22 },      // garden
-    { x0: 9, z0: -17.6, x1: 12.5, z1: -7.6 }  // beside the arcade, where the way up to its roof is
+    { x0: 9.1, z0: -17.6, x1: 12.5, z1: -7.9 },  // beside the arcade, where the way up to its roof is
+    { x0: 8.5, z0: -8.2, x1: 12.5, z1: -4.8 }  // in front of the first step
 ];
 
 export const FOUNTAIN = { x: -5.2, z: 1, r: 1.8 };
@@ -54,9 +55,13 @@ export const POND = { x: 14, z: -29, r: 3 };
 // can walk below it. A bouncy one throws you up again. A roof one stands on the arcade's roof.
 export const ROOF = HALL.h + 0.3;
 const step = (name, x, z, top) => ({ name, step: true, x, z, r: 1, top });
+const WALL = HALL.x + HALL.w / 2;
+// Each step beside the arcade reaches the wall, or you could fall in behind it and not get out.
+const reaches = ({ name, x, z, top }) => ({ name: name + ' to the wall', wall: true, x: (WALL + x) / 2, z, w: x - WALL, d: 2.3, top });
+const BESIDE = [step('step 1', 10.6, -9.2, 0.95), step('step 2', 10.6, -11.5, 1.9), step('step 3', 10.6, -13.8, 2.85), step('step 4', 10.6, -16.1, 3.8)];
 export const PLATFORMS = [
-    step('step 1', 10.6, -9.2, 0.95), step('step 2', 10.6, -11.5, 1.9), step('step 3', 10.6, -13.8, 2.85), step('step 4', 10.6, -16.1, 3.8),
-    step('garden 1', 10.6, -33.6, 0.95), step('garden 2', 12.9, -33.8, 1.9),
+    ...BESIDE, ...BESIDE.map(reaches),
+    step('garden 1', 10.6, -34.15, 0.95), step('garden 2', 12.9, -34.15, 1.9),
     step('porch', -19.6, 21.6, 0.95),
     { name: 'roof', x: HALL.x, z: HALL.z, w: HALL.w + 0.6, d: HALL.d + 0.4, top: ROOF, under: HALL.h },
     ...[-1, 1].map(side => ({ name: side < 0 ? 'left awning' : 'right awning', x: side * 5.8, z: -7.95, w: 4.9, d: 2.3, top: 3.5, under: 3, bouncy: true })),
@@ -74,7 +79,7 @@ export const PICKS = [
     { id: 'corner', x: 7.6, y: ROOF + 1, z: -20.5 },
     { id: 'tank', x: -6.2, y: ROOF + 3, z: -18 },
     { id: 'awning', x: -7.2, y: 5.5, z: -8.2 },
-    { id: 'garden', x: 12.9, y: 3.2, z: -33.8 },
+    { id: 'garden', x: 12.9, y: 3.2, z: -34.15 },
     { id: 'porch', x: -19.6, y: 3.3, z: 21.6 }
 ];
 
@@ -93,7 +98,7 @@ export function floorUnder(x, z, up = 0) {
 }
 
 // The street lamps.
-export const LAMPS = [[-3.4, 9.2], [3.4, 9.2], [-8.7, -3.6], [8.8, 2.4], [-3.2, 17.5], [-9.2, 17.9], [11.2, -7], [16.8, -12], [11.2, -18], [7, -23], [21, -23], [-20.4, 18]].map(([x, z]) => ({ x, z }));
+export const LAMPS = [[-3.4, 9.2], [3.4, 9.2], [-8.7, -3.6], [8.8, 2.4], [-3.2, 17.5], [-9.2, 17.9], [16.8, -4], [16.8, -12], [11.2, -18], [7, -23], [21, -23], [-20.4, 18]].map(([x, z]) => ({ x, z }));
 
 // What does something when you touch it, and is big enough to have a button when you walk up
 // to it. Lamps, trees and decorations react too, without one: wonders.js.
@@ -366,13 +371,14 @@ export function doorNear(doors, x, z) {
     return doors.filter(d => away(d) <= d.reach).sort((a, b) => away(a) - away(b))[0] || null;
 }
 
-// The open ground nearest to a point.
-export function nearestOpen(p) {
+// The open ground nearest to a point, or the nearest free place this far up. Never through
+// the arcade's wall.
+export function nearestOpen(p, up = 0) {
     for (let r = 0; r < 8; r += 0.25) {
         for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) {
             // South first, where the browser's camera is.
             const x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r;
-            if (canStand(x, z)) return { x, z };
+            if (canStand(x, z, up) && inHall(x, z) === inHall(p.x, p.z)) return { x, z };
         }
     }
     return { ...START };

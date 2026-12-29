@@ -172,6 +172,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
 #pad-stick i:nth-child(3) { transform: rotate(180deg); }
 #pad-stick i:nth-child(4) { transform: rotate(270deg); }
 
+/* Out of the way of a thumb that is still pushing. */
+#unstuck { top: calc(env(safe-area-inset-top) + 124px); left: 50%; transform: translateX(-50%); padding: 0 18px; border: 1px solid var(--edge); background: var(--glass); color: var(--ink); white-space: nowrap; }
+
 /* For a thumb, clear of the prompt. A keyboard has Space. */
 #jump {
     right: calc(env(safe-area-inset-right) + 16px);
@@ -333,7 +336,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
 }
 .place { --size: clamp(56px, 9.5vh, 96px); width: calc(var(--size) + 12px); border-color: var(--edge-solid); pointer-events: auto; touch-action: none; }
 .place canvas { width: var(--size); height: calc(var(--size) - 8px); object-fit: contain; }
-.place.empty { border-style: dashed; }
+.place.empty { border: 2px dashed var(--soft); }
 .place.empty canvas { opacity: 0; }
 .place[aria-pressed=true], .place.fits { border: 2px solid var(--main); box-shadow: 0 0 0 2px var(--main); }
 #customize .things { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; margin-bottom: 14px; }

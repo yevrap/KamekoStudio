@@ -1,11 +1,15 @@
 {
-  "version": 157,
+  "version": 159,
   "buildDate": "2026-12-29",
-  "timestamp": 1798504994898,
+  "timestamp": 1798506298348,
   "news": [
     {
-      "version": 157,
+      "version": 159,
       "text": "Your bag: see what you wear and change it, in the town or from the menu"
+    },
+    {
+      "version": 157,
+      "text": "No more getting stuck behind the giant buttons in Arcade Town, and a way back to the square"
     },
     {
       "version": 156,
@@ -38,10 +42,6 @@
     {
       "version": 149,
       "text": "a Back button on every page, and a way out everywhere in VR"
-    },
-    {
-      "version": 148,
-      "text": "Your stats: time played, wins and bests, and a picture to share"
     }
   ]
 }

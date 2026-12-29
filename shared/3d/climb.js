@@ -23,6 +23,10 @@ export function buildClimb(scene, roof) {
         scene.add(cap);
         caps.set(name, cap);
     });
+    // What joins the steps to the arcade's wall: a planter, a little lower than the button.
+    PLATFORMS.filter(p => p.wall).forEach(({ x, z, w, d, top }) => {
+        still.box(COLOR.berry, w, top - 0.1, d, x, (top - 0.1) / 2, z).box(COLOR.peach, w + 0.04, 0.1, d + 0.04, x, top - 0.05, z);
+    });
     scene.add(still.mesh());
 
     const on = Object.fromEntries(PLATFORMS.map(p => [p.name, p]));
