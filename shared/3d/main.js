@@ -172,10 +172,15 @@ function run() {
     let look = loadLook();
     const me = makePerson();
     const twin = makePerson();       // you in the Wardrobe's mirror
-    let fitting = false;             // the Wardrobe is open: your wings are off, to show what is under them
+    let fitting = false;             // you choose what is on your back: your wings are off, to show it
     function wear(next) {
         look = next;
         for (const person of [me, twin]) dress(person, fitting ? { ...look, wings: 'none' } : look).traverse(o => { o.castShadow = o.receiveShadow = false; });
+    }
+    function fit(on) {
+        if (fitting === on) return;
+        fitting = on;
+        wear(look);
     }
     wear(look);
     keepClothes(look);
@@ -762,10 +767,8 @@ function run() {
         onPlay: () => door && openGame(door.game),
         winged: () => winged(),
         fights: () => below && (cellar.run().armed ? 'armed' : 'unarmed'),
-        wings: { has: () => hasWings, isOn: () => winged(), set: on => putWings(on) },
-        onMove: () => carrying ? putDown() : door && door.cabinet ? pickUpGame() : putWings(true),
+        onMove: () => carrying ? putDown() : door && door.cabinet && pickUpGame(),
         arranged: { isUsual: () => isUsual(spots), reset: putAllBack },
-        bag: () => bagFields(false),
         onOutside: goOutside,
         placeOf: object => stops.find(s => s.targets.includes(object)),
         exact: object => board.targets.includes(object) || Boolean(wonders.nameOf(object)),
@@ -972,8 +975,6 @@ function run() {
         medalStand.draw();
         wear(loadLook());
         keepClothes(look);
-        hasWings = owns(GOLDEN);
-        showWings();
         decorate(loadStyle());
         if (changing) customize.redraw();
     }
@@ -1003,7 +1004,7 @@ function run() {
         vr.panel.offer(game && game.map ? 'Stand at the map' : words,
             game && (swaps ? `You carry ${carrying.game.name}` : game.hint || { durak: 'Sit down at the table', map: 'Then point at a place to go there',
                 wardrobe: 'Or walk through the door', workshop: 'Or walk through the door', labroom: 'Or walk through the door' }[game.slug] || ''),
-            carrying ? 'Cancel' : door && door.cabinet ? 'Grab and move' : newWings ? 'Put on your wings' : '');
+            carrying ? 'Cancel' : door && door.cabinet ? 'Grab and move' : '');
         $('shift').hidden = !(carrying || door && door.cabinet);
         $('shift-text').textContent = carrying ? `Take ${carrying.game.name} to another game` : '';
         $('shift-move').lastChild.innerHTML = carrying ? 'Cancel' : '<u>G</u>rab and move';
@@ -1172,29 +1173,14 @@ function run() {
     // flying: { to }, as fly() in flight.js hands it back. Taken off in the air, they still set you down.
     let flying = null, spread = 0, beats = 0;     // spread: how far your wings are out
     const winged = () => look.wings === 'on';
+    // They go on and off in the Wardrobe, like everything you wear.
     const GOLDEN = findPrize('back', WINGS);
-    let hasWings = owns(GOLDEN), newWings = false;
     function putWings(on) {
-        if (on === winged() || on && !hasWings) return;
+        if (on === winged() || on && !owns(GOLDEN)) return;
         wear({ ...look, wings: on ? 'on' : 'none' });
         saveLook(look);
-        newWings = false;
         golden();
-        const how = inVR ? 'Hold A to rise, or touch Up.' : 'Jump twice to fly, hold to rise';
-        if (inVR) vr.tell(on ? how : 'Your wings are off.');
-        else tell(on ? how : null);
-        showWings();
-        showPrompt();
     }
-    function showWings() {
-        $('wings').setAttribute('aria-pressed', String(winged()));
-        $('wings').classList.toggle('new', newWings);
-    }
-    $('wings').addEventListener('click', e => {
-        putWings(!winged());
-        if (e.detail) $('wings').blur();       // or Space would press it again
-    });
-    showWings();
     const jumpHeld = new Set();      // what is holding Jump: a key, the button, a controller
     const canTakeOff = () => winged() && areaNow() === 'town';
     // Where a step takes you, on foot or in the air.
@@ -1277,13 +1263,12 @@ function run() {
             else tell(text);
             if (n < climb.total) continue;
             found('town-picks');
-            if (!hasWings) {
-                hasWings = newWings = true;
-                const got = 'All 7 golden picks! The golden wings are yours.';
+            // You have earned them, so they go on at once.
+            if (!winged()) {
+                putWings(true);
+                const got = `The golden wings are yours! ${inVR ? 'Hold A to rise, or touch Up.' : 'Jump twice to fly.'}`;
                 if (inVR) vr.tell(got);
                 else tell(got);
-                showWings();
-                showPrompt();
             }
             wonders.fireworks(spot);
         }
@@ -1374,10 +1359,7 @@ function run() {
         const key = e.key.toLowerCase();
         if (playing) return;
         if (!e.metaKey && !e.ctrlKey && !e.altKey) use('key');
-        if (changing || reading) {                   // settings.js has Esc
-            if (changing && key === 'b') closePanel();
-            return;
-        }
+        if (changing || reading) return;             // settings.js has Esc
         if (key === ' ' && (e.target === document.body || e.target === canvas) && entered && !menuOpen) {
             e.preventDefault();
             jumpHeld.add('key');
@@ -1390,9 +1372,7 @@ function run() {
         }
         if (key === 'g' && !e.repeat && entered && !menuOpen && !inVR && !e.metaKey && !e.ctrlKey && !e.altKey) return moveGame();
         if (key === 'shift') return void keys.add(key);
-        if (key === 'f' && !e.repeat && entered && !menuOpen && !inVR && !e.metaKey && !e.ctrlKey && !e.altKey) return putWings(!winged());
         if (key === 'm' && !menuOpen && !e.metaKey && !e.ctrlKey && !e.altKey) return openMap();
-        if (key === 'b' && !menuOpen && !e.metaKey && !e.ctrlKey && !e.altKey) return openBag();
         if (!entered || menuOpen || !(KEYS[key] || TURNS[key]) || e.metaKey || e.ctrlKey || e.altKey) return;
         e.preventDefault();
         keys.add(key);
@@ -1413,8 +1393,8 @@ function run() {
     // A game controller works too: stick or cross to walk, the lower button to play what you
     // stand at and to jump anywhere else. The right one always jumps.
     // The walking stick pressed in runs until you let go of it, and so does holding the right trigger.
-    // The left one moves a game, and the upper one is for the golden wings.
-    let padHeld = false, padJumps = false, padRuns = false, padMoves = false, padWings = false;
+    // The left one moves a game.
+    let padHeld = false, padJumps = false, padRuns = false, padMoves = false;
     function readPad() {
         const pad = navigator.getGamepads && [...navigator.getGamepads()].find(p => p && p.mapping === 'standard');
         if (!pad) {
@@ -1424,9 +1404,7 @@ function run() {
         const held = button => pad.buttons[button].pressed ? 1 : 0;
         if (pad.buttons.some(b => b.pressed) || pad.axes.some(a => Math.abs(a) > 0.3)) use(/054c|dualsense|dualshock|playstation/i.test(pad.id) ? 'shapes' : 'pad');
         if (held(2) && !padMoves && !menuOpen) moveGame();
-        if (held(3) && !padWings && !menuOpen) putWings(!winged());
         padMoves = Boolean(held(2));
-        padWings = Boolean(held(3));
         if (held(0) && !padHeld && door && !menuOpen) openGame(door.game);
         else if (held(0) && !padHeld || held(1) && !padJumps) jump();
         padHeld = Boolean(held(0));
@@ -1469,6 +1447,11 @@ function run() {
             isOn: ({ name }) => tabs[0].outfits.all().find(o => wears(look, o.wear))?.name === name,
             put({ wear: parts }) { tabs[0].set({ ...look, ...parts }, 'all'); }
         },
+        // Not clothes: they lie over what is on your back, and let you fly.
+        wings: { has: () => owns(GOLDEN), isOn: () => winged(), set(on) {
+            putWings(on);
+            if (changing) changing.turn = on ? 2.5 : 0;
+        } },
         // In Clothes, what you wear; anywhere else, who you are.
         some(from, group) {
             const keys = LOOK_GROUPS.filter(g => (g.id === 'bag') === (group === 'bag')).flatMap(g => g.fields.map(f => f.key));
@@ -1545,8 +1528,12 @@ function run() {
             changing.sight = tab !== 'town' ? null : group === 'stands' ? sightOf(decorating) : SIGHTS.theme;
             changing.view = tab === 'town' ? null : group === 'hair' || group === 'face' ? 'face' : 'whole';
             changing.turn = 0;
+            fit(false);
         },
-        onSlot(slot) { changing.turn = slot && slot.id === 'back' ? 2.5 : 0; },
+        onSlot(slot) {
+            fit(Boolean(slot) && slot.id === 'back');
+            changing.turn = slot && slot.id === 'back' ? 2.5 : 0;
+        },
         onMore() {
             trying.stop();
             openGame(prizes);
@@ -1554,34 +1541,21 @@ function run() {
         onClose: () => closePanel()
     });
 
-    // Opened from another page, the bag takes you back there: 3d.html?bag.
-    const onlyBag = new URLSearchParams(location.search).has('bag');
-    let bagFirst = false;
-    function closePanel() {
-        if (!bagFirst) return history.back();
-        stopChanging();
-        if (history.length > 1 && document.referrer.startsWith(location.origin)) history.back();
-        else location.href = './';
-    }
-    const openBag = () => visit({ tab: 'you', group: 'bag' });
-    $('bag').addEventListener('click', openBag);
+    const closePanel = () => history.back();
 
-    // Into the bag or one of the two shops: the Wardrobe has a room, the Workshop shows you the town.
+    // What the mirror and the bench open. Only there: Yev wants nothing about looks in the way outside.
     function visit(shop) {
         if (changing || playing || reading || !entered || inVR) return;
         keys.clear();
         dropStick();
         route = null;
         changing = { view: 'whole', turn: 0 };
-        fitting = shop.tab === 'you';
-        if (fitting) wear(look);
         document.body.classList.add('changing');
         customize.open(shop.tab, shop.group);
         cut();
-        if (!bagFirst) history.pushState({ customize: true }, '');       // the phone's back gesture closes it
+        history.pushState({ customize: true }, '');       // the phone's back gesture closes it
     }
 
-    // The same without walking there, from the ☰ menu.
     if (window.KamekoSettings) window.KamekoSettings.registerSection('town-changes', {
         title: 'Town',
         tab: 'game',
@@ -1595,7 +1569,6 @@ function run() {
             const onPhone = matchMedia('(pointer: coarse)').matches && !inHeadset();
             // One group, so that the arcade's own settings below still show on a small phone.
             container.append(ui.group([
-                ...SHOPS.filter(shop => shop.tab).map(shop => row(shop.slug, `${shop.name}: ${shop.tab === 'you' ? 'your look' : 'the town'}`, shop.tab === 'you' ? 'bag' : 'list', () => visit(shop))),
                 row('unstuck', 'Stuck? Back to the square', 'restart', backToSquare),
                 ...isUsual(spots) ? [] : [row('games-back', 'Put all games back', 'restart', putAllBack)],
                 ...onPhone ? [ui.toggle({ id: 'town-thumb', label: 'Right thumb looks around', checked: thumbLooks, onChange(on) {
@@ -1632,8 +1605,7 @@ function run() {
         trying.stop();
         changing = null;
         customize.close();
-        fitting = false;
-        wear(look);
+        fit(false);
         keepPortrait(look);
         document.body.classList.remove('changing');
         door = null;               // its words may have changed
@@ -1642,14 +1614,15 @@ function run() {
 
     // Your clothes on a board in VR: outfits, or the places and what goes in the one you chose.
     let vrSlot = null;
-    function bagFields(prices) {
+    function bagFields() {
         const you = tabs[0], now = you.get();
-        const where = { key: 'place', label: 'Change', options: [{ value: 'outfit', text: 'Outfit', on: !vrSlot, act() { trying.stop(); vrSlot = null; } },
-            ...SLOTS.map(s => ({ value: s.id, text: s.name, on: s === vrSlot, act() { trying.stop(); vrSlot = s; } }))] };
-        if (!vrSlot) return [where, { key: 'outfit', label: 'Outfit', options: you.outfits.all().map(o => ({ value: o.name, text: o.name, on: you.outfits.isOn(o), act: () => you.outfits.put(o) })) }];
+        const where = { key: 'place', label: 'Change', options: [{ value: 'outfit', text: 'Outfit', on: !vrSlot, act() { trying.stop(); vrSlot = null; fit(false); } },
+            ...SLOTS.map(s => ({ value: s.id, text: s.name, on: s === vrSlot, act() { trying.stop(); vrSlot = s; fit(s.id === 'back'); } }))] };
+        if (!vrSlot) return [where, { key: 'outfit', label: 'Outfit', options: you.outfits.all().map(o => ({ value: o.name, text: o.name, on: you.outfits.isOn(o), act: () => you.outfits.put(o) })) },
+            ...you.wings.has() ? [{ key: 'wings', label: 'Golden wings, to fly', options: [['none', 'Off'], ['on', 'On']].map(([value, text]) => ({ value, text, on: look.wings === value, act: () => you.wings.set(value === 'on') })) }] : []];
         const { key } = vrSlot;
         const pick = (field, value, looks) => ({ value, ...looks, on: now[field.key] === value, act: () => trying.choose(you, field, value) });
-        const things = thingsFor(vrSlot).filter(t => t.mine || prices);
+        const things = thingsFor(vrSlot);
         return [
             where,
             ...key ? [{ key, label: 'Wear', options: [...canBeEmpty(vrSlot) ? [pick(vrSlot.field, 'none', { text: 'Nothing' })] : [],
@@ -1670,11 +1643,12 @@ function run() {
                 title: tab.title,
                 close() {
                     trying.stop();
+                    fit(false);
                     vr.panel.setHome(null);
                     showPrompt();
                 },
-                tabs: tab.groups.map(g => ({ id: g.id, text: g.title, on: g === group, act: () => { trying.stop(); group = g; } })),
-                fields: group.id === 'bag' ? bagFields(true) : group.fields.filter(f => !f.when || f.when(now)).map(f => ({ ...f, options: f.options
+                tabs: tab.groups.map(g => ({ id: g.id, text: g.title, on: g === group, act: () => { trying.stop(); group = g; fit(g.id === 'bag' && vrSlot?.id === 'back'); } })),
+                fields: group.id === 'bag' ? bagFields() : group.fields.filter(f => !f.when || f.when(now)).map(f => ({ ...f, options: f.options
                     ? f.options.filter(o => (!o[2] || isHere(o[2])) && (!tab.offers || tab.offers(f.key, o[0]))).map(([value, text, prize]) => option(f, value, { text: prize && trying.price(prize) ? `${text} · ${prize.price}` : text }))
                     : f.colors.map(color => option(f, color, { color })) })),
                 buttons: trying.now() ? [
@@ -1931,6 +1905,7 @@ function run() {
                 const left = vr.panel.showing() === 'town' && Math.hypot(spot.x - decoratingFrom.x, spot.z - decoratingFrom.z) > 2.5;
                 if (vr.panel.showing() && (left || vr.panel.showing() !== areaNow())) {
                     trying.stop();
+                    fit(false);
                     vr.panel.setHome(null);
                 }
             }
@@ -1982,7 +1957,6 @@ function run() {
             }
         }
         const outside = areaNow() === 'town';
-        $('wings').hidden = !(hasWings && outside && entered && !inVR && !changing && !reading);
         $('jump').hidden = !(thumbs && (outside || below && cellar.run().armed) && entered && !inVR && !changing && !reading);
         moveCabinets(dt, now);
         runCellar(dt);
@@ -2040,6 +2014,7 @@ function run() {
     }
 
     function leaveVR() {
+        fit(false);
         inVR = false;
         door = null;
         showArea(spot.up);
@@ -2100,16 +2075,6 @@ function run() {
         if (headset) $('start').hidden = false;
         else $('vr-how').textContent = 'With a headset connected to this device, press Enter VR. Or open this page in the headset’s own browser.';
     });
-
-    if (onlyBag) {
-        enterTown();
-        bagFirst = true;
-        openBag();
-        addEventListener('pagehide', () => {
-            trying.stop();
-            keepPortrait(look);
-        });
-    }
 
     setTimeout(() => inVR || keepPortrait(look), 2500);
 

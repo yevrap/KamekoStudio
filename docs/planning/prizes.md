@@ -13,7 +13,7 @@ Yev, 2026-12-28: "i think in another session we can work on getting currency or 
 **What it is:** you earn tickets by playing and choose prizes with them: things for your character, decorations for the town, and skies for the arcade's pages.
 
 - **Earning:** 10 tickets for each [season](seasons.md) level, and 20, 30 and 50 for a bronze, silver and gold [medal](medals.md). Medals from before tickets existed count.
-- **Choosing:** `prizes.html`, from the home page, shows your own character trying things on. The stall on the town's square opens the same page, on the big screen in VR. The Wardrobe and the Workshop have the prizes among their choices; what you got to wear is in the Wardrobe.
+- **Choosing:** `prizes.html`, from the home page, shows your own character trying things on. The stall on the town's square opens the same page, on the big screen in VR. The Wardrobe and the Workshop have the prizes among their choices; what you got to wear is in the Wardrobe, the only place where you put it on.
 - **Each season brings two that belong to it,** one to wear and one for the town. First Snow has earmuffs and a snowman. They stay for good afterwards.
 - **Personal:** two spots on the square hold the decorations you pick, one of which is a sign with your own name. Your character's picture is on the home page and on [your stats](stats.md).
 

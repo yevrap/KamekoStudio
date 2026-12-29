@@ -1,8 +1,12 @@
 {
-  "version": 180,
+  "version": 181,
   "buildDate": "2026-12-29",
-  "timestamp": 1798569231881,
+  "timestamp": 1798569929550,
   "news": [
+    {
+      "version": 181,
+      "text": "The 3D town is tidier: you get dressed in the Wardrobe house, and then go out"
+    },
     {
       "version": 180,
       "text": "the dungeon on a phone: no more zooming, steadier hits, the chest is back, and an ending"
@@ -38,10 +42,6 @@
     {
       "version": 172,
       "text": "Block Fall and Drop & Merge show how far along the level is"
-    },
-    {
-      "version": 171,
-      "text": "Materials Run: the Trail, six boards with a way out of each and an end."
     }
   ]
 }

@@ -129,7 +129,6 @@
                 <div>
                     <div class="count"><span id="coin"></span><span id="count" role="status"></span></div>
                     <p>For your character, the 3D town and the arcade’s sky. Give any prize back for all it cost.</p>
-                    <a class="button" id="toBag" href="3d.html?bag">Open your Wardrobe</a>
                 </div>
             </div>
             <details class="panel">
@@ -176,7 +175,7 @@
         const withIt = p => putOn(loadLook(), p);
 
         function use(p, side) {
-            if (worn(p)) return saveLook(withIt(p));
+            if (worn(p)) return;              // you get dressed in the Wardrobe, and only there
             if (p.field === 'sky') return setSky(p.value);
             const style = loadStyle();
             if (p.field === 'air') return saveStyle({ ...style, air: p.value });
@@ -281,6 +280,7 @@
         });
 
         const WHERE = { stand: 'It stands beside the arcade’s door in the 3D town, or on any other spot there that you walk up to and decorate.', air: 'It fills the air of the 3D town.', sky: 'It hangs behind Home and the pages like this one, day and night.' };
+        const IN_WARDROBE = 'It’s yours. Put it on in the Wardrobe, in the 3D town.';
         function look(said) {
             const p = shown, mine = owns(p), on = inUse(p), short = shortBy(p);
             $('name').textContent = p.name;
@@ -288,7 +288,7 @@
             $('bigSky').hidden = p.field !== 'sky';
             $('bigSky').dataset.sky = p.value;
             if (p.field !== 'sky') paint($('big'), p, bigTurn);
-            $('about').textContent = said || (mine ? (on ? (worn(p) ? 'You’re wearing it.' : 'It’s in use.') : 'It’s yours.') : (p.how ? p.how + ' ' : '') + (short || `${p.how ? '' : (WHERE[p.field] || 'It goes in your Wardrobe, where you can change its color.') + ' '}You have ${ticketText(tickets())}.`));
+            $('about').textContent = said || (mine ? (on ? (worn(p) ? 'You’re wearing it.' : 'It’s in use.') : worn(p) ? IN_WARDROBE : 'It’s yours.') : (p.how ? p.how + ' ' : '') + (short || `${p.how ? '' : (WHERE[p.field] || 'You put it on in the Wardrobe, the house with a coat on its roof in the 3D town.') + ' '}You have ${ticketText(tickets())}.`));
             const make = (text, act, main) => {
                 const b = document.createElement('button');
                 b.className = 'button' + (main ? ' main-one' : '');
@@ -302,7 +302,7 @@
                 if (!get(p)) return look();
                 use(p);
                 changed();
-                look(worn(p) ? 'It’s yours, and you’re wearing it.' : p.field === 'stand' ? 'It’s yours, and it stands in the town.' : 'It’s yours, and in use.');
+                look(worn(p) ? IN_WARDROBE : p.field === 'stand' ? 'It’s yours, and it stands in the town.' : 'It’s yours, and in use.');
                 cheer();
             }, true));
             if (!mine && short) {
@@ -320,7 +320,7 @@
                     two.append(make(there ? `Clear ${side.toLowerCase()}` : `Stand it ${side.toLowerCase()}`, redo(() => there ? putAway(p, key) : use(p, key), there ? 'Put away.' : `It stands ${side.toLowerCase()} of the arcade’s door.`), !there));
                 }
                 all.push(two);
-            } else if (mine) all.push(make(on ? (worn(p) ? 'Take it off' : 'Stop using it') : (worn(p) ? 'Put it on' : 'Use it'), redo(() => on ? putAway(p) : use(p)), !on));
+            } else if (mine && !worn(p)) all.push(make(on ? 'Stop using it' : 'Use it', redo(() => on ? putAway(p) : use(p)), !on));
             if (paidFor(p)) all.push(make('Give it back', redo(() => { if (!p.how) putAway(p); giveBack(p); if (!owns(p)) putAway(p); }, 'Given back. You have all its tickets again.')));
             $('buttons').replaceChildren(...all);
         }

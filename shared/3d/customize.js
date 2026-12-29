@@ -107,7 +107,7 @@ export function createCustomize(root, around, tabs, trying, { onGroup, onSlot, o
     }
 
     const you = tabs.find(t => t.id === 'you');
-    const bag = createBag({ sheet: root, around, get: you.get, trying, drawField, onSlot, onMore, outfits: you.outfits,
+    const bag = createBag({ sheet: root, around, get: you.get, trying, drawField, onSlot, onMore, outfits: you.outfits, wings: you.wings,
         choose(key, value) {
             trying.choose(you, group.fields.find(f => f.key === key), value);
             sync();
