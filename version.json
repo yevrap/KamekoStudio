@@ -1,8 +1,12 @@
 {
-  "version": 159,
+  "version": 160,
   "buildDate": "2026-12-29",
-  "timestamp": 1798506298348,
+  "timestamp": 1798506666304,
   "news": [
+    {
+      "version": 160,
+      "text": "Esc, or a tap outside, closes whatever is open"
+    },
     {
       "version": 159,
       "text": "Your bag: see what you wear and change it, in the town or from the menu"
@@ -38,10 +42,6 @@
     {
       "version": 150,
       "text": "Tickets and prizes: earn them with levels and medals, dress up your character and town"
-    },
-    {
-      "version": 149,
-      "text": "a Back button on every page, and a way out everywhere in VR"
     }
   ]
 }

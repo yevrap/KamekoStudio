@@ -183,7 +183,6 @@ function build() {
   $ = selector => dialog.querySelector(selector);
 
   $('.ks-install-close').addEventListener('click', () => dialog.close());
-  dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
   // Games listen for keys on the whole page.
   dialog.addEventListener('keydown', e => e.stopPropagation());
   dialog.addEventListener('close', () => {
