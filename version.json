@@ -1,11 +1,15 @@
 {
-  "version": 162,
+  "version": 163,
   "buildDate": "2026-12-29",
-  "timestamp": 1798508181681,
+  "timestamp": 1798508835922,
   "news": [
     {
-      "version": 162,
+      "version": 163,
       "text": "The Lab is a room in Arcade Town now: every prototype has a machine there, and there is a locked door"
+    },
+    {
+      "version": 162,
+      "text": "The update message closes with ×, Esc or a tap anywhere"
     },
     {
       "version": 161,
@@ -38,10 +42,6 @@
     {
       "version": 153,
       "text": "Small surprises in five more games"
-    },
-    {
-      "version": 152,
-      "text": "Little surprises in the town: toss a coin in the fountain, and touch other things too"
     }
   ]
 }
