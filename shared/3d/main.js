@@ -14,6 +14,7 @@ import { makePerson, dress, stride, flap } from './people.js';
 import { LOOK_GROUPS, DEFAULT_LOOK, OUTFITS, wears, loadLook, saveLook, shuffled } from './look.js';
 import { TOWN_GROUPS, THEMES, DEFAULT_STYLE, loadStyle, saveStyle, themeOf, mixed } from './style.js';
 import { createCustomize } from './customize.js';
+import { SLOTS, equip, toggle, thingsFor, canBeEmpty } from './bag.js';
 import { ROOM, mirrored } from './shops.js';
 import { makeWonders } from './wonders.js';
 import { isMuted, setMuted, golden, jump as jumpSound, bounce as bounceSound } from './sfx.js';
@@ -491,6 +492,7 @@ function run() {
         wings: { has: () => hasWings, isOn: () => winged(), set: on => putWings(on) },
         onMove: () => carrying ? putDown() : door && door.cabinet ? pickUpGame() : putWings(true),
         arranged: { isUsual: () => isUsual(spots), reset: putAllBack },
+        bag: () => bagFields(false),
         onOutside: goOutside,
         placeOf: object => stops.find(s => s.targets.includes(object)),
         exact: object => board.targets.includes(object) || Boolean(wonders.nameOf(object)),
@@ -671,10 +673,15 @@ function run() {
         hasWings = owns(GOLDEN);
         showWings();
         decorate(loadStyle());
+        if (changing) customize.redraw();
     }
 
     $('game-close').addEventListener('click', () => history.back());
-    addEventListener('popstate', () => { closeOver(); stopChanging(); closeCard(); });
+    addEventListener('popstate', () => {
+        if (playing) return closeOver();       // the bag may be open under it
+        stopChanging();
+        closeCard();
+    });
 
     function showDoor() {
         const now = spot.up > 0.5 ? null : doorNear(doors, spot.x, spot.z)
@@ -715,7 +722,7 @@ function run() {
         using = what;
         document.body.classList.toggle('with-pad', Boolean(what) && what !== 'key');
         for (const key of document.querySelectorAll('#hud kbd')) {
-            key.dataset.now = !what ? '' : what === 'key' ? key.dataset.key : (what === 'shapes' ? '✕○□△' : 'ABXY')[key.dataset.pad];
+            key.dataset.now = !what ? '' : what === 'key' ? key.dataset.key : (what === 'shapes' ? '✕○□△' : 'ABXY')[key.dataset.pad] || '';
         }
     }
     addEventListener('pointerdown', e => { if (e.pointerType === 'touch') use(''); }, true);
@@ -841,11 +848,10 @@ function run() {
     let flying = null, spread = 0, beats = 0;     // spread: how far your wings are out
     const winged = () => look.back === WINGS;
     const GOLDEN = findPrize('back', WINGS);
-    let hasWings = owns(GOLDEN), newWings = false, before = { back: 'none' };     // before: what they took the place of
+    let hasWings = owns(GOLDEN), newWings = false;
     function putWings(on) {
         if (on === winged() || on && !hasWings) return;
-        if (on) before = { back: look.back, backColor: look.backColor };
-        wear({ ...look, ...on ? { back: WINGS, backColor: look.backColor === DEFAULT_LOOK.backColor ? GOLDEN.color : look.backColor } : before });
+        wear(toggle(look, 'back', WINGS));
         saveLook(look);
         newWings = false;
         golden();
@@ -1037,7 +1043,7 @@ function run() {
         if (playing) return;
         if (!e.metaKey && !e.ctrlKey && !e.altKey) use('key');
         if (changing || reading) {
-            if (key === 'escape') history.back();
+            if (key === 'escape' || changing && key === 'b') closePanel();
             return;
         }
         if (key === ' ' && (e.target === document.body || e.target === canvas) && entered && !menuOpen) {
@@ -1054,6 +1060,7 @@ function run() {
         if (key === 'shift') return void keys.add(key);
         if (key === 'f' && !e.repeat && entered && !menuOpen && !inVR && !e.metaKey && !e.ctrlKey && !e.altKey) return putWings(!winged());
         if (key === 'm' && !menuOpen && !e.metaKey && !e.ctrlKey && !e.altKey) return openMap();
+        if (key === 'b' && !menuOpen && !e.metaKey && !e.ctrlKey && !e.altKey) return openBag();
         if (!entered || menuOpen || !(KEYS[key] || TURNS[key]) || e.metaKey || e.ctrlKey || e.altKey) return;
         e.preventDefault();
         keys.add(key);
@@ -1111,15 +1118,22 @@ function run() {
     let room = 0;             // how far the picture has moved aside for the panel, 0 to 1
     const sheet = $('customize');
     const tabs = [{
-        id: 'you', title: 'Wardrobe', groups: LOOK_GROUPS,
+        id: 'you', title: 'Your character', groups: LOOK_GROUPS,
         get: () => look,
         set(next, key) {
             wear(next);
             if (!trial) saveLook(next);
-            if (changing && key.startsWith('back')) changing.turn = 2.5;       // it is behind you
+            if (!changing) return;
+            if (key.startsWith('back')) changing.turn = 2.5;       // it is behind you
+            else if (key !== 'all' && changing.turn === 2.5) changing.turn = 0;
         },
-        shuffle() { this.set(shuffled(LOOK_GROUPS, Math.random, p => owns(p)), 'all'); },
-        reset() { this.set({ ...DEFAULT_LOOK }, 'all'); }
+        // In the bag, what you wear; anywhere else, who you are.
+        some(from, group) {
+            const keys = LOOK_GROUPS.filter(g => (g.id === 'bag') === (group === 'bag')).flatMap(g => g.fields.map(f => f.key));
+            this.set({ ...look, ...Object.fromEntries(keys.map(key => [key, from[key]])) }, 'all');
+        },
+        shuffle(group) { this.some(shuffled(LOOK_GROUPS, Math.random, p => owns(p)), group); },
+        reset(group) { this.some(DEFAULT_LOOK, group); }
     }, {
         id: 'town', title: 'Workshop', groups: TOWN_GROUPS,
         get: () => ({ ...style, theme: themeOf(style) }),
@@ -1142,10 +1156,11 @@ function run() {
             if (trial && field.key === trial.key + 'Color') return tab.set({ ...tab.get(), [field.key]: value }, field.key);
             trying.stop();
             const [, , prize] = (field.options || []).find(o => o[0] === value) || [];
-            const next = { ...tab.get(), [field.key]: value };
+            const worn = SLOTS.some(s => s.key === field.key);
+            const next = worn ? equip(tab.get(), field.key, value) : { ...tab.get(), [field.key]: value };
             if (prize && !owns(prize)) {
                 trial = { tab, prize, key: field.key, before: tab.get() };
-                if (prize.color) next[field.key + 'Color'] = prize.color;
+                if (prize.color && !worn) next[field.key + 'Color'] = prize.color;
             }
             tab.set(next, field.key);
         },
@@ -1154,6 +1169,7 @@ function run() {
             if (!get(prize)) return;
             trial = null;
             tab.set(tab.get(), 'all');
+            golden();
         },
         stop() {
             if (!trial) return;
@@ -1162,26 +1178,43 @@ function run() {
             trial = null;
         }
     };
-    const customize = createCustomize(sheet, tabs, trying, {
+    const customize = createCustomize(sheet, $('places'), tabs, trying, {
         onGroup(tab, group) {
             changing.sight = tab === 'town' ? SIGHTS[group] : null;
             changing.view = tab === 'town' ? null : group === 'hair' || group === 'face' ? 'face' : 'whole';
             changing.turn = 0;
         },
-        onClose: () => history.back()
+        onSlot(slot) { changing.turn = slot && slot.id === 'back' ? 2.5 : 0; },
+        onMore() {
+            trying.stop();
+            openGame(prizes);
+        },
+        onClose: () => closePanel()
     });
 
-    // Into one of the two shops: the Wardrobe has a room, the Workshop shows you the town.
+    // Opened from another page, the bag takes you back there: 3d.html?bag.
+    const onlyBag = new URLSearchParams(location.search).has('bag');
+    let bagFirst = false;
+    function closePanel() {
+        if (!bagFirst) return history.back();
+        stopChanging();
+        if (history.length > 1 && document.referrer.startsWith(location.origin)) history.back();
+        else location.href = './';
+    }
+    const openBag = () => visit({ tab: 'you', group: 'bag' });
+    $('bag').addEventListener('click', openBag);
+
+    // Into the bag or one of the two shops: the Wardrobe has a room, the Workshop shows you the town.
     function visit(shop) {
-        if (changing || playing || reading) return;
+        if (changing || playing || reading || !entered || inVR) return;
         keys.clear();
         dropStick();
         route = null;
         changing = { view: 'whole', turn: 0 };
         document.body.classList.add('changing');
-        customize.open(shop.tab);
+        customize.open(shop.tab, shop.group);
         cut();
-        history.pushState({ customize: true }, '');       // the phone's back gesture closes it
+        if (!bagFirst) history.pushState({ customize: true }, '');       // the phone's back gesture closes it
     }
 
     // The same without walking there, from the ☰ menu.
@@ -1197,6 +1230,7 @@ function run() {
             } });
             // One group, so that the arcade's own settings below still show on a small phone.
             container.append(ui.group([
+                row('bag', 'Your bag', 'bag', openBag),
                 ...SHOPS.map(shop => row(shop.slug, shop.verb, 'list', () => visit(shop))),
                 row('unstuck', 'Stuck? Back to the square', 'restart', backToSquare),
                 ...isUsual(spots) ? [] : [row('games-back', 'Put all games back', 'restart', putAllBack)],
@@ -1214,7 +1248,7 @@ function run() {
                 return Boolean(straightTo);
             }
             if (reading || changing) {
-                history.back();
+                changing ? closePanel() : history.back();
                 return true;
             }
             return goOutside();
@@ -1238,10 +1272,24 @@ function run() {
         cut();
     }
 
+    // The bag on a board in VR: the places, then what goes in the one you chose.
+    let vrSlot = SLOTS[0];
+    function bagFields(prices) {
+        const you = tabs[0], now = you.get(), { key } = vrSlot;
+        const pick = (field, value, looks) => ({ value, ...looks, on: now[field.key] === value, act: () => trying.choose(you, field, value) });
+        const things = thingsFor(vrSlot).filter(t => t.mine || prices);
+        return [
+            { key: 'place', label: 'Where', options: SLOTS.map(s => ({ value: s.id, text: s.name, on: s === vrSlot, act() { trying.stop(); vrSlot = s; } })) },
+            ...key ? [{ key, label: 'Wear', options: [...canBeEmpty(vrSlot) ? [pick(vrSlot.field, 'none', { text: 'Nothing' })] : [],
+                ...things.map(t => pick(vrSlot.field, t.value, { text: t.mine ? t.name : `${t.name} · ${t.prize.price}` }))] }] : [],
+            ...vrSlot.colors.filter(f => !f.when || f.when(now)).map(f => ({ key: f.key, label: f.label, options: f.colors.map(color => pick(f, color, { color })) }))
+        ];
+    }
+
     // The same choices in VR, on a board beside the mirror or the bench.
     function visitInVR(shop) {
         const tab = tabs.find(t => t.id === shop.tab);
-        let group = tab.groups[0];
+        let group = tab.groups.find(g => g.id === shop.group) || tab.groups[0];
         const make = () => {
             const now = tab.get();
             const option = (field, value, looks) => ({ value, ...looks, on: now[field.key] === value, act: () => trying.choose(tab, field, value) });
@@ -1253,15 +1301,15 @@ function run() {
                     showPrompt();
                 },
                 tabs: tab.groups.map(g => ({ id: g.id, text: g.title, on: g === group, act: () => { trying.stop(); group = g; } })),
-                fields: group.fields.filter(f => !f.when || f.when(now)).map(f => ({ ...f, options: f.options
+                fields: group.id === 'bag' ? bagFields(true) : group.fields.filter(f => !f.when || f.when(now)).map(f => ({ ...f, options: f.options
                     ? f.options.filter(o => !o[2] || isHere(o[2])).map(([value, text, prize]) => option(f, value, { text: prize && trying.price(prize) ? `${text} · ${prize.price}` : text }))
                     : f.colors.map(color => option(f, color, { color })) })),
                 buttons: trying.now() ? [
                     { id: 'get', text: trying.canGet() ? `Get it for ${ticketText(trying.now().price)}` : shortBy(trying.now()).split('.')[0], on: trying.canGet(), act: () => trying.get() },
                     { id: 'noThanks', text: 'No thanks', act: () => trying.stop() }
                 ] : [
-                    { id: 'surprise', text: 'Surprise me', act: () => tab.shuffle() },
-                    { id: 'startOver', text: 'Start over', act: () => tab.reset() }
+                    { id: 'surprise', text: 'Surprise me', act: () => tab.shuffle(group.id) },
+                    { id: 'startOver', text: 'Start over', act: () => tab.reset(group.id) }
                 ]
             };
         };
@@ -1647,6 +1695,16 @@ function run() {
         if (headset) $('start').hidden = false;
         else $('vr-how').textContent = 'With a headset connected to this device, press Enter VR. Or open this page in the headset’s own browser.';
     });
+
+    if (onlyBag) {
+        enterTown();
+        bagFirst = true;
+        openBag();
+        addEventListener('pagehide', () => {
+            trying.stop();
+            keepPortrait(look);
+        });
+    }
 
     setTimeout(() => inVR || keepPortrait(look), 2500);
 

@@ -124,6 +124,7 @@
                 <div>
                     <div class="count"><span id="coin"></span><span id="count" role="status"></span></div>
                     <p>For your character, the 3D town and the arcade’s sky. Give anything back for all it cost.</p>
+                    <a class="button" id="toBag" href="3d.html?bag">Open your bag</a>
                 </div>
             </div>
             <details class="panel">
@@ -279,7 +280,7 @@
             $('bigSky').hidden = p.field !== 'sky';
             $('bigSky').dataset.sky = p.value;
             if (p.field !== 'sky') paint($('big'), p, bigTurn);
-            $('about').textContent = said || (mine ? (on ? (worn(p) ? 'You’re wearing it.' : 'It’s in use.') : 'It’s yours.') : (p.picks ? 'They let you fly in the 3D town. Find all seven golden guitar picks there, and they are yours for nothing. ' : '') + (short || `${p.picks ? '' : (WHERE[p.field] || 'Change its color in the Wardrobe any time.') + ' '}You have ${ticketText(tickets())}.`));
+            $('about').textContent = said || (mine ? (on ? (worn(p) ? 'You’re wearing it.' : 'It’s in use.') : 'It’s yours.') : (p.picks ? 'They let you fly in the 3D town. Find all seven golden guitar picks there, and they are yours for nothing. ' : '') + (short || `${p.picks ? '' : (WHERE[p.field] || 'It goes in your bag, where you can change its color.') + ' '}You have ${ticketText(tickets())}.`));
             const make = (text, act, main) => {
                 const b = document.createElement('button');
                 b.className = 'button' + (main ? ' main-one' : '');
