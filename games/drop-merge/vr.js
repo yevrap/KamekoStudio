@@ -3,15 +3,17 @@
 import * as THREE from '../../shared/vendor/three-r185/three.module.min.js';
 import { JAR, RADII, BIGGEST } from './rules.js';
 import { HEADROOM } from './gameplay.js';
-import { pulse } from './draw.js';
+import { PROGRESS, pulse } from './draw.js';
 import { colorOf } from '../../shared/puzzle/palette.js';
-import { many } from '../../shared/3d/solids.js';
+import { buildBar } from '../../shared/puzzle/bar.js';
+import * as solids from '../../shared/3d/solids.js';
 
 export { createGame } from './gameplay.js';
 export const id = 'dropMerge', unit = 45, scale = 0.00104;
 export const front = 0.1;                 // meters the jar stands out towards you
 export const area = { x0: -5, y0: -HEADROOM, x1: JAR.w + 5, y1: JAR.h + 5 };
 
+const { many } = solids;
 const DEEP = 90, WALL = 8;
 
 // The mark on the front of each piece, as on the flat page: a dot, a ring, then a shape
@@ -26,6 +28,7 @@ export function build(group, palette) {
     const jar = many(box, 4), panes = many(box, 2, { flat: true, opacity: 0.55 });
     const all = [balls, dots, jar, panes, ...signs];
     group.add(...all.map(m => m.mesh));
+    const bar = buildBar(solids, group, palette, PROGRESS);
 
     // Glass behind, and an open front, so a hand can reach over the rim.
     panes.add({ x: JAR.w / 2, y: JAR.h / 2, z: -DEEP, wide: JAR.w, tall: JAR.h, deep: 2, tone: palette.board });
@@ -40,13 +43,14 @@ export function build(group, palette) {
     };
     return function show(g) {
         [balls, dots, ...signs].forEach(m => m.reset());
+        bar(g.progress());
         if (!g.leaving.length) {
             const { x, y, ready } = g.inHand();
             for (let i = 0; i < 26; i++) dots.add({ x, y: 10 + i * 19, tone: palette.wall });
             ball(g.held, x, y, RADII[g.held] * (0.35 + ready * 0.65));
         }
         const left = g.aim > JAR.w * 0.6;
-        g.queue.forEach((level, i) => ball(level, left ? 14 + i * 34 : JAR.w - 14 - i * 34, 18 - HEADROOM, i ? 10 : 14));
+        g.queue.forEach((level, i) => ball(level, left ? 14 + i * 34 : JAR.w - 14 - i * 34, 40 - HEADROOM, i ? 10 : 14));
         for (const p of g.jar.pieces) ball(p.level, p.x, p.y - g.lifted(p), p.r * pulse(p), p.turn);
         for (const p of g.leaving) ball(p.level, p.x, p.y, p.r, p.turn);
         [balls, dots, ...signs].forEach(m => m.done());

@@ -51,6 +51,8 @@ The pieces are flat circles, told apart by size, color and one mark, on a plain 
 
 ## Weekly levels
 
+A bar over the board shows how far along the level is, as in Line Up. While there is nothing to count yet, it shows how big your biggest circle on the way is. Yevster asked for it on 2026-12-29.
+
 Yevster, 2026-12-28: "i like the cascade aspect, having a weekly reset working on the levels", and "have some reason to have played before in a way a player would notice and appreciate".
 
 - **What they are:** seven things to make each Monday, from four green circles up to the biggest one. The jar is never interrupted: a level finishes while you play, and the next one starts.

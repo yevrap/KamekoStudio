@@ -4,13 +4,16 @@
 import * as THREE from '../../shared/vendor/three-r185/three.module.min.js';
 import { COLS, ROWS, at, turned, widthOf, heightOf, place, fullRows } from './rules.js';
 import { SMALL, toneOf } from './gameplay.js';
+import { PROGRESS } from './draw.js';
+import { BAR, buildBar } from '../../shared/puzzle/bar.js';
 import { colorOf } from '../../shared/puzzle/palette.js';
-import { many, slab, roundedBox } from '../../shared/3d/solids.js';
+import * as solids from '../../shared/3d/solids.js';
 
 export { createGame } from './gameplay.js';
 export const id = 'blockFall', unit = 1, scale = 0.06;
-export const area = { x0: 0, y0: 0, x1: COLS + 4.2, y1: ROWS };
+export const area = { x0: 0, y0: -BAR, x1: COLS + 4.2, y1: ROWS };
 
+const { many, slab, roundedBox } = solids;
 const GAP = 0.045, DEEP = 0.36;
 const SIDES = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 
@@ -31,6 +34,7 @@ export function build(group, palette) {
     group.add(...[...moving, cells, back].map(m => m.mesh));
     back.add({ x: 0, y: 0, z: -0.09, tone: palette.ground });
     for (let i = 0; i < COLS * ROWS; i++) cells.add({ x: i % COLS, y: Math.floor(i / COLS), z: -0.04, tone: palette.board });
+    const bar = buildBar(solids, group, palette, PROGRESS);
     back.done();
     cells.done();
 
@@ -50,6 +54,7 @@ export function build(group, palette) {
 
     return function show(g, fx, over) {
         moving.forEach(m => m.reset());
+        bar(g.progress());
         const hand = g.inHand(), target = hand && hand.target;
         if (target) for (const r of fullRows(place(g.board, target.cells, target.col, target.row, 0, 0))) rows.add({ x: COLS / 2, y: r + 0.5, z: DEEP + 0.02, tone: palette.bright });
         const pieces = new Map();

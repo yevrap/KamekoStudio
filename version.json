@@ -1,11 +1,15 @@
 {
-  "version": 174,
+  "version": 173,
   "buildDate": "2026-12-29",
-  "timestamp": 1798519049476,
+  "timestamp": 1798519237728,
   "news": [
     {
-      "version": 174,
+      "version": 173,
       "text": "The 3D town on a phone: the right thumb looks around while the left one walks"
+    },
+    {
+      "version": 172,
+      "text": "Block Fall and Drop & Merge show how far along the level is"
     },
     {
       "version": 171,
@@ -38,10 +42,6 @@
     {
       "version": 164,
       "text": "The Lab is a room in Arcade Town now: every prototype has a machine there, and there is a locked door"
-    },
-    {
-      "version": 163,
-      "text": "River Run: shots run out now. Ride over crates for more, and pick bigger loads at the forks."
     }
   ]
 }

@@ -3,6 +3,7 @@
 // the same game. Places are in blocks.
 
 import { addGoals } from '../../shared/puzzle/weeks.js';
+import { BAR } from '../../shared/puzzle/bar.js';
 import { picture } from './picture.js';
 import { goalFor, COLS, ROWS, SHAPES, ROOM, RISE, newBoard, at, turned, widthOf, heightOf, free, fitsSomewhere, nearest, rate, canRise, risen, offer, place, fullRows, without, settleBlocks } from './rules.js';
 
@@ -123,6 +124,7 @@ export function createGame(fx) {
 
     g.update = dt => {
         g.clock += dt;
+        g.tick(dt);
         const { offset, speed } = g;
         if (g.phase === 'rise') {
             const left = offset[0] * Math.exp(-dt * 11);
@@ -162,7 +164,7 @@ export function createGame(fx) {
         if (g.drag?.moved) glide(dt);
     };
     // The shapes sway for a while after a move, then rest.
-    g.busy = () => g.phase !== 'idle' || !!g.drag?.moved || g.quiet < 12 || g.tray.some(t => t && (t.pop < 1 || t.spin));
+    g.busy = () => g.moving() || g.phase !== 'idle' || !!g.drag?.moved || g.quiet < 12 || g.tray.some(t => t && (t.pop < 1 || t.spin));
 
     // Where each shape on offer is drawn right now.
     g.waitingLook = n => {
@@ -238,11 +240,11 @@ export function createGame(fx) {
     };
 
     g.layout = (w, h) => {
-        const below = Math.min((w - 16) / COLS, (h - 8) / (ROWS + TRAY));
-        const beside = Math.min((w - 16) / (COLS + 4.2), (h - 12) / ROWS);
+        const below = Math.min((w - 16) / COLS, (h - 8) / (ROWS + BAR + TRAY));
+        const beside = Math.min((w - 16) / (COLS + 4.2), (h - 12) / (ROWS + BAR));
         g.wide = beside > below;
         const size = Math.min(80, g.wide ? beside : below);
-        return { size, x: (w - size * (COLS + (g.wide ? 4.2 : 0))) / 2, y: (h - size * (ROWS + (g.wide ? 0 : TRAY))) / 2 };
+        return { size, x: (w - size * (COLS + (g.wide ? 4.2 : 0))) / 2, y: (h - size * (ROWS + BAR + (g.wide ? 0 : TRAY))) / 2 + BAR * size };
     };
     function begin(saved) {
         const good = saved?.board?.length === COLS * ROWS;
