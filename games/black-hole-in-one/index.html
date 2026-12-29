@@ -23,7 +23,7 @@
 <link rel="modulepreload" href="sfx.js">
 </head>
 <body>
-<canvas id="game"></canvas>
+<canvas id="game" data-hold></canvas>
 
 <div id="bar" class="hud hidden">
     <div class="hud-title"><strong id="holeNo">Hole 1</strong></div>
@@ -201,7 +201,7 @@
         <h1>Whole map</h1>
         <button id="eo-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
-    <canvas id="editorOverviewCanvas"></canvas>
+    <canvas id="editorOverviewCanvas" data-hold></canvas>
     <div class="ed-tools tiles">
         <button id="eo-add-planet"><span data-pic="planet"></span>Planet</button>
         <button id="eo-add-pulsar"><span data-pic="pulsar"></span>Pulsar</button>
