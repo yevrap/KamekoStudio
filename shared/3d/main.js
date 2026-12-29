@@ -9,7 +9,7 @@ import { GAMES } from './games.js';
 import { makeMedalStand } from './medal-stand.js';
 import { makeStall } from './pieces.js';
 import { keepPortrait } from './portrait.js';
-import { tickets, ticketText, shortBy, owns, isHere, get, findPrize, prizeOptions } from '../prizes.js';
+import { tickets, ticketText, shortBy, owns, isHere, get, findPrize, prizeOptions, findBoost, boostsOf, beginRun, endRun } from '../prizes.js';
 import { buildWorld, fadeHouses } from './world.js';
 import { makeCabinet, makeGameSign, makePointer } from './hall.js';
 import { makePerson, dress, stride, flap } from './people.js';
@@ -269,7 +269,7 @@ function run() {
         if (game.room) {
             sign.scale.setScalar(sign.userData.size = 0.62);
             const s = stationOf(game.at);
-            const box = new THREE.Mesh(new THREE.BoxGeometry(...{ mirror: [2, 3, 0.6], outfit: [1.1, 2, 1.1], theme: [1.3, 1.3, 1.3], bench: [1.8, 1.4, 1.8], draft: [1.3, 2.5, 1.3], stairs: [1.9, 1.8, 1.6], weapon: [0.8, 1.6, 0.8], chest: [1.4, 1.2, 1.1] }[s.name.split(' ')[0]] || [1.9, 2.4, 0.3]));
+            const box = new THREE.Mesh(new THREE.BoxGeometry(...{ mirror: [2, 3, 0.6], outfit: [1.1, 2, 1.1], theme: [1.3, 1.3, 1.3], bench: [1.8, 1.4, 1.8], draft: [1.3, 2.5, 1.3], stairs: [1.9, 1.8, 1.6], ...Object.fromEntries(['weapon', 'hammer', 'yoyo', 'friend', 'jar'].map(name => [name, [0.8, 1.6, 0.8]])), chest: [1.4, 1.2, 1.1] }[s.name.split(' ')[0]] || [1.9, 2.4, 0.3]));
             box.position.set(s.x, box.geometry.parameters.height / 2, s.z);
             box.visible = false;           // only there to be pointed at
             scene.add(box);
@@ -342,16 +342,42 @@ function run() {
     const GOO = findPrize('hat', 'goo');
     function cellarUse(use, at) {
         if (at === 'stairs') return { ...use, name: 'Stairs', verb: 'Go back up', hint: 'Your place down here is kept', act: () => goUp() };
-        if (at === 'weapon') return { ...use, name: 'Joystick', verb: 'Take the giant joystick', done: 'It’s yours', hint: 'For whatever is through that door', isOn: () => cellar.run().armed, act() {
-            cellar.arm();
-            say(inVR ? 'Swing your hand to hit.' : using === 'key' ? 'Space hits. Hold it to keep hitting.' : 'Hit with the round button.');
+        if (at === 'weapon') return { ...use, name: 'Joystick', verb: 'Take the giant joystick', done: 'It’s yours', hint: 'For whatever is through that door', isOn: () => cellar.run().armed && (cellar.run().begun || cellar.run().kit === 'joystick'), act() {
+            if (this.isOn()) return;
+            cellar.arm('joystick');
+            say(howToHit());
             $('hint').hidden = true;
+            showPrompt();
         } };
+        const boost = findBoost('cellar', at);
+        if (boost) return boostUse(use, boost);
         const { run } = cellar;
         return { ...use, name: 'Chest', isOn: () => run().opened ? look.hat === 'goo' || !owns(GOO) : !run().canOpen(),
             get done() { return run().opened ? 'Your little goo likes it there' : 'Shut tight, for now'; },
             get verb() { return run().opened ? 'Put the little goo on your head' : 'Open the chest'; },
             hint: 'At the end of the cellar', act: openChest };
+    }
+    const howToHit = () => inVR ? 'Swing your hand to hit.' : using === 'key' ? 'Space hits. Hold it to keep hitting.' : 'Hit with the round button.';
+    // What you hold down there that costs tickets: at most one for your hand and one for your side.
+    const taken = () => [cellar.run().armed && cellar.run().kit, cellar.run().side].map(id => findBoost('cellar', id)).filter(Boolean);
+    // A stand with one of them. Nothing is paid until the first fight begins, so it can go back.
+    function boostUse(use, boost) {
+        const { id, name, place, price } = boost, inHand = place === 'hand', run = () => cellar.run();
+        const holds = () => taken().includes(boost);
+        const enough = () => tickets() >= price + taken().filter(b => b.place !== place).reduce((sum, b) => sum + b.price, 0);
+        const about = `${boost.gives}, but ${boost.takes}. ${ticketText(price)} a run`;
+        return { ...use, name, color: inHand ? '#ffd166' : '#6ff5d0', hint: about, best: () => about,
+            isOn: () => run().begun || holds() && inHand || !holds() && !enough(),
+            get done() { return holds() ? inHand && !run().begun ? 'It’s in your hand' : 'Yours for this run' : run().begun ? 'For your next run' : `${name}: not enough tickets`; },
+            get verb() { return holds() ? 'Put it back' : `Take the ${name.toLowerCase()}`; },
+            act() {
+                if (this.isOn()) return;
+                if (inHand) cellar.arm(id);
+                else cellar.beside(holds() ? null : id);
+                if (holds()) say(inHand ? `${name}! ${howToHit()}` : run().armed ? `${name} at your side.` : `${name} at your side. Now something for your hand.`);
+                $('hint').hidden = true;
+                showPrompt();
+            } };
     }
     function openChest() {
         if (cellar.run().opened) {
@@ -363,6 +389,7 @@ function run() {
         }
         const seconds = cellar.run().openChest();
         if (seconds === null) return;
+        endRun('cellar');
         const { first, fastest } = keepRun(seconds);
         golden();
         wonders.glitter(spot.x, 1, spot.z - 1, 40);
@@ -382,7 +409,19 @@ function run() {
                         if (hearts) vr.tell(`Ouch! ${hearts === 1 ? 'One heart' : hearts + ' hearts'} left.`);
                     } else Object.assign(push, { x: dx / far * 5, z: dz / far * 5 });
                 },
-                out: () => goUp('You wake up in the Lab. The cellar has filled up again.')
+                began() {
+                    const boosts = taken();
+                    beginRun('cellar', boosts);
+                    if (boosts.length) say(`${ticketText(boosts.reduce((sum, b) => sum + b.price, 0))} for this run. Good luck!`);
+                },
+                kept() {
+                    const had = boostsOf('cellar'), at = place => had.find(b => b.place === place)?.id;
+                    return had.length ? { hand: at('hand') || 'joystick', side: at('side') || null } : null;
+                },
+                out() {
+                    endRun('cellar');
+                    goUp('You wake up in the Lab. The cellar has filled up again.');
+                }
             });
             cellar.begin();
             addDoors(CELLAR_SPOTS, 'cellar');
@@ -395,7 +434,10 @@ function run() {
         openCellar().then(() => {
             cellar.begin();
             arrive(ARRIVE);
-            if (inVR) say(cellar.run().armed ? 'Back in the cellar.' : 'Take the giant joystick from its stand.');
+            if (cellar.run().begun && taken().length) {
+                if (!inVR) place = placeAt(spot.x, spot.z);      // or its name would take their place
+                say(`You still have your ${taken().map(b => b.name.toLowerCase()).join(' and ')}.`);
+            } else if (inVR) say(cellar.run().armed ? 'Back in the cellar.' : 'Take something for your hand from a stand.');
         }, () => say('The cellar didn’t load. Check your connection and try again.')).finally(() => { waiting = false; });
     }
     const cellarDoor = { ...stationOf('cellar').stand, aim: { x: stationOf('cellar').x, z: -5 } };
@@ -417,13 +459,16 @@ function run() {
     function showHearts() {
         const now = below && cellar.run().armed && !inVR && !changing ? cellar.run().hearts : -1;
         if (now === heartsShown) return;
-        const lost = now >= 0 && now < heartsShown;
+        const lost = now >= 0 && now < heartsShown && cellar.run().begun;
         heartsShown = now;
         const row = $('hearts');
         row.hidden = now < 0;
         if (now < 0) return;
-        row.setAttribute('aria-label', `${now} of ${HEARTS} hearts`);
-        [...row.children].forEach((heart, i) => heart.classList.toggle('lost', i >= now));
+        row.setAttribute('aria-label', `${now} of ${cellar.run().most} hearts`);
+        [...row.children].forEach((heart, i) => {
+            heart.classList.toggle('lost', i >= now);
+            heart.style.display = i < cellar.run().most ? '' : 'none';
+        });
         if (lost && !stillPlease.matches) row.animate([{ transform: 'translateX(-50%) scale(1.25)' }, { transform: 'translateX(-50%)' }], 300);
     }
     // Every frame, wherever you are.
@@ -451,7 +496,7 @@ function run() {
         }
         // Nothing can hurt you for a moment after it did: you flicker.
         me.visible = !inVR && !(cellar.run().isSafe() && !stillPlease.matches && Math.floor(performance.now() / 90) % 2);
-        for (const { game, sign } of doors) if (game.room === 'cellar') sign.visible = cellar.shows(sign.position) && !(game.at === 'weapon' && cellar.run().armed);
+        for (const { game, sign } of doors) if (game.room === 'cellar') sign.visible = cellar.shows(sign.position) && !(cellar.run().begun && !['stairs', 'chest'].includes(game.at));
         cellar.update(dt, spot, { inVR, paused, calm: stillPlease.matches || inVR && isLowMotion(vr.moving()), hand: inVR ? vr.weapon() : null, rig });
     }
     const doorAt = object => doors.find(d => d.targets.includes(object));
@@ -980,7 +1025,7 @@ function run() {
         const chosen = gameAt(x, y);
         // A creature: hit it, or walk up to it.
         const foe = below && cellar.under(ray.ray);
-        if (foe) return Math.hypot(foe.x - spot.x, foe.z - spot.z) - foe.r < 1.4 ? hit() : walkTo(foe);
+        if (foe) return Math.hypot(foe.x - spot.x, foe.z - spot.z) - foe.r < cellar.reach() ? hit() : walkTo(foe);
         if (chosen && chosen.wonder) return wonders.play(chosen.wonder, new THREE.Vector3(spot.x, 1.1, spot.z), chosen.point);
         if (chosen && (chosen === door || chosen.game.map)) return openGame(chosen.game);     // the map opens from afar too
         if (chosen && chosen.game.shop) return walkTo({ x: chosen.game.x, z: chosen.game.z }, chosen);     // in at the door

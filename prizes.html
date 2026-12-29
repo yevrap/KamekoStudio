@@ -71,6 +71,11 @@
         .prize.mine span { background: none; color: var(--go); }
         @media (hover: hover) { .prize:hover { background: var(--panel-hover); box-shadow: 0 0 0 3px var(--pick), var(--shadow); } }
         .prize:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--pick), var(--shadow); }
+        .boosts { list-style: none; padding: 0.4rem 1rem; }
+        .boosts li { display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 0.8rem; align-items: center; padding: 0.65rem 0; font-size: 0.92rem; line-height: 1.4; }
+        .boosts li + li { border-top: 1px solid var(--edge); }
+        .boosts p { color: var(--text-muted); }
+        .boosts span { grid-area: 1 / 2 / 3; padding: 2px 9px; border-radius: 6px; background: #ffd166; color: #3a1030; font-size: 0.8rem; font-weight: 700; }
         h2 small { display: block; margin-top: 0.15rem; font-size: 0.86rem; font-weight: 500; }
 
         /* ── One prize ────────────────────────────────── */
@@ -123,7 +128,7 @@
                 <canvas id="you" width="372" height="495" role="img" aria-label="Your character"></canvas>
                 <div>
                     <div class="count"><span id="coin"></span><span id="count" role="status"></span></div>
-                    <p>For your character, the 3D town and the arcade’s sky. Give anything back for all it cost.</p>
+                    <p>For your character, the 3D town and the arcade’s sky. Give any prize back for all it cost.</p>
                     <a class="button" id="toBag" href="3d.html?bag">Open your bag</a>
                 </div>
             </div>
@@ -135,6 +140,7 @@
         <section id="seasonShelf"><h2></h2><div class="shelf"></div></section>
         <section id="alwaysShelf"><h2>Always here</h2><div class="shelf"></div></section>
         <section id="pastShelf"><h2>From earlier seasons</h2><div class="shelf"></div></section>
+        <section id="boosts"><h2>For one run<small>In the cellar under the Lab, in the 3D town: one for your hand, one for your side. You take them there, and pay when the first fight begins.</small></h2><ul class="panel boosts"></ul></section>
         <section><h2 id="next"></h2></section>
     </main>
 
@@ -149,7 +155,7 @@
 
     <script type="module">
         import { MEDALS, LEVEL_TICKETS, seasonAt, themeOf, startOf } from './shared/season.js';
-        import { PRIZES, TICKET, earned, tickets, ticketText, shortBy, owns, paidFor, get, giveBack, isHere, sky, setSky } from './shared/prizes.js';
+        import { PRIZES, BOOSTS, TICKET, earned, tickets, ticketText, shortBy, owns, paidFor, get, giveBack, isHere, sky, setSky } from './shared/prizes.js';
         import { loadLook, saveLook } from './shared/3d/look.js';
         import { loadStyle, saveStyle } from './shared/3d/style.js';
         import { STANDS } from './shared/3d/town.js';
@@ -243,13 +249,14 @@
             $('count').textContent = ticketText(tickets());
             paintYou();
         }
+        document.querySelector('.boosts').innerHTML = BOOSTS.map(b => `<li><strong>${b.name}</strong><p>${b.gives}, but ${b.takes}.</p><span>${ticketText(b.price)}</span></li>`).join('');
         function draw() {
             const now = seasonAt(), here = PRIZES.filter(p => isHere(p)), got = earned();
             drawTop();
             $('how').innerHTML = `<li><b>${LEVEL_TICKETS}</b> for each season level you clear</li>
                 <li><b>${MEDALS.map(m => m.tickets).join(', ')}</b> for a bronze, silver or gold medal, in a game or a season</li>
                 <li>So far: ${got.total.toLocaleString('en-US')}. What you won before tickets existed counts.</li>
-                <li>Tickets can’t be bought, never run out of time, and no game needs them.</li>`;
+                <li>Tickets can’t be bought, never run out of time, and you can finish every game without them.</li>`;
             $('seasonShelf').querySelector('h2').innerHTML = `New with ${themeOf(now).name}<small>They stay after the season, at the same price.</small>`;
             fill('seasonShelf', here.filter(p => p.season === now));
             fill('alwaysShelf', here.filter(p => p.season === null));

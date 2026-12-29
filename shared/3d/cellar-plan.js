@@ -9,7 +9,7 @@ const at = (x, z) => ({ x: CELLAR.x + x, z });
 // foes: [kind, x, z] from the middle of the room. barrels: [x, z]. jars give hearts back.
 const goo = (x, z) => ['goo', x, z], fizz = (x, z) => ['fizz', x, z];
 export const CELLAR_ROOMS = [
-    room('landing', 0, 0, 7, 6),
+    room('landing', 0, 0, 10, 6),
     room('goo', 0, -8, 8, 8, [goo(-1.8, -1.2), goo(1.6, -2)], { barrels: [[-3.2, 2.9], [3.2, -3.1]] }),
     room('fizz', 0, -17.5, 9, 9, [fizz(-1.8, -2.6), fizz(2.2, -2)], { barrels: [[-2, 0.6], [1.4, 1.2], [-3.7, -3.7]] }),
     room('store', 8.5, -17.5, 6, 6, [goo(0.8, -1.4), goo(1.4, 1.2)], { barrels: [[2.3, -2.3], [2.3, 2.3]], jars: [[1.2, 0]] }),
@@ -46,8 +46,13 @@ export const fits = (r, x, z, wide) => inside(r, x, z, wide) && barrelsOf(r).eve
 // What you can use down there, in the same form as STATIONS in town.js.
 const spot = (name, x, z, sx, sz, r, high) => ({ name, room: 'cellar', ...at(x, z), r, high, stand: at(sx, sz) });
 export const CELLAR_SPOTS = [
-    spot('stairs', -2.7, -0.6, -1.7, 0.6, 0.9, 2.1),
+    spot('stairs', -4.2, -0.6, -3.2, 0.6, 0.9, 2.1),
+    // For your hand on the right, for your side on the left: KITS and SIDES in cellar-rules.js.
     spot('weapon', 1.7, -0.9, 1.7, 0.1, 0.4, 1.9),
+    spot('hammer', 3.9, -1.5, 3.4, -0.6, 0.4, 1.9),
+    spot('yoyo', 3.5, 1.9, 2.6, 1.9, 0.4, 1.7),
+    spot('friend', -2.3, -2, -2.2, -1.1, 0.4, 1.7),
+    spot('jar', -2.8, 1.9, -1.9, 1.9, 0.4, 1.7),
     spot('chest', 0, -41.6, 0, -40.4, 0.7, 1.9)
 ];
 export const ARRIVE = { ...at(0, 1.6), aim: at(0, -8) };
