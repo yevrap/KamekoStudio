@@ -29,7 +29,11 @@ export const state = {
     nextBulletId: 0,
     lastShotTime: 0,
     gameState: 'menu', // 'menu', 'playing', 'gameover', 'won'
-    currentGameMode: 'score', // 'score', 'survival'
+    currentGameMode: 'score', // 'trail', 'score', 'survival'
+    trail: null, // The Trail being played (trail.js)
+    exit: null, // The way out: {x, y, element} in cells, once a board's targets are hit
+    choosing: false, // The card between two boards is up
+    safeUntil: 0, // Until then on the clock, a crash does nothing
     dangerZone: { x: null, y: null, size: DANGER_ZONE_SIZE },
     dangerZoneCells: [],
     isDangerZoneActive: false,

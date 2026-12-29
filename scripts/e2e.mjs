@@ -427,6 +427,48 @@ await test('materials-run: hits score and spark, a crash shows before the end sc
   assert(await page.evaluate(() => document.querySelectorAll('.spark').length) === 0, 'sparks left behind');
 });
 
+for (const [width, height] of [[390, 664], [844, 390], [1280, 720]]) {
+  await test(`materials-run: cross the Trail at ${width} by ${height}, board by board, to the end (p2-64)`, async page => {
+    await page.setViewport({ width, height });
+    await page.goto(MR, { waitUntil: 'load' });
+    await page.evaluate(() => { localStorage.removeItem('materialsRun_trail'); localStorage.setItem('gridGameTopScoreScore', '1'); });
+    await page.click('#start-trail-button');
+    await page.evaluate(async () => {
+      window.mr = (await import('/games/materials-run/state.js')).state;
+      window.hitTarget = () => mr.bullets.push({ id: 9000 + mr.nextBulletId++, x: mr.targetTile.x * 24 + 12, y: mr.targetTile.y * 24 + 12, vx: 1, vy: 0, element: null });
+    });
+    const parts = place => page.$$eval(`${place} i`, all => all.map(i => Number(i.style.getPropertyValue('--full'))));
+    for (let board = 0; board < 6; board++) {
+      const targets = [3, 3, 4, 4, 5, 6][board];
+      await page.evaluate(() => { mr.safeUntil = Infinity; mr.nextDangerZoneAppearTime = 0; });
+      assert(await page.$eval('#trailText', t => t.textContent) === `${targets} targets to go`, 'the bar does not say what is left');
+      for (let i = 0; i < targets; i++) {
+        const before = await page.evaluate(() => mr.trail.hits);
+        await page.evaluate(() => hitTarget());
+        await page.waitForFunction(n => mr.trail.hits > n, { timeout: 3000 }, before);
+      }
+      await page.waitForSelector('.exit', { timeout: 3000 });
+      assert(await page.$eval('#trailText', t => t.textContent) === 'Reach the way out' && await page.$('.blinking-target') === null, 'the way out is not the goal');
+      const bar = await parts('#trailParts');
+      assert(bar.filter(full => full === 1).length === board && bar[board] > 0.7 && bar[board] < 1, 'the bar is off: ' + bar);
+      await page.evaluate(() => { mr.playerPos.x = mr.exit.x * 24 + 4; mr.playerPos.y = mr.exit.y * 24 + 4; });
+      if (board === 5) break;
+      await page.waitForSelector('#board-overlay', { visible: true, timeout: 3000 });
+      assert((await page.$$('#perks button')).length === 2, 'not two things to pick from');
+      const box = await page.evaluate(() => { const p = document.querySelector('#board-overlay .panel').getBoundingClientRect(); return [p.top, p.bottom, innerHeight]; });
+      assert(box[0] >= 0 && box[1] <= box[2], 'the card runs off the screen: ' + box);
+      await page.click('#perks button');
+      assert(await page.evaluate(() => mr.gameState === 'playing' && !mr.paused && !mr.exit), 'the next board did not begin');
+    }
+    await page.waitForSelector('#game-over-overlay', { visible: true, timeout: 3000 });
+    assert((await parts('#endParts')).every(full => full === 1), 'the bar is not full at the end');
+    assert(await page.$eval('#end-title', t => t.textContent) === 'You made it across!', 'no ending');
+    assert(await page.evaluate(() => localStorage.getItem('materialsRun_trail') === '2' && localStorage.getItem('gridGameTopScoreScore') === '1'), 'the wrong thing was saved');
+    await page.click('#play-again-button-lose');
+    assert(await page.evaluate(() => mr.trail.number === 2 && mr.trail.at === 0 && mr.gameState === 'playing'), 'Trail 2 did not start');
+  });
+}
+
 await test('materials-run: the menu and the scores stop the clock, and the sound switch works (p1-72)', async page => {
   await page.evaluateOnNewDocument(() => {
     window.sounds = 0;

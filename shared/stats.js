@@ -95,7 +95,7 @@ const ROWS = {
   keypadQuest: d => [['Best wave', d.saved('keypadQuestHighWave')], ['Waves cleared', d.total('wave')]],
   riverRun: d => [['Trips finished', d.total('trip')], ['Reached the sea', d.total('sea')], ['Hardest river', d.saved('riverRun_river')],
     ['Endless runs', d.total('run')], ['Endless best', d.saved('riverRunHighScore')], ['Bubbles ridden over', d.total('bubbles')]],
-  materialsRun: d => [['Runs', d.total('run')], ['Survival won', d.total('survived')], ['Targets hit', d.total('targets')], ['Best score', d.saved('gridGameTopScoreScore')]],
+  materialsRun: d => [['Runs', d.total('run')], ['Trails crossed', d.total('trail')], ['Survival won', d.total('survived')], ['Targets hit', d.total('targets')], ['Best score', d.saved('gridGameTopScoreScore')]],
   hiddenObject: d => [['Games', d.total('game')], ['Objects found', d.total('found')], ['Houses cleared', d.total('house')], ['Best Endless round', d.saved('hiddenObject_best')]],
   astroSalon: d => [['Evenings', d.total('evening')], ['Stars', d.total('stars')], ['Best salon', d.saved('astroSalon_bestStars')], ['Best chart reading', d.saved('astroSalon_bestStarsChart')]],
   pachinkoBazaar: d => [['Runs', d.total('run')], ['Rounds cleared', d.total('round')], ['Best score', d.saved('bestScore_pachinkoBazaar')]],

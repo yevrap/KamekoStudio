@@ -45,8 +45,8 @@ export const GOALS = {
   ],
   materialsRun: [
     { sum: 'targets', need: 30, text: 'Hit 30 targets' },
-    { best: 'targets', need: 15, text: 'Hit 15 targets in one run' },
-    { sum: 'survived', need: 1, text: 'Win a Survival run' }
+    { sum: 'trail', need: 1, text: 'Cross the Trail' },
+    { sum: 'trail', need: 3, text: 'Cross the Trail 3 times' }
   ],
   durak: [
     { sum: 'win', need: 3, text: 'Win 3 games' },

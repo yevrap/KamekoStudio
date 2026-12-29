@@ -1,8 +1,12 @@
 {
-  "version": 169,
+  "version": 170,
   "buildDate": "2026-12-29",
-  "timestamp": 1798516599565,
+  "timestamp": 1798517066779,
   "news": [
+    {
+      "version": 170,
+      "text": "Materials Run: the Trail, six boards with a way out of each and an end."
+    },
     {
       "version": 169,
       "text": "Hidden Object: clear a house of six rooms, with a list in each and an end."
@@ -38,10 +42,6 @@
     {
       "version": 161,
       "text": "Golden wings: find all seven golden picks in the town and fly. And E, or A on a controller, uses what you stand at"
-    },
-    {
-      "version": 160,
-      "text": "Esc, or a tap outside, closes whatever is open"
     }
   ]
 }

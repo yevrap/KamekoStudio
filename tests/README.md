@@ -12,6 +12,7 @@ Requires Node.js 18+. The browser tests also need `npm install` once, and Chrome
 | Test file | Functions covered |
 |-----------|------------------|
 | `materials-run.test.mjs` | `games/materials-run/`: board shapes, pull and materials, hits, crashes, the danger zone, the survival clock |
+| `materials-run-trail.test.mjs` | `games/materials-run/trail.js`: the six boards, the way out, spare cubes, things to take along, the bar |
 | `deck.test.mjs` | `shared/deck.js` and `shared/hand-fit.js`: ranks and suits fit the strip a fanned hand shows, hands fit a phone, 36 distinct Durak cards, backs |
 | `keypad-quest.test.js` | `shared/utils.js`: `parsePlainText`, `deckToPlainText`, `typeForStreak`, `shuffle`, `lerpHex` |
 | `keypad-decks.test.mjs` | `games/keypad-quest/constants.js`: the built-in decks (answers right and typeable, all 50 states) |

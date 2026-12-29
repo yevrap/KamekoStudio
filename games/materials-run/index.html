@@ -8,7 +8,9 @@
 </head>
 <body class="dark-mode">
     <header>
-        <div class="count"><small>Score</small><b id="score-display">0</b></div>
+        <div id="trail"><b id="trailText"></b><div class="parts" id="trailParts" role="img"></div></div>
+        <div id="spares"><span id="spareIcon"></span><b id="spareCount">3</b></div>
+        <div class="count" id="score"><small>Score</small><b id="score-display">0</b></div>
         <div class="count" id="timer" style="display: none"><small>Time left</small><b id="timer-display">03:00</b></div>
         <span class="space"></span>
         <button class="icon-btn" id="top-scores-button" aria-label="Best scores"></button>
@@ -27,7 +29,8 @@
         <div class="panel">
             <img class="cover" src="../../shared/covers/materials-run.svg" alt="">
             <h1>Materials Run</h1>
-            <button class="mode main" id="start-score-button"><b>Score Attack</b><small>Hit as many targets as you can</small><small>Best: <span class="best-score">0</span></small></button>
+            <button class="mode main" id="start-trail-button"><b>The Trail</b><small>Six boards, and a way out of each</small><small id="trail-number"></small></button>
+            <button class="mode" id="start-score-button"><b>Score Attack</b><small>Hit as many targets as you can</small><small>Best: <span class="best-score">0</span></small></button>
             <button class="mode" id="start-survival-button"><b>Survival</b><small>Last three minutes</small><small>Best: <span class="best-survival">0</span></small></button>
             <div class="pair">
                 <button id="howto-button">How to play</button>
@@ -38,6 +41,7 @@
     <div id="howto-overlay" class="overlay" role="dialog" aria-labelledby="howto-title">
         <div class="panel" id="howto-panel">
             <h1 id="howto-title">How to play</h1>
+            <p><b>The Trail:</b> hit every target on a board, then reach the way out. A crash costs a spare cube, and each board done gives one back.</p>
             <p><b>Tap to steer.</b> Each tap drops a pin that pulls you for 5 seconds. With several down, you head for the middle of them.</p>
             <p><b>Speed toward the target.</b> You shoot by yourself, straight ahead, once you’re close and moving.</p>
             <p><b>Stay off</b> the violet drifters. Leave a red striped zone within half a second.</p>
@@ -51,9 +55,20 @@
         </div>
     </div>
 
+    <div id="board-overlay" class="overlay" role="dialog" aria-labelledby="board-title">
+        <div class="panel">
+            <h1 id="board-title"></h1>
+            <div class="parts" id="boardParts"></div>
+            <p><b id="board-next"></b><br><span id="board-hint"></span></p>
+            <p id="board-pick">Pick one to take along</p>
+            <div id="perks"></div>
+        </div>
+    </div>
+
     <div id="game-over-overlay" class="overlay">
         <div class="panel">
             <h1 id="end-title">Crash!</h1>
+            <div class="parts" id="endParts"></div>
             <p class="big" id="final-score">0</p>
             <p id="end-best"></p>
             <button class="main" id="play-again-button-lose">Play again</button>
@@ -65,6 +80,7 @@
         <div class="panel">
             <h1>Best scores</h1>
             <dl>
+                <dt>The Trail, times crossed</dt><dd id="trails-crossed">0</dd>
                 <dt>Score Attack</dt><dd class="best-score">0</dd>
                 <dt>Survival</dt><dd class="best-survival">0</dd>
             </dl>
