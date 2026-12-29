@@ -3,15 +3,19 @@
 import * as THREE from '../vendor/three-r185/three.module.min.js';
 import { dice } from './paint.js';
 
-const COUNT = 420;
-// shape: 0 a flake, 1 a petal that turns, 2 a glow that blinks, 3 a bubble
+const COUNT = 1500, FEW = 420;       // most kinds need only a few
+// shape: 0 a flake, 1 a petal that turns, 2 a glow that blinks, 3 a bubble, 4 a streak
 const KINDS = {
     petals: { colors: [0xff9fc4, 0xffe0ec], fall: 0.7, sway: 0.9, size: 0.15, shape: 1 },
     leaves: { colors: [0xf08a35, 0xc8452f], fall: 0.9, sway: 1.1, size: 0.2, shape: 1 },
     snow: { colors: [0xffffff, 0xe3f0ff], fall: 1, sway: 0.4, size: 0.1, shape: 0 },
     bubbles: { colors: [0xffffff, 0xbdf5ff], fall: -0.35, sway: 0.5, size: 0.2, shape: 3 },
     sparks: { colors: [0xffb347, 0xff6fa8], fall: -0.8, sway: 0.7, size: 0.17, shape: 2 },
-    fireflies: { colors: [0xffe27a, 0x8affd8], fall: 0.05, sway: 1.6, size: 0.2, shape: 2 }
+    fireflies: { colors: [0xffe27a, 0x8affd8], fall: 0.05, sway: 1.6, size: 0.2, shape: 2 },
+    // Special weather: weather.js.
+    snowfall: { colors: [0xffffff, 0xd6e8ff], fall: 1.7, sway: 0.7, size: 0.14, shape: 0, count: COUNT },
+    rain: { colors: [0xd8f0ff, 0x9fd0f5], fall: 11, sway: 0, size: 0.55, shape: 4, count: 1100 },
+    stardust: { colors: [0xffe6a0, 0xbfd0ff], fall: 0.35, sway: 0.8, size: 0.16, shape: 2 }
 };
 
 export function makeAir() {
@@ -50,6 +54,7 @@ export function makeAir() {
                 if (shape == 1.0) solid = 1.0 - smoothstep(0.8, 1.0, length(turned * vec2(1.0, 1.9)));
                 if (shape == 2.0) solid = pow(max(0.0, 1.0 - r), 1.6) * (0.55 + 0.45 * sin(time * 1.7 + vRoll * 50.0));
                 if (shape == 3.0) solid *= smoothstep(0.55, 0.85, r) * 0.7 + 0.12 + (1.0 - smoothstep(0.1, 0.2, length(at - vec2(-0.35)))) * 0.8;
+                if (shape == 4.0) solid = (1.0 - smoothstep(0.03, 0.09, abs(at.x))) * (1.0 - abs(at.y)) * 0.75;
                 solid *= 1.0 - smoothstep(0.75, 1.0, vFar);
                 if (solid < 0.02) discard;
                 gl_FragColor = vec4(mix(one, two, step(0.5, fract(vRoll * 7.0))), solid);
@@ -65,6 +70,7 @@ export function makeAir() {
         set(name) {
             kind = KINDS[name] || null;
             if (!kind) return;
+            geometry.setDrawRange(0, kind.count || FEW);
             uniforms.one.value.set(kind.colors[0]);
             uniforms.two.value.set(kind.colors[1]);
             for (const key of ['fall', 'sway', 'size', 'shape']) uniforms[key].value = kind[key];
