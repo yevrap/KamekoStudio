@@ -2,23 +2,24 @@
 // cabinet or a table. In a browser or in VR.
 // Design: docs/games/music-town/README.md
 import * as THREE from '../vendor/three-r185/three.module.min.js';
-import { START, PLACES, HALL, TABLES, CABINETS, walk, canStand, findPath, placeAt, inHall, doorOf, doorNear, nearestOpen, landing, SHOPS, ROOMS, STATIONS, areaAt, insideOf, outsideOf, throughDoor, floorUnder, TOUCHABLE, PLATFORMS, ROOF } from './town.js';
+import { START, PLACES, HALL, TABLES, CABINETS, walk, canStand, findPath, placeAt, inHall, doorOf, doorNear, nearestOpen, landing, SHOPS, ROOMS, STATIONS, areaAt, insideOf, outsideOf, throughDoor, floorUnder, TOUCHABLE, LAMPS, TREES, STANDS, PLATFORMS, ROOF } from './town.js';
 import { GAMES } from './games.js';
 import { makeMedalStand } from './medal-stand.js';
 import { makeStall } from './pieces.js';
 import { keepPortrait } from './portrait.js';
-import { tickets, ticketText, shortBy, owns, isHere, get } from '../prizes.js';
+import { tickets, ticketText, shortBy, owns, isHere, get, findPrize } from '../prizes.js';
 import { buildWorld, fadeHouses } from './world.js';
 import { makeCabinet, makeGameSign, makePointer } from './hall.js';
-import { makePerson, dress, stride } from './people.js';
+import { makePerson, dress, stride, flap } from './people.js';
 import { LOOK_GROUPS, DEFAULT_LOOK, OUTFITS, wears, loadLook, saveLook, shuffled } from './look.js';
 import { TOWN_GROUPS, THEMES, DEFAULT_STYLE, loadStyle, saveStyle, themeOf, mixed } from './style.js';
 import { createCustomize } from './customize.js';
-import { SLOTS, equip, thingsFor, canBeEmpty } from './bag.js';
+import { SLOTS, equip, toggle, thingsFor, canBeEmpty } from './bag.js';
 import { ROOM, mirrored } from './shops.js';
 import { makeWonders } from './wonders.js';
 import { isMuted, setMuted, golden, jump as jumpSound, bounce as bounceSound } from './sfx.js';
 import { found } from '../finds.js';
+import { fly, WINGS } from './flight.js';
 import { canMove, usual, isUsual, swapped, loadSpots, saveSpots } from './arrange.js';
 import { isLowMotion } from './moving.js';
 import { createMaps, makeBoard } from './map.js';
@@ -213,6 +214,17 @@ function run() {
         pond: { name: 'Pond', verb: 'Wake the fish', hint: 'Or put your hand in the water' },
         neighbor: { name: 'Neighbor', verb: 'Say hello', hint: 'They like visitors' }
     }[at], act: () => wonders.play(at, new THREE.Vector3(spot.x, inVR ? vr.head.position.y - 0.4 : 1.1, spot.z)) }));
+    // A lamp, a tree or a decoration is there to be found: a thumb taps it. With a keyboard or
+    // a controller it has the button too, when you stand by it.
+    const little = [
+        ...LAMPS.map((at, i) => ({ ...at, slug: `lamp ${i + 1}`, name: 'Lamp', verb: 'Tap the lamp' })),
+        ...TREES.map((at, i) => ({ ...at, slug: `tree ${i + 1}`, name: 'Tree', verb: 'Shake the tree' })),
+        ...STANDS.map(at => ({ ...at, slug: at.key, name: 'Decoration', verb: 'Give it a poke', there: () => Boolean(world.pieceAt(at.key)) }))
+    ].map(({ x, z, r = 0.2, there = () => true, ...game }) => {
+        const sign = new THREE.Object3D();
+        sign.position.set(x, 1, z);
+        return { x, z, reach: r + 1.6, sign, targets: [], there, game: { ...game, wonder: true, best: () => '', act: () => wonders.play(game.slug, spot) } };
+    });
     let spots = loadSpots();         // which cabinet spot each game is on
     const doors = [...GAMES, medals, prizes, ...shops, mapBoard, ...inside, ...wonderful].map(game => {
         const at = spots[game.slug] || game.at, place = doorOf(at);
@@ -368,7 +380,7 @@ function run() {
 
     function places({ x, z }) {
         const near = steps.filter(p => Math.abs(p.up - spot.up) < 1.2 && Math.hypot(p.x - x, p.z - z) < 4.5 && Math.hypot(p.x - x, p.z - z) > 0.8);
-        if (spot.up > 1) return near;
+        if (spot.up > 1 && !vr.flying()) return near;
         const area = areaAt(x, z);
         for (const stop of stops) stop.here = Boolean(door && door.game === stop.game);
         return [...near, ...[...stops, wayIn, wayOut].filter(p => p.area === area && Math.hypot(p.x - x, p.z - z) < 22)];
@@ -425,7 +437,7 @@ function run() {
     // The view of where you are now, at once.
     function showArea(up = 0) {
         spot.up = up;
-        rise = null;
+        rise = flying = null;
         indoors = areaNow() === 'town' ? 0 : 1;
         moveCamera(0);
     }
@@ -476,7 +488,9 @@ function run() {
             open: () => openGame(statsPage)
         },
         onPlay: () => door && openGame(door.game),
-        onMove: () => carrying ? putDown() : pickUpGame(),
+        winged: () => winged(),
+        wings: { has: () => hasWings, isOn: () => winged(), set: on => putWings(on) },
+        onMove: () => carrying ? putDown() : door && door.cabinet ? pickUpGame() : putWings(true),
         arranged: { isUsual: () => isUsual(spots), reset: putAllBack },
         bag: () => bagFields(false),
         onOutside: goOutside,
@@ -513,6 +527,7 @@ function run() {
     resize();
 
     function showPlace(x, z) {
+        if (flying) return;            // you are over it, not in it
         const now = placeAt(x, z, spot.up);
         if (now === place) return;
         place = now;
@@ -655,6 +670,8 @@ function run() {
         door = null;
         medalStand.draw();
         wear(loadLook());
+        hasWings = owns(GOLDEN);
+        showWings();
         decorate(loadStyle());
         if (changing) customize.redraw();
     }
@@ -667,7 +684,8 @@ function run() {
     });
 
     function showDoor() {
-        const now = spot.up > 0.5 ? null : doorNear(doors, spot.x, spot.z);
+        const now = spot.up > 0.5 ? null : doorNear(doors, spot.x, spot.z)
+            || (using && !inVR ? doorNear(little.filter(d => d.there()), spot.x, spot.z) : null);
         if (now === door) return;
         lightUp(door, false);
         door = now;
@@ -683,10 +701,12 @@ function run() {
         vr.panel.offer(game && game.map ? 'Stand at the map' : words,
             game && (swaps ? `You carry ${carrying.game.name}` : game.hint || { durak: 'Sit down at the table', map: 'Then point at a place to go there',
                 wardrobe: 'Or walk through the door', workshop: 'Or walk through the door' }[game.slug] || 'You stay in VR'),
-            carrying ? 'Cancel' : door && door.cabinet ? 'Move this game' : '');
+            carrying ? 'Cancel' : door && door.cabinet ? 'Grab and move' : newWings ? 'Put on your wings' : '');
         $('shift').hidden = !(carrying || door && door.cabinet);
         $('shift-text').textContent = carrying ? `Take ${carrying.game.name} to another game` : '';
-        $('shift-move').textContent = carrying ? 'Cancel' : 'Move this game';
+        $('shift-move').lastChild.innerHTML = carrying ? 'Cancel' : '<u>G</u>rab and move';
+        $('shift-move').firstChild.dataset.key = carrying ? 'G' : '';
+        label();
         $('shift-reset').hidden = isUsual(spots);
         $('play').hidden = !door;
         if (!door) return;
@@ -694,7 +714,25 @@ function run() {
         $('play-name').textContent = words;
         $('play-best').textContent = swaps ? '' : door.game.best();
     }
-    $('shift-move').addEventListener('click', () => carrying ? putDown() : pickUpGame());
+    const moveGame = () => carrying ? putDown() : pickUpGame();
+    $('shift-move').addEventListener('click', moveGame);
+
+    // Each button says which key or controller button does the same, for what you used last.
+    let using = '';           // 'key', 'pad', 'shapes' for a PlayStation's, or '' for a thumb or a headset
+    function use(what) {
+        if (what === using) return;
+        using = what;
+        document.body.classList.toggle('with-pad', Boolean(what) && what !== 'key');
+        document.body.classList.toggle('with-keys', what === 'key');
+        label();
+    }
+    function label() {
+        for (const key of document.querySelectorAll('#hud kbd')) {
+            key.dataset.now = !using ? '' : using === 'key' ? key.dataset.key : (using === 'shapes' ? '✕○□△' : 'ABXY')[key.dataset.pad] || '';
+        }
+    }
+    addEventListener('pointerdown', e => { if (e.pointerType === 'touch') use(''); }, true);
+    if (!inHeadset() && !matchMedia('(pointer: coarse)').matches) use('key');
     $('shift-reset').addEventListener('click', putAllBack);
 
     // The game you stand at has a lit screen and a larger sign.
@@ -745,6 +783,10 @@ function run() {
     }
 
     function walkTo(to, at = null) {
+        if (flying) {
+            route = { points: [{ x: to.x, z: to.z }], door: null, straight: true };
+            return;
+        }
         const points = findPath(spot, nearestOpen(to));
         route = points && { points, door: at };
     }
@@ -807,18 +849,69 @@ function run() {
     let menuOpen = false;
     // Jumping. rise: how fast you go up, while you are off the ground.
     let rise = null, jumpAsked = 0, grounded = 0, standsOn = null;
+    // Flying, with the wings on: jump again in the air, hold on to rise, and let go to glide down.
+    // flying: { to }, as fly() in flight.js hands it back. Taken off in the air, they still set you down.
+    let flying = null, spread = 0, beats = 0;     // spread: how far your wings are out
+    const winged = () => look.back === WINGS;
+    const GOLDEN = findPrize('back', WINGS);
+    let hasWings = owns(GOLDEN), newWings = false;
+    function putWings(on) {
+        if (on === winged() || on && !hasWings) return;
+        wear(toggle(look, 'back', WINGS));
+        saveLook(look);
+        newWings = false;
+        golden();
+        const how = inVR ? 'Hold A to rise, or touch Up.' : 'Jump twice to fly, hold to rise';
+        if (inVR) vr.tell(on ? how : 'Your wings are off.');
+        else tell(on ? how : null);
+        showWings();
+        showPrompt();
+    }
+    function showWings() {
+        $('wings').setAttribute('aria-pressed', String(winged()));
+        $('wings').classList.toggle('new', newWings);
+    }
+    $('wings').addEventListener('click', e => {
+        putWings(!winged());
+        if (e.detail) $('wings').blur();       // or Space would press it again
+    });
+    showWings();
+    const jumpHeld = new Set();      // what is holding Jump: a key, the button, a controller
+    const canTakeOff = () => winged() && areaNow() === 'town';
+    // Where a step takes you, on foot or in the air.
+    const moveBy = (dx, dz) => flying ? Object.assign(flying.by, { x: flying.by.x + dx, z: flying.by.z + dz }) && spot : walk(spot, dx, dz);
+    function glide(dt) {
+        const by = flying.by, now = fly({ ...spot, to: flying.to }, by.x, by.z, dt, { rises: jumpHeld.size > 0 && winged() });
+        Object.assign(spot, { x: now.x, z: now.z, up: now.up });
+        flying = now.landed ? null : { to: now.to, by: { x: 0, z: 0 } };
+        if (now.landed) wonders.dust(spot.x, spot.up, spot.z);
+    }
     function jump() {
         if (entered && !inVR && !changing && !reading && !playing && !menuOpen) jumpAsked = LATE;
     }
     $('jump').addEventListener('pointerdown', e => {
         e.preventDefault();
+        jumpHeld.add('button');
         jump();
     });
+    for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) $('jump').addEventListener(end, () => jumpHeld.delete('button'));
     $('jump').addEventListener('click', e => { if (!e.detail) jump(); });        // from a keyboard or a screen reader
     // Up and down: what is under you, and how you got off it.
     function fall(dt) {
         jumpAsked = Math.max(0, jumpAsked - dt);
         grounded = rise === null ? LATE : Math.max(0, grounded - dt);
+        standsOn = null;
+        if (flying) {
+            jumpAsked = 0;
+            return glide(dt);
+        }
+        if (jumpAsked && !grounded && canTakeOff()) {
+            flying = { to: null, by: { x: 0, z: 0 } };
+            rise = route = null;
+            jumpAsked = 0;
+            jumpSound();
+            return;
+        }
         if (jumpAsked && grounded) {
             rise = JUMP;
             jumpAsked = grounded = 0;
@@ -860,6 +953,14 @@ function run() {
             else tell(text);
             if (n < climb.total) continue;
             found('town-picks');
+            if (!hasWings) {
+                hasWings = newWings = true;
+                const got = 'All 7 golden picks! The golden wings are yours.';
+                if (inVR) vr.tell(got);
+                else tell(got);
+                showWings();
+                showPrompt();
+            }
             wonders.fireworks(spot);
         }
     }
@@ -906,7 +1007,9 @@ function run() {
     canvas.addEventListener('pointerup', e => {
         const tapped = e.pointerId === stick.id && stick.tap;
         dropStick(e);
-        if (tapped && !changing) tap(e.clientX, e.clientY);
+        if (!tapped) return;
+        if (changing) closePanel();                  // dragging turns you round; a tap beside the choices closes them
+        else tap(e.clientX, e.clientY);
     });
     canvas.addEventListener('pointercancel', dropStick);
     // A phone follows a tap with a click, which would press whatever the tap has just opened.
@@ -946,28 +1049,35 @@ function run() {
     addEventListener('keydown', e => {
         const key = e.key.toLowerCase();
         if (playing) return;
-        if (changing || reading) {
-            if (key === 'escape' || changing && key === 'b') closePanel();
+        if (!e.metaKey && !e.ctrlKey && !e.altKey) use('key');
+        if (changing || reading) {                   // settings.js has Esc
+            if (changing && key === 'b') closePanel();
             return;
         }
         if (key === ' ' && (e.target === document.body || e.target === canvas) && entered && !menuOpen) {
             e.preventDefault();
+            jumpHeld.add('key');
             if (!e.repeat) jump();
             return;
         }
-        if (entered && !inVR && !menuOpen && door && (key === 'e' || (key === 'enter' && e.target === document.body))) {
+        if (entered && !inVR && !menuOpen && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && door && (key === 'e' || (key === 'enter' && e.target === document.body))) {
             openGame(door.game);
             return;
         }
+        if (key === 'g' && !e.repeat && entered && !menuOpen && !inVR && !e.metaKey && !e.ctrlKey && !e.altKey) return moveGame();
         if (key === 'shift') return void keys.add(key);
+        if (key === 'f' && !e.repeat && entered && !menuOpen && !inVR && !e.metaKey && !e.ctrlKey && !e.altKey) return putWings(!winged());
         if (key === 'm' && !menuOpen && !e.metaKey && !e.ctrlKey && !e.altKey) return openMap();
         if (key === 'b' && !menuOpen && !e.metaKey && !e.ctrlKey && !e.altKey) return openBag();
         if (!entered || menuOpen || !(KEYS[key] || TURNS[key]) || e.metaKey || e.ctrlKey || e.altKey) return;
         e.preventDefault();
         keys.add(key);
     });
-    addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
-    addEventListener('blur', () => { keys.clear(); dropStick(); });
+    addEventListener('keyup', e => {
+        keys.delete(e.key.toLowerCase());
+        if (e.key === ' ') jumpHeld.delete('key');
+    });
+    addEventListener('blur', () => { keys.clear(); jumpHeld.clear(); dropStick(); });
 
     addEventListener('settingsOpened', () => {
         menuOpen = true;
@@ -979,7 +1089,8 @@ function run() {
     // A game controller works too: stick or cross to walk, the lower button to play what you
     // stand at and to jump anywhere else. The right one always jumps.
     // The walking stick pressed in runs until you let go of it, and so does holding the right trigger.
-    let padHeld = false, padJumps = false, padRuns = false;
+    // The left one moves a game, and the upper one is for the golden wings.
+    let padHeld = false, padJumps = false, padRuns = false, padMoves = false, padWings = false;
     function readPad() {
         const pad = navigator.getGamepads && [...navigator.getGamepads()].find(p => p && p.mapping === 'standard');
         if (!pad) {
@@ -987,10 +1098,17 @@ function run() {
             return { x: 0, y: 0 };
         }
         const held = button => pad.buttons[button].pressed ? 1 : 0;
+        if (pad.buttons.some(b => b.pressed) || pad.axes.some(a => Math.abs(a) > 0.3)) use(/054c|dualsense|dualshock|playstation/i.test(pad.id) ? 'shapes' : 'pad');
+        if (held(2) && !padMoves && !menuOpen) moveGame();
+        if (held(3) && !padWings && !menuOpen) putWings(!winged());
+        padMoves = Boolean(held(2));
+        padWings = Boolean(held(3));
         if (held(0) && !padHeld && door && !menuOpen) openGame(door.game);
         else if (held(0) && !padHeld || held(1) && !padJumps) jump();
         padHeld = Boolean(held(0));
         padJumps = Boolean(held(1));
+        if (padHeld || padJumps) jumpHeld.add('pad');
+        else jumpHeld.delete('pad');
         if (pad.axes.some(a => Math.abs(a) > 0.2)) stats.touched();
         turnView(Math.abs(pad.axes[2]) > 0.2 ? -pad.axes[2] * 0.035 : 0, Math.abs(pad.axes[3]) > 0.2 ? pad.axes[3] * 0.02 : 0);
         const x = pad.axes[0] + held(15) - held(14), y = pad.axes[1] + held(13) - held(12);
@@ -1114,34 +1232,34 @@ function run() {
         when: () => entered && !changing && !playing && !reading,
         render(container) {
             const { ui, closeDrawer } = window.KamekoSettings;
-            container.append(ui.group([{ slug: 'bag', verb: 'Your bag', tab: 'you', group: 'bag' }, ...SHOPS].map(shop => ui.action({ label: shop.verb, icon: shop.slug === 'bag' ? 'bag' : 'list', id: 'town-' + shop.slug, onClick() {
+            const row = (id, label, icon, act) => ui.action({ id: 'town-' + id, label, icon, onClick() {
                 closeDrawer();
-                visit(shop);
-            } }))), ...isUsual(spots) ? [] : [ui.group([ui.action({ label: 'Put all games back', icon: 'restart', id: 'town-games-back', onClick() {
-                closeDrawer();
-                putAllBack();
-            } })])], ui.group([ui.action({ label: 'Stuck? Back to the square', icon: 'restart', id: 'town-unstuck', onClick() {
-                closeDrawer();
-                backToSquare();
-            } })]), ui.group([ui.toggle({ id: 'town-sounds', label: 'Sound effects', checked: !isMuted(), onChange: on => setMuted(!on) })]));
+                act();
+            } });
+            // One group, so that the arcade's own settings below still show on a small phone.
+            container.append(ui.group([
+                row('bag', 'Your bag', 'bag', openBag),
+                ...SHOPS.map(shop => row(shop.slug, shop.verb, 'list', () => visit(shop))),
+                row('unstuck', 'Stuck? Back to the square', 'restart', backToSquare),
+                ...isUsual(spots) ? [] : [row('games-back', 'Put all games back', 'restart', putAllBack)],
+                ui.toggle({ id: 'town-sounds', label: 'Sound effects', checked: !isMuted(), onChange: on => setMuted(!on) })
+            ]));
         }
     });
 
     // ‹ Back closes what is open, then takes you out to the square, then leaves the town.
     window.KamekoSettings.registerBack({
         when: () => !playing,
-        steps: [() => {
-            if (!entered) {
-                if (straightTo) location.href = straightTo.game.url;
-                return Boolean(straightTo);
-            }
-            if (reading || changing) {
-                changing ? closePanel() : history.back();
-                return true;
-            }
-            return goOutside();
-        }]
+        steps: [() => !inVR && (changing ? closePanel : reading && (() => history.back())), () => !inVR && carrying && putDown],
+        up() {
+            if (entered) return goOutside();
+            if (straightTo) location.href = straightTo.game.url;
+            return Boolean(straightTo);
+        },
+        inner: () => playing && playing.frame.contentWindow      // Esc is for the game over the town
     });
+    // Esc on a page over the town that has nothing open and no run to lose: see settings.js.
+    window.townClose = () => { if (playing) history.back(); };
 
     // Going through a door: the picture changes at once and fades in.
     function cut() {
@@ -1270,7 +1388,7 @@ function run() {
             route = null;
             // In two halves, so that running never skips over something thin.
             const pace = SPEED * gait * Math.min(1, push) * dt / 2;
-            for (let half = 0; half < 2; half++) Object.assign(spot, walk(spot, x / push * pace, y / push * pace));
+            for (let half = 0; half < 2; half++) Object.assign(spot, moveBy(x / push * pace, y / push * pace));
             turnTo(Math.atan2(-x, -y), dt);
         } else if (route) {
             follow(route, SPEED * gait * dt, dt);
@@ -1279,15 +1397,26 @@ function run() {
         }
         const moved = Math.hypot(spot.x - before.x, spot.z - before.z);
         watchStuck(dt, push >= 0.15);
-        if (moved && !$('hint').hidden) $('hint').hidden = true;
+        if ((moved || flying) && !$('hint').hidden) $('hint').hidden = true;
         const pace = Math.min(1.35, moved / dt / SPEED || 0);
         stepping += (pace - stepping) * Math.min(1, dt * 12);
         if (stepping < 0.01) stepping = 0;
         phase = stepping ? phase + moved * 3.6 / Math.sqrt(gait) : 0;
         stride(me, phase, stepping);
         fall(dt);
-        me.position.y = spot.up + (rise === null ? Math.abs(Math.sin(phase)) * 0.05 * stepping : 0);
-        if (rise !== null) {
+        me.position.y = spot.up + (rise === null && !flying ? Math.abs(Math.sin(phase)) * 0.05 * stepping : 0);
+        const beating = flying ? jumpHeld.size ? 1 : 0.55 : 0;
+        spread += (beating - spread) * Math.min(1, dt * 8);
+        beats += dt * (stillPlease.matches ? 0 : 0.35 + spread * 0.9);
+        flap(me, beats, spread);
+        if (flying) {
+            // Leaning into it, arms and legs trailing.
+            const { limbs } = me.userData;
+            limbs.leftArm.rotation.set(0.5, 0, -1);
+            limbs.rightArm.rotation.set(0.5, 0, 1);
+            limbs.left.rotation.x = 0.35 + 0.3 * stepping;
+            limbs.right.rotation.x = 0.2 + 0.3 * stepping;
+        } else if (rise !== null) {
             const { limbs } = me.userData;
             limbs.leftArm.rotation.z = -1.5;
             limbs.rightArm.rotation.z = 1.5;
@@ -1304,8 +1433,8 @@ function run() {
             if (left > 0.01) turnTo(Math.atan2(-dx, -dz), dt);
             const go = Math.min(left, distance);
             if (way.straight) {
-                const to = walk(spot, dx / left * go, dz / left * go);
-                if (Math.hypot(to.x - spot.x, to.z - spot.z) < go * 0.4) way.points.length = 0;     // as far as it goes
+                const to = moveBy(dx / left * go, dz / left * go);
+                if (!flying && Math.hypot(to.x - spot.x, to.z - spot.z) < go * 0.4) way.points.length = 0;     // as far as it goes
                 Object.assign(spot, to);
             } else if (left > 0) Object.assign(spot, { x: spot.x + dx / left * go, z: spot.z + dz / left * go });
             distance -= go;
@@ -1460,6 +1589,7 @@ function run() {
             }
         }
         const outside = areaNow() === 'town';
+        $('wings').hidden = !(hasWings && outside && entered && !inVR && !changing && !reading);
         $('jump').hidden = !(thumbs && outside && entered && !inVR && !changing && !reading);
         moveCabinets(dt, now);
         wonders.update(dt, spot, inVR ? 1000 : canvas.height / 2, { inVR, outside: outside && entered && !vr.isSeated() });

@@ -101,7 +101,8 @@ export function floorUnder(x, z, up = 0) {
 export const LAMPS = [[-3.4, 9.2], [3.4, 9.2], [-8.7, -3.6], [8.8, 2.4], [-3.2, 17.5], [-9.2, 17.9], [16.8, -4], [16.8, -12], [11.2, -18], [7, -23], [21, -23], [-20.4, 18]].map(([x, z]) => ({ x, z }));
 
 // What does something when you touch it, and is big enough to have a button when you walk up
-// to it. Lamps, trees and decorations react too, without one: wonders.js.
+// to it. Lamps, trees and decorations react too, and have one for a keyboard or a controller,
+// which can't tap them: wonders.js.
 export const TOUCHABLE = ['fountain', 'pond', 'neighbor'];
 export const TABLES = [
     { name: 'left table', x: -5.6, z: -12, r: 1.7 },

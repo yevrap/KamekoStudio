@@ -149,7 +149,7 @@
 
     <script type="module">
         import { MEDALS, LEVEL_TICKETS, seasonAt, themeOf, startOf } from './shared/season.js';
-        import { PRIZES, TICKET, earned, tickets, ticketText, shortBy, owns, get, giveBack, isHere, sky, setSky } from './shared/prizes.js';
+        import { PRIZES, TICKET, earned, tickets, ticketText, shortBy, owns, paidFor, get, giveBack, isHere, sky, setSky } from './shared/prizes.js';
         import { loadLook, saveLook } from './shared/3d/look.js';
         import { loadStyle, saveStyle } from './shared/3d/style.js';
         import { createStudio, keepPortrait } from './shared/3d/portrait.js';
@@ -280,7 +280,7 @@
             $('bigSky').hidden = p.field !== 'sky';
             $('bigSky').dataset.sky = p.value;
             if (p.field !== 'sky') paint($('big'), p, bigTurn);
-            $('about').textContent = said || (mine ? (on ? (worn(p) ? 'You’re wearing it.' : 'It’s in use.') : 'It’s yours.') : short || `${WHERE[p.field] || 'It goes in your bag, where you can change its color.'} You have ${ticketText(tickets())}.`);
+            $('about').textContent = said || (mine ? (on ? (worn(p) ? 'You’re wearing it.' : 'It’s in use.') : 'It’s yours.') : (p.picks ? 'They let you fly in the 3D town. Find all seven golden guitar picks there, and they are yours for nothing. ' : '') + (short || `${p.picks ? '' : (WHERE[p.field] || 'It goes in your bag, where you can change its color.') + ' '}You have ${ticketText(tickets())}.`));
             const make = (text, act, main) => {
                 const b = document.createElement('button');
                 b.className = 'button' + (main ? ' main-one' : '');
@@ -313,7 +313,7 @@
                 }
                 all.push(two);
             } else if (mine) all.push(make(on ? (worn(p) ? 'Take it off' : 'Stop using it') : (worn(p) ? 'Put it on' : 'Use it'), redo(() => on ? putAway(p) : use(p)), !on));
-            if (mine) all.push(make('Give it back', redo(() => { putAway(p); giveBack(p); }, 'Given back. You have all its tickets again.')));
+            if (paidFor(p)) all.push(make('Give it back', redo(() => { if (!p.picks) putAway(p); giveBack(p); if (!owns(p)) putAway(p); }, 'Given back. You have all its tickets again.')));
             $('buttons').replaceChildren(...all);
         }
         // The shelves behind show the change; what you wear is on every picture of you.
@@ -335,7 +335,6 @@
         const shut = () => { if ($('one').open) window.top === window ? history.back() : close(); };
         $('shut').addEventListener('click', shut);
         $('one').addEventListener('cancel', e => { e.preventDefault(); shut(); });
-        $('one').addEventListener('click', e => { if (e.target === $('one')) shut(); });
         addEventListener('popstate', close);
 
         draw();

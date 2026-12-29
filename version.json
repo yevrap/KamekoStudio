@@ -1,11 +1,23 @@
 {
-  "version": 160,
+  "version": 163,
   "buildDate": "2026-12-29",
-  "timestamp": 1798506636875,
+  "timestamp": 1798508665948,
   "news": [
     {
-      "version": 160,
+      "version": 163,
       "text": "River Run: shots run out now. Ride over crates for more, and pick bigger loads at the forks."
+    },
+    {
+      "version": 162,
+      "text": "The update message closes with ×, Esc or a tap anywhere"
+    },
+    {
+      "version": 161,
+      "text": "Golden wings: find all seven golden picks in the town and fly. And E, or A on a controller, uses what you stand at"
+    },
+    {
+      "version": 160,
+      "text": "Esc, or a tap outside, closes whatever is open"
     },
     {
       "version": 159,
@@ -30,18 +42,6 @@
     {
       "version": 153,
       "text": "Small surprises in five more games"
-    },
-    {
-      "version": 152,
-      "text": "Little surprises in the town: toss a coin in the fountain, and touch other things too"
-    },
-    {
-      "version": 151,
-      "text": "small surprises in the games, and River Run counts its bubbles"
-    },
-    {
-      "version": 150,
-      "text": "Tickets and prizes: earn them with levels and medals, dress up your character and town"
     }
   ]
 }

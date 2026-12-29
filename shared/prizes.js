@@ -25,6 +25,8 @@ export const PRIZES = [
   prize('hat', 'tophat', 'Top hat', 40, '#2b1a59'),
   prize('back', 'balloons', 'Balloons', 50, '#ff5570'),
   prize('back', 'jetpack', 'Jetpack', 80, '#2a9d9a'),
+  // Its other way, to find instead of buy: every golden pick in the 3D town.
+  { ...prize('back', 'skywings', 'Golden wings', 80, '#ffd166'), picks: 7 },
   prize('stand', 'sign', 'Your name', 30, '#5b3fa8'),
   prize('stand', 'duck', 'Giant duck', 50, '#ffd166'),
   prize('stand', 'guitar', 'Giant guitar', 80, '#ff8570'),
@@ -104,7 +106,13 @@ export function tickets(storage = localStorage, now = new Date()) {
   return 0;
 }
 
-export const owns = (prize, storage = localStorage) => prize.id in read(storage).paid;
+const foundAll = (prize, storage) => {
+  if (!prize.picks) return false;
+  try { return Object.keys(JSON.parse(storage.getItem('arcadeTown_picks')) || {}).length >= prize.picks; } catch { return false; }
+};
+/** Whether tickets went into it, which you can have back. */
+export const paidFor = (prize, storage = localStorage) => prize.id in read(storage).paid;
+export const owns = (prize, storage = localStorage) => paidFor(prize, storage) || foundAll(prize, storage);
 
 /** Gets a prize. False when it isn't here yet, is yours already, or costs more than you have. */
 export function get(prize, storage = localStorage, now = new Date()) {

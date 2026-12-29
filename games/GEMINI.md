@@ -78,7 +78,7 @@ Single-file older games (`game.js`) are acceptable until they grow unwieldy. `ga
 - **`touch-action: none`** on interactive elements to prevent scroll hijacking
 - **`position: fixed`** for full-screen overlays (start, game over, win screens)
 - **Light/dark theme** via `body.dark-mode` class + CSS custom properties, persisted in localStorage
-- **No back-navigation** — games have internal menu screens; users use the browser back button or ☰ → Home
+- **Back, Esc and a tap outside** come from `shared/settings.js`: list every card and screen that opens in `registerGame`'s `back` (`shared/CLAUDE.md`, *Back*)
 - **All scores** stored in localStorage; no server communication
 
 
@@ -119,6 +119,7 @@ A new key gets a row here and an entry in `SAVES` (`shared/saves.js`), under the
 | `music_on` | music.js | `'true'`\|`'false'` | Whether music plays; the next page resumes it |
 | `music_position` | music.js | number string | Seconds into the song |
 | `music_volume` | music.js | number string (0-1) | Music only; default 0.8 |
+| `arcade_closedUpdate` | settings.js | number | The version whose update notice was closed, so it stays closed on every page |
 | `arcade_seenVersion` | settings.js | number | The version last seen on Home or the Lab's list; a newer one says what's new |
 | `devMode` | settings.js | `'true'`\|`'false'` | Enables developer tools in settings panel |
 | `season_saves` | season.js | JSON `{[season]: {counts, cleared}}` | Season progress and medals; past seasons stay |

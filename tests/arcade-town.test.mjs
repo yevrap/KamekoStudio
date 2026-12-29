@@ -251,3 +251,31 @@ test('there is no place in the town you can’t walk out of, on the ground or up
   assert.deepEqual(stuck.slice(0, 5), [], `${stuck.length} of ${cells.size} places`);
   assert.ok([...out].some(c => c.up === ROOF), 'it never looked on the roof');
 });
+
+test('with wings you go over everything, stay over the town, and always come down where you can stand', async () => {
+  const { fly, lowest, landingAt, CEILING } = await import('../shared/3d/flight.js');
+  const dt = 0.05;
+  // Straight up, and no further than the ceiling.
+  let p = { x: 0, z: 0, up: 0 };
+  for (let n = 0; n < 200; n++) p = fly(p, 0, 0, dt, { rises: true });
+  assert.equal(p.up, CEILING);
+  // Let go anywhere over the town, and you land on something you can stand on, with a way home.
+  for (let x = -24; x <= 31; x += 1.1) for (let z = -44; z <= 33; z += 1.1) {
+    let q = { x, z, up: Math.max(6, lowest(x, z)) }, n = 0;
+    while (!q.landed && n++ < 1200) q = fly(q, 0, 0, dt);
+    assert.ok(q.landed && canStand(q.x, q.z, q.up), `from ${x.toFixed(1)}, ${z.toFixed(1)} you never land: ${JSON.stringify(q)}`);
+    assert.ok(!inHall(q.x, q.z) || q.up >= town.ROOF, 'you came down through the roof');
+  }
+  // Pushed against a house or the arcade, you go up and over, never inside.
+  for (const [x, z, dx, dz] of [[0, -4, 0, -1], [1, 14.5, 1, 0], [-2, -1, -1, 0], [18.5, -30, 0, -1], [18.5, -30, 1, 0]]) {
+    let q = { x, z, up: 1 };
+    for (let n = 0; n < 400; n++) {
+      q = fly(q, dx * 0.25, dz * 0.25, dt);
+      assert.ok(q.up >= lowest(q.x, q.z) - 0.06, `inside something at ${JSON.stringify(q)}`);
+      if (q.landed) q.up += 0.5;
+    }
+    assert.ok(q.x >= -24 && q.x <= 31 && q.z >= -44 && q.z <= 33, 'you left the town');
+    assert.ok(Math.hypot(q.x - x, q.z - z) > 6, `stuck at ${JSON.stringify(q)}`);
+  }
+  assert.equal(landingAt(0, -12, 10), town.ROOF);
+});

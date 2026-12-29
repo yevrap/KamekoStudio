@@ -10,6 +10,8 @@
 
 2026-12-29 — [river-run](games/river-run/README.md) (arcade) — iterate — **Yev's own read:** "i think it would be interesting to have limited amo and have to avoid sometimes. maybe amo can be picked up, upgraded". Became p2-65 the same day.
 
+2026-12-29 — menus and cards (arcade, on a computer and a phone) — iterate — **Yev's own read:** "i also want to be able to escape out of menus" and "on a phone clicking out of the boundary should dismiss it". Became p1-100.
+
 2026-12-28 — the whole arcade (web and VR) — iterate — **Yev's own read:** "i think the medals but really other pages too need back buttons so people know how to get back. on web and vr as well". Became p1-96.
 
 2026-12-28 — [Line Up](games/line-up/README.md), [Drop & Merge](games/drop-merge/README.md) and [Block Fall](games/block-fall/README.md) (drafts) — **keep** — **Yev's own read:** "line up pieces look somewhat fuzzy and hard to look at. i want it easier on the eyes but in general i like the three games. lets add them to the main arcade. optimized for phones, laptops, vr browser and immersion." The shapes were sharpened the same day; all three moved into the arcade (p3-47).

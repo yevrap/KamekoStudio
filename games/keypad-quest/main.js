@@ -208,9 +208,6 @@ for (const type of TTYPES) {
 document.getElementById('btn-help').addEventListener('click', openHelp);
 document.getElementById('btn-menu-help').addEventListener('click', openHelp);
 document.getElementById('btn-help-close').addEventListener('click', closeHelp);
-window.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && !helpOverlay.classList.contains('hidden')) closeHelp();
-});
 
 // ─── Settings integration ─────────────────────────────────────────────────────
 
@@ -225,7 +222,8 @@ function injectKeypadSettings() {
     back: {
       // The deck screens have a Back of their own.
       when: () => !['paused', 'playing'].includes(state.gameState) && ['deck-overlay', 'deck-selector-overlay'].every(id => document.getElementById(id).classList.contains('hidden')),
-      steps: ['#btn-help-close']
+      steps: ['#btn-import-cancel', '#btn-help-close'],
+      pages: ['#deck-selector-back', '#deck-back']
     },
     setupHint: 'To change the questions or slow things down',
     help: openHelp
