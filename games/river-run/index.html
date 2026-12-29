@@ -165,7 +165,7 @@
         @keyframes more-shots { 40% { transform: scale(1.18, 1.7); } }
         @keyframes no-shots { 25% { translate: -6px; } 75% { translate: 6px; } }
         @media (prefers-reduced-motion: reduce) { #btn-fire.more #shots, #btn-fire.none { animation: none; } }
-        #controls-bar button:active { transform: scale(0.96); }
+        #controls-bar button:is(:active, [data-hold="down"]) { transform: scale(0.96); }
 
         #mute-toggle {
             position: fixed;
@@ -291,9 +291,9 @@
     </div>
 
     <div id="controls-bar">
-        <button id="btn-left"></button>
-        <button id="btn-fire"></button>
-        <button id="btn-right"></button>
+        <button id="btn-left" data-hold></button>
+        <button id="btn-fire" data-hold></button>
+        <button id="btn-right" data-hold></button>
     </div>
 
     <script type="module">
@@ -489,6 +489,7 @@
 
             const existingCanvas = gameContainer.querySelector('canvas');
             if (existingCanvas) gameContainer.removeChild(existingCanvas);
+            renderer.domElement.dataset.hold = '';
             gameContainer.insertBefore(renderer.domElement, gameContainer.firstChild);
 
             ambientLight = new THREE.AmbientLight(0xffffff);

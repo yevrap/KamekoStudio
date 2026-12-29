@@ -187,7 +187,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
 }
 /* A thumb that lands beside it still hits, and doesn't turn the view. */
 .below #jump::after { content: ''; position: absolute; inset: -26px; border-radius: 50%; }
-#jump:active { background: var(--main); color: var(--on-main); }
+#jump:is(:active, [data-hold="down"]) { background: var(--main); color: var(--on-main); }
 @media (min-width: 700px) { #jump { bottom: calc(env(safe-area-inset-bottom) + 28px); width: 88px; height: 88px; } }
 
 /* The one prompt: what you stand at, and one press to play it. */

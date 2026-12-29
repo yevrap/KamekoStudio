@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="shared/3d/style.css">
 </head>
 <body>
-    <canvas id="town"></canvas>
+    <canvas id="town" data-hold></canvas>
     <div id="stick" hidden><div id="stick-knob"></div></div>
 
     <div id="hud" hidden>
@@ -30,12 +30,12 @@
         <p id="hint"><span id="hint-text"></span><button class="x" id="hint-close" type="button" aria-label="Close"></button></p>
         <!-- In a headset's browser window: something to hold, for a controller or a bare hand -->
         <div id="pad" hidden>
-            <div id="pad-stick" aria-label="Hold to walk"><i></i><i></i><i></i><i></i><b></b></div>
+            <div id="pad-stick" data-hold aria-label="Hold to walk"><i></i><i></i><i></i><i></i><b></b></div>
             <button id="pad-left" type="button" aria-label="Turn left">↶</button>
             <button id="pad-right" type="button" aria-label="Turn right">↷</button>
         </div>
         <button id="unstuck" type="button" hidden>Stuck? Back to the square</button>
-        <button id="jump" type="button" hidden>Jump</button>
+        <button id="jump" data-hold type="button" hidden>Jump</button>
         <p id="rate"></p>
     </div>
 

@@ -227,6 +227,44 @@ await test('no page is wider than a phone, also while you type your name (p1-105
   }
 });
 
+await test('holding a finger on a button or a board cancels the touch, and a text box keeps it (p1-106)', async page => {
+  await page.setViewport({ width: 390, height: 780, isMobile: true, hasTouch: true });
+  // What an iPhone goes by: was the touch cancelled?
+  const hold = async selector => {
+    await page.evaluate(() => { window.cancelled = null; addEventListener('touchstart', e => { window.cancelled = e.defaultPrevented; }, { once: true }); });
+    const at = await page.$eval(selector, el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    const finger = await page.touchscreen.touchStart(...at);
+    await sleep(100);
+    const seen = await page.evaluate(sel => ({ cancelled: window.cancelled, down: document.querySelector(sel).closest('[data-hold]')?.dataset.hold }), selector);
+    await finger.end();
+    return { ...seen, after: await page.$eval(selector, el => el.closest('[data-hold]')?.dataset.hold) };
+  };
+  const boards = {
+    '/3d.html': ['#jump', '#town'],
+    '/games/line-up/': ['#board'], '/games/drop-merge/': ['#board'], '/games/block-fall/': ['#board'],
+    '/games/maze-warden/': ['#board'],
+    '/games/river-run/': ['#btn-left', '#btn-fire', '#btn-right', '#game-container canvas'],
+    '/games/keypad-quest/': ['.t9-key'],
+    '/games/hidden-object/': ['#gameCanvas'],
+    '/games/materials-run/': ['#game-grid .cell'],
+    '/games/pachinko-bazaar/': ['#board']
+  };
+  for (const [pagePath, selectors] of Object.entries(boards)) {
+    await page.goto(base + pagePath, { waitUntil: 'load' });
+    if (pagePath === '/3d.html') await page.waitForSelector('#jump:not([hidden])');
+    else if (pagePath === '/games/maze-warden/') await page.click('#howtoCloseBtn');
+    else if (CHROME_PAGES[pagePath]) await page.click(CHROME_PAGES[pagePath]);
+    await sleep(500);
+    for (const selector of selectors) {
+      const seen = await hold(selector);
+      assert(seen.cancelled && seen.down === 'down' && seen.after === '', pagePath + ' ' + selector + ': ' + JSON.stringify(seen));
+    }
+  }
+  await page.goto(base + '/stats.html', { waitUntil: 'load' });
+  await page.tap('#rename');
+  assert((await hold('#newName')).cancelled === false, 'the name box lost its touch');
+});
+
 await test('menu: the icon sits in the middle of its button, ✕ takes its place, and Escape closes it (p1-80)', async page => {
   await page.setViewport({ width: 390, height: 844 });
   const middle = sel => page.evaluate(s => {
