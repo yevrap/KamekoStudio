@@ -302,6 +302,28 @@ export function colorObstacles(dark) {
   for (const kind of Object.values(KINDS)) kind.material.color.set(dark ? kind.dark : kind.light);
 }
 
+// ── A crate of shots. A teal ring instead of the plum line: this one is good to hit ─
+
+const crateRing = new THREE.MeshBasicMaterial({ color: 0x6ff5d0, transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide });
+const crateShape = (wood, band) => {
+  const board = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), sides = [-1, 1];
+  const shot = (x, y, z) => [new THREE.IcosahedronGeometry(0.19, 1).translate(x, y, z), GOLD];
+  return join([
+    [board(0.8, 0.46, 0.8, 0, 0.05, 0), wood],
+    ...sides.flatMap(a => sides.map(b => [board(0.14, 0.56, 0.14, a * 0.38, 0.07, b * 0.38), band])),
+    ...sides.flatMap(a => [[board(0.86, 0.1, 0.06, 0, 0.27, a * 0.4), band], [board(0.06, 0.1, 0.86, a * 0.4, 0.27, 0), band]]),
+    shot(-0.18, 0.36, -0.16), shot(0.18, 0.36, -0.16), shot(0, 0.36, 0.17), shot(0, 0.6, -0.04)
+  ]);
+};
+const crateShapes = {};
+const crateHit = new THREE.Box3(new THREE.Vector3(-0.4, -0.25, -0.4), new THREE.Vector3(0.4, 0.5, 0.4));
+export function buildCrate(gold) {
+  const mesh = new THREE.Mesh(crateShapes[gold] ||= gold ? crateShape(0xffd166, 0xffffff) : crateShape(0xc98a52, CREAM), paintedMaterial);
+  mesh.add(new THREE.Mesh(crateShapes.ring ||= new THREE.RingGeometry(0.72, 0.92, 24).rotateX(-Math.PI / 2).translate(0, FOAM_Y + 0.03, 0), crateRing));
+  mesh.userData.hit = crateHit;
+  return mesh;
+}
+
 // ── Visitors (bubbles.js). No plum line, because nothing here can sink the boat ─
 
 const ball = (r, x, y, z, sx = 1, sy = 1, sz = 1) => new THREE.IcosahedronGeometry(r, 1).scale(sx, sy, sz).translate(x, y, z);
@@ -474,10 +496,11 @@ export const ICONS = {
   soundOn: icon(SPEAKER + '<path d="M15.5 9.200a4 4 0 0 1 0 5.6M18.3 6.500a8 8 0 0 1 0 11"/>'),
   soundOff: icon(SPEAKER + '<path d="m16 9.5 5 5M21 9.5l-5 5"/>'),
   shield: icon('<path fill="#2a9d9a" stroke="#6ff5d0" d="M12 3 5 5.5v5.800c0 4.3 2.9 7.7 7 9.2 4.1-1.5 7-4.9 7-9.2V5.5z"/>'),
-  spread: icon('<g stroke="#ffd166"><path d="M12 20V5M9.5 7.5 12 5l2.5 2.5M9.5 19.5 4.5 9M4 12.2 4.5 9l3 1.2M14.5 19.5l5-10.5M20 12.2 19.5 9l-3 1.2"/></g>')
+  spread: icon('<g stroke="#ffd166"><path d="M12 20V5M9.5 7.5 12 5l2.5 2.5M9.5 19.5 4.5 9M4 12.2 4.5 9l3 1.2M14.5 19.5l5-10.5M20 12.2 19.5 9l-3 1.2"/></g>'),
+  ammo: icon('<g fill="#ffd166" stroke="#ffe3b8" stroke-width="1.6"><circle cx="12" cy="7.5" r="4"/><circle cx="7.5" cy="15.5" r="4"/><circle cx="16.5" cy="15.5" r="4"/></g>')
 };
 
-/** The same two rewards, drawn on a sign's canvas. */
+/** The same rewards, drawn on a sign's canvas. */
 export function drawReward(ctx, name, x, y, size) {
   ctx.save();
   ctx.translate(x - size / 2, y - size / 2); ctx.scale(size / 24, size / 24);
@@ -486,6 +509,11 @@ export function drawReward(ctx, name, x, y, size) {
     const path = new Path2D('M12 3 5 5.5v5.800c0 4.3 2.9 7.7 7 9.2 4.1-1.5 7-4.9 7-9.2V5.5z');
     ctx.fillStyle = '#2a9d9a'; ctx.fill(path);
     ctx.strokeStyle = '#6ff5d0'; ctx.stroke(path);
+  } else if (name === 'ammo') {
+    ctx.fillStyle = '#ffd166'; ctx.strokeStyle = '#ffe3b8'; ctx.lineWidth = 1.6;
+    for (const [cx, cy] of [[12, 7.5], [7.5, 15.5], [16.5, 15.5]]) {
+      ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
   } else {
     ctx.strokeStyle = '#ffd166';
     ctx.stroke(new Path2D('M12 20V5M9.5 7.5 12 5l2.5 2.5M9.5 19.5 4.5 9M4 12.2 4.5 9l3 1.2M14.5 19.5l5-10.5M20 12.2 19.5 9l-3 1.2'));

@@ -19,7 +19,7 @@ There are two builds. This page is about the arcade one, where all new work goes
 
 Yev, 2026-12-27: "i feel like i need a better game loop. not just playing an endless scene." Yev picked River Run to go first.
 
-**One run** is three stretches of river, about two minutes. It always starts in the Woods. After each of the first two stretches an island splits the river, and signs say what is down each side: the next stretch, and a shield or a spread shot. Going past the island on that side takes both.
+**One run** is three stretches of river, about two minutes. It always starts in the Woods. After each of the first two stretches an island splits the river, and signs say what is down each side: the next stretch, and a shield, a spread shot or more shots to carry. Going past the island on that side takes both.
 
 | Stretch | What is different |
 |---|---|
@@ -40,9 +40,29 @@ Yev, 2026-12-27: "i feel like i need a better game loop. not just playing an end
 - **A shield lasts until it is hit; the spread shot lasts one stretch.** Yev asked for both on 2026-07-22, along with stretches that play differently.
 - **Endless keeps the best score.** A trip's score isn't comparable, because the rapids hand out far more points. Trips count rivers and routes instead.
 - **Watch Mode opens no rivers and counts no routes.**
-- **The rules are in `trip.js`**, with no page code, so they are unit-tested. On rivers 1, 3 and 6, Watch Mode's pilot reached the sea in 34 of 36 simulated trips, and in 16 of 36 without shooting.
+- **The rules are in `trip.js`**, with no page code, so they are unit-tested. How often a simulated pilot reaches the sea is under [Limited shots](#limited-shots).
 
 **Not done:** this is the short version, to try. The idea was five stretches, about five minutes. Art and sounds are AI-made stand-ins. Nobody has judged the difficulty by hand yet.
+
+## Limited shots
+
+Yev, 2026-12-29: "in river run i think it would be interesting to have limited amo and have to avoid sometimes. maybe amo can be picked up, upgraded". It works the same on a trip, in Endless and in Watch Mode.
+
+- **The boat starts with 5 shots.** The marks on the Fire button show them, and the next one fills up as it comes back. In VR the marks sit beside the score.
+- **One comes back every 7 seconds**, so an empty boat is never stuck.
+- **Crates ride down the river** every 7 to 12 seconds, and riding over one gives 3 shots. More than half float right beside something that sinks the boat. There is always room to take one unhurt.
+- **More to carry:** a fork can offer room for 4 more shots, already loaded. Endless has no forks, so every fourth crate there is gold and makes room for 2 more. The most is 13.
+- **Out of shots,** Fire turns gray, clicks and shakes, and the game says once to dodge or ride over a crate. The aim cross in VR goes until there is a shot.
+
+**Why it is this way** (Claude's choices, waiting on Yev's verdict)
+
+- **A spread costs one shot**, or it would be a punishment.
+- **Crates have a teal ring and no plum line**, because the plum line means danger. Shots pass through them, so a wild shot never wastes one.
+- **Auto-fire and Watch Mode spend with care:** one shot for each thing in the way, once it is close. Watch Mode also steers for crates on clear water.
+- **The numbers come from simulated runs.** With 6 shots, one back every 4 seconds, a pilot that shoots everything was almost never out. Now it is out about a sixth of the time and reaches the sea on River 1 in 27 of 40 trips, against 33 of 40 before. Endless is harder: the old pilot scored past 1,000 nearly every time, and could go on without end. The season's goals (the sea, 60 in Endless) stay well within reach.
+- **The rules are in `ammo.js`**, with no page code. The crate is an AI-made stand-in.
+
+**Not done:** a stronger shot that goes through what it hits. Nobody has judged the numbers by hand yet.
 
 ## Bubbles and visitors
 

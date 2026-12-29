@@ -1,8 +1,12 @@
 {
-  "version": 157,
+  "version": 158,
   "buildDate": "2026-12-29",
-  "timestamp": 1798504763862,
+  "timestamp": 1798506451548,
   "news": [
+    {
+      "version": 158,
+      "text": "River Run: shots run out now. Ride over crates for more, and pick bigger loads at the forks."
+    },
     {
       "version": 157,
       "text": "No more getting stuck behind the giant buttons in Arcade Town, and a way back to the square"
@@ -38,10 +42,6 @@
     {
       "version": 149,
       "text": "a Back button on every page, and a way out everywhere in VR"
-    },
-    {
-      "version": 148,
-      "text": "Your stats: time played, wins and bests, and a picture to share"
     }
   ]
 }

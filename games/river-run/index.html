@@ -153,6 +153,18 @@
         #controls-bar #btn-fire { order: 1; flex: 1.6; /* under one thumb while the other drags */
             border-color: var(--line); background: #ff5570; color: #2a0b1c; font-size: 18px; }
         #controls-bar.fire-left #btn-fire { order: -1; }
+        #controls-bar #btn-fire { flex-wrap: wrap; align-content: center; gap: 5px 6px; }
+        #btn-fire svg { width: 22px; height: 22px; }
+        /* One mark for every shot the boat can carry. The next one fills as it comes back. */
+        #shots { display: flex; gap: 3px; justify-content: center; width: 100%; padding: 0 8px; }
+        #shots i { flex: 1; max-width: 14px; height: 9px; border: 1.5px solid #2a0b1c; border-radius: 5px;
+            background: linear-gradient(90deg, #ffe08a var(--full, 0%), rgba(42, 11, 28, 0.4) var(--full, 0%)); }
+        #controls-bar #btn-fire.empty { background: #a89bb8; }
+        #btn-fire.more #shots { animation: more-shots 0.35s ease-out; }
+        #btn-fire.none { animation: no-shots 0.25s ease-out; }
+        @keyframes more-shots { 40% { transform: scale(1.18, 1.7); } }
+        @keyframes no-shots { 25% { translate: -6px; } 75% { translate: 6px; } }
+        @media (prefers-reduced-motion: reduce) { #btn-fire.more #shots, #btn-fire.none { animation: none; } }
         #controls-bar button:active { transform: scale(0.96); }
 
         #mute-toggle {
@@ -286,11 +298,13 @@
 
     <script type="module">
         import * as riverTrip from './trip.js';
+        import * as riverAmmo from './ammo.js';
         import * as riverArt from './art.js';
         import * as riverBubbles from './bubbles.js';
         import { counted } from '../../shared/medals.js';
         import { finds } from '../../shared/finds.js';
         window.riverTrip = riverTrip;   // ready before window.onload, which starts the page
+        window.riverAmmo = riverAmmo;
         window.riverArt = riverArt;
         window.riverBubbles = { ...riverBubbles,
             start: () => riverBubbles.newRide(counted('riverRun').total('bubbles'), finds().map(f => f.id.replace('river-', ''))) };
@@ -420,9 +434,16 @@
         const GATE_FROM = 44;         // where a fork first shows, just past the last obstacles
         const SAIL_MS = 1600;         // from the sea to the final card
 
+        // --- Ammo (ammo.js holds its rules) ---
+        let ammo = null;
+        let crates = [];              // { mesh, gold, boundingBox }
+        let toldEmpty = false;        // the banner says it once a run
+        let shotMarks = null;         // the marks on the Fire button
+
         // --- Per-game options ---
         let autoShootCooldown = 0;
         let autoFire = false;         // the boat shoots by itself, by the player's choice
+        const AUTO_RANGE = 24, AUTO_AGAIN = 30;
         let fireSide = 'right';
         let invertControls = false;
 
@@ -715,6 +736,64 @@
         }
 
         function spawnObstacle() {
+            const before = obstacles.length;
+            floatObstacles();
+            if (ammo.crateIn <= 0) addCrate(obstacles.slice(before).map(o => ({ x: o.mesh.position.x, half: (o.boundingBox.max.x - o.boundingBox.min.x) / 2 })));
+        }
+
+        function addCrate(things) {
+            const x = riverAmmo.cratePlace(things);
+            if (x === null) return;
+            const gold = riverAmmo.nextCrate(ammo, !trip);
+            const mesh = riverArt.buildCrate(gold);
+            mesh.position.set(x, WATER_LEVEL, riverLength * 0.8);
+            scene.add(mesh);
+            crates.push({ mesh, gold, boundingBox: new THREE.Box3() });
+        }
+
+        // The boat takes a crate by riding over it. Shots pass through.
+        function moveCrates(step) {
+            crates = crates.filter(({ mesh, gold, boundingBox }) => {
+                mesh.position.z -= gameSpeed * step;
+                mesh.rotation.y += 0.01 * step;
+                mesh.position.y = WATER_LEVEL + Math.sin(mesh.position.z * 1.6) * 0.06;
+                const taken = boatBox.intersectsBox(boundingBox.copy(mesh.userData.hit).translate(mesh.position));
+                if (taken) {
+                    riverAmmo.pickUp(ammo, gold);
+                    splash(mesh.position.x, mesh.position.z);
+                    playTune(gold ? ['E5', 'G5', 'C6'] : ['E5', 'A5']);
+                    nudge('more');
+                    if (gold && bannerLeft !== Infinity) say(['Gold crate', `The boat carries ${ammo.hold} shots now`]);
+                }
+                if (!taken && mesh.position.z > boat.position.z - BOAT_LENGTH * 1.5) return true;
+                scene.remove(mesh);
+                return false;
+            });
+        }
+
+        function showAmmo() {
+            if (!shotMarks) return;   // before the first run
+            const full = Math.floor(ammo.refill * 10) * 10, key = [ammo.left, ammo.hold, full].join();
+            if (shotMarks.dataset.shows === key) return;
+            shotMarks.dataset.shows = key;
+            while (shotMarks.children.length < ammo.hold) shotMarks.append(document.createElement('i'));
+            [...shotMarks.children].forEach((mark, i) => {
+                mark.hidden = i >= ammo.hold;
+                mark.style.display = mark.hidden ? 'none' : '';
+                mark.style.setProperty('--full', (i < ammo.left ? 100 : i === ammo.left ? full : 0) + '%');
+            });
+            btnFireEl.classList.toggle('empty', ammo.left < 1);
+            btnFireEl.setAttribute('aria-label', `Fire, ${ammo.left} of ${ammo.hold} shots left`);
+        }
+
+        // Plays one of the Fire button's little movements from its start.
+        function nudge(name) {
+            btnFireEl.classList.remove('more', 'none');
+            void btnFireEl.offsetWidth;
+            btnFireEl.classList.add(name);
+        }
+
+        function floatObstacles() {
             const anywhere = () => (Math.random() - 0.5) * (riverWidth - 1.3);
             const either = Math.random() < 0.5;
             const place = placeName();
@@ -778,7 +857,14 @@
 
         // --- Shooting ---
         function shootProjectile(targetObstacle = null, aim = null) {
-            if (isGameOver) return;
+            if (isGameOver) return false;
+            if (!riverAmmo.spend(ammo)) {
+                nudge('none');
+                playSfx(t => { sfxNoise.volume.value = -26; sfxNoise.triggerAttackRelease(0.02, t); });
+                if (!toldEmpty && bannerLeft !== Infinity) { toldEmpty = true; say(['Out of shots', 'Dodge, or ride over a crate']); }
+                return false;
+            }
+            showAmmo();
             const from = boat.position.clone();
             from.z += BOAT_LENGTH / 2;
             const direction = aim ? aim.clone()
@@ -786,6 +872,7 @@
                 : defaultProjectileDirection.clone();
             launch(from, direction);
             if (spreadOn) for (const turn of [-SPREAD_ANGLE, SPREAD_ANGLE]) launch(from, direction.clone().applyAxisAngle(UP, turn));
+            return true;
         }
         const UP = new THREE.Vector3(0, 1, 0);
 
@@ -928,6 +1015,7 @@
             const { stretch, reward } = riverTrip.takeFork(trip, gate.side);
             spreadOn = reward === 'spread';   // it lasts one stretch; a shield lasts until it is hit
             if (reward === 'shield') setShield(true);
+            if (reward === 'ammo') { riverAmmo.upgrade(ammo); nudge('more'); }
             playTune(['C5', 'E5', 'G5']);
             gate.signs.visible = false;
             obstacleSpawnTimer = 0; rowGap = boat.position.x;
@@ -1197,6 +1285,7 @@
         // --- Game Logic ---
         async function initGame() {
              obstacles.forEach(obs => scene.remove(obs.mesh)); obstacles = [];
+             crates.forEach(c => scene.remove(c.mesh)); crates = []; ammo = riverAmmo.newAmmo(); toldEmpty = false; showAmmo();
              activeProjectiles.forEach(proj => { proj.mesh.visible = false; projectilePool.push(proj.mesh); }); activeProjectiles = [];
              if (explosionParticles) {
                  explosionParticleInfo.forEach(p => p.lifetime = 0);
@@ -1300,7 +1389,8 @@
                     half: (obs.boundingBox.max.x - obs.boundingBox.min.x) / 2
                 }));
                 const forkSide = gate && gate.fork && !gate.side && !things.some(t => t.dz > -2);
-                const lane = forkSide ? (boat.position.x > 0 ? 1 : -1) * riverTrip.FORK_X : riverTrip.clearLane(boat.position.x, things);
+                const lane = forkSide ? (boat.position.x > 0 ? 1 : -1) * riverTrip.FORK_X : riverTrip.clearLane(boat.position.x, things,
+                    ammo.left < ammo.hold ? crates.map(c => ({ x: c.mesh.position.x, dz: c.mesh.position.z - boat.position.z })) : []);
                 const reach = BOAT_SPEED_X * 1.5 * step;
                 steerTo(steeredX() + THREE.MathUtils.clamp(lane - steeredX(), -reach, reach));
             }
@@ -1372,6 +1462,10 @@
 
             updateExplosions(step);
 
+            riverAmmo.pass(ammo, step / 60);
+            moveCrates(step);
+            showAmmo();
+
             // Update Obstacles & Score (passing check)
             obstacleSpawnTimer += step;
             // Nothing new floats down while a fork or the sea is on its way.
@@ -1399,9 +1493,13 @@
 
             // Auto-fire: in Watch Mode, or when the player turned it on, for playing with one thumb.
             if (autoPlay || autoFire) {
+                for (const obs of obstacles) if (obs.shotAt > 0) obs.shotAt -= step;
                 if (autoShootCooldown > 0) { autoShootCooldown -= step; } else {
                     const target = findNearestObstacleAhead();
-                    if (target) { shootProjectile(target); autoShootCooldown = 20; }
+                    // One shot for each thing, once it is close: another only if that one missed.
+                    if (target && ammo.left && target.mesh.position.z - boat.position.z < AUTO_RANGE && !(target.shotAt > 0)) {
+                        shootProjectile(target); target.shotAt = AUTO_AGAIN; autoShootCooldown = 20;
+                    }
                 }
             }
 
@@ -1726,6 +1824,8 @@
             for (const [button, icon, label] of [[btnLeftEl, 'left', 'Left'], [btnFireEl, 'fire', 'Fire'], [btnRightEl, 'right', 'Right']]) {
                 button.innerHTML = icon === 'right' ? label + riverArt.ICONS[icon] : riverArt.ICONS[icon] + label;
             }
+            shotMarks = Object.assign(document.createElement('span'), { id: 'shots' });
+            btnFireEl.append(shotMarks);
             explain();
             labelStart();
             messageBox.style.display = 'block';
@@ -1744,7 +1844,7 @@
             const touch = window.matchMedia('(pointer: coarse)').matches;
             return [
                 'Get to the sea. Pick a side at each fork.',
-                'Dodge what floats, or shoot it for 5 points.',
+                'Dodge or shoot. Crates hold more shots.',
                 (touch ? 'Drag to steer. ' : 'Steer with the mouse or ← →. ') + (autoFire ? 'The boat shoots by itself.'
                     : touch ? 'Tap Fire, or the river, to shoot.' : 'Click or press Space to shoot.')
             ];
@@ -1862,6 +1962,7 @@
             get steeredX() { return steeredX(); },
             meetingPoint,
             get speed() { return gameSpeed; },
+            get ammo() { return ammo; },
             get watching() { return autoPlay; },
             get muted() { return isMuted; },
             get autoFire() { return autoFire; },
@@ -1874,7 +1975,7 @@
             afterRun,
             toggleMute,
             nearestObstacleAhead: findNearestObstacleAhead,
-            shoot: (aim) => shootProjectile(null, aim),
+            shoot: (aim) => shootProjectile(null, aim),   // false when there was nothing to shoot with
             steer: (axis) => { steerAxis = axis; },
             moveBoat: (x) => { mouseX = null; steerTo(x); },
             takeOver,

@@ -471,8 +471,8 @@ function shoot(h) {
   game.takeOver();
   const target = aimedObstacle(h) || game.nearestObstacleAhead();
   const direction = target && leadDirection(game.muzzle, game.meetingPoint(target), game.shotSpeed, game.speed);
-  game.shoot(direction ? new THREE.Vector3(direction.x, direction.y, direction.z) : null);
-  buzz(h, 0.35, 35);
+  const shot = game.shoot(direction ? new THREE.Vector3(direction.x, direction.y, direction.z) : null);
+  buzz(h, shot ? 0.35 : 0.1, shot ? 35 : 15);
 }
 
 function takeBoat(h) {
@@ -570,13 +570,13 @@ function onFrame(time, frame) {
       game.moveBoat(dragToX(holder.steer.boatStart, holder.steer.handStart, holder.x, DRAG_GAIN));
     }
     if (!holder && !stick) followHand(time, step);
-    const before = game.score, carried = game.carrying;
+    const before = game.score, carried = game.carrying, shots = game.ammo.left;
     game.update(step);
     if (game.isGameOver) {
       menuShownAt = performance.now();
       letGoOfEverything();
       for (const h of hands.values()) buzz(h, 1, 250);
-    } else if (game.score - before >= 5 || game.carrying !== carried) {
+    } else if (game.score - before >= 5 || game.carrying !== carried || game.ammo.left > shots + 1) {
       for (const h of hands.values()) buzz(h, 0.6, 50);
     }
   } else if (started && game.isGameOver) {
@@ -590,14 +590,17 @@ function onFrame(time, frame) {
 
 /** The score, then the fork ahead or the stretch the boat is in and what it carries. */
 function hudLines() {
-  const lines = [{ text: `Score ${game.score}`, size: 44, y: 47 }];
-  const { fork, trip } = game;
+  const { fork, trip, ammo } = game;
+  const lines = [{ text: `Score ${game.score}`, x: 256, size: 44, y: 47 },
+    { text: '●'.repeat(ammo.left) + '○'.repeat(ammo.hold - ammo.left), x: 720, size: 40, y: 45, color: ammo.left ? '#ffd166' : '#ff8570' }];
   if (fork) {
     lines.push({ text: `◄ ${fork.left[0]}`, x: 256, y: 120, size: 32 }, { text: fork.left[1], x: 256, y: 180, size: 46, plain: true, color: '#6ff5d0' },
       { text: `${fork.right[0]} ►`, x: 768, y: 120, size: 32 }, { text: fork.right[1], x: 768, y: 180, size: 46, plain: true, color: '#6ff5d0' });
   } else if (performance.now() < aimHintUntil) {
     lines.push({ text: 'The red cross is what you’ll hit.', y: 120, size: 42, plain: true },
       { text: usingHands() ? 'Pinch to shoot it.' : 'Pull the trigger to shoot it.', y: 180, size: 42, plain: true, color: '#6ff5d0' });
+  } else if (!ammo.left && !game.watching) {
+    lines.push({ text: 'Out of shots: dodge, or ride over a crate.', y: 120, size: 42, plain: true, color: '#ffd166' });
   } else if (trip) {
     const stretch = window.riverTrip.STRETCHES[window.riverTrip.stretchOf(trip)];
     lines.push({ text: `${stretch.name}: ${stretch.hint}`, y: 120, size: 42, plain: true },
@@ -628,7 +631,7 @@ function draw() {
     const length = at ? at.point.distanceTo(h.rayOrigin) : 0.35;
     h.line.matrix.scale(v1.set(1, 1, length));
 
-    const target = playing() && !at && !game.watching && localStorage.getItem('riverRun_aimCross') !== 'false' ? aimedObstacle(h) : null;
+    const target = playing() && !at && !game.watching && game.ammo.left && localStorage.getItem('riverRun_aimCross') !== 'false' ? aimedObstacle(h) : null;
     h.aim.visible = !!target;
     if (target) {
       placeSight(h.aim, target.mesh.position);
