@@ -1,11 +1,15 @@
 {
-  "version": 179,
+  "version": 180,
   "buildDate": "2026-12-29",
-  "timestamp": 1798568729240,
+  "timestamp": 1798568886892,
   "news": [
     {
-      "version": 179,
+      "version": 180,
       "text": "the dungeon on a phone: no more zooming, steadier hits, the chest is back, and an ending"
+    },
+    {
+      "version": 179,
+      "text": "The 3D town: the bag and the Wardrobe are one now, with less to look through, and so is the Workshop"
     },
     {
       "version": 178,
@@ -38,10 +42,6 @@
     {
       "version": 171,
       "text": "Materials Run: the Trail, six boards with a way out of each and an end."
-    },
-    {
-      "version": 170,
-      "text": "The 3D town: backing out of a building no longer takes you back in"
     }
   ]
 }

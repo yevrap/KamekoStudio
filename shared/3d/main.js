@@ -13,16 +13,17 @@ import { tickets, ticketText, shortBy, owns, isHere, get, findPrize, prizeOption
 import { buildWorld, fadeHouses } from './world.js';
 import { makeCabinet, makeGameSign, makePointer } from './hall.js';
 import { makePerson, dress, stride, flap } from './people.js';
-import { LOOK_GROUPS, DEFAULT_LOOK, OUTFITS, wears, loadLook, saveLook, shuffled } from './look.js';
-import { TOWN_GROUPS, THEMES, DEFAULT_STYLE, loadStyle, saveStyle, themeOf, mixed, FREE_PIECES } from './style.js';
+import { LOOK_GROUPS, DEFAULT_LOOK, OUTFITS, WINGS, wears, loadLook, saveLook, shuffled } from './look.js';
+import { TOWN_GROUPS, THEMES, PARTS, DEFAULT_STYLE, loadStyle, saveStyle, themeOf, partOf, fromTheme, mixed, FREE_PIECES } from './style.js';
+import { ownClothes, keepClothes, ownPart, keepParts } from './own.js';
 import { createCustomize } from './customize.js';
-import { SLOTS, equip, toggle, thingsFor, canBeEmpty } from './bag.js';
+import { SLOTS, equip, thingsFor, canBeEmpty } from './bag.js';
 import { ROOM, mirrored } from './shops.js';
 import { LAB } from '../lab.js';
 import { makeWonders } from './wonders.js';
 import { isMuted, setMuted, golden, jump as jumpSound, bounce as bounceSound } from './sfx.js';
 import { found, finds } from '../finds.js';
-import { fly, WINGS, GRAVITY, JUMP, BOUNCE } from './flight.js';
+import { fly, GRAVITY, JUMP, BOUNCE } from './flight.js';
 import { canMove, usual, isUsual, swapped, loadSpots, saveSpots } from './arrange.js';
 import { isLowMotion } from './moving.js';
 import { createMaps, makeBoard } from './map.js';
@@ -171,11 +172,14 @@ function run() {
     let look = loadLook();
     const me = makePerson();
     const twin = makePerson();       // you in the Wardrobe's mirror
+    let fitting = false;             // the Wardrobe is open: your wings are off, to show what is under them
     function wear(next) {
         look = next;
-        for (const person of [me, twin]) dress(person, look).traverse(o => { o.castShadow = o.receiveShadow = false; });
+        for (const person of [me, twin]) dress(person, fitting ? { ...look, wings: 'none' } : look).traverse(o => { o.castShadow = o.receiveShadow = false; });
     }
     wear(look);
+    keepClothes(look);
+    keepParts(style);
     const shade = new THREE.Mesh(
         new THREE.CircleGeometry(0.34, 24).rotateX(-Math.PI / 2),
         new THREE.MeshBasicMaterial({ color: 0x180f38, transparent: true, opacity: 0.3 }));
@@ -394,7 +398,7 @@ function run() {
         if (inVR) return say(`Dungeon cleared! ${time} Go up, or walk back to the first room to play again.`);
         // The end, on a card: what you did, what you got, and what you can do now.
         $('done-time').textContent = time;
-        $('done-got').textContent = [first && 'A little goo was in the chest. It’s in your bag now.', used.length && `Used up: ${used.map(b => b.name.toLowerCase()).join(' and ')}.`].filter(Boolean).join(' ');
+        $('done-got').textContent = [first && 'A little goo was in the chest. It’s in your Wardrobe now.', used.length && `Used up: ${used.map(b => b.name.toLowerCase()).join(' and ')}.`].filter(Boolean).join(' ');
         $('done-got').hidden = !$('done-got').textContent;
         $('done-wear').hidden = look.hat === 'goo' || !owns(GOO);
         showPrompt();
@@ -977,6 +981,7 @@ function run() {
         door = null;
         medalStand.draw();
         wear(loadLook());
+        keepClothes(look);
         hasWings = owns(GOLDEN);
         showWings();
         decorate(loadStyle());
@@ -1176,12 +1181,12 @@ function run() {
     // Flying, with the wings on: jump again in the air, hold on to rise, and let go to glide down.
     // flying: { to }, as fly() in flight.js hands it back. Taken off in the air, they still set you down.
     let flying = null, spread = 0, beats = 0;     // spread: how far your wings are out
-    const winged = () => look.back === WINGS;
+    const winged = () => look.wings === 'on';
     const GOLDEN = findPrize('back', WINGS);
     let hasWings = owns(GOLDEN), newWings = false;
     function putWings(on) {
         if (on === winged() || on && !hasWings) return;
-        wear(toggle(look, 'back', WINGS));
+        wear({ ...look, wings: on ? 'on' : 'none' });
         saveLook(look);
         newWings = false;
         golden();
@@ -1456,16 +1461,25 @@ function run() {
     let room = 0;             // how far the picture has moved aside for the panel, 0 to 1
     const sheet = $('customize');
     const tabs = [{
-        id: 'you', title: 'Your character', groups: LOOK_GROUPS,
+        id: 'you', title: 'Wardrobe', groups: LOOK_GROUPS,
         get: () => look,
         set(next, key) {
             wear(next);
-            if (!trial) saveLook(next);
+            if (!trial) {
+                saveLook(next);
+                if (key !== 'all') keepClothes(next);
+            }
             if (!changing) return;
             if (key.startsWith('back')) changing.turn = 2.5;       // it is behind you
             else if (key !== 'all' && changing.turn === 2.5) changing.turn = 0;
         },
-        // In the bag, what you wear; anywhere else, who you are.
+        // Yours comes first, then the ones on the stands in the Wardrobe.
+        outfits: {
+            all: () => [...ownClothes() ? [{ name: 'Yours', wear: ownClothes() }] : [], ...OUTFITS],
+            isOn: ({ name }) => tabs[0].outfits.all().find(o => wears(look, o.wear))?.name === name,
+            put({ wear: parts }) { tabs[0].set({ ...look, ...parts }, 'all'); }
+        },
+        // In Clothes, what you wear; anywhere else, who you are.
         some(from, group) {
             const keys = LOOK_GROUPS.filter(g => (g.id === 'bag') === (group === 'bag')).flatMap(g => g.fields.map(f => f.key));
             this.set({ ...look, ...Object.fromEntries(keys.map(key => [key, from[key]])) }, 'all');
@@ -1474,9 +1488,16 @@ function run() {
         reset(group) { this.some(DEFAULT_LOOK, group); }
     }, {
         id: 'town', title: 'Workshop', groups: TOWN_GROUPS,
-        get: () => ({ ...style, theme: themeOf(style), where: decorating }),
-        set({ theme, where = decorating, ...next }, key) {
+        get: () => ({ ...style, theme: themeOf(style), where: decorating, ...Object.fromEntries(PARTS.map(p => [p.id, partOf(style, p)])) }),
+        offers: (key, value) => value !== 'own' || Boolean(ownPart(key)),
+        set({ theme, where = decorating, houses, outdoors, arcade, inside, ...next }, key) {
             decorating = where;
+            const part = PARTS.find(p => p.id === key);
+            if (part) {
+                const from = { houses, outdoors, arcade, inside }[key];
+                Object.assign(next, from === 'own' ? ownPart(key) : fromTheme(from, part));
+                if (changing) changing.sight = SIGHTS[key];
+            }
             if (changing && key === 'where') changing.sight = sightOf(where);
             decorate(key === 'theme' ? { ...next, ...THEMES[theme] } : next);
             if (world.pieceAt(key)) wonders.play(key, spot);         // it is glad to be there
@@ -1531,7 +1552,7 @@ function run() {
     };
     const customize = createCustomize(sheet, $('places'), tabs, trying, {
         onGroup(tab, group) {
-            changing.sight = tab !== 'town' ? null : group === 'stands' ? sightOf(decorating) : SIGHTS[group];
+            changing.sight = tab !== 'town' ? null : group === 'stands' ? sightOf(decorating) : SIGHTS.theme;
             changing.view = tab === 'town' ? null : group === 'hair' || group === 'face' ? 'face' : 'whole';
             changing.turn = 0;
         },
@@ -1562,6 +1583,8 @@ function run() {
         dropStick();
         route = null;
         changing = { view: 'whole', turn: 0 };
+        fitting = shop.tab === 'you';
+        if (fitting) wear(look);
         document.body.classList.add('changing');
         customize.open(shop.tab, shop.group);
         cut();
@@ -1581,10 +1604,8 @@ function run() {
             } });
             const onPhone = matchMedia('(pointer: coarse)').matches && !inHeadset();
             // One group, so that the arcade's own settings below still show on a small phone.
-            // For the same reason a phone leaves out the bag, whose button is always on the screen.
             container.append(ui.group([
-                ...onPhone ? [] : [row('bag', 'Your bag', 'bag', openBag)],
-                ...SHOPS.filter(shop => shop.tab).map(shop => row(shop.slug, shop.verb, 'list', () => visit(shop))),
+                ...SHOPS.filter(shop => shop.tab).map(shop => row(shop.slug, `${shop.name}: ${shop.tab === 'you' ? 'your look' : 'the town'}`, shop.tab === 'you' ? 'bag' : 'list', () => visit(shop))),
                 row('unstuck', 'Stuck? Back to the square', 'restart', backToSquare),
                 ...isUsual(spots) ? [] : [row('games-back', 'Put all games back', 'restart', putAllBack)],
                 ...onPhone ? [ui.toggle({ id: 'town-thumb', label: 'Right thumb looks around', checked: thumbLooks, onChange(on) {
@@ -1621,20 +1642,26 @@ function run() {
         trying.stop();
         changing = null;
         customize.close();
+        fitting = false;
+        wear(look);
         keepPortrait(look);
         document.body.classList.remove('changing');
         door = null;               // its words may have changed
         cut();
     }
 
-    // The bag on a board in VR: the places, then what goes in the one you chose.
-    let vrSlot = SLOTS[0];
+    // Your clothes on a board in VR: outfits, or the places and what goes in the one you chose.
+    let vrSlot = null;
     function bagFields(prices) {
-        const you = tabs[0], now = you.get(), { key } = vrSlot;
+        const you = tabs[0], now = you.get();
+        const where = { key: 'place', label: 'Change', options: [{ value: 'outfit', text: 'Outfit', on: !vrSlot, act() { trying.stop(); vrSlot = null; } },
+            ...SLOTS.map(s => ({ value: s.id, text: s.name, on: s === vrSlot, act() { trying.stop(); vrSlot = s; } }))] };
+        if (!vrSlot) return [where, { key: 'outfit', label: 'Outfit', options: you.outfits.all().map(o => ({ value: o.name, text: o.name, on: you.outfits.isOn(o), act: () => you.outfits.put(o) })) }];
+        const { key } = vrSlot;
         const pick = (field, value, looks) => ({ value, ...looks, on: now[field.key] === value, act: () => trying.choose(you, field, value) });
         const things = thingsFor(vrSlot).filter(t => t.mine || prices);
         return [
-            { key: 'place', label: 'Where', options: SLOTS.map(s => ({ value: s.id, text: s.name, on: s === vrSlot, act() { trying.stop(); vrSlot = s; } })) },
+            where,
             ...key ? [{ key, label: 'Wear', options: [...canBeEmpty(vrSlot) ? [pick(vrSlot.field, 'none', { text: 'Nothing' })] : [],
                 ...things.map(t => pick(vrSlot.field, t.value, { text: t.mine ? t.name : `${t.name} · ${t.prize.price}` }))] }] : [],
             ...vrSlot.colors.filter(f => !f.when || f.when(now)).map(f => ({ key: f.key, label: f.label, options: f.colors.map(color => pick(f, color, { color })) }))
@@ -1658,7 +1685,7 @@ function run() {
                 },
                 tabs: tab.groups.map(g => ({ id: g.id, text: g.title, on: g === group, act: () => { trying.stop(); group = g; } })),
                 fields: group.id === 'bag' ? bagFields(true) : group.fields.filter(f => !f.when || f.when(now)).map(f => ({ ...f, options: f.options
-                    ? f.options.filter(o => !o[2] || isHere(o[2])).map(([value, text, prize]) => option(f, value, { text: prize && trying.price(prize) ? `${text} · ${prize.price}` : text }))
+                    ? f.options.filter(o => (!o[2] || isHere(o[2])) && (!tab.offers || tab.offers(f.key, o[0]))).map(([value, text, prize]) => option(f, value, { text: prize && trying.price(prize) ? `${text} · ${prize.price}` : text }))
                     : f.colors.map(color => option(f, color, { color })) })),
                 buttons: trying.now() ? [
                     { id: 'get', text: trying.canGet() ? `Get it for ${ticketText(trying.now().price)}` : shortBy(trying.now()).split('.')[0], on: trying.canGet(), act: () => trying.get() },

@@ -1,6 +1,6 @@
-// The bag on the screen: six places on both sides of you, and everything you have in the sheet
-// below or beside. Press a thing to put it on and again to take it off, or drag it to you and
-// back. Press a place to see only what goes there, its colors, and what the Prizes page has.
+// Your clothes on the screen: six places on both sides of you, and whole outfits in the sheet below
+// or beside. Press a place to see what you have for it, its colors, and what the Prizes page has.
+// Press a thing to put it on and again to take it off, or drag it to you and back.
 import { SLOTS, thingsFor, nameOf, canBeEmpty, colorOf } from './bag.js';
 import { createStudio } from './portrait.js';
 import { ticketText } from '../prizes.js';
@@ -24,9 +24,9 @@ function button(cls, text, act) {
 
 // sheet: the panel. around: where the places go. choose(key, value) puts something on, 'none' for
 // nothing. drawField(field): the row of colors in customize.js. onSlot(slot) when a place is
-// chosen, or null for all of them. onMore() opens the Prizes page.
-export function createBag({ sheet, around, get, trying, choose, drawField, onSlot, onMore }) {
-    let slot = null, tiles = [], fields = [], home = null;
+// chosen, or null for the outfits. outfits: { all(), isOn(outfit), put(outfit) }. onMore() opens the Prizes page.
+export function createBag({ sheet, around, get, trying, choose, drawField, onSlot, onMore, outfits }) {
+    let slot = null, tiles = [], worn = [], fields = [], home = null;
 
     // Pictures of the things, each drawn once.
     let studio = null;
@@ -49,6 +49,14 @@ export function createBag({ sheet, around, get, trying, choose, drawField, onSlo
         const g = canvas.getContext('2d');
         g.clearRect(0, 0, SIZE, SIZE);
         g.drawImage(pictures.get(name), 0, 0);
+    }
+    // You in an outfit.
+    function paintOutfit(canvas, { wear }) {
+        const now = { ...get(), ...wear, wings: 'none' }, name = JSON.stringify(now);
+        if (canvas.dataset.of === name) return;
+        canvas.dataset.of = name;
+        studio ||= createStudio();
+        if (studio) studio.person(canvas, now, { turn: -0.35 });
     }
     function picture() {
         const canvas = el('canvas');
@@ -93,10 +101,11 @@ export function createBag({ sheet, around, get, trying, choose, drawField, onSlo
         home = body;
         tiles = [];
         fields = [];
+        worn = [];
         const parts = [];
         if (slot) {
             const head = el('div', 'bag-head'), off = button('off', 'Take it off', () => choose(slot.key, 'none'));
-            head.append(button('all', '‹ All', () => show(null)), el('h3', '', slot.name), off);
+            head.append(button('all', '‹ Outfits', () => show(null)), el('h3', '', slot.name), off);
             off.hidden = true;
             parts.push(head);
             const things = thingsFor(slot), more = things.filter(t => !t.mine);
@@ -105,7 +114,15 @@ export function createBag({ sheet, around, get, trying, choose, drawField, onSlo
             parts.push(...fields.map(f => f.set));
             if (more.length) parts.push(el('h3', 'more-title', 'You can get'), grid(more));
         } else {
-            parts.push(grid(SLOTS.flatMap(thingsFor).filter(t => t.mine)));
+            const all = el('div', 'things outfits');
+            worn = outfits.all().map(outfit => {
+                const node = button('thing', '', () => { outfits.put(outfit); sync(); }), canvas = picture();
+                node.dataset.outfit = outfit.name;
+                node.append(canvas, el('span', '', outfit.name));
+                all.append(node);
+                return { node, canvas, outfit };
+            });
+            parts.push(el('p', 'bag-tip', 'Press a place beside you to change one thing, or start from an outfit.'), all);
         }
         const more = el('div', 'bag-more');
         more.append(button('', 'See all prizes', onMore));
@@ -130,6 +147,10 @@ export function createBag({ sheet, around, get, trying, choose, drawField, onSlo
         for (const { node, canvas, key, value } of tiles) {
             node.setAttribute('aria-pressed', String(look[key] === value));
             paint(canvas, key, value);
+        }
+        for (const { node, canvas, outfit } of worn) {
+            node.setAttribute('aria-pressed', String(outfits.isOn(outfit)));
+            paintOutfit(canvas, outfit);
         }
         for (const field of fields) field.show(look);
         const off = home.querySelector('.off');
@@ -176,7 +197,7 @@ export function createBag({ sheet, around, get, trying, choose, drawField, onSlo
     }
     for (const root of [sheet, around]) {
         root.addEventListener('pointerdown', e => {
-            const node = e.target.closest('.thing, .place');
+            const node = e.target.closest('[data-thing], .place');
             if (!node || drag || e.button) return;
             const place = places.find(p => p.node === node), look = get();
             const [key, value] = place ? [place.at.key, look[place.at.key]] : node.dataset.thing.split(' ');
@@ -217,7 +238,7 @@ export function createBag({ sheet, around, get, trying, choose, drawField, onSlo
 
     return {
         draw, sync,
-        // Back to all places, as it opens.
+        // Back to the outfits, as it opens.
         start() { slot = null; },
         close() {
             drop();
