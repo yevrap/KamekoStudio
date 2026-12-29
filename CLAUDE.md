@@ -75,7 +75,7 @@ Modern games are **native ES modules** split by concern (`constants.js`, `state.
 | `games/pachinko-bazaar/` | Pachinko Bazaar | Arcade | Pachinko roguelike with a shop between rounds |
 | `games/black-hole-in-one/` | Black Hole in One | Arcade | Flick golf with gravity: Endless, Explore and Map Maker |
 | `games/maze-warden/` | Maze Warden | Arcade | Tower defense where the towers are the walls |
-| `games/line-up/` | Line Up | Arcade | Match three that lights the board. One of three calm puzzles for playing beside an audiobook: no timer, no losing, no sound |
+| `games/line-up/` | Line Up | Arcade | Match three that pops the squares under the shapes. One of three calm puzzles for playing beside an audiobook: no timer, no losing, no sound |
 | `games/drop-merge/` | Drop & Merge | Arcade | Calm puzzle: drop circles in a jar, two of the same join |
 | `games/block-fall/` | Block Fall | Arcade | Calm puzzle: fit block shapes into gaps and fill rows |
 | `games/blob-zapper/` | Blob Zapper | Lab | Push blobs with electricity; controls need a rework (p1-31) |

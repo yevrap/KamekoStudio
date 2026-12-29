@@ -5,12 +5,12 @@
 const NIGHT = {
     tones: ['#6cb4e4', '#e58792', '#e3c26b', '#7fc89a', '#ad9be0', '#e3a06f', '#eef1ff'],
     quiet: '#6f7aa6', bright: '#ffffff', star: '#ffd98a',
-    ground: '#11142a', board: '#1c2140', square: [44, 52, 92], lit: [73, 86, 142], mark: 'rgba(17, 20, 42, .55)', wall: '#8f98bd', row: 'rgba(255, 255, 255, .13)', text: '#ffffff', halo: 'rgba(17, 20, 42, .85)'
+    ground: '#11142a', board: '#1c2140', square: [44, 52, 92], plate: '#4a5794', frame: '#a9b8f5', mark: 'rgba(17, 20, 42, .55)', wall: '#8f98bd', row: 'rgba(255, 255, 255, .13)', text: '#ffffff', halo: 'rgba(17, 20, 42, .85)'
 };
 const DAY = {
     tones: ['#3288c4', '#cc5767', '#d19a1c', '#3f9c68', '#7f69c8', '#d17a3a', '#3b4568'],
     quiet: '#93a0c2', bright: '#1d2543', star: '#c07f0c',
-    ground: '#eef2fa', board: '#dfe6f4', square: [211, 220, 240], lit: [166, 183, 226], mark: 'rgba(255, 255, 255, .75)', wall: '#7c88ab', row: 'rgba(40, 60, 120, .13)', text: '#1d2543', halo: 'rgba(238, 242, 250, .9)'
+    ground: '#eef2fa', board: '#dfe6f4', square: [211, 220, 240], plate: '#b3c1e6', frame: '#5a6fb8', mark: 'rgba(255, 255, 255, .75)', wall: '#7c88ab', row: 'rgba(40, 60, 120, .13)', text: '#1d2543', halo: 'rgba(238, 242, 250, .9)'
 };
 
 export const paletteFor = dark => (dark ? NIGHT : DAY);

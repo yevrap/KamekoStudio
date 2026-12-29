@@ -1,11 +1,15 @@
 {
   "version": 176,
   "buildDate": "2026-12-29",
-  "timestamp": 1798521179678,
+  "timestamp": 1798521589239,
   "news": [
     {
       "version": 176,
       "text": "The 3D town: something new behind the arcade, and five more spots to decorate"
+    },
+    {
+      "version": 175,
+      "text": "Line Up is clearer: line up three to pop the squares under them, and pop them all"
     },
     {
       "version": 174,
@@ -38,10 +42,6 @@
     {
       "version": 167,
       "text": "In VR: jump with A, and look at a controller to see what its buttons do"
-    },
-    {
-      "version": 166,
-      "text": "A small dungeon in the cellar under the Lab, in the 3D town"
     }
   ]
 }

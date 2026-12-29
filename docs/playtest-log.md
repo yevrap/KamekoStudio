@@ -8,6 +8,8 @@
 
 ## Log
 
+2026-12-29 — [Line Up](games/line-up/README.md) (arcade, on an iPhone) — iterate — **Yev's own read:** "about the countdown of squares to go in the match game, it shows the count going down by one when 3 are cleared or 4. what is that abour?", "the goal is to pop the squares under the shapes?", and "make it more intuitive on what is going on and what the goal is". The three steps of light could hardly be told apart, so now the squares do pop. The night sky and the bar: "it's fine. leave it for now".
+
 2026-12-29 — [Arcade Town](games/music-town/README.md) (on a Quest) — iterate — **Yev's own read:** "when i back out of a building it brings me back. i can leave just fine going forwards. the jump in vr flat mode doesn't really work and i have some trouble doing the platforms". The first became p1-103, fixed the same day. The second waits as p3-58: "we can think about it later".
 2026-12-29 — [hidden-object](games/hidden-object/README.md) and [materials-run](games/materials-run/README.md) (arcade) — iterate — **Yev's own read:** "Stages and an ending is good". Became p2-63 and p2-64.
 
