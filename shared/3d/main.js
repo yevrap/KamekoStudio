@@ -346,7 +346,6 @@ function run() {
         const had = cellarSave();
         return had ? `Your fastest: ${clock(had.best)}` : 'Something moves down there';
     };
-    const GOO = findPrize('hat', 'goo');
     function cellarUse(use, at) {
         if (at === 'stairs') return { ...use, name: 'Stairs', verb: 'Go back up', hint: 'Your place down here is kept', act: () => goUp() };
         if (at === 'weapon') return { ...use, off: () => cellar.run().begun, name: 'Joystick', verb: 'Take the giant joystick', done: 'It’s in your hand', hint: 'For whatever is through that door', isOn: () => cellar.run().armed && cellar.run().kit === 'joystick', act() {
@@ -398,9 +397,8 @@ function run() {
         if (inVR) return say(`Dungeon cleared! ${time} Go up, or walk back to the first room to play again.`);
         // The end, on a card: what you did, what you got, and what you can do now.
         $('done-time').textContent = time;
-        $('done-got').textContent = [first && 'A little goo was in the chest. It’s in your Wardrobe now.', used.length && `Used up: ${used.map(b => b.name.toLowerCase()).join(' and ')}.`].filter(Boolean).join(' ');
+        $('done-got').textContent = [first && 'You found a little goo to wear. It’s in your Wardrobe.', used.length && `Used up: ${used.map(b => b.name.toLowerCase()).join(' and ')}.`].filter(Boolean).join(' ');
         $('done-got').hidden = !$('done-got').textContent;
-        $('done-wear').hidden = look.hat === 'goo' || !owns(GOO);
         showPrompt();
         openCard(() => {
             $('done').hidden = false;
@@ -420,14 +418,6 @@ function run() {
         startAgain();
     }));
     $('done-up').addEventListener('click', leaveCard(() => goUp()));
-    $('done-wear').addEventListener('click', () => {
-        wear(equip(look, 'hat', 'goo'));
-        saveLook(look);
-        keepPortrait(look);
-        golden();
-        $('done-wear').hidden = true;
-        $('done-again').focus({ preventScroll: true });
-    });
     // After the chest, the first room is where the next run begins.
     function startAgain() {
         cellar.begin();

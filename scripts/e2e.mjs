@@ -2467,8 +2467,6 @@ await test('town: in the cellar you take the joystick, hit with Space, come home
     arcadeTown.cellar().room.traverse(o => { if (o.name === 'chest') lid = o; });
     return lid && lid.visible && Math.hypot(lid.position.x - at.sign.position.x, lid.position.z - at.sign.position.z) < 0.1;
   }), 'the chest is not where its sign is');
-  await page.click('#done-wear');
-  await until(() => JSON.parse(localStorage.getItem('arcadeTown_look')).hat === 'goo', 'the goo does not go on');
   assert(await page.evaluate(() => JSON.parse(localStorage.getItem('arcadeTown_cellar')).won > 0 && JSON.parse(localStorage.getItem('small_finds'))['town-cellar'] > 0), 'it is not saved');
   // The first room is a new run: no stands that say what you had, and the creatures are back.
   await page.click('#done-close');
