@@ -9,6 +9,7 @@ const pick = (key, label, options, when = null) => ({ key, label, options, when 
 
 export const MOVING = [
     pick('move', 'Move by', [['walk', 'Walking and hopping'], ['hop', 'Only hopping'], ['point', 'Only pointing']]),
+    pick('jump', 'Jump', [['off', 'Off'], ['on', 'On']], m => m.move !== 'hop'),
     pick('turn', 'Turn', [['30', '30°'], ['45', '45°'], ['90', '90°'], ['smooth', 'Smoothly']]),
     pick('speed', 'Speed', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']], m => m.move !== 'hop'),
     pick('edges', 'Dark edges', [['off', 'Off'], ['some', 'Some'], ['strong', 'Strong']]),
@@ -17,11 +18,14 @@ export const MOVING = [
     pick('height', 'I play', [['standing', 'Standing'], ['seated', 'Sitting down']])
 ];
 
-export const DEFAULT_MOVING = { move: 'walk', turn: '45', speed: 'normal', edges: 'some', toward: 'look', stick: 'left', height: 'standing' };
+export const DEFAULT_MOVING = { move: 'walk', turn: '45', speed: 'normal', edges: 'some', toward: 'look', stick: 'left', jump: 'on', height: 'standing' };
 
 // Nothing slides past you: you hop with a blink, and turn in steps.
 const LOW_MOTION = { move: 'hop', turn: '45', edges: 'strong' };
 const NORMAL = Object.fromEntries(Object.keys(LOW_MOTION).map(key => [key, DEFAULT_MOVING[key]]));
+
+// Up and down slides past you too, so only hopping has no jump.
+export const canJump = moving => moving.jump === 'on' && moving.move !== 'hop';
 
 export const isLowMotion = moving => Object.keys(LOW_MOTION).every(key => moving[key] === LOW_MOTION[key]);
 export const lowMotion = (moving, on) => ({ ...moving, ...(on ? LOW_MOTION : NORMAL) });

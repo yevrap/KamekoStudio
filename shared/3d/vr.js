@@ -2,7 +2,7 @@
 // The controls are the arcade's shared set: see shared/vr/actions.js.
 import * as THREE from '../vendor/three-r185/three.module.min.js';
 import { createActions } from '../vr/actions.js';
-import { fly, lowest, landingAt, nearestLanding, CEILING } from './flight.js';
+import { fly, lowest, landingAt, nearestLanding, CEILING, GRAVITY, JUMP, BOUNCE } from './flight.js';
 import { hopArc, groundAt, groundToward, walk, canStand, floorUnder, nearestOpen, findPath, areaAt } from './town.js';
 import { createHandheld } from '../vr/handheld.js';
 import { board, writeOn } from '../vr/menu.js';
@@ -10,10 +10,11 @@ import { createPanel } from './panel.js';
 import { createLender } from './lend.js';
 import { gameTabs } from '../vr/game-tab.js';
 import { townTabs } from './vr-menu.js';
-import { loadMoving, saveMoving, readSticks, snapTo, CLOSE_BY, PACE, RUN } from './moving.js';
+import { loadMoving, saveMoving, readSticks, snapTo, canJump, CLOSE_BY, PACE, RUN } from './moving.js';
 import { createHandSticks } from './hand-stick.js';
 import { reach } from './reach.js';
-import { isMuted, setMuted } from './sfx.js';
+import { createLabels, labelsFor } from './vr-labels.js';
+import { isMuted, setMuted, jump as jumpSound, bounce as bounceSound } from './sfx.js';
 import { createHandModel, createControllerModel } from './hands.js';
 
 const STEP = 0.8;
@@ -33,14 +34,14 @@ const EYES = 1.55;            // how high your eyes are lifted when you play sit
 // Dark edges: how far from the middle of your view they begin and are black, in radians.
 const EDGES = { some: [0.62, 0.95], strong: [0.36, 0.62] };
 
-// inView(from): what you can point at from there. shortcuts: () => the places on the menu, and travel(id) takes you to one. standUp leaves the table. onOutside: out of the building, to the square. onTouch(hand, tip): true when that hand has just touched something.
-export function createVR({ renderer, scene, camera, rig, music, stats, inView, places, placeOf, exact, shortcuts, travel: goThere, standUp, onPlay, onMove, winged, wings, arranged, bag, onOutside, onSign, onPlace, onTouch }) {
+// inView(from): what you can point at from there. shortcuts: () => the places on the menu, and travel(id) takes you to one. standUp leaves the table. onOutside: out of the building, to the square. mayJump(): false where A does something else. onTouch(hand, tip): true when that hand has just touched something.
+export function createVR({ renderer, scene, camera, rig, music, stats, inView, places, placeOf, exact, shortcuts, travel: goThere, standUp, onPlay, onMove, winged, wings, arranged, bag, onOutside, onSign, onPlace, onTouch, mayJump = () => true }) {
     const xr = renderer.xr;
     xr.enabled = true;
     xr.setReferenceSpaceType('local-floor');
 
     const readActions = createActions();
-    const head = { local: new THREE.Vector3(), yaw: 0, position: new THREE.Vector3(), forward: new THREE.Vector3(), up: new THREE.Vector3() };
+    const head = { local: new THREE.Vector3(), turn: new THREE.Quaternion(), yaw: 0, position: new THREE.Vector3(), forward: new THREE.Vector3(), up: new THREE.Vector3() };
     const turnOnly = new THREE.Euler(0, 0, 0, 'YXZ');
     const q = new THREE.Quaternion();
     const v = new THREE.Vector3();
@@ -49,7 +50,8 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
     let blink = null;         // { time, act }
     let hops = 0, walked = 0;
     let moving = loadMoving();
-    let floor = 0;            // how high what you stand on is
+    let floor = 0;            // how high your feet are
+    let rise = null;          // in a jump, how fast you go up, meters a second
     let lift = 0;             // how far you are raised, playing seated
     const seat = { lift: 0, head: 0, moved: 0 };     // how far you are raised at the table, and for what height
     let route = null;         // the corners still to walk through, to a place you picked
@@ -62,6 +64,7 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
         turnLeft: () => turnStep(1),
         turnRight: () => turnStep(-1),
         menu: () => toggleMenu(),
+        jump: () => jump(),
         play: onPlay,
         more: onMove,
         up: () => flyStep(1),
@@ -93,6 +96,7 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
     const toggleMenu = from => { const [first] = ofGame(); menu.toggle(from, first && first.id); };
     const hideHelp = () => { if (menu.showing() === 'help') menu.close(); };
 
+    const labels = createLabels(rig);
     const sticks = createHandSticks(rig);
     panel.follow(sticks.waiting, -0.56, 0.52, -0.24, 0.6);
 
@@ -266,6 +270,7 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
         blinkThen(() => {
             floor = to.up || 0;
             flying = false;
+            rise = null;
             standAt(to.x, to.z);
         });
         if (++hops === HOPS_LEARNED) hideHelp();
@@ -284,6 +289,7 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
         const { position, orientation } = pose.transform;
         head.local.copy(position);
         q.copy(orientation);
+        head.turn.copy(q);
         head.yaw = turnOnly.setFromQuaternion(q, 'YXZ').y;
         q.premultiply(rig.quaternion);
         head.forward.set(0, 0, -1).applyQuaternion(q);
@@ -305,6 +311,7 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
     function arriveAt({ x, z, up = 0, aim, step }) {
         floor = up;
         flying = false;
+        rise = null;
         if (aim && !step) rig.rotation.y = Math.atan2(x - aim.x, z - aim.z) - head.yaw;
         standAt(x, z);
     }
@@ -401,6 +408,7 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
             let { x, z } = head.position, up = floor + way * FLY_STEP;
             const low = lowest(x, z);
             flying = true;
+            rise = null;
             if (way > 0) up = Math.min(CEILING, Math.max(up, low));
             else if (up <= low + 0.3) {
                 if (landingAt(x, z, floor) === null) ({ x, z } = nearestLanding(x, z));
@@ -431,10 +439,39 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
         return Boolean(moved);
     }
 
+    // ─── Jumping ────────────────────────────────────────────────────────────
+    // The same jump as on a screen, but nothing bounces you unless you jump: in a headset only
+    // your own button may throw you about.
+    const jumps = () => canJump(moving) && mayJump();
+
+    function jump() {
+        if (table || flying || rise !== null || blink && blink.act || !jumps()) return;
+        const under = floorUnder(head.position.x, head.position.z, floor), bouncy = Boolean(under && under.on && under.on.bouncy);
+        halt();
+        rise = bouncy ? BOUNCE : JUMP;
+        if (bouncy) bounceSound();
+        else jumpSound();
+    }
+
+    function fall(dt) {
+        const { x, z } = head.position, under = floorUnder(x, z, floor) || { up: 0 };
+        rise -= GRAVITY * dt;
+        floor += rise * dt;
+        if (rise > 0 || floor > under.up) return standAt(x, z);
+        floor = under.up;
+        rise = null;
+        standAt(x, z);
+        if (!canStand(x, z, floor)) blinkThen(() => { const open = nearestOpen(head.position, floor); standAt(open.x, open.z); });
+    }
+
     // Moves you over open ground. dx and dz are in the world.
     function glide(dx, dz) {
         if (flying) return void flyBy(dx, dz, tick, false);
         const { x, z } = head.position;
+        if (rise !== null) {
+            const p = walk({ x, z, up: floor }, dx, dz);      // in a jump you may go over an edge
+            return standAt(p.x, p.z);
+        }
         // Really stepping about can put your head in a wall. Then you go back to open ground.
         const under = canStand(x, z, floor) && floorUnder(x, z, floor);
         if (!under) {
@@ -464,7 +501,8 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
         tick = dt;
         const lifts = actions.some(a => a.lift), pressed = lifts && !lifting;
         lifting = lifts;
-        // A or X uses what you stand at, and lifts you anywhere else.
+        // A or X uses what you stand at, and anywhere else you jump. With wings on, hold it and at
+        // the top of the jump you fly on up.
         if (!lifts) used = false;
         else if (pressed && !flying && panel.canPlay()) {
             used = true;
@@ -477,8 +515,11 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
         if (flying && !winged()) setDown();
         else if (used) { /* let go first */ } else if (lifts && hopping()) {
             if (pressed) flyStep(1);
-        } else if (lifts && (flying || canFly())) {
+        } else if (pressed && !flying && jumps()) {
+            jump();
+        } else if (lifts && (flying || canFly() && (rise === null ? !jumps() : rise <= 0))) {
             flying = true;
+            rise = null;
             halt();
             gliding = flyBy(0, 0, dt, true);
         }
@@ -508,6 +549,11 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
             gliding = true;
         } else if (route && !(blink && blink.act)) {
             follow(pace * 1.2);
+            gliding = true;
+        }
+
+        if (rise !== null) {
+            fall(dt);
             gliding = true;
         }
 
@@ -643,6 +689,15 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
         if (shown && shade < 0.5) showMarker(shown.landing);
     }
 
+    // Look at a controller and it says what its buttons do.
+    function drawLabels() {
+        const held = hands.map(({ input, pointer, aim }) => input && !input.hand && !table && !aim && !menu.holds(pointer) ? {
+            at: pointer.position,
+            lines: labelsFor({ side: input.handedness, alone: hands.filter(h => h.input).length === 1, moving, uses: !flying && panel.canPlay(), jumps: jumps(), flies: canFly(), flying })
+        } : null);
+        labels.update(held, head.local, head.turn);
+    }
+
     function showMarker({ x, z, up = 0 }, size = 1, ring = marker) {
         ring.scale.setScalar(size);
         ring.visible = true;
@@ -674,6 +729,7 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
                 table = at;
                 floor = 0;
                 flying = false;
+                rise = null;
                 hands.forEach(h => { h.aim = h.stick = null; });
                 halt();
                 edges.visible = false;
@@ -691,6 +747,8 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
         fitTable: () => { if (table) fitTable(); },
         floor: () => floor,
         flying: () => flying,
+        jumping: () => rise !== null,
+        labels: () => labels.shown(),       // for tests
         tips: () => hands.filter(h => h.input).map(h => h.tip),
         isSeated: () => Boolean(table),
         // Lends the headset to a game that has its own VR mode, until it gives it back.
@@ -722,6 +780,7 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
             const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'hand-tracking'] });
             arriving = { x, z, heading, up };
             flying = false;
+            rise = null;
             hops = walked = lift = shade = floor = 0;
             route = null;
             session.addEventListener('end', () => {
@@ -759,6 +818,7 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
             }
             panel.key(kind === 'controller' ? 'A' : '');
             panel.wings(flying || canFly(), flying);
+            panel.jumps(kind === 'hand' && jumps());
             panel.update(dt, head.local, head.yaw);
             menu.update(head.local, head.yaw);
             if (welcome) {
@@ -781,6 +841,7 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
                 hand.fingers.update(hand.input, frame, xr.getReferenceSpace());
             }
             drawPointing(dt);
+            drawLabels();
             if (table) table.update(dt, hands, actions.map(a => a.stick));
             runBlink(dt);
             wordsLeft = Math.max(0, wordsLeft - dt);

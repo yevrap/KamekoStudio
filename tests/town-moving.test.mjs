@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readSticks, lowMotion, isLowMotion, DEFAULT_MOVING, MOVING, snapTo } from '../shared/3d/moving.js';
+import { readSticks, lowMotion, isLowMotion, DEFAULT_MOVING, MOVING, snapTo, canJump } from '../shared/3d/moving.js';
+import { labelsFor } from '../shared/3d/vr-labels.js';
 import { reach, FULL } from '../shared/3d/reach.js';
 import { groundAt, groundToward, canStand, HALL } from '../shared/3d/town.js';
 
@@ -81,4 +82,25 @@ test('a bare hand pointing at the horizon still goes that way', () => {
   const spot = groundToward({ x: 0, y: 1.3, z: 5 }, { x: 0, y: 0.05, z: -1 });
   assert.ok(spot.ok && spot.z < 0 && canStand(spot.x, spot.z));
   assert.ok(!groundToward({ x: 0, y: 1.3, z: 5 }, { x: 0, y: 1, z: 0 }).ok, 'pointing straight up');
+});
+
+test('the cards beside the controllers say what each button does now', () => {
+  const now = { alone: false, moving: DEFAULT_MOVING, uses: false, jumps: true, flies: false, flying: false };
+  const says = more => Object.fromEntries(labelsFor({ ...now, side: 'right', ...more }));
+  assert.deepEqual(says(), { Stick: 'Turn', Trigger: 'Hop there', A: 'Jump', B: 'Menu' });
+  assert.equal(says({ side: 'left' }).X, 'Jump');
+  assert.match(says({ side: 'left' }).Stick, /^Walk/);
+  assert.match(says({ alone: true }).Stick, /Walk and turn/);
+  assert.equal(says({ uses: true, flies: true }).A, 'Use this');
+  assert.equal(says({ flies: true }).A, 'Jump, hold to fly');
+  assert.equal(says({ flies: true, jumps: false }).A, 'Hold to fly');
+  assert.equal(says({ flying: true }).A, 'Hold to go up');
+  assert.equal(says({ jumps: false }).A, undefined);
+  assert.equal(says({ side: 'left', moving: lowMotion(DEFAULT_MOVING, true), jumps: false }).Stick, 'Turn');
+});
+
+test('you jump unless you turned it off or only hop', () => {
+  assert.ok(canJump(DEFAULT_MOVING));
+  assert.ok(!canJump({ ...DEFAULT_MOVING, jump: 'off' }));
+  assert.ok(!canJump(lowMotion(DEFAULT_MOVING, true)));
 });

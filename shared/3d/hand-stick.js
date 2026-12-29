@@ -29,16 +29,17 @@ function createStick() {
 export function createHandSticks(rig) {
     const held = [createStick(), createStick()], waiting = createStick();
     waiting.group.scale.setScalar(0.6);
-    const label = board(THREE, 0.4, 0.1);
+    const label = board(THREE, 0.42, 0.15);
     const { g, texture } = label.userData;
-    rounded(g, 0, 0, 400, 100, 30, '#180f38e6');
+    rounded(g, 0, 0, 420, 150, 30, '#180f38e6');
     g.fillStyle = '#f1edff';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = `600 42px ${FONT}`;
-    g.fillText('Pinch, hold, push', 200, 53);
+    g.font = `600 38px ${FONT}`;
+    g.fillText('Quick pinch: hop', 210, 48);
+    g.fillText('Hold and push: walk', 210, 104);
     texture.needsUpdate = true;
-    label.position.set(0, 0.07, -FULL * 1.3);
+    label.position.set(0, 0.09, -FULL * 1.3);
     label.rotation.x = -0.7;
     label.renderOrder = 12;
     waiting.group.add(label);

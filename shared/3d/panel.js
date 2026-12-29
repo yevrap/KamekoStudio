@@ -14,12 +14,13 @@ export function createPanel(rig, actions) {
         { id: 'turnLeft', text: () => '↶ Turn', w: 0.13 },
         { id: 'down', text: () => '↓ Down', w: 0.13, when: () => aloft },
         { id: 'menu', text: () => 'Menu', w: 0.16 },
+        { id: 'jump', text: () => 'Jump', w: 0.13, when: () => jumps && !aloft },
         { id: 'up', text: () => '↑ Up', w: 0.13, when: () => wings },
         { id: 'turnRight', text: () => 'Turn ↷', w: 0.13 }
     ];
     const GAP = 0.012, HEIGHT = 0.08;
     const width = buttons.reduce((sum, b) => sum + b.w + GAP, GAP);
-    let indoors = false, wings = false, aloft = false, shown = [], span = [0, 0];      // the buttons there are now, and from where to where
+    let indoors = false, jumps = false, wings = false, aloft = false, shown = [], span = [0, 0];      // the buttons there are now, and from where to where
     function layOut() {
         shown = buttons.filter(b => !b.when || b.when());
         const all = shown.reduce((sum, b) => sum + b.w + GAP, GAP);
@@ -135,6 +136,14 @@ export function createPanel(rig, actions) {
             if (on === wings && up === aloft) return;
             wings = on;
             aloft = up;
+            layOut();
+            drawRow();
+        },
+
+        // Bare hands have no button to jump with, so there is one here.
+        jumps(on) {
+            if (on === jumps) return;
+            jumps = on;
             layOut();
             drawRow();
         },
