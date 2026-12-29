@@ -43,6 +43,7 @@ if (window.parent !== window) {
     saves: 'M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4',
     info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.5v.01',
     rules: 'M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13',
+    bag: 'M5 9.5h14V19a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19zM8.5 9.5V7a3.5 3.5 0 0 1 7 0v2.5M9.5 14h5v3h-5z',
     stats: 'M5 20v-7M12 20V4M19 20v-11',
     list: 'M9 6h11M9 12h11M9 18h11M4.5 6v.01M4.5 12v.01M4.5 18v.01',
     restart: 'M4 12a8 8 0 1 0 2.5-5.800M4 4v5h5',
@@ -1287,6 +1288,10 @@ if (window.parent !== window) {
     section('settings', 'Arcade').appendChild(ui.group([
       lookRow,
       !inGame && !document.getElementById('stats-page') && ui.action({ id: 'settings-stats-btn', icon: 'stats', label: 'Your stats', onClick: openStats }),
+      !inGame && !document.getElementById('town') && ui.action({ id: 'settings-bag-btn', icon: 'bag', label: 'Your bag', hint: 'What your character wears', onClick: function () {
+        closeSettings();
+        location.href = getGalleryPath().replace('index.html', '') + '3d.html?bag';
+      } }),
       ui.action({ id: 'settings-install-btn', icon: 'install', label: 'Install the arcade', onClick: openInstall }),
       ui.action({ id: 'settings-saves-btn', icon: 'saves', label: 'Export and import', hint: 'Move your saves to another device', onClick: function () { openSaves(); } }),
       about,
