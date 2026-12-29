@@ -2,7 +2,7 @@
 // a set of choices from look.js.
 import * as THREE from '../vendor/three-r185/three.module.min.js';
 import { COLOR, paint, shapes } from './paint.js';
-import { DEFAULT_LOOK } from './look.js';
+import { DEFAULT_LOOK, WINGS } from './look.js';
 
 export const NEIGHBORS = [
     { hair: 'tuft', hairColor: '#2a9d9a', topColor: '#ffd166', trim: '#fff8ee', legs: '#9c2850', shoes: '#3a1030' },
@@ -24,6 +24,7 @@ export function makePerson(look) {
 // Gives a person this look, in place of the one they had.
 export function dress(person, choices) {
     const look = { ...DEFAULT_LOOK, ...choices };
+    if (look.wings === 'on') Object.assign(look, { back: WINGS, backColor: look.wingsColor });
     person.traverse(o => { if (o.geometry) o.geometry.dispose(); });
     if (person.userData.paint) person.userData.paint.dispose();
     person.clear();
