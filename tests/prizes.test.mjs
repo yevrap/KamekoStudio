@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { THEMES, startOf } from '../shared/season.js';
-import { PRIZES, SKIES, SAVE_KEY, earned, tickets, owns, get, giveBack, isHere, shortBy, findPrize, findBoost, boostsOf, beginRun, endRun } from '../shared/prizes.js';
+import { PRIZES, SKIES, SAVE_KEY, earned, tickets, owns, get, giveBack, isHere, shortBy, findPrize, findBoost, boostsOf, picksOf, pickBoost, beginRun, endRun } from '../shared/prizes.js';
 import { combine } from '../shared/saves.js';
 import { LOOK_GROUPS, DEFAULT_LOOK, clean, shuffled } from '../shared/3d/look.js';
 import { cleanStyle, themeOf, DEFAULT_STYLE, THEMES as STYLES, FREE_PIECES } from '../shared/3d/style.js';
@@ -106,4 +106,21 @@ test('a boost is paid once, survives a closed page, and is gone after its run', 
   endRun('cellar', storage);
   assert.deepEqual([tickets(storage, now), boostsOf('cellar', storage)], [6, []]);
   assert.deepEqual(boostsOf('cellar', box(combine(storage.data, other))), [], 'an old copy brings them back');
+});
+
+test('what you pick for the next run waits unpaid, one for each place, until the run begins', () => {
+  const storage = box({ durak_wins: '10' });
+  pickBoost('cellar', 'side', '', storage);
+  assert.equal(storage.data[SAVE_KEY], undefined, 'picking nothing saves something');
+  pickBoost('cellar', 'hand', 'yoyo', storage);
+  pickBoost('cellar', 'side', 'jar', storage);
+  pickBoost('cellar', 'hand', 'hammer', storage);
+  const before = { ...storage.data };
+  assert.deepEqual([picksOf('cellar', storage), tickets(storage, now)], [{ hand: 'hammer', side: 'jar' }, 50]);
+  pickBoost('cellar', 'side', '', storage);
+  assert.deepEqual(picksOf('cellar', storage), { hand: 'hammer' });
+  assert.deepEqual(picksOf('cellar', box(combine(storage.data, before))), { hand: 'hammer' }, 'an old copy brings it back');
+  beginRun('cellar', [findBoost('cellar', 'hammer')], storage);
+  assert.deepEqual([picksOf('cellar', storage), tickets(storage, now)], [{}, 48]);
+  assert.deepEqual(picksOf('cellar', box({ [SAVE_KEY]: '{"picks":{"cellar":{"hand":"jar","side":"x"}}}' })), {});
 });

@@ -1728,7 +1728,7 @@ await test('town: a globe in the Workshop brings special weather, paid when you 
   assert(await page.$$eval('#hud button', all => !all.some(b => b.offsetHeight && /rain|weather/i.test(b.textContent))), 'the weather has a button outside');
   await press('globe-2', 'Stop the rain');
   const { on, left } = await saved('arcadeTown_weather');
-  assert(on === null && left.rain > 500, 'stopping it lost the time: ' + JSON.stringify(left));
+  assert(!on && left.rain > 500, 'stopping it lost the time: ' + JSON.stringify(left));
   await press('globe-2', 'Let it rain');
   await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('#hud:not([hidden])');
@@ -1737,6 +1737,52 @@ await test('town: a globe in the Workshop brings special weather, paid when you 
   await page.evaluate(() => { localStorage.setItem('prize_saves', '{"spent":99999}'); });
   await standAt(page, 'globe-3');
   await page.waitForFunction(() => /not enough tickets/.test(document.getElementById('play-name').textContent), { timeout: 5000 });
+  await page.evaluate(() => { for (const key of ['prize_saves', 'arcadeTown_weather', 'durak_wins']) localStorage.removeItem(key); });
+});
+
+await test('prizes: weather and dungeon items are picked with a tap over the town, and wait for you there', async page => {
+  await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.evaluate(() => { for (const key of ['prize_saves', 'arcadeTown_weather']) localStorage.removeItem(key); localStorage.setItem('durak_wins', '10'); });
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  await standAt(page, 'prizes');
+  await page.waitForFunction(() => arcadeTown.state().door === 'prizes', { timeout: 5000 });
+  await page.click('#play');
+  await page.waitForSelector('#game-layer iframe', { visible: true });
+  const shop = await (await page.$('#game-layer iframe')).contentFrame();
+  await shop.waitForSelector('[data-use=snow]');
+  const tag = id => shop.$eval(`[data-use=${id}] span`, s => s.textContent);
+  const tap = async id => {
+    await shop.$eval(`[data-use=${id}]`, b => b.scrollIntoView({ block: 'center' }));
+    await (await shop.$(`[data-use=${id}]`)).tap();
+  };
+  assert(await shop.evaluate(() => !document.querySelector('.site-header').offsetHeight && !document.getElementById('settings-hamburger-btn')?.offsetHeight), 'two bars, one under the other');
+  assert(await shop.$$eval('[data-use]', all => all.length === 7 && all.every(b => b.offsetHeight >= 44)), 'something with a price is too small to tap');
+  await tap('hammer');
+  await tap('yoyo');
+  await tap('jar');
+  assert(await tag('hammer') === '2 tickets' && await tag('yoyo') === '✓ Ready' && await tag('jar') === '✓ Ready', 'one for each place');
+  await tap('jar');
+  await tap('friend');
+  await tap('snow');
+  assert(await tag('jar') === '2 tickets' && await tag('snow') === '✓ Ready', 'a second tap does not put it back');
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('prize_saves')));
+  assert(!(await saved()).spent, 'paid for on the page');
+  await page.click('#game-close');
+  await page.waitForFunction(() => (JSON.parse(localStorage.getItem('prize_saves')) || {}).spent === 2, { timeout: 5000 }).catch(() => { throw new Error('the snow did not begin'); });
+  await goToCellar(page);
+  const has = await page.evaluate(() => { const { kit, side, armed, begun } = arcadeTown.cellar().run(); return [armed && kit, side, begun].join(); });
+  assert(has === 'yoyo,friend,false', 'you hold ' + has);
+  await page.evaluate(() => Object.assign(arcadeTown.spot, { x: 460, z: -5.2 }));
+  await page.waitForFunction(() => arcadeTown.cellar().run().fighting, { timeout: 10000 });
+  const { spent, picks } = await saved();
+  assert(spent === 6 && !picks.cellar.hand && !picks.cellar.side, 'after the fight began: ' + spent + JSON.stringify(picks));
+  await page.evaluate(() => { localStorage.setItem('prize_saves', '{"spent":99999}'); localStorage.removeItem('arcadeTown_weather'); });
+  await page.goto(TOWN.replace('3d.html', 'prizes.html'), { waitUntil: 'load' });
+  await page.waitForSelector('[data-use=rain]');
+  await page.click('[data-use=rain]');
+  assert(/to go/.test(await page.$eval('[data-use=rain] em', e => e.textContent)), 'it does not say what is missing');
   await page.evaluate(() => { for (const key of ['prize_saves', 'arcadeTown_weather', 'durak_wins']) localStorage.removeItem(key); });
 });
 
@@ -2590,7 +2636,7 @@ await test('town: in the cellar you take one thing for your hand and one for you
   await press('yoyo', 'Take the yo-yo');
   await press('hammer', 'Take the hammer');
   assert(await has() === 'hammer,friend', 'you hold ' + await has());
-  assert(await saved() === null, 'it is paid for before the fight');
+  assert(!(await saved()).spent, 'it is paid for before the fight');
   await page.evaluate(() => Object.assign(arcadeTown.spot, { x: 460, z: -5.2 }));
   await until(() => arcadeTown.cellar().run().fighting, 'no fight');
   assert((await saved()).spent === 4, 'paid: ' + JSON.stringify(await saved()));

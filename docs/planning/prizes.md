@@ -44,6 +44,7 @@ Yev, 2026-12-29: "there should be something consumable i can buy. maybe boosts t
 
 - **Another way to play, not a better one.** Each gives something and takes something away, and says both before you pay.
 - **Few at a time.** One for each place, two places in the cellar.
+- **Anything with a price can be tapped.** Yev, 2026-12-29, about these on the Prizes page: "What’s going on here? I can’t click on them". They only described what the stands in the cellar have. Now a tap there picks one, which waits in the cellar (`pickBoost()`), and another puts it back. The weather below works the same.
 - **Paid when the run really begins,** and never lost to a closed page: they stay until that run is over.
 - **Not in the Wardrobe.** What you wear is only looks.
 
@@ -53,7 +54,7 @@ The price is low because tickets come only from levels and medals: a season leve
 
 Yev, 2026-12-29: "there should be something consumable i can buy. maybe ... special weather on a timer". Three globes stand in the Workshop: Snowfall, which lies on everything, Sun shower, with a rainbow, and Falling stars, some of which land near you. Each is 2 tickets for ten minutes. All of this is Claude's proposal (p3-64).
 
-- **In the Workshop only,** where everything about the town is changed. Outside there is no button and no clock, only a line when it begins and ends. Yev, the same day: "Less is more".
+- **At the globes, or with a tap on the Prizes page.** Outside there is no button and no clock, only a line when it begins and ends. Yev, the same day: "Less is more".
 - **Only time outside in the town counts.** Games, rooms, menus and a closed page use up none of it.
 - **Stop it and go on later.** The globe keeps the minutes that are left, and says how many.
 - **Paid when you walk out into it.** Until then it can be put back.

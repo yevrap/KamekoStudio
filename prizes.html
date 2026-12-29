@@ -16,7 +16,7 @@
     <script>if (window.top !== window) document.documentElement.classList.add('in-town');</script>
     <style>
         /* Opened from the 3D town, which has its own way back */
-        .in-town .site-header nav, .in-town a.button { display: none; }
+        .in-town a.button { display: none; }
         [hidden] { display: none !important; }
         .button {
             display: inline-flex;
@@ -71,11 +71,15 @@
         .prize.mine span { background: none; color: var(--go); }
         @media (hover: hover) { .prize:hover { background: var(--panel-hover); box-shadow: 0 0 0 3px var(--pick), var(--shadow); } }
         .prize:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--pick), var(--shadow); }
-        .boosts { list-style: none; padding: 0.4rem 1rem; }
-        .boosts li { display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 0.8rem; align-items: center; padding: 0.65rem 0; font-size: 0.92rem; line-height: 1.4; }
-        .boosts li + li { border-top: 1px solid var(--edge); }
-        .boosts p { color: var(--text-muted); }
+        .boosts { overflow: hidden; }
+        .boosts button { display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 0.8rem; align-items: center; width: 100%; padding: 0.75rem 1rem; border: 0; background: none; color: var(--text); font: inherit; font-size: 0.92rem; line-height: 1.4; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+        .boosts button:active { background: var(--track); }
+        @media (hover: hover) { .boosts button:hover { background: var(--panel-hover); } }
+        .boosts button:focus-visible { outline: 3px solid var(--pick); outline-offset: -3px; }
+        .boosts button + button { border-top: 1px solid var(--edge); }
+        .boosts em { font-style: normal; color: var(--text-muted); }
         .boosts span { grid-area: 1 / 2 / 3; padding: 2px 9px; border-radius: 6px; background: #ffd166; color: #3a1030; font-size: 0.8rem; font-weight: 700; }
+        .boosts .mine span { background: none; color: var(--go); }
         h2 small { display: block; margin-top: 0.15rem; font-size: 0.86rem; font-weight: 500; }
 
         /* ── One prize ────────────────────────────────── */
@@ -139,8 +143,8 @@
         <section id="seasonShelf"><h2></h2><div class="shelf"></div></section>
         <section id="alwaysShelf"><h2>Always here</h2><div class="shelf"></div></section>
         <section id="pastShelf"><h2>From earlier seasons</h2><div class="shelf"></div></section>
-        <section id="boosts"><h2>For one run<small>In the cellar under the Lab, in the 3D town: one for your hand, one for your side. You take them there, and pay when the first fight begins.</small></h2><ul class="panel boosts" id="runs"></ul></section>
-        <section id="weather"><h2>Weather for the town<small>Ten minutes of it, counted only while you are outside. A globe for each stands in the Workshop, in the 3D town, and you can stop it and go on later.</small></h2><ul class="panel boosts" id="skies"></ul></section>
+        <section id="boosts"><h2>For one run in the dungeon<small>It’s under the Lab, in the 3D town. Pick one for your hand and one for your side. You pay when the first fight begins.</small></h2><div class="panel boosts" id="runs"></div></section>
+        <section id="weather"><h2>Weather for the town<small>Ten minutes outside in the 3D town. It starts when you walk out there, and you pay then. Tap it again to stop it.</small></h2><div class="panel boosts" id="skies"></div></section>
         <section><h2 id="next"></h2></section>
     </main>
 
@@ -155,9 +159,10 @@
 
     <script type="module">
         import { MEDALS, LEVEL_TICKETS, seasonAt, themeOf, startOf } from './shared/season.js';
-        import { PRIZES, BOOSTS, WEATHERS, TICKET, earned, tickets, ticketText, shortBy, owns, paidFor, get, giveBack, isHere, sky, setSky } from './shared/prizes.js';
+        import { PRIZES, BOOSTS, WEATHERS, TICKET, findBoost, picksOf, pickBoost, earned, tickets, ticketText, shortBy, owns, paidFor, get, giveBack, isHere, sky, setSky } from './shared/prizes.js';
         import { loadLook, saveLook, hasOn, putOn, putOff } from './shared/3d/look.js';
         import { loadStyle, saveStyle } from './shared/3d/style.js';
+        import { makeWeather } from './shared/3d/weather.js';
         import { STANDS } from './shared/3d/town.js';
         import { createStudio, keepPortrait } from './shared/3d/portrait.js';
 
@@ -249,11 +254,42 @@
             $('count').textContent = ticketText(tickets());
             paintYou();
         }
-        $('runs').innerHTML = BOOSTS.map(b => `<li><strong>${b.name}</strong><p>${b.gives}, but ${b.takes}.</p><span>${ticketText(b.price)}</span></li>`).join('');
-        $('skies').innerHTML = WEATHERS.map(w => `<li><strong>${w.name}</strong><p>${w.about}.</p><span>${ticketText(w.price)}</span></li>`).join('');
+        /* ── Things you use up: a tap picks one, another puts it back ── */
+
+        const weather = makeWeather();
+        const unpaid = () => weather.now() && !weather.minutes(weather.now()) ? weather.now() : null;
+        // What is left once everything you picked is paid for. except: what a tap would replace.
+        const free = except => tickets() - Object.values(picksOf(except?.game || 'cellar')).map(id => findBoost('cellar', id)).filter(b => b.place !== except?.place).reduce((sum, b) => sum + b.price, 0)
+            - (unpaid() && !WEATHERS.includes(except) ? WEATHERS.find(w => w.id === unpaid()).price : 0);
+        const row = (id, name, text, tag, on) => `<button type="button" data-use="${id}" aria-pressed="${on}"${on ? ' class="mine"' : ''}><strong>${name}</strong><em>${text}</em><span>${tag}</span></button>`;
+        function drawUses(no) {
+            const picks = picksOf('cellar'), sorry = thing => shortBy(thing) || 'Your last tickets are for what you picked.';
+            $('runs').innerHTML = BOOSTS.map(b => {
+                const on = picks[b.place] === b.id;
+                return row(b.id, b.name, b === no ? sorry(b) : on ? 'Waiting for you in the dungeon.' : `${b.gives}, but ${b.takes}.`, on ? '✓ Ready' : ticketText(b.price), on);
+            }).join('');
+            $('skies').innerHTML = WEATHERS.map(w => {
+                const on = weather.now() === w.id, left = weather.minutes(w.id);
+                return row(w.id, w.name, w === no ? sorry(w) : on ? 'Go outside in the town to see it.' : `${w.about}.`, on ? (left ? `✓ On, ${left} min` : '✓ Ready') : left ? `${left} min left` : ticketText(w.price), on);
+            }).join('');
+        }
+        for (const list of [$('runs'), $('skies')]) list.addEventListener('click', e => {
+            const id = e.target.closest('button')?.dataset.use;
+            if (!id) return;
+            weather.load();
+            const thing = [...BOOSTS, ...WEATHERS].find(t => t.id === id), boost = BOOSTS.includes(thing);
+            const on = boost ? picksOf('cellar')[thing.place] === id : weather.now() === id;
+            const can = on || !boost && weather.minutes(id) || free(thing) >= thing.price;
+            if (can && boost) pickBoost('cellar', thing.place, on ? '' : id);
+            else if (can) weather.toggle(id);
+            drawUses(can ? null : thing);
+            list.querySelector(`[data-use="${id}"]`).focus({ preventScroll: true });
+        });
         function draw() {
             const now = seasonAt(), here = PRIZES.filter(p => isHere(p)), got = earned();
             drawTop();
+            weather.load();
+            drawUses();
             $('how').innerHTML = `<li><b>${LEVEL_TICKETS}</b> for each season level you clear</li>
                 <li><b>${MEDALS.map(m => m.tickets).join(', ')}</b> for a bronze, silver or gold medal, in a game or a season</li>
                 <li>So far: ${got.total.toLocaleString('en-US')}. What you won before tickets existed counts.</li>

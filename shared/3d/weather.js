@@ -22,20 +22,25 @@ const LOOKS = {
 export const weathered = (style, id) => id ? { ...style, ...LOOKS[id](style) } : style;
 
 export function makeWeather(storage = localStorage) {
-    let on = null, unsaved = 0;
-    const left = {};
-    try {
-        const saved = JSON.parse(storage.getItem(SAVED));
-        for (const { id } of WEATHERS) if (saved.left[id] > 0) left[id] = Math.min(LASTS, Number(saved.left[id]));
-        if (left[saved.on]) on = saved.on;
-    } catch { /* clear skies */ }
-    // One that isn't paid for yet is not saved: you pay when you walk out into it.
+    let on = null, left = {}, unsaved = 0;
+    // on may be one that isn't paid for yet: you pay when you walk out into it.
     const save = () => {
         unsaved = 0;
-        try { storage.setItem(SAVED, JSON.stringify({ on: left[on] > 0 ? on : null, left })); } catch { /* it runs anyway */ }
+        try { storage.setItem(SAVED, JSON.stringify({ on: on || '', left })); } catch { /* it runs anyway */ }
     };
     const priceOf = id => WEATHERS.find(w => w.id === id).price;
-    return {
+    const weather = {
+        /** What is saved, which the Prizes page may have changed. */
+        load() {
+            on = null;
+            left = {};
+            unsaved = 0;
+            try {
+                const saved = JSON.parse(storage.getItem(SAVED));
+                if (WEATHERS.some(w => w.id === saved.on)) on = saved.on;
+                for (const { id } of WEATHERS) if (saved.left[id] > 0) left[id] = Math.min(LASTS, Number(saved.left[id]));
+            } catch { /* clear skies */ }
+        },
         now: () => on,
         minutes: id => Math.ceil((left[id] || 0) / 60),
         canHave: id => on === id || left[id] > 0 || tickets(storage) >= priceOf(id),
@@ -52,6 +57,7 @@ export function makeWeather(storage = localStorage) {
             if (!(left[on] > 0)) {
                 if (!spend(priceOf(on), storage)) {
                     on = null;
+                    save();
                     return 'short';
                 }
                 left[on] = LASTS;
@@ -69,4 +75,6 @@ export function makeWeather(storage = localStorage) {
             return null;
         }
     };
+    weather.load();
+    return weather;
 }

@@ -16,7 +16,7 @@
     <script>if (window.top !== window) document.documentElement.classList.add('in-town');</script>
     <style>
         /* Opened from the 3D town, which has its own way back */
-        .in-town .site-header nav, .in-town a.to-game { display: none; }
+        .in-town a.to-game { display: none; }
         /* In VR the page is a picture, slow to draw and without layers: under an open medal there is nothing */
         .in-town:has(#one[open]) body > :not(#one) { display: none !important; }
         .top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 48px; margin-bottom: 1rem; color: var(--sky-text); }

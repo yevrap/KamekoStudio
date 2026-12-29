@@ -131,8 +131,9 @@ function bubbleJar(material) {
 }
 
 // lamp: the light indoors, a color that follows the time of day. host: { say(words), glitter(x, y, z, n),
-// hurt(dx, dz), out(), changed(), began(), kept() }. began: the first fight, when what you took is
-// paid for. kept: { hand, side } of a run that a closed page cut short, or null.
+// hurt(dx, dz), out(), changed(), began(), kept(), picked() }. began: the first fight, when what you took is
+// paid for. kept: { hand, side } of a run that a closed page cut short, or null. picked: the same
+// of what you chose and haven't paid for.
 export function buildCellar(scene, lamp, host) {
     const stone = paint(), bright = new THREE.MeshBasicMaterial({ vertexColors: true });
     const all = new THREE.Group();
@@ -362,6 +363,13 @@ export function buildCellar(scene, lamp, host) {
         lid.rotation.x += ((run.opened ? -1.7 : 0) - lid.rotation.x) * (1 - Math.exp(-dt * 6));
     }
 
+    // What you picked before you came down, here or on the Prizes page.
+    function pickUp() {
+        const { hand, side } = host.picked();
+        if (hand || run.armed) run.arm(hand || 'joystick');
+        run.beside(side || null);
+    }
+
     const cellar = {
         room: all,
         run: () => run,
@@ -370,7 +378,7 @@ export function buildCellar(scene, lamp, host) {
         // Going down. Whatever you made quiet before you went up stays quiet; after the chest, or
         // when your hearts ran out, it all begins again.
         begin() {
-            if (run && !run.over && !run.opened) return;
+            if (run && !run.over && !run.opened) return void (run.begun || pickUp());
             for (const f of [...bodies.keys()]) forget(f);
             run = createRun();
             const had = host.kept();
@@ -378,7 +386,7 @@ export function buildCellar(scene, lamp, host) {
                 run.arm(had.hand);
                 run.beside(had.side);
                 run.begun = true;
-            }
+            } else pickUp();
             lid.rotation.x = 0;
         },
         // You are somewhere else.
