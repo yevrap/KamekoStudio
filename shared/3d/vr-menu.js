@@ -35,8 +35,8 @@ const MENU_HELP = {
 
 // places: [{ id, text, group, here }]. go(id) takes you to one. moving: { get, set }.
 // music: { isOn, toggle }. effects: { isOn, set }. kind(): 'hand' or 'controller'. seated(): a game's tabs are there too,
-// and one of them is called Settings. arranged: { isUsual, reset }: where the games stand. stats: { text, open }: your numbers, and the page with all of them.
-export function townTabs({ stats, arranged, places, go, moving, music, effects, kind, seated = () => false }) {
+// and one of them is called Settings. wings: { has, isOn, set }: the golden ones. arranged: { isUsual, reset }: where the games stand. stats: { text, open }: your numbers, and the page with all of them.
+export function townTabs({ stats, arranged, wings, places, go, moving, music, effects, kind, seated = () => false }) {
     const onOff = (key, label, isOn, set) => ({ key, label, options: [['off', 'Off', false], ['on', 'On', true]]
         .map(([value, text, on]) => ({ value, text, on: isOn() === on, act: () => { if (isOn() !== on) set(on); } })) });
 
@@ -53,6 +53,7 @@ export function townTabs({ stats, arranged, places, go, moving, music, effects, 
             const now = moving.get();
             return {
                 fields: [
+                    ...wings.has() ? [onOff('wings', 'Golden wings', wings.isOn, wings.set)] : [],
                     onOff('music', 'Music', music.isOn, music.toggle),
                     onOff('effects', 'Sounds', effects.isOn, effects.set),
                     onOff('lowMotion', 'Low motion', () => isLowMotion(moving.get()), on => moving.set(lowMotion(moving.get(), on))),

@@ -36,6 +36,8 @@ Yev asked for the currency and the feeling. The name, the prices, the prizes and
 - **The balance is worked out, not stored.** It is what your levels and medals earned, less what your prizes cost, so nothing can be counted twice.
 - **Two devices put together keep every prize from both.** If that costs more than you earned, the difference is forgiven.
 
+- **One prize can be found too.** The golden wings cost 80 tickets or all seven golden picks in the town. What tickets paid for can be given back; what you found stays yours.
+
 ## Changing it
 
 `PRIZES` in `shared/prizes.js` lists everything; `tests/prizes.test.mjs` checks each one can be drawn and that every season has its two. `people.js` in `shared/3d/` draws what you wear, `pieces.js` the decorations, `air.js` what drifts by, and `shared/settings.css` the skies. What tickets are worth is in `shared/season.js`: `LEVEL_TICKETS` and `MEDALS`. The prices were chosen by counting what can be earned, not from play, so expect to tune them.

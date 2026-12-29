@@ -2023,6 +2023,191 @@ await test('town: pushing without getting anywhere offers the way back to the sq
   await home();
 });
 
+// The golden wings are yours once every golden pick is found.
+const wearWings = async (page, on = true) => {
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.evaluate(on => {
+    localStorage.setItem('arcadeTown_picks', JSON.stringify(on ? { square: 1, steps: 1, corner: 1, tank: 1, awning: 1, garden: 1, porch: 1 } : {}));
+    localStorage.setItem('arcadeTown_look', JSON.stringify(on ? { back: 'skywings' } : {}));
+  }, on);
+  await page.reload({ waitUntil: 'load' });
+};
+const noWings = page => page.evaluate(() => { localStorage.removeItem('arcadeTown_picks'); localStorage.removeItem('arcadeTown_look'); localStorage.removeItem('small_finds'); });
+
+await test('town: with the golden wings you jump twice to fly, hold on to rise, and always land', async page => {
+  await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
+  const until = (test, what, arg) => page.waitForFunction(test, { timeout: 25000 }, arg).catch(async () => { throw new Error(what + ', at ' + await page.evaluate(() => JSON.stringify(arcadeTown.spot))); });
+  const twice = async () => {
+    await page.keyboard.down('Space');
+    await sleep(250);
+    await page.keyboard.up('Space');
+    await sleep(60);
+    await page.keyboard.down('Space');
+  };
+  // Without them, jumping twice is a jump.
+  await wearWings(page, false);
+  await page.waitForSelector('#hud:not([hidden])');
+  await twice();
+  await sleep(1500);
+  assert(await page.evaluate(() => arcadeTown.spot.up) < 2, 'you fly without wings');
+  await page.keyboard.up('Space');
+
+  await wearWings(page);
+  await page.waitForSelector('#hud:not([hidden])');
+  await twice();
+  await until(() => arcadeTown.spot.up > 9, 'holding Jump does not lift you');
+  await page.keyboard.down('ArrowUp');
+  await until(() => arcadeTown.spot.z < -14, 'you did not fly over the arcade');
+  assert(await page.evaluate(() => arcadeTown.spot.up) > 4.7 && !await page.evaluate(() => (localStorage.getItem('small_finds') || '').includes('town-roof')), 'flying over the roof counts as climbing it');
+  await page.keyboard.up('Space');
+  await until(() => arcadeTown.spot.z < -36, 'you did not fly on over the garden');
+  await page.keyboard.up('ArrowUp');
+  // Over a house now. Let go of everything, and you glide to somewhere you can stand.
+  await until(() => { const { x, z, up } = arcadeTown.spot; return z > -35.2 && up < 5 && (window.same = Math.hypot(x - (window.at || {}).x, z - (window.at || {}).z, up - (window.at || {}).up) < 0.001 ? (window.same || 0) + 1 : 0, window.at = { x, z, up }, window.same > 20); }, 'you did not land by yourself');
+  // The button takes them off, and puts them on again.
+  await page.evaluate(() => Object.assign(arcadeTown.spot, { x: 0, z: 4, up: 0 }));
+  await page.waitForSelector('#wings:not([hidden])');
+  const clear = await page.evaluate(() => {
+    const [a, b, c] = ['wings', 'jump', 'mini'].map(id => document.getElementById(id).getBoundingClientRect());
+    return a.width >= 44 && a.bottom <= b.top && a.top >= c.bottom && a.right <= innerWidth;
+  });
+  assert(clear, 'the wings button is in the way of another');
+  await page.tap('#wings');
+  assert(await page.evaluate(() => JSON.parse(localStorage.getItem('arcadeTown_look')).back) === 'none', 'the button did not take them off');
+  await page.tap('#wings');
+  assert(await page.evaluate(() => JSON.parse(localStorage.getItem('arcadeTown_look')).back) === 'skywings', 'the button did not put them on');
+  // The Jump button under a thumb does it too.
+  await page.evaluate(() => Object.assign(arcadeTown.spot, { x: 0, z: 4, up: 0 }));
+  await sleep(300);
+  await page.tap('#jump');
+  await sleep(150);
+  const at = await page.$eval('#jump', e => { const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; });
+  const thumb = await page.touchscreen.touchStart(...at);
+  await until(() => arcadeTown.spot.up > 4, 'the Jump button does not lift you');
+  await thumb.end();
+  await until(() => arcadeTown.spot.up === 0, 'letting go of the button did not bring you down');
+  // The last pick brings them.
+  await page.evaluate(() => {
+    const picks = JSON.parse(localStorage.getItem('arcadeTown_picks'));
+    delete picks.square;
+    localStorage.setItem('arcadeTown_picks', JSON.stringify(picks));
+    localStorage.removeItem('arcadeTown_look');
+  });
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  assert(await page.$eval('#wings', e => e.hidden), 'the wings are there before the last pick');
+  await page.evaluate(() => Object.assign(arcadeTown.spot, { x: 3.6, z: 5, up: 0 }));
+  await page.tap('#jump');
+  await page.waitForSelector('#wings.new:not([hidden])', { timeout: 5000 });
+  await noWings(page);
+});
+
+await test('town: E or a controller’s button uses what you stand at, and the button on the screen says which', async page => {
+  await page.evaluateOnNewDocument(() => {
+    window.pad = null;
+    navigator.getGamepads = () => [window.pad];
+    window.press = button => { window.pad = { id: 'Xbox', mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: i === button })) }; };
+  });
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  const go = (x, z) => page.evaluate((x, z) => Object.assign(arcadeTown.spot, { x, z, up: 0 }), x, z);
+  const says = (id, key, words) => page.waitForFunction((id, key, words) => {
+    const b = document.getElementById(id), k = b.querySelector('kbd');
+    return b.offsetWidth > 0 && b.textContent.includes(words) && (key ? k.offsetWidth > 0 && k.dataset.now === key : !k.offsetWidth);
+  }, { timeout: 5000 }, id, key, words).catch(async () => { throw new Error(`#${id} does not say ${key} ${words}: ` + await page.$eval('#' + id, b => b.outerHTML)); });
+  const played = (name, n) => page.waitForFunction((name, n) => arcadeTown.wonders.played[name] === n, { timeout: 5000 }, name, n).catch(() => { throw new Error(name + ' did nothing'); });
+  // A lamp, by key and by controller.
+  await go(-1.8, 8.8);
+  await says('play', 'E', 'Tap the lamp');
+  await page.keyboard.press('e');
+  await played('lamp 1', 1);
+  await page.evaluate(() => press(0));
+  await played('lamp 1', 2);
+  await says('play', 'A', 'Tap the lamp');
+  await page.evaluate(() => press(-1));
+  // A cabinet: moving the game too.
+  const at = await page.evaluate(() => { const d = arcadeTown.doors.find(d => d.cabinet); return [d.x, d.z]; });
+  await go(...at);
+  await says('shift-move', 'X', 'Move this game');
+  await page.evaluate(() => press(2));
+  await says('shift-move', 'X', 'Cancel');
+  await page.evaluate(() => press(-1));
+  await page.keyboard.press('g');
+  await says('shift-move', 'G', 'Move this game');
+  // A thumb sees no keys.
+  await page.evaluate(() => dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' })));
+  await says('play', '', '');
+});
+
+await test('town: in VR A presses Play where you stand at something, and lifts you anywhere else', async page => {
+  await wearHeadset(page);
+  await wearWings(page);
+  await page.waitForSelector('#start .vr-button', { visible: true });
+  await page.evaluate(() => quest.position.set(0, 1.6, 0));
+  await page.click('#start .vr-button');
+  await page.waitForFunction(() => arcadeTown.state().inVR, { timeout: 5000 });
+  await sleep(500);
+  await page.evaluate(() => { arcadeTown.vr.menu.press('close'); const d = arcadeTown.doors.find(d => d.game.slug === 'pond'); arcadeTown.vr.goTo({ x: d.x, z: d.z + 3.2 }); });
+  await page.waitForFunction(() => arcadeTown.vr.panel.canPlay(), { timeout: 8000 });
+  await page.evaluate(() => quest.controllers.right.updateButtonValue('a-button', 1));
+  await page.waitForFunction(() => arcadeTown.wonders.played.pond === 1, { timeout: 5000 });
+  await sleep(600);
+  assert(await page.evaluate(() => arcadeTown.spot.up) < 0.1, 'A lifted you while it was still held for the pond');
+  await page.evaluate(() => quest.controllers.right.updateButtonValue('a-button', 0));
+  await noWings(page);
+});
+
+await test('town: in VR the wings lift you by a button, in blinks for hands and low motion, and set you down', async page => {
+  await wearHeadset(page);
+  await wearWings(page);
+  await page.waitForSelector('#start .vr-button', { visible: true });
+  await page.evaluate(() => quest.position.set(0, 1.6, 0));
+  await page.click('#start .vr-button');
+  await page.waitForFunction(() => arcadeTown.state().inVR, { timeout: 5000 });
+  await sleep(500);
+  const up = () => page.evaluate(() => arcadeTown.spot.up);
+  const until = (test, what) => page.waitForFunction(test, { timeout: 15000 }).catch(async () => { throw new Error(what + ', at ' + await page.evaluate(() => JSON.stringify(arcadeTown.spot))); });
+  const press = async id => { await page.evaluate(id => arcadeTown.vr.panel.press(id), id); await sleep(700); };
+  await page.evaluate(() => arcadeTown.vr.menu.press('close'));
+  // A held rises. Let go, and you hang there.
+  await page.evaluate(() => quest.controllers.right.updateButtonValue('a-button', 1));
+  await until(() => arcadeTown.spot.up > 2, 'A does not lift you');
+  await page.evaluate(() => quest.controllers.right.updateButtonValue('a-button', 0));
+  await sleep(300);
+  const high = await up();
+  await sleep(800);
+  assert(Math.abs(await up() - high) < 0.01, 'you sink by yourself in VR');
+  const eyes = await page.evaluate(() => arcadeTown.vr.head.position.y);
+  assert(Math.abs(eyes - 1.6 - high) < 0.05, 'your eyes are not up there');
+  // The stick flies you on.
+  const z = await page.evaluate(() => arcadeTown.spot.z);
+  await page.evaluate(() => quest.controllers.left.updateAxes('thumbstick', 0, -1));
+  await until(() => arcadeTown.spot.z < 3, 'the stick does not fly you');
+  await page.evaluate(() => quest.controllers.left.updateAxes('thumbstick', 0, 0));
+  assert(await up() > 1.9 && z > 3, 'flying on dropped you');
+  // The buttons below your view: up, and down until you stand.
+  await press('up');
+  assert(await up() > high + 2.5, 'Up did not lift you');
+  for (let n = 0; n < 5 && await up() > 0; n++) await press('down');
+  assert(await up() === 0 && !await page.evaluate(() => arcadeTown.vr.flying()), 'Down did not set you on the ground');
+  // The menu takes them off and puts them on.
+  for (const [now, back] of [['off', 'none'], ['on', 'skywings']]) {
+    await page.evaluate(now => { arcadeTown.vr.menu.open(null, 'settings'); arcadeTown.vr.menu.press('wings ' + now); arcadeTown.vr.menu.press('close'); }, now);
+    assert(await page.evaluate(() => JSON.parse(localStorage.getItem('arcadeTown_look')).back) === back, 'the menu did not turn the wings ' + now);
+  }
+  // Low motion goes in blinks only.
+  await page.evaluate(() => { arcadeTown.vr.menu.open(null, 'settings'); arcadeTown.vr.menu.press('lowMotion on'); arcadeTown.vr.menu.press('close'); });
+  await sleep(300);
+  await page.evaluate(() => quest.controllers.right.updateButtonValue('a-button', 1));
+  await sleep(1500);
+  assert(await up() === 3, 'low motion does not go up in one step: ' + await up());
+  await page.evaluate(() => quest.controllers.right.updateButtonValue('a-button', 0));
+  await page.evaluate(() => { arcadeTown.vr.menu.open(null, 'go'); arcadeTown.vr.menu.press('go square'); });
+  await until(() => arcadeTown.spot.up === 0, 'the menu left you in the air');
+  await page.evaluate(() => localStorage.removeItem('arcadeTown_moving'));
+  await noWings(page);
+});
+
 await test('town: in VR you hop up the steps by pointing, with a controller or a bare hand, and walking never drops you', async page => {
   await wearHeadset(page);
   await page.goto(TOWN, { waitUntil: 'load' });

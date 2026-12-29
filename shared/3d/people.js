@@ -59,6 +59,13 @@ export function dress(person, choices) {
         .tube(look.top === 'overalls' ? look.trim : look.topColor, 0.06 * wide, 0.07 * wide, 0.34, 0, -0.17, 0)
         .ball(look.skin, 0.07, 0, -0.38, 0), x, 1.03, 0);
     person.userData.limbs = { left: leg(-legOut), right: leg(legOut), leftArm: arm(-armOut), rightArm: arm(armOut) };
+    // The flying wings move by themselves, so they are two parts of their own.
+    person.userData.wings = look.back !== 'skywings' ? null : [-1, 1].map(side => {
+        const wing = part(featherWing(look.backColor, side), side * 0.05, 0.96, (look.body === 'blocky' ? 0.16 : hem - 0.02) + 0.04);
+        wing.userData.side = side;
+        return wing;
+    });
+    flap(person, 0, 0);
     stride(person, 0, 0);
     return person;
 }
@@ -132,6 +139,29 @@ function between(a, b, r) {
     const from = new THREE.Vector3(...a), to = new THREE.Vector3(...b), way = to.clone().sub(from);
     return new THREE.CylinderGeometry(r, r, way.length(), 6)
         .applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), way.normalize())).translate(...from.add(to).multiplyScalar(0.5).toArray());
+}
+
+// Two rows of feathers along a curved edge, measured from where the wing meets the back.
+// drawBack leaves it out: look.back === 'skywings' is drawn in dress().
+function featherWing(color, side) {
+    const s = shapes();
+    const feather = (c, length, x, y, tilt, out) => s.add(c, new THREE.SphereGeometry(1, 10, 7).scale(0.06, length / 2, 0.018)
+        .translate(0, -length / 2, 0).rotateZ(tilt).translate(x, y, out).scale(side, 1, 1));
+    for (let i = 0; i < 7; i++) {
+        const t = i / 6, x = 0.08 + t * 0.5, y = 0.06 + Math.sin(t * 2.2) * 0.26;
+        feather(color, 0.34 + t * 0.26, x, y, 0.25 + t * 0.75, 0);
+        if (i < 6) feather(COLOR.cream, 0.2 + t * 0.13, x + 0.02, y + 0.01, 0.25 + t * 0.75, 0.022);
+        s.ball(color, 0.05, side * x, y, 0.005, 1.1, 0.9, 0.7);
+    }
+    return s;
+}
+
+// Wings folded back at rest, 0, or spread and beating, 1.
+export function flap(person, time, amount) {
+    for (const wing of person.userData.wings || []) {
+        const { side } = wing.userData, beat = Math.sin(time * 9) * 0.45 * amount;
+        wing.rotation.set(0, -side * (0.95 - 0.8 * amount - beat * 0.4), side * (beat - 0.25 * (1 - amount)));
+    }
 }
 
 function drawBack(s, look, hem) {
