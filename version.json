@@ -1,8 +1,12 @@
 {
-  "version": 170,
+  "version": 171,
   "buildDate": "2026-12-29",
-  "timestamp": 1798517237820,
+  "timestamp": 1798517777231,
   "news": [
+    {
+      "version": 171,
+      "text": "Materials Run: the Trail, six boards with a way out of each and an end."
+    },
     {
       "version": 170,
       "text": "The 3D town: backing out of a building no longer takes you back in"
@@ -38,10 +42,6 @@
     {
       "version": 162,
       "text": "The update message closes with ×, Esc or a tap anywhere"
-    },
-    {
-      "version": 161,
-      "text": "Golden wings: find all seven golden picks in the town and fly. And E, or A on a controller, uses what you stand at"
     }
   ]
 }

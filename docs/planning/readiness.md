@@ -15,7 +15,7 @@ So the score counts what Yev has made, not what works. Shapes and sounds made in
 | Game | Yev's | Pieces to make | Code still owed |
 |---|---|---|---|
 | River Run | **0 of 5** | Cover ◐ · boat ◐ · rock, log, floe, snapper and crate of shots ◐ · water, banks and sky ◐ · 2 sounds · visitors ◐ (part of the water, not counted apart) | – |
-| Materials Run | **0 of 5** | Cover ◐ · 4 grounds ◐ · player ◐ · enemy and target ◐ · 9 sounds | – |
+| Materials Run | **0 of 5** | Cover ◐ · 4 grounds ◐ · player ◐ · enemy, target and way out ◐ · 11 sounds | – |
 | Keypad Quest | **0 of 5** | Cover ◐ · 4 towers ◐ · enemy ◐ · track and backdrop ◐ · 6 sounds | – |
 | Maze Warden | **0 of 5** | Cover ◐ · 3 towers ◐ · enemies ◐ · board and core ◐ · 15 sounds | – |
 | Pachinko Bazaar | **0 of 5** | Cover ◐ · board ◐ · orb ◐ · 9 bazaar items ◐ · 5 sounds | – |

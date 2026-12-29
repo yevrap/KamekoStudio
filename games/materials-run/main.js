@@ -9,6 +9,11 @@ document.addEventListener('DOMContentLoaded', () => {
     dom.gridElement = document.getElementById('game-grid');
     dom.gameContainer = document.getElementById('game-container');
     dom.playerElement = document.getElementById('player');
+    for (const [name, id] of Object.entries({
+        trailText: 'trailText', trailParts: 'trailParts', spares: 'spares', spareCount: 'spareCount', trailNumber: 'trail-number', trailsCrossed: 'trails-crossed',
+        boardOverlay: 'board-overlay', boardTitle: 'board-title', boardParts: 'boardParts', boardNext: 'board-next', boardHint: 'board-hint', perks: 'perks', endParts: 'endParts',
+    })) dom[name] = document.getElementById(id);
+    document.getElementById('spareIcon').innerHTML = PLAYER;
     dom.bodyElement = document.body;
     dom.scoreDisplay = document.getElementById('score-display');
     dom.timerDisplay = document.getElementById('timer-display');
@@ -41,6 +46,10 @@ document.addEventListener('DOMContentLoaded', () => {
         startGame(state.currentGameMode);
     });
     document.getElementById('back-button').addEventListener('click', goToStartScreen);
+    document.getElementById('start-trail-button').addEventListener('click', () => {
+        localStorage.setItem('lastPlayed_materialsRun', Date.now());
+        startGame('trail');
+    });
     dom.startScoreButton.addEventListener('click', () => {
         localStorage.setItem('lastPlayed_materialsRun', Date.now());
         startGame('score');
@@ -61,7 +70,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('howto-button').addEventListener('click', openHowto);
     document.getElementById('close-howto-button').addEventListener('click', () => {
         howto.style.display = 'none';
-        state.paused = false;
+        state.paused = state.choosing;
     });
 
     new MutationObserver(drawGround).observe(document.body, { attributes: true, attributeFilter: ['class'] });

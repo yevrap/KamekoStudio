@@ -39,6 +39,7 @@ export const SURVIVAL_DURATION = 180000; // 3 minutes in milliseconds
 
 export const TOP_SCORE_SCORE_KEY = 'gridGameTopScoreScore';
 export const TOP_SCORE_SURVIVAL_KEY = 'gridGameTopScoreSurvival';
+export const TRAIL_KEY = 'materialsRun_trail'; // the hardest Trail opened
 
 // The shape that covers the most of a `width` by `height` space.
 export function pickBoardShape(width, height) {

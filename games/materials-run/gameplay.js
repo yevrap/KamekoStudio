@@ -5,12 +5,13 @@ import {
     SHOOTING_RANGE, SHOOTING_INTERVAL, BULLET_SPEED, MIN_SPEED_TO_SHOOT,
     DANGER_ZONE_SIZE, DANGER_ZONE_APPEAR_INTERVAL, DANGER_ZONE_DURATION, DANGER_ZONE_GRACE_PERIOD,
     ENEMY_COUNT, ENEMY_SPEED, ENEMY_MOVE_INTERVAL, SURVIVAL_DURATION,
-    TOP_SCORE_SCORE_KEY, TOP_SCORE_SURVIVAL_KEY,
+    TOP_SCORE_SCORE_KEY, TOP_SCORE_SURVIVAL_KEY, TRAIL_KEY,
     CROSSING_GAP, CRASH_PAUSE, pickBoardShape, formatTime,
 } from './constants.js';
 import { state, dom } from './state.js';
-import { paintGround, DRIFTER, PIN } from './art.js';
-import { targetHit, crash, dangerAppears, dangerInside, survived, crossInto } from './sfx.js';
+import * as trails from './trail.js';
+import { paintGround, DRIFTER, PIN, EXIT } from './art.js';
+import { targetHit, crash, dangerAppears, dangerInside, survived, crossInto, wayOut, boardDone } from './sfx.js';
 
 function isInBounds(x, y) {
     return x >= 0 && x < state.cols && y >= 0 && y < state.rows;
@@ -104,7 +105,7 @@ function deactivateDangerZone() {
 function createEnemies() {
     dom.gridElement?.querySelectorAll('.enemy').forEach(el => el.remove());
     state.enemies = [];
-    for (let i = 0; i < ENEMY_COUNT; i++) {
+    for (let i = 0; i < (state.trail ? trails.boardOf(state.trail).drifters : ENEMY_COUNT); i++) {
         let startX, startY, startGridX, startGridY;
         const playerGridX = Math.floor((state.playerPos.x + state.playerSize / 2) / state.cellSize);
         const playerGridY = Math.floor((state.playerPos.y + state.playerSize / 2) / state.cellSize);
@@ -134,6 +135,7 @@ function resetGame() {
     dom.gridElement.querySelectorAll('.enemy').forEach(e => e.remove());
     dom.gridElement.querySelectorAll('.pin').forEach(p => p.remove()); // Clear old pins
     dom.gridElement.querySelectorAll('.spark').forEach(p => p.remove());
+    closeExit();
 
     // Reset game variables
     fitBoard({ reshape: true });
@@ -156,17 +158,21 @@ function resetGame() {
     state.nextBulletId = 0;
     state.nextEnemyId = 0;
     deactivateDangerZone();
-    state.nextDangerZoneAppearTime = state.clock + DANGER_ZONE_APPEAR_INTERVAL;
+    const board = state.trail && trails.boardOf(state.trail);
+    // On the Trail's short boards the first red zone comes sooner; the early boards have none.
+    state.nextDangerZoneAppearTime = !board ? DANGER_ZONE_APPEAR_INTERVAL : board.zones ? DANGER_ZONE_APPEAR_INTERVAL / 2 : 0;
+    state.safeUntil = board ? trails.SAFE_MS : 0;
     state.timePlayerInDangerZone = 0;
     state.gameStartTime = state.clock;
     if (dom.timerBox) dom.timerBox.style.display = 'none';
 
     // Regenerate grid materials
     const zoneMaterials = [];
+    const mixed = board && trails.mixGrounds(board, Math.ceil(state.rows / ZONE_SIZE) * Math.ceil(state.cols / ZONE_SIZE));
     for (let zy = 0; zy < Math.ceil(state.rows / ZONE_SIZE); zy++) {
         let zoneRow = [];
         for (let zx = 0; zx < Math.ceil(state.cols / ZONE_SIZE); zx++) {
-            zoneRow.push(MATERIAL_TYPES[Math.floor(Math.random() * MATERIAL_TYPES.length)]);
+            zoneRow.push(mixed ? mixed.pop() : MATERIAL_TYPES[Math.floor(Math.random() * MATERIAL_TYPES.length)]);
         }
         zoneMaterials.push(zoneRow);
     }
@@ -217,6 +223,7 @@ function resetGame() {
 
 function renderPlayer() {
     if (!dom.playerElement) return;
+    dom.playerElement.classList.toggle('safe', state.clock < state.safeUntil && state.gameState === 'playing');
     dom.playerElement.style.transform = `translate(${state.playerPos.x}px, ${state.playerPos.y}px)`;
     if (dom.spinArcsContainer) {
         dom.spinArcsContainer.style.transform = `rotate(${state.playerRotation}deg)`;
@@ -324,23 +331,157 @@ function updateTopScore(mode, currentScore) {
     return topScore;
 }
 
+// --- The Trail ---
+
+const cellOfPlayer = () => ({
+    x: Math.floor((state.playerPos.x + state.playerSize / 2) / state.cellSize),
+    y: Math.floor((state.playerPos.y + state.playerSize / 2) / state.cellSize)
+});
+
+function showParts(place, crossed = false) {
+    const parts = trails.progress(state.trail, crossed);
+    if (place.children.length !== parts.length) place.replaceChildren(...parts.map(() => document.createElement('i')));
+    parts.forEach((full, i) => {
+        place.children[i].style.setProperty('--full', full);
+        place.children[i].classList.toggle('now', !crossed && i === state.trail.at);
+    });
+    place.setAttribute('role', 'img');
+    place.setAttribute('aria-label', `${parts.filter(full => full === 1).length} of ${parts.length} boards done`);
+}
+
+function showTrail() {
+    if (!state.trail || !dom.trailText) return;
+    const left = trails.leftOf(state.trail);
+    dom.trailText.textContent = left ? `${left} target${left === 1 ? '' : 's'} to go` : 'Reach the way out';
+    showParts(dom.trailParts);
+    dom.spareCount.textContent = state.trail.spares;
+    dom.spares.setAttribute('aria-label', `${state.trail.spares} spare cubes`);
+}
+
+function clearTarget() {
+    state.currentTargetElement?.classList.remove('blinking-target');
+    state.currentTargetElement = null;
+    state.targetTile = { x: null, y: null };
+}
+
+function openExit() {
+    clearTarget();
+    state.exit = { ...trails.placeExit(state.cols, state.rows, cellOfPlayer()), element: null };
+    wayOut();
+    if (!dom.gridElement) return;
+    const element = document.createElement('div');
+    element.className = 'exit';
+    element.innerHTML = EXIT;
+    element.style.left = `${(state.exit.x + 0.5) * state.cellSize}px`;
+    element.style.top = `${(state.exit.y + 0.5) * state.cellSize}px`;
+    dom.gridElement.appendChild(element);
+    state.exit.element = element;
+}
+
+function closeExit() {
+    state.exit?.element?.remove();
+    state.exit = null;
+}
+
+const atExit = (x, y) => state.exit && Math.hypot(x - (state.exit.x + 0.5) * state.cellSize, y - (state.exit.y + 0.5) * state.cellSize) < trails.EXIT_RADIUS * state.cellSize;
+
+const reportBoard = over => globalThis.KamekoSeason?.report('materialsRun',
+    { run: over ? 1 : 0, targets: state.trail.hits, trail: over === 'crossed' ? 1 : 0 });
+
+/** Through the way out: something to take along and the next board, or the end. */
+function leaveBoard() {
+    const trail = state.trail;
+    if (trails.isLast(trail)) return crossTrail();
+    reportBoard();
+    boardDone();
+    state.choosing = state.paused = true;
+    if (!dom.boardOverlay) return;
+    const next = trails.BOARDS[trail.at + 1];
+    dom.boardTitle.textContent = `${trails.boardOf(trail).name} done`;
+    showParts(dom.boardParts);
+    dom.boardParts.children[trail.at].style.setProperty('--full', 1);
+    dom.boardNext.textContent = `Next: ${next.name}, ${next.targets} targets`;
+    dom.boardHint.textContent = next.hint;
+    dom.perks.replaceChildren(...trails.offer(trail).map(id => {
+        const button = document.createElement('button');
+        button.innerHTML = `<b>${trails.PERKS[id].name}</b><small>${trails.PERKS[id].text}</small>`;
+        button.dataset.perk = id;
+        button.addEventListener('click', () => nextBoard(id));
+        return button;
+    }));
+    dom.boardOverlay.style.display = 'flex';
+}
+
+export function nextBoard(perk) {
+    if (!state.choosing) return;
+    if (dom.boardOverlay) dom.boardOverlay.style.display = 'none';
+    trails.enterNext(state.trail, perk);
+    state.choosing = state.paused = false;
+    resetGame();
+    state.lastTimestamp = 0;
+    showTrail();
+}
+
+function crossTrail() {
+    const trail = state.trail;
+    localStorage.setItem(TRAIL_KEY, String(Math.max(trails.readTrail(localStorage.getItem(TRAIL_KEY)), trail.number + 1)));
+    if (state.exit) burst((state.exit.x + 0.5) * state.cellSize, (state.exit.y + 0.5) * state.cellSize, '#6ff5d0', 16);
+    triggerWin();
+}
+
+/** A crash on the Trail: carry on from here with a spare cube, a moment safe. False when none is left. */
+function useSpare() {
+    if (!state.trail || !trails.crashed(state.trail)) return false;
+    crash();
+    showCrash();
+    state.playerVel = { x: 0, y: 0 };
+    state.activePins.forEach(pin => pin.element?.remove());
+    state.activePins = [];
+    state.targetPos = null;
+    state.timePlayerInDangerZone = 0;
+    if (state.isDangerZoneActive) deactivateDangerZone();
+    state.safeUntil = state.clock + trails.SAFE_MS;
+    showTrail();
+    return true;
+}
+
+function showTrailEnd(crossed) {
+    const trail = state.trail;
+    dom.endTitle.textContent = crossed ? 'You made it across!' : 'Out of cubes';
+    showParts(dom.endParts, crossed);
+    dom.finalScoreElement.textContent = crossed
+        ? `Six boards and ${trails.TOTAL_TARGETS} targets in ${formatTime(trail.ms)}, with ${trail.crashes === 0 ? 'no crashes' : trail.crashes === 1 ? '1 crash' : `${trail.crashes} crashes`}`
+        : `You got to ${trails.boardOf(trail).name}, board ${trail.at + 1} of ${trails.BOARDS.length}`;
+    dom.endBest.textContent = crossed ? `Trail ${trail.number + 1} is open. Its drifters are faster.` : '';
+    dom.playAgainButtonLose.textContent = crossed ? `Start Trail ${trail.number + 1}` : 'Try again';
+}
+
 /** Displays end screen (Game Over or Win). `delay` leaves the crash in view for a moment; the score is saved right away. */
 function showEndScreen(isWin, delay = 0) {
+    const run = state.runId;
+    if (dom.gameOverOverlay) setTimeout(() => {
+        if (state.runId === run && (state.gameState === 'gameover' || state.gameState === 'won')) dom.gameOverOverlay.style.display = 'flex';
+    }, delay);
+    dom.endParts?.classList.toggle('off', !state.trail);
+    dom.finalScoreElement?.classList.toggle('words', !!state.trail);
+    if (state.trail) {
+        reportBoard(isWin ? 'crossed' : 'crashed');
+        if (dom.gameOverOverlay) showTrailEnd(isWin);
+        return;
+    }
     const finalScore = state.score;
     const priorTop = getTopScore(state.currentGameMode);
     updateTopScore(state.currentGameMode, finalScore); // Update score for the mode played
     const isNewRecord = finalScore > priorTop;
     globalThis.KamekoSeason?.report('materialsRun', { run: 1, targets: finalScore, survived: isWin && state.currentGameMode === 'survival' ? 1 : 0 });
 
-    const mode = state.currentGameMode, run = state.runId;
+    const mode = state.currentGameMode;
     if (!dom.gameOverOverlay) return; // no page: the unit tests run the rules alone
     dom.endTitle.textContent = isWin ? 'You made it!' : 'Crash!';
     dom.finalScoreElement.textContent = finalScore;
     dom.endBest.textContent = isNewRecord ? 'New best!' : `Your best in ${mode === 'survival' ? 'Survival' : 'Score Attack'}: ${getTopScore(mode)}`;
     dom.endBest.classList.toggle('new-best', isNewRecord);
-    setTimeout(() => {
-        if (state.runId === run && (state.gameState === 'gameover' || state.gameState === 'won')) dom.gameOverOverlay.style.display = 'flex';
-    }, delay);
+    dom.playAgainButtonLose.textContent = 'Play again';
 }
 
 /** The best scores on the start card's two buttons, and in the scores card. */
@@ -348,6 +489,9 @@ function showBests() {
     for (const [mode, places] of [['score', dom.bestScore], ['survival', dom.bestSurvival]]) {
         for (const place of places) place.textContent = getTopScore(mode);
     }
+    const open = trails.readTrail(localStorage.getItem(TRAIL_KEY));
+    if (dom.trailNumber) dom.trailNumber.textContent = open > 1 ? `Trail ${open}` : '';
+    if (dom.trailsCrossed) dom.trailsCrossed.textContent = open - 1;
 }
 
 /** Cleans up game state and shows the start screen */
@@ -356,8 +500,12 @@ export function goToStartScreen() {
     showBests();
     if (dom.startScreenOverlay) dom.startScreenOverlay.style.display = 'flex';
     if (dom.topScoresOverlay) dom.topScoresOverlay.style.display = 'none';
+    if (dom.boardOverlay) dom.boardOverlay.style.display = 'none';
     state.gameState = 'menu';
-    state.paused = false;
+    state.paused = state.choosing = false;
+    state.trail = null;
+    closeExit();
+    document.body.classList.remove('trail');
     state.runId++;
     // Clean up game elements
     dom.gridElement?.querySelectorAll('.cell').forEach(cell => cell.remove());
@@ -405,7 +553,8 @@ function showCrash() {
 }
 
 function triggerGameOver() {
-    if (state.gameState === 'gameover' || state.gameState === 'won') return;
+    if (state.gameState === 'gameover' || state.gameState === 'won' || state.clock < state.safeUntil) return;
+    if (useSpare()) return;
     state.gameState = 'gameover';
     state.targetPos = null;
     state.activePins = [];
@@ -466,7 +615,7 @@ function updateEnemies(deltaTime, now) {
         const dirX = enemy.targetPixelX - enemy.x;
         const dirY = enemy.targetPixelY - enemy.y;
         const distToTarget = Math.sqrt(dirX ** 2 + dirY ** 2);
-        const moveAmount = ENEMY_SPEED * deltaTime;
+        const moveAmount = ENEMY_SPEED * (state.trail ? trails.drifterPace(state.trail) : 1) * deltaTime;
         if (distToTarget > 1) {
             if (moveAmount >= distToTarget) {
                 enemy.x = enemy.targetPixelX;
@@ -493,7 +642,7 @@ export function showTopScores() {
 
 export function hideTopScores() {
     if (dom.topScoresOverlay) dom.topScoresOverlay.style.display = 'none';
-    state.paused = false;
+    state.paused = state.choosing;
 }
 
 /** Main game update loop */
@@ -501,6 +650,7 @@ export function update(deltaTime) {
     if (state.gameState !== 'playing' || state.paused) return;
     if (!deltaTime || deltaTime > 0.1) { deltaTime = 0.016; } // Prevent large jumps
     state.clock += deltaTime * 1000;
+    if (state.trail) state.trail.ms += deltaTime * 1000;
     const now = state.clock;
 
     // --- Update and Remove Expired Pins ---
@@ -538,7 +688,7 @@ export function update(deltaTime) {
         state.material = currentMaterial;
     }
     const mods = PHYSICS_MODIFIERS[currentMaterial] || PHYSICS_MODIFIERS[MATERIALS.GRASS];
-    const currentAcceleration = BASE_ACCELERATION * mods.acceleration;
+    const currentAcceleration = BASE_ACCELERATION * mods.acceleration * (trails.has(state.trail, 'pull') ? 4 / 3 : 1);
     const kept = Math.pow(mods.glide, deltaTime);
 
     let accX = 0, accY = 0;
@@ -607,12 +757,13 @@ export function update(deltaTime) {
         const targetCenterX = state.targetTile.x * state.cellSize + state.cellSize / 2;
         const targetCenterY = state.targetTile.y * state.cellSize + state.cellSize / 2;
         const distToTarget = Math.sqrt((targetCenterX - playerCenterX) ** 2 + (targetCenterY - playerCenterY) ** 2);
-        if (distToTarget <= SHOOTING_RANGE) {
+        if (distToTarget <= SHOOTING_RANGE * (trails.has(state.trail, 'reach') ? 1.5 : 1)) {
             const velMagnitude = Math.sqrt(state.playerVel.x ** 2 + state.playerVel.y ** 2);
             if (velMagnitude > 0) { // Only shoot if moving
-                const bulletVx = (state.playerVel.x / velMagnitude) * BULLET_SPEED;
-                const bulletVy = (state.playerVel.y / velMagnitude) * BULLET_SPEED;
-                state.bullets.push({ id: state.nextBulletId++, x: playerCenterX, y: playerCenterY, vx: bulletVx, vy: bulletVy, element: null });
+                const ahead = Math.atan2(state.playerVel.y, state.playerVel.x);
+                for (const turn of trails.has(state.trail, 'fan') ? [-0.2, 0, 0.2] : [0]) {
+                    state.bullets.push({ id: state.nextBulletId++, x: playerCenterX, y: playerCenterY, vx: Math.cos(ahead + turn) * BULLET_SPEED, vy: Math.sin(ahead + turn) * BULLET_SPEED, element: null });
+                }
                 state.lastShotTime = now;
             }
         }
@@ -635,7 +786,9 @@ export function update(deltaTime) {
             burst((targetLeft + targetRight) / 2, (targetTop + targetBottom) / 2, '#ffd166', 8);
             state.score++;
             updateScoreDisplay();
-            selectNewTarget(); // Select a new target immediately
+            if (state.trail && trails.hit(state.trail)) openExit();
+            else selectNewTarget(); // Select a new target immediately
+            showTrail();
         }
         // Remove bullet if hit or out of bounds
         if (hit || bullet.x < 0 || bullet.x > state.gridPixelWidth || bullet.y < 0 || bullet.y > state.gridPixelHeight) {
@@ -643,6 +796,8 @@ export function update(deltaTime) {
             state.bullets.splice(i, 1);
         }
     }
+
+    if (atExit(state.playerPos.x + playerRadius, state.playerPos.y + playerRadius)) { leaveBoard(); return; }
 
     // --- Danger Zone Logic ---
     if (!state.isDangerZoneActive && now >= state.nextDangerZoneAppearTime && state.nextDangerZoneAppearTime !== 0) activateDangerZone();
@@ -723,11 +878,16 @@ export function gameLoop(timestamp) {
 /** Starts the selected game mode */
 export function startGame(mode) {
     state.currentGameMode = mode;
+    state.trail = mode === 'trail' ? trails.newTrail(trails.readTrail(localStorage.getItem(TRAIL_KEY))) : null;
+    state.choosing = state.paused = false;
     state.runId++;
+    document.body.classList.toggle('trail', !!state.trail);
+    if (dom.boardOverlay) dom.boardOverlay.style.display = 'none';
     if (dom.startScreenOverlay) dom.startScreenOverlay.style.display = 'none';
     if (dom.gameOverOverlay) dom.gameOverOverlay.style.display = 'none';
     state.gameState = 'playing';
     resetGame(); // Full reset before starting
+    showTrail();
     state.lastTimestamp = 0; // Reset timestamp for deltaTime calculation
     state.gameStartTime = state.clock; // Reset game start time
     if (dom.timerBox) dom.timerBox.style.display = (mode === 'survival' ? 'block' : 'none');

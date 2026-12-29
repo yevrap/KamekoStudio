@@ -35,6 +35,16 @@ export function dangerInside() {
     });
 }
 
+// The board's targets are all hit.
+export function wayOut() {
+    synth.play(({ tone }) => [523.3, 784].forEach((freq, i) => tone({ freq, vol: 0.12, at: 0.12 + i * 0.1, dur: 0.25 })));
+}
+
+// Through it, to the next board.
+export function boardDone() {
+    synth.play(({ tone }) => [523.3, 659.3, 784].forEach((freq, i) => tone({ freq, vol: 0.13, at: i * 0.09, dur: i === 2 ? 0.4 : 0.16 })));
+}
+
 export function survived() {
     synth.play(({ tone }) => [523.3, 659.3, 784, 1046.5].forEach((freq, i) =>
         tone({ freq, vol: 0.14, at: i * 0.13, dur: i === 3 ? 0.7 : 0.22 })));

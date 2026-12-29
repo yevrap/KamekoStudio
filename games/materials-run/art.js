@@ -94,6 +94,12 @@ export const DRIFTER = picture('-20 -20 40 40', `
 /** Its tip is at the middle of the bottom edge. */
 export const PIN = picture('-13 -32 26 34', '<path fill="#6ff5d0" d="M0,0 C-3,-8 -10,-11 -10,-20 A10,10 0 0 1 10,-20 C10,-11 3,-8 0,0Z"/><circle cy="-20" r="3.6" fill="#fff6e6" stroke-width="2.4"/>');
 
+/** The way out: a mint arch with a light in it. */
+export const EXIT = picture('-26 -26 52 52', `
+    <path fill="#6ff5d0" d="M-21,22 V-3 A21,21 0 0 1 21,-3 V22 H12 V-2 A12,12 0 0 0 -12,-2 V22Z"/>
+    <path fill="#ffd166" stroke="none" d="M-10.5,22 V-2 A10.5,10.5 0 0 1 10.5,-2 V22Z"/>
+    <path fill="#fff6e6" stroke-width="2.4" d="M-3,14 V5 H-8 L0,-6 L8,5 H3 V14Z"/>`);
+
 const icon = inner => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
 export const ICONS = {
     cup: icon('<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5.5H4c0 3 1 5 3.5 5M17 5.5h3c0 3-1 5-3.5 5M12 14v4M8 20h8"/>'),
