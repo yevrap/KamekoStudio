@@ -35,6 +35,7 @@ After playing all three, the same day: "line up pieces look somewhat fuzzy and h
 - Four in a line clears the whole line. Five clears every tile of that kind.
 - **Sparks.** A match over empty floor or a finished square sends a spark to a square that still needs light.
 - After five seconds the best swap wiggles. If no swap is left, fresh tiles fall in and the squares stay as they were.
+- **A bar over the board** fills as the squares light up, and under the board it says how many are left. Yevster, 2026-12-29: "for line up i would also want a progress bar so i know what is going on and i'm not just waiting for the next level".
 
 ## Decisions and why
 

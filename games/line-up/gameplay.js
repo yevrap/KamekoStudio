@@ -1,13 +1,14 @@
 // Line Up as it is played: swaps, falling tiles, chains and levels. No drawing and no page
 // here, so the tests, the flat page and VR all run the same game. Places are in tiles.
 
-import { COLS, ROWS, newSquares, newBoard, neighbors, swapped, findRuns, findMove, cellsToClear, lightSquares, allLit, refill } from './rules.js';
+import { COLS, ROWS, FULL, newSquares, newBoard, neighbors, swapped, findRuns, findMove, cellsToClear, lightSquares, allLit, refill } from './rules.js';
 import { addWeeks } from '../../shared/puzzle/weeks.js';
 import { picture } from './picture.js';
 
 const SWAP = 0.16, HINT_AFTER = 5, HINT_FOR = 8;
 const POKES = 3, WAVE = 1.4;
 export const CLEAR = 0.2;
+export const BAR = 0.55;             // room over the board for the progress bar, in tiles
 const at = i => ({ x: i % COLS + 0.5, y: Math.floor(i / COLS) + 0.5 });
 
 export function createGame(fx) {
@@ -210,8 +211,8 @@ export function createGame(fx) {
     };
 
     g.layout = (w, h) => {
-        const size = Math.min((w - 16) / COLS, (h - 12) / ROWS, 96);
-        return { size, x: (w - size * COLS) / 2, y: (h - size * ROWS) / 2 };
+        const size = Math.min((w - 16) / COLS, (h - 12) / (ROWS + BAR), 96);
+        return { size, x: (w - size * COLS) / 2, y: (h - size * (ROWS + BAR)) / 2 + BAR * size };
     };
     g.load = (saved, records) => {
         g.moves = saved?.moves || 0;
@@ -230,9 +231,12 @@ export function createGame(fx) {
     g.records = () => ({ lineUp_level: g.level + 1 });
     g.restart = () => begin(g.level);
     g.goNext = () => { if (g.phase === 'done') begin(g.level + 1); };
+    // How much of the level's light is in, 0 to 1. It follows the squares as they are drawn.
+    g.progress = () => g.glow.reduce((sum, v) => sum + v, 0) / (FULL * g.squares.filter(s => s >= 0).length);
+    const left = () => { const n = g.squares.filter(s => s >= 0 && s < FULL).length; return `${n} square${n === 1 ? '' : 's'} to go`; };
     g.status = () => `Level ${g.level + 1}`;
     g.next = () => (g.phase === 'done' ? 'Next level' : '');
     g.hint = () => (g.greeting ? g.greeting : g.moves < 3 ? 'Swap two neighbors to line up three. The squares under them light up.'
-        : g.moves < 7 ? 'Spare matches send a spark to a square that still needs it.' : '');
+        : g.moves < 7 ? 'Spare matches send a spark to a square that still needs it.' : left());
     return g;
 }
