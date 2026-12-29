@@ -35,6 +35,8 @@ const JUMP = 7;                // meters a second: up 1.35, enough for one step 
 const BOUNCE = 9.6;            // off an awning, back up to the roof
 const LATE = 0.12;             // seconds a jump may come too early, or after you left the edge
 const STICK_REACH = 50;       // pixels
+const RUNS = 1.7;             // times as fast while you run
+const RUN_FROM = 1.7, RUN_UNTIL = 1.35;      // how far past its ring you pull a stick to run, and to walk again
 const TAP = inHeadset() ? 30 : 10;       // pixels a tap may drift; a pointing hand shakes more
 const PAD_REACH = 70;         // pixels, on the stick a headset's window has
 const SCROLL_WALKS = 200;     // milliseconds a step from a headset's thumbstick lasts, until the next one
@@ -275,7 +277,8 @@ function run() {
     let entered = false;
     let inVR = false;
     let route = null;         // { points, door }: walking to a spot you tapped
-    let stepping = 0;         // from standing, 0, to walking, 1
+    let stepping = 0;         // from standing, 0, to walking, 1, and a little more when you run
+    let gait = 1;             // times your walking speed, now
     let phase = 0;
     let indoors = 0;          // from the town's view, 0, to the arcade's, 1
     let arriving = saved ? 0 : 1.6;   // seconds the first camera move takes its time
@@ -773,7 +776,12 @@ function run() {
 
     // ─── Walking: drag anywhere, or arrow keys / WASD ──────────────────────
 
-    const stick = { id: null, x0: 0, y0: 0, x: 0, y: 0, tap: false };
+    const stick = { id: null, x0: 0, y0: 0, x: 0, y: 0, tap: false, run: false };
+    // A thumb pulled well past the ring runs. pull: 1 is on the ring.
+    function pullStick(ring, pull) {
+        stick.run = pull > (stick.run ? RUN_UNTIL : RUN_FROM);
+        ring.classList.toggle('run', stick.run);
+    }
     let menuOpen = false;
     // Jumping. rise: how fast you go up, while you are off the ground.
     let rise = null, jumpAsked = 0, grounded = 0, standsOn = null;
@@ -853,7 +861,7 @@ function run() {
         }
         const dx = e.clientX - stick.x0, dy = e.clientY - stick.y0;
         if (Math.hypot(dx, dy) > TAP) stick.tap = false;
-        const pull = Math.max(1, Math.hypot(dx, dy) / STICK_REACH);
+        const far = Math.hypot(dx, dy) / STICK_REACH, pull = Math.max(1, far);
         if (stick.tap) return;
         if (changing) {
             changing.turn += e.movementX * 0.012;     // turn round to see your back
@@ -861,6 +869,7 @@ function run() {
         }
         route = null;
         $('stick').hidden = false;
+        pullStick($('stick'), far);
         stick.x = dx / pull / STICK_REACH;
         stick.y = dy / pull / STICK_REACH;
         $('stick-knob').style.transform = `translate(${stick.x * STICK_REACH}px, ${stick.y * STICK_REACH}px)`;
@@ -868,6 +877,7 @@ function run() {
     function dropStick(e) {
         if (e && e.pointerId !== stick.id) return;
         Object.assign(stick, { id: null, x: 0, y: 0 });
+        pullStick($('stick'), 0);
         $('stick').hidden = true;
         if (!e) dropPad();
     }
@@ -888,6 +898,7 @@ function run() {
         const box = padStick.getBoundingClientRect();
         const dx = e.clientX - box.left - box.width / 2, dy = e.clientY - box.top - box.height / 2;
         const far = Math.max(PAD_REACH, Math.hypot(dx, dy));
+        pullStick(padStick, Math.hypot(dx, dy) / PAD_REACH);
         stick.x = dx / far;
         stick.y = dy / far;
         padKnob.style.transform = `translate(${stick.x * PAD_REACH}px, ${stick.y * PAD_REACH}px)`;
@@ -895,6 +906,7 @@ function run() {
     function dropPad() {
         padId = null;
         stick.x = stick.y = 0;
+        pullStick(padStick, 0);
         padKnob.style.transform = '';
     }
     padStick.addEventListener('pointerdown', e => {
@@ -925,6 +937,7 @@ function run() {
             openGame(door.game);
             return;
         }
+        if (key === 'shift') return void keys.add(key);
         if (key === 'm' && !menuOpen && !e.metaKey && !e.ctrlKey && !e.altKey) return openMap();
         if (key === 'b' && !menuOpen && !e.metaKey && !e.ctrlKey && !e.altKey) return openBag();
         if (!entered || menuOpen || !(KEYS[key] || TURNS[key]) || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -943,10 +956,14 @@ function run() {
 
     // A game controller works too: stick or cross to walk, the lower button to play what you
     // stand at and to jump anywhere else. The right one always jumps.
-    let padHeld = false, padJumps = false;
+    // The walking stick pressed in runs until you let go of it, and so does holding the right trigger.
+    let padHeld = false, padJumps = false, padRuns = false;
     function readPad() {
         const pad = navigator.getGamepads && [...navigator.getGamepads()].find(p => p && p.mapping === 'standard');
-        if (!pad) return { x: 0, y: 0 };
+        if (!pad) {
+            padRuns = false;
+            return { x: 0, y: 0 };
+        }
         const held = button => pad.buttons[button].pressed ? 1 : 0;
         if (held(0) && !padHeld && door && !menuOpen) openGame(door.game);
         else if (held(0) && !padHeld || held(1) && !padJumps) jump();
@@ -955,7 +972,12 @@ function run() {
         if (pad.axes.some(a => Math.abs(a) > 0.2)) stats.touched();
         turnView(Math.abs(pad.axes[2]) > 0.2 ? -pad.axes[2] * 0.035 : 0, Math.abs(pad.axes[3]) > 0.2 ? pad.axes[3] * 0.02 : 0);
         const x = pad.axes[0] + held(15) - held(14), y = pad.axes[1] + held(13) - held(12);
-        return Math.hypot(x, y) < 0.2 ? { x: 0, y: 0 } : { x, y };
+        if (Math.hypot(x, y) < 0.2) {
+            padRuns = false;
+            return { x: 0, y: 0 };
+        }
+        if (held(10)) padRuns = true;
+        return { x, y, run: padRuns || Boolean(held(7)) };
     }
 
     // ─── Customize ─────────────────────────────────────────────────────────
@@ -1207,7 +1229,7 @@ function run() {
         }
         for (const key of keys) {
             if (TURNS[key]) turnView(TURNS[key] * dt * 2, 0);
-            else {
+            else if (KEYS[key]) {
                 x += KEYS[key][0];
                 y += KEYS[key][1];
             }
@@ -1217,22 +1239,25 @@ function run() {
         [x, y] = [x * cos + y * sin, y * cos - x * sin];
         const push = Math.hypot(x, y);
         const before = { ...spot };
+        const run = stick.run || pad.run || keys.has('shift');
+        gait += ((run ? RUNS : 1) - gait) * Math.min(1, dt * 8);
         if (push >= 0.15) {
             route = null;
-            const pace = SPEED * Math.min(1, push) * dt;
-            Object.assign(spot, walk(spot, x / push * pace, y / push * pace));
+            // In two halves, so that running never skips over something thin.
+            const pace = SPEED * gait * Math.min(1, push) * dt / 2;
+            for (let half = 0; half < 2; half++) Object.assign(spot, walk(spot, x / push * pace, y / push * pace));
             turnTo(Math.atan2(-x, -y), dt);
         } else if (route) {
-            follow(route, SPEED * dt, dt);
+            follow(route, SPEED * gait * dt, dt);
         } else if (door && !stepping) {
             turnTo(Math.atan2(spot.x - door.sign.position.x, spot.z - door.sign.position.z), dt);   // look at the game
         }
         const moved = Math.hypot(spot.x - before.x, spot.z - before.z);
         if (moved && !$('hint').hidden) $('hint').hidden = true;
-        const pace = Math.min(1, moved / dt / SPEED || 0);
+        const pace = Math.min(1.35, moved / dt / SPEED || 0);
         stepping += (pace - stepping) * Math.min(1, dt * 12);
         if (stepping < 0.01) stepping = 0;
-        phase = stepping ? phase + moved * 3.6 : 0;
+        phase = stepping ? phase + moved * 3.6 / Math.sqrt(gait) : 0;
         stride(me, phase, stepping);
         fall(dt);
         me.position.y = spot.up + (rise === null ? Math.abs(Math.sin(phase)) * 0.05 * stepping : 0);
@@ -1485,8 +1510,8 @@ function run() {
 
     $('hint-close').addEventListener('click', () => { $('hint').hidden = true; });
     $('hint-text').textContent = inHeadset() ? 'Point where you want to go and pull the trigger or pinch. Or hold the stick, or use a thumbstick.'
-        : touch ? 'Drag to walk, or tap where you want to go. A second finger turns the view.'
-        : 'Walk with the arrow keys, WASD or a click. Space jumps. Q and R turn the view.';
+        : touch ? 'Drag to walk, and further to run. Or tap where to go. A second finger turns the view.'
+        : 'Walk with the arrow keys or WASD. Shift runs, Space jumps, Q and R turn the view.';
     // In a headset you choose between VR and the flat page. Anywhere else you are in the town
     // at once, and VR is a small button that says how.
     const headset = inHeadset();
