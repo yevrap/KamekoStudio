@@ -128,7 +128,10 @@ if (window.parent !== window) {
     localStorage.setItem('arcade_seenVersion', loadedVersion.version);
     if (!before || before >= loadedVersion.version) return;
     const news = newsSince(loadedVersion, before);
-    showSettingsToast(news ? 'Updated. New: ' + news : 'Updated to version ' + loadedVersion.version, 7000);
+    const text = el('div', 'ks-update-text');
+    text.append(el('strong', null, 'Updated'), el('span', null, news ? 'New: ' + news : 'Version ' + loadedVersion.version));
+    const notice = showNotice([text]);
+    setTimeout(function() { notice.remove(); }, 7000);
   }
 
   // ─── Offline support (sw.js) ──────────────────────────────────────────────────
@@ -242,7 +245,6 @@ if (window.parent !== window) {
   // every page. Outside the games there is a notice on the page too. In a game it
   // would cover the buttons at the bottom, such as Durak's Pass.
   let offer = null;
-  let dismissed = 0; // the version whose notice was closed
 
   function offerUpdate(newData) {
     if (!isNewer(newData)) return;
@@ -270,21 +272,38 @@ if (window.parent !== window) {
 
   function showUpdateBanner() {
     const old = document.getElementById('kameko-update-banner');
-    if (dismissed === offer.version || updating) return;
-    if (old) old.remove();
+    if (updating || Number(localStorage.getItem('arcade_closedUpdate')) === offer.version) return;
+    if (old && old.version === offer.version) return;
+    const { version } = offer;
+    showNotice(updateNotice(), function() { localStorage.setItem('arcade_closedUpdate', version); }).version = version;
+  }
 
+  // A message over the page that never blocks it. Its ×, Esc and a tap anywhere else close it.
+  // That tap still does what it was for: a notice shouldn't cost you a move.
+  function showNotice(parts, onClose) {
+    const old = document.getElementById('kameko-update-banner');
+    if (old) old.remove();
     const banner = el('div');
     banner.id = 'kameko-update-banner';
     // A prototype's controls are at the bottom.
     if (!hasMenu) banner.className = 'at-top';
     banner.setAttribute('role', 'status');
-    const dismissBtn = el('button', 'ks-update-close');
-    dismissBtn.setAttribute('aria-label', 'Not now');
-    dismissBtn.appendChild(icon('close'));
-    const version = offer.version;
-    dismissBtn.addEventListener('click', function() { dismissed = version; banner.remove(); });
-    banner.append(...updateNotice(), dismissBtn);
+    banner.since = performance.now();
+    banner.close = function() { banner.remove(); if (onClose) onClose(); };
+    const closeBtn = el('button', 'ks-update-close');
+    closeBtn.type = 'button';
+    closeBtn.setAttribute('aria-label', 'Close');
+    closeBtn.appendChild(icon('close'));
+    closeBtn.addEventListener('click', banner.close);
+    banner.append(...parts, closeBtn);
     document.body.appendChild(banner);
+    return banner;
+  }
+
+  // The notice you can see and close now, or null.
+  function openNotice() {
+    const banner = document.getElementById('kameko-update-banner');
+    return banner && !updating && banner.checkVisibility() ? banner : null;
   }
 
   function updateSettingsVersionDisplay() {
@@ -370,13 +389,13 @@ if (window.parent !== window) {
   }
 
   // Minimal transient toast (the old one belonged to the removed token system).
-  function showSettingsToast(msg, ms = 1400) {
+  function showSettingsToast(msg) {
     const el = document.createElement('div');
     el.textContent = msg;
     el.className = 'ks-toast';
     el.setAttribute('role', 'status');
     document.body.appendChild(el);
-    setTimeout(() => el.remove(), ms);
+    setTimeout(() => el.remove(), 1400);
   }
 
   // Apply saved theme immediately (body is available since script is before </body>)
@@ -896,7 +915,7 @@ if (window.parent !== window) {
 
   // Esc. True when it closed something.
   function escape() {
-    const open = topOpen(true);
+    const open = topOpen(true) || openNotice();
     if (open) {
       open.close();
       return true;
@@ -926,13 +945,13 @@ if (window.parent !== window) {
   if (window.CloseWatcher) {
     let watcher = null;
     setInterval(function () {
-      const open = !document.querySelector('dialog:modal') && topOpen(true);
+      const open = !document.querySelector('dialog:modal') && (topOpen(true) || openNotice());
       if (open && !watcher) {
         const mine = watcher = new CloseWatcher();
         mine.onclose = function () {
           if (watcher !== mine) return;
           watcher = null;
-          const now = topOpen(true);
+          const now = topOpen(true) || openNotice();
           if (now) now.close();
         };
       } else if (!open && watcher) {
@@ -981,12 +1000,17 @@ if (window.parent !== window) {
   let down = null;
   window.addEventListener('pointerdown', function (e) {
     down = e.isPrimary && !e.button ? { x: e.clientX, y: e.clientY, close: closesAt(e.target, e.clientX, e.clientY) } : null;
+    // Not one that only just came up: that tap was meant for the page.
+    const notice = down && !down.close && openNotice();
+    if (notice && !notice.contains(e.target) && performance.now() - notice.since > 1000) down.notice = notice;
   }, true);
   window.addEventListener('pointercancel', function () { down = null; }, true);
   window.addEventListener('pointerup', function (e) {
     const from = down;
     down = null;
-    if (!from || !from.close || Math.hypot(e.clientX - from.x, e.clientY - from.y) > 12) return;
+    if (!from || Math.hypot(e.clientX - from.x, e.clientY - from.y) > 12) return;
+    if (from.notice) from.notice.close();
+    if (!from.close) return;
     // The click that follows would press what was behind the card.
     const swallow = function (click) {
       if (!click.isTrusted) return;

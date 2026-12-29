@@ -2,6 +2,7 @@
 // opens with the server gone, updates arrive whole, and saves can be backed up.
 //
 // Run:  npm run offline    (needs `npm install` once, and Google Chrome)
+//       npm run offline -- <word>    only the tests whose name has that word
 // Override the browser binary with CHROME_PATH if Chrome lives elsewhere.
 
 import http from 'node:http';
@@ -78,7 +79,9 @@ const browser = await puppeteer.launch({
 });
 let failures = 0, passed = 0;
 
+const only = process.argv[2];
 async function test(name, fn) {
+  if (only && !name.includes(only)) return;
   const site = await openSite();
   const context = await browser.createBrowserContext();
   const errors = [];
@@ -86,7 +89,11 @@ async function test(name, fn) {
     const page = await context.newPage();
     await page.setViewport({ width: 390, height: 844 });
     page.on('pageerror', err => errors.push(page.url() + ': ' + (err && err.message || err)));
-    await page.evaluateOnNewDocument(() => { window.KAMEKO_OFFLINE = true; });
+    await page.evaluateOnNewDocument(() => {
+      window.KAMEKO_OFFLINE = true;
+      // Drawing the town without a graphics card holds everything else up for a minute.
+      if (location.pathname.endsWith('/3d.html')) window.requestAnimationFrame = () => 0;
+    });
     await page.goto(site.base + url, { waitUntil: 'load' });
     return page;
   };
@@ -149,8 +156,8 @@ await test('saved files answer byte ranges, which Safari needs to play audio', a
   await saved(page);
   const got = await page.evaluate(async () => {
     const ask = range => fetch('version.json', { headers: { Range: range } })
-      .then(async r => [r.status, (await r.text()).length, r.headers.get('Content-Range')]);
-    const size = (await (await fetch('version.json')).text()).length;
+      .then(async r => [r.status, (await r.arrayBuffer()).byteLength, r.headers.get('Content-Range')]);
+    const size = (await (await fetch('version.json')).arrayBuffer()).byteLength;
     return { size, first: await ask('bytes=0-3'), rest: await ask('bytes=5-'), last: await ask('bytes=-4') };
   });
   const s = got.size;
@@ -215,7 +222,7 @@ await test('the Lab’s list moves to the new version by itself and says what’
   await site.deploy({ 'drafts/index.html': lab }, {}, 'Tile Test, a new puzzle');
   await page.goto(site.base + 'drafts/', { waitUntil: 'load' });
   await until('the new list', () => page.evaluate(() => document.body.dataset.new === 'yes'));
-  await until('what’s new', () => page.evaluate(() => /Tile Test/.test(document.querySelector('.ks-toast').textContent)));
+  await until('what’s new', () => page.evaluate(() => /Tile Test/.test(document.getElementById('kameko-update-banner').textContent)));
 });
 
 await test('a Lab prototype says there is an update, and Update runs it', async ({ site, open, saved }) => {
@@ -274,6 +281,41 @@ await test('home in use shows a notice; closing it leaves the dot', async ({ sit
   await page.click('.ks-update-close');
   assert(!await page.$('#kameko-update-banner') && await page.$('#settings-hamburger-btn.has-update'), 'the dot should stay');
 });
+
+for (const [url, width] of [['', 390], ['drafts/', 390], ['drafts/flow-glider/', 390], ['3d.html', 1280], ['season.html', 390]]) {
+  await test('the update notice on ' + (url || 'home') + ' closes with ×, Esc or a tap elsewhere, and stays closed', async ({ site, open, saved }) => {
+    await saved(await open());
+    const page = await open(url);
+    await page.setViewport({ width, height: 800 });
+    await page.evaluate(() => { const now = performance.now.bind(performance); performance.now = () => now() + 1e7; }); // open for a while
+    const shown = () => page.$('#kameko-update-banner');
+    const ask = () => page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    const front = !url || url === 'drafts/';
+    const arrive = async news => {
+      await site.deploy({ 'offline-test.txt': news }, {}, news);
+      // Asked the way a browser does, because Home would take the update when it comes back.
+      await page.evaluate(() => navigator.serviceWorker.getRegistration().then(r => { r.update(); }));
+      await until('the notice', shown);
+      await sleep(1100);
+    };
+    await arrive('Tile Test');
+    if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/' + (url || 'home').replace(/\W/g, '') + '.png' });
+    await page.click('.ks-update-close');
+    assert(!await shown(), '× should close it');
+    if (!front) {
+      await ask();
+      await sleep(600);
+      assert(!await shown(), 'it should stay closed for that version');
+    }
+    if (!url.startsWith('drafts/flow')) assert(await page.$('#settings-hamburger-btn.has-update'), '☰ should keep the update');
+    await arrive('Tile Test two');
+    await page.keyboard.press('Escape');
+    assert(!await shown(), 'Esc should close it');
+    await arrive('Tile Test three');
+    await page.mouse.click(width - 8, 300);
+    assert(!await shown(), 'a tap elsewhere should close it');
+  });
+}
 
 await test('a page left open since the arcade was first saved still hears of an update', async ({ site, open, saved }) => {
   const page = await open('games/durak/');
