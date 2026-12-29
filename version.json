@@ -1,8 +1,12 @@
 {
-  "version": 175,
+  "version": 176,
   "buildDate": "2026-12-29",
-  "timestamp": 1798521044121,
+  "timestamp": 1798521363118,
   "news": [
+    {
+      "version": 176,
+      "text": "Block Fall shows that shapes turn, and Block Fall and Drop & Merge show the goal as a picture"
+    },
     {
       "version": 175,
       "text": "Line Up is clearer: line up three to pop the squares under them, and pop them all"
@@ -38,10 +42,6 @@
     {
       "version": 167,
       "text": "In VR: jump with A, and look at a controller to see what its buttons do"
-    },
-    {
-      "version": 166,
-      "text": "A small dungeon in the cellar under the Lab, in the 3D town"
     }
   ]
 }

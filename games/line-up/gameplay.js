@@ -236,7 +236,12 @@ export function createGame(fx) {
     g.save = () => ({ level: g.level, board: g.board, squares: g.squares, moves: g.moves, week: g.week });
     g.records = () => ({ lineUp_level: g.level + 1 });
     g.restart = () => begin(g.level);
-    g.goNext = () => { if (g.phase === 'done') begin(g.level + 1); };
+    g.goNext = () => {
+        if (g.phase !== 'done') return;
+        begin(g.level + 1);
+        // Nothing to count, but the medal is for the level you are on, and that is saved now.
+        globalThis.KamekoSeason?.report('lineUp', {});
+    };
     // How much of the level is popped, 0 to 1. It follows the squares as they are drawn.
     g.progress = () => 1 - popsLeft(g.shown) / g.total;
     g.status = () => `Level ${g.level + 1}`;

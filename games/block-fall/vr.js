@@ -4,7 +4,7 @@
 import * as THREE from '../../shared/vendor/three-r185/three.module.min.js';
 import { COLS, ROWS, at, turned, widthOf, heightOf, place, fullRows } from './rules.js';
 import { SMALL, toneOf } from './gameplay.js';
-import { PROGRESS } from './draw.js';
+import { PROGRESS, TURN } from './draw.js';
 import { BAR, buildBar } from '../../shared/puzzle/bar.js';
 import { colorOf } from '../../shared/puzzle/palette.js';
 import * as solids from '../../shared/3d/solids.js';
@@ -30,7 +30,8 @@ export function build(group, palette) {
     const rows = many(new THREE.PlaneGeometry(COLS, 1), ROWS, { flat: true, opacity: 0.28 });
     const cells = many(slab(roundedBox(0.03, 0.03, 0.97, 0.97, 0.1), 0.06, 0.01), COLS * ROWS);
     const back = many(slab(roundedBox(-0.12, -0.12, COLS + 0.12, ROWS + 0.12, 0.2), 0.2), 1);
-    const moving = [...kinds, edges, rows];
+    const signs = many(slab(TURN, 0.06, 0.005), 3, { flat: true });
+    const moving = [...kinds, edges, rows, signs];
     group.add(...[...moving, cells, back].map(m => m.mesh));
     back.add({ x: 0, y: 0, z: -0.09, tone: palette.ground });
     for (let i = 0; i < COLS * ROWS; i++) cells.add({ x: i % COLS, y: Math.floor(i / COLS), z: -0.04, tone: palette.board });
@@ -78,6 +79,8 @@ export function build(group, palette) {
             if (!t || (g.drag?.moved && g.drag.slot === i)) return;
             const { x, y, turn, alpha } = g.waitingLook(i);
             shape(turned(t.shape, t.turns), x, y, SMALL * (n === i ? 1.12 : 1) * (0.5 + alpha / 2), colorOf(palette, toneOf(t.shape)), DEEP, { turn });
+            const sign = g.sign(i);
+            if (sign) signs.add({ ...sign, z: DEEP, k: n === i ? 1.3 : 1, tone: palette.frame });
         });
         // In its place with a white edge means it will go here; otherwise it floats in front.
         if (hand) shape(hand.cells, hand.x, hand.y, hand.size, colorOf(palette, hand.tone), target ? DEEP + 0.08 : DEEP + 0.7, { edge: Boolean(target) });

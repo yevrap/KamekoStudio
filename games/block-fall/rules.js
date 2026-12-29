@@ -26,6 +26,8 @@ export function turned(shape, turns) {
     }
     return cells;
 }
+/** Whether a turn changes a shape: true for all but the square. */
+export const turns = shape => JSON.stringify(turned(shape, 1).sort()) !== JSON.stringify([...SHAPES[shape]].sort());
 export const widthOf = cells => Math.max(...cells.map(([x]) => x)) + 1;
 export const heightOf = cells => Math.max(...cells.map(([, y]) => y)) + 1;
 
@@ -184,8 +186,8 @@ export function goalFor(week, n) {
     // About two of the seven are pairs, never the first.
     if (n && random() < 0.4) {
         const need = 2 + Math.floor(random() * 3);
-        return { kind: 'pairs', need, text: `Clear two rows at once, ${need} times` };
+        return { kind: 'pairs', need, say: left => `Clear 2 rows at once · ${left} to go` };
     }
     const need = ROWS_TO_CLEAR[n < ROWS_TO_CLEAR.length ? n : Math.floor(random() * ROWS_TO_CLEAR.length)];
-    return { kind: 'rows', need, text: `Clear ${need} rows` };
+    return { kind: 'rows', need, say: left => `Clear ${left} more row${left === 1 ? '' : 's'}` };
 }
