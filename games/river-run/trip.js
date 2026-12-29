@@ -19,7 +19,8 @@ export const STRETCHES = {
 
 export const REWARDS = {
   shield: { name: 'Shield', hint: 'Takes one hit' },
-  spread: { name: 'Spread', hint: 'Three shots at once' }
+  spread: { name: 'Spread', hint: 'Three shots for one' },
+  ammo: { name: 'More shots', hint: 'Carry 4 more' }
 };
 
 const FORKS = [['canyon', 'ice'], ['rapids', 'marsh']];
@@ -31,6 +32,13 @@ export const riverPace = river => Math.min(1 + 0.08 * (Math.max(1, river) - 1), 
 
 const eitherWay = (pair, random) => (random() < 0.5 ? pair : [pair[1], pair[0]]);
 
+/** Two different rewards, in either order. */
+function twoRewards(random) {
+  const names = Object.keys(REWARDS);
+  names.splice(Math.floor(random() * names.length), 1);
+  return eitherWay(names, random);
+}
+
 /** Which stretch and which reward are on which side changes from trip to trip. */
 export function newTrip(river = 1, random = Math.random) {
   return {
@@ -39,7 +47,7 @@ export function newTrip(river = 1, random = Math.random) {
     secondsLeft: STRETCH_SECONDS,
     forks: FORKS.map(pair => {
       const [left, right] = eitherWay(pair, random);
-      const [a, b] = eitherWay(['shield', 'spread'], random);
+      const [a, b] = twoRewards(random);
       return { left: { stretch: left, reward: a }, right: { stretch: right, reward: b } };
     })
   };
@@ -96,9 +104,12 @@ export function slide(x, speed, helm, step) {
 /**
  * Watch Mode's steering: the clearest place to be, near where the boat is.
  * `things` are { x, dz, half }: where, how far ahead, and half the width.
+ * `crates` are { x, dz }: worth going to when nothing is on the way or right behind.
  */
-export function clearLane(boatX, things, edge = 7, room = 1.1) {
+export function clearLane(boatX, things, crates = [], edge = 7, room = 1.1) {
   let best = boatX, least = Infinity;
+  const safe = crates.filter(c => c.dz > -1 && c.dz < 22 && !things.some(t => t.dz > -3 && t.dz < c.dz + 5
+    && t.x > Math.min(boatX, c.x) - t.half - 1.5 && t.x < Math.max(boatX, c.x) + t.half + 1.5));
   for (let x = -edge; x <= edge; x += 0.5) {
     let cost = Math.abs(x - boatX) * 0.15 + Math.abs(x) * 0.02;
     for (const t of things) {
@@ -106,6 +117,7 @@ export function clearLane(boatX, things, edge = 7, room = 1.1) {
       const overlap = t.half + room - Math.abs(t.x - x);
       if (overlap > 0) cost += (overlap + 0.5) * 40 / (Math.max(t.dz, 0) + 2);
     }
+    for (const c of safe) if (Math.abs(c.x - x) < 0.5) cost -= 1.8;
     if (cost < least) { least = cost; best = x; }
   }
   return best;

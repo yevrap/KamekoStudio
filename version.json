@@ -1,8 +1,12 @@
 {
-  "version": 162,
+  "version": 163,
   "buildDate": "2026-12-29",
-  "timestamp": 1798508171075,
+  "timestamp": 1798508665948,
   "news": [
+    {
+      "version": 163,
+      "text": "River Run: shots run out now. Ride over crates for more, and pick bigger loads at the forks."
+    },
     {
       "version": 162,
       "text": "The update message closes with ×, Esc or a tap anywhere"
@@ -38,10 +42,6 @@
     {
       "version": 153,
       "text": "Small surprises in five more games"
-    },
-    {
-      "version": 152,
-      "text": "Little surprises in the town: toss a coin in the fountain, and touch other things too"
     }
   ]
 }

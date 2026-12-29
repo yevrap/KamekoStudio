@@ -842,20 +842,21 @@ await test('river-run: a trip forks twice, gives what the sign says, and ends at
     const out = [];
     for (const side of ['left', 'right']) {
       sail(() => gate && gate.fork && !gate.side);
-      const want = gate.fork[side], shown = banner.textContent;
+      const want = gate.fork[side], shown = banner.textContent, hold = ammo.hold;
+      const offered = ['left', 'right'].map(s => riverTrip.REWARDS[gate.fork[s].reward].name);
       // +x is on the left. Holding toward the middle must not run the boat onto the island.
       sail(() => gate.side, side === 'left' ? 4 : -4);
       let nearest = Infinity;
       const island = gate.group;
       sail(() => { if (Math.abs(island.position.z + 7) < 1) nearest = Math.min(nearest, Math.abs(boat.position.x)); return island.position.z < -14; }, 0);
-      out.push({ shown, want: want.stretch, got: riverTrip.stretchOf(trip), reward: want.reward, shieldOn, spreadOn, nearest });
+      out.push({ shown, want: want.stretch, got: riverTrip.stretchOf(trip), reward: want.reward, offered, has: { shield: shieldOn, spread: spreadOn, ammo: ammo.hold > hold && ammo.left === ammo.hold }[want.reward], nearest });
     }
     sail(() => false);
     return { out, won, over: isGameOver, river: localStorage.getItem('riverRun_river'), routes: JSON.parse(localStorage.getItem('riverRun_routes')), best: localStorage.getItem('riverRunHighScore') };
   });
   for (const fork of seen.out) {
-    assert(fork.want === fork.got && (fork.reward === 'shield' ? fork.shieldOn : fork.spreadOn), 'the fork gave something else: ' + JSON.stringify(fork));
-    assert(/Shield/.test(fork.shown) && /Spread/.test(fork.shown), 'the fork was not announced: ' + fork.shown);
+    assert(fork.want === fork.got && fork.has, 'the fork gave something else: ' + JSON.stringify(fork));
+    assert(fork.offered.every(name => fork.shown.includes(name)), 'the fork was not announced: ' + fork.shown);
     assert(fork.nearest >= 1.8, 'the boat went through the island: ' + fork.nearest);
   }
   assert(seen.won && seen.over && seen.river === '2' && seen.routes.length === 1 && seen.best === null, 'at the sea: ' + JSON.stringify(seen));
@@ -894,6 +895,65 @@ await test('river-run: the shield takes one hit, the spread shoots three, and ic
   assert(seen.plain === 1 && seen.spread === 3, 'shots: ' + JSON.stringify(seen));
   assert(seen.survived && seen.over, 'the shield should take the first hit and only that: ' + JSON.stringify(seen));
   assert(seen.first < 1 && seen.farthest > 4.1 && Math.abs(seen.settled - 4) < 0.3 && seen.direct === -2, 'sliding: ' + JSON.stringify(seen));
+});
+
+await test('river-run: shots run out, come back slowly, and crates and forks give more', async page => {
+  await page.setViewport({ width: 390, height: 664 });
+  await page.goto(RR, { waitUntil: 'load' });
+  await sleep(400);
+  await page.click('#start-button');
+  await sleep(300);
+  await rrByHand(page);
+  const seen = await page.evaluate(() => {
+    const full = () => [...document.querySelectorAll('#shots i')].filter(i => !i.hidden && i.style.getPropertyValue('--full') === '100%').length;
+    const flying = () => PROJECTILE_POOL_SIZE - projectilePool.length;
+    const out = { start: ammo.left, startShown: full() };
+    spreadOn = true; shootProjectile(); spreadOn = false;
+    out.spread = [ammo.left, flying()];
+    for (let i = 0; i < 9; i++) shootProjectile();
+    out.fired = flying(); out.left = ammo.left; out.shown = full();
+    out.empty = btnFireEl.classList.contains('empty'); out.said = banner.textContent; out.label = btnFireEl.getAttribute('aria-label');
+    for (let i = 0; i < 60 * riverAmmo.REFILL_SECONDS + 5; i++) updateGame(1);
+    out.back = ammo.left; out.usable = !btnFireEl.classList.contains('empty');
+    const crate = () => { addCrate([]); crates[0].mesh.position.set(boat.position.x, WATER_LEVEL, 2); for (let i = 0; i < 200 && crates.length; i++) updateGame(1); };
+    crate(); out.crate = ammo.left; out.alive = !isGameOver && score === 0;
+    // One that is missed goes by, and a shot does not break one.
+    addCrate([]); crates[0].mesh.position.set(6, WATER_LEVEL, 2); const had = ammo.left;
+    for (let i = 0; i < 90; i++) updateGame(1);
+    out.missed = crates.length === 0 && ammo.left <= had + 1;
+    // Endless: the fourth crate is gold.
+    gameOver(); mode = 'endless'; return startRun(false).then(() => {
+      obstacles.forEach(o => scene.remove(o.mesh)); obstacles = [];
+      out.fresh = [ammo.left, crates.length];
+      for (let i = 0; i < 4; i++) crate();
+      out.gold = ammo.hold; out.marks = [...document.querySelectorAll('#shots i')].filter(i => !i.hidden).length;
+      return out;
+    });
+  });
+  const ok = seen.start === 5 && seen.startShown === 5 && seen.spread.join() === '4,3' && seen.fired === 7 && seen.left === 0 && seen.shown === 0
+    && seen.empty && /Out of shots/.test(seen.said) && seen.label === 'Fire, 0 of 5 shots left' && seen.back === 1 && seen.usable
+    && seen.crate === 4 && seen.alive && seen.missed && seen.fresh.join() === '5,0' && seen.gold === 7 && seen.marks === 7;
+  assert(ok, JSON.stringify(seen));
+});
+
+await test('river-run: auto-fire keeps its shots for what is in the way', async page => {
+  await page.goto(RR, { waitUntil: 'load' });
+  await sleep(400);
+  await page.click('#start-button');
+  await sleep(300);
+  await rrByHand(page);
+  const seen = await page.evaluate(() => {
+    autoFire = true;
+    const rock = (x, z) => { addObstacle('rock', x); obstacles.at(-1).mesh.position.z = z; };
+    const run = () => { for (let i = 0; i < 25; i++) updateGame(1); return ammo.left; };
+    rock(5, 15); const aside = run();
+    rock(0, 36); const far = run();
+    rock(0, 15); const near = run();
+    for (let i = 0; i < 40; i++) updateGame(1);
+    autoFire = false;
+    return { aside, far, near, score };
+  });
+  assert(seen.aside === 5 && seen.far === 5 && seen.near === 4 && seen.score === 5, JSON.stringify(seen));
 });
 
 await test('river-run: bubbles are counted, a visitor comes, leaves and is remembered, and a watched run keeps nothing', async page => {
