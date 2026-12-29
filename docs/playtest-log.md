@@ -8,6 +8,8 @@
 
 ## Log
 
+2026-12-29 — medals (arcade, in VR) — iterate — **Yev's own read:** "in vr and the medals dialogue it should say that you will stay in vr - it's assumed that once you're in vr you will stay there. also the next new medal button doesnt work". Read as "it shouldn't say". Became p1-102.
+
 2026-12-29 — [river-run](games/river-run/README.md) (arcade) — iterate — **Yev's own read:** "i think it would be interesting to have limited amo and have to avoid sometimes. maybe amo can be picked up, upgraded". Became p2-65 the same day.
 
 2026-12-29 — menus and cards (arcade, on a computer and a phone) — iterate — **Yev's own read:** "i also want to be able to escape out of menus" and "on a phone clicking out of the boundary should dismiss it". Became p1-100.

@@ -159,7 +159,7 @@ self.OFFLINE_FILES = {
   "games/tysiacha/ui.js": "759c1b070bc6e793",
   "index.html": "b8e14f21db9c7dee",
   "manifest.webmanifest": "74aa77e084df67f0",
-  "medals.html": "ee02f6298847a04e",
+  "medals.html": "0a161a9d2024df65",
   "prizes.html": "07707b30c073953e",
   "season.html": "212d2fda7940c858",
   "shared/3d/air.js": "663dd0928e18e395",
@@ -182,14 +182,14 @@ self.OFFLINE_FILES = {
   "shared/3d/lab-room.js": "c3c646c7c3967567",
   "shared/3d/lend.js": "8dd0f391ea27d121",
   "shared/3d/look.js": "e75c02f19a0a1a81",
-  "shared/3d/main.js": "753037d2d52cdff0",
+  "shared/3d/main.js": "3d8ad8493e203de7",
   "shared/3d/map.js": "03c5c28974925b85",
   "shared/3d/medal-stand.js": "7e92046061a78fd6",
   "shared/3d/moving.js": "20a05abffe2464c8",
-  "shared/3d/page-finger.js": "b7f74f83a08437ac",
+  "shared/3d/page-finger.js": "bee7f6d37accb494",
   "shared/3d/page-picture.js": "3500e5898af5c4d8",
   "shared/3d/paint.js": "143191c043ce758d",
-  "shared/3d/panel.js": "50e1ad45686a9eb4",
+  "shared/3d/panel.js": "c2547ec7d9729693",
   "shared/3d/people.js": "9067b5448d9f002d",
   "shared/3d/pieces.js": "7537368094f3a02b",
   "shared/3d/portrait.js": "6364a967b57e301b",
@@ -265,5 +265,5 @@ self.OFFLINE_FILES = {
   "shared/vr/handheld.js": "a3ce3f76f7110ac3",
   "shared/vr/menu.js": "44eb6da8e8dce39f",
   "stats.html": "93a906957f95238a",
-  "version.json": "42630a8337ec3e61"
+  "version.json": "27e723c5de7727b3"
 };

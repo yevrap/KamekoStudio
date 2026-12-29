@@ -17,6 +17,8 @@
     <style>
         /* Opened from the 3D town, which has its own way back */
         .in-town .site-header nav, .in-town a.to-game { display: none; }
+        /* In VR the page is a picture, slow to draw and without layers: under an open medal there is nothing */
+        .in-town:has(#one[open]) body > :not(#one) { display: none !important; }
         .top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 48px; margin-bottom: 1rem; color: var(--sky-text); }
         .top strong { font-size: 1.15rem; }
         .open-new, .to-game {
@@ -180,6 +182,7 @@
         const $ = id => document.getElementById(id);
         const nameOf = grade => MEDALS.find(m => m.id === grade).name;
         const number = n => n.toLocaleString();
+        const inTown = document.documentElement.classList.contains('in-town');
         const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
         const synth = createSynth('medal_muted');
         const chime = grade => synth.play(({ tone }) => {
@@ -214,7 +217,7 @@
         /* ── One medal: drag to turn it, tap to turn it over ── */
 
         const turn = { y: 0, x: 0, speed: 0, to: null, drag: null, frame: 0, last: 0 };
-        let shown = null;
+        let shown = null, scrolled = 0;
 
         function place() {
             $('coin').style.transform = `rotateX(${turn.x}deg) rotateY(${turn.y}deg)`;
@@ -310,7 +313,7 @@
             $('coin').className = 'coin' + (medal.grade ? '' : ' locked');
             // A stack of edges between the two sides makes it thick
             $('coin').innerHTML = medal.grade
-                ? Array.from({ length: 9 }, (_, i) => `<div style="transform:translateZ(${i * 2 - 8}px)">${back.replace(/<circle cx="50" cy="50" r="36"[\s\S]*<\/g>/, '')}</div>`).join('') +
+                ? Array.from({ length: inTown ? 1 : 9 }, (_, i) => `<div style="transform:translateZ(${i * 2 - 8}px)">${back.replace(/<circle cx="50" cy="50" r="36"[\s\S]*<\/g>/, '')}</div>`).join('') +
                   `<div class="face">${faceSvg(medal)}</div><div class="face back">${back}</div>`
                 : `<div class="face">${faceSvg(medal)}</div>`;
             $('oneName').textContent = medal.name;
@@ -334,6 +337,7 @@
 
             Object.assign(turn, { x: 0, speed: 0, drag: null, to: 0, y: 0 });
             if (!$('one').open) {
+                scrolled = scrollY;
                 $('one').showModal();
                 history.pushState({ medal: true }, '');      // the phone's back gesture closes it
                 $('shut').focus({ preventScroll: true });
@@ -364,6 +368,7 @@
             cancelAnimationFrame(turn.frame);
             turn.frame = 0;
             $('one').close();
+            scrollTo(0, scrolled);
             document.querySelector(`[data-id="${last?.id}"]`)?.focus({ preventScroll: true });
         });
 

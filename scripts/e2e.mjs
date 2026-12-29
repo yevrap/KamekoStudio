@@ -2752,11 +2752,34 @@ await test('medals: the stand in the town opens them over it', async page => {
 });
 
 await test('medals: in VR they show on the big screen', async page => {
-  const { press } = await playInVR(page, 'medals');
+  const { press, aim, hold } = await playInVR(page, 'medals');
   await press('.medal', 'Never the Fool');
   assert(await page.evaluate(() => gamePage().document.getElementById('one').open), 'pressing a medal does not open it');
+  const under = await page.evaluate(() => gamePage().document.getElementById('settings-hamburger-btn').checkVisibility());
+  assert(!under, 'the page shows through the open medal');
   await press('#shut');
   await page.waitForFunction(() => !gamePage().document.getElementById('one').open, { timeout: 3000 });
+
+  // One new medal after another, also when the hand dips as it pinches.
+  await page.evaluate(() => {
+    localStorage.setItem('keypadQuestHighWave', '31');
+    localStorage.setItem('mazeWarden_bestWave', '11');
+    localStorage.setItem('riverRun_river', '3');
+    gamePage().document.dispatchEvent(new Event('visibilitychange'));
+  });
+  const name = () => page.evaluate(() => gamePage().document.getElementById('oneName').textContent);
+  await press('#openNew');
+  const seen = [await name()];
+  await press('#nextNew');
+  seen.push(await name());
+  const [x, y] = await page.evaluate(() => placeOf('#nextNew'));
+  await aim(x, y - 8);
+  await hold(1);
+  await aim(x, y + 14);
+  await hold(0);
+  await sleep(300);
+  seen.push(await name());
+  assert(new Set(seen).size === 3, 'Next new medal went ' + seen.join(', '));
 });
 
 // ── The bag: what you have, and the places on your body ─────────────────────────────────────
@@ -3065,7 +3088,7 @@ await test('back: in the town it closes the map, takes you out of a building, th
 });
 
 await test('back: in VR the page on the screen has one, and in a building there is a way outside', async page => {
-  const { press } = await playInVR(page, 'medals');
+  const { press, aim, hold } = await playInVR(page, 'medals');
   await press('.medal', 'Never the Fool');
   await press('#toList');
   await page.waitForFunction(() => !gamePage().document.getElementById('one').open, { timeout: 3000 });

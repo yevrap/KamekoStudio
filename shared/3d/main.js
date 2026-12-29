@@ -877,7 +877,7 @@ function run() {
         const words = swaps ? door === carrying ? 'Put it back here' : `Swap with ${game.name}` : game && (game.isOn && game.isOn() ? game.done : game.shop ? `Go into the ${game.name}` : game.map || game.room || game.wonder ? game.verb : game.says ? game.says : `▶ ${game.verb} ${game.name}`);
         vr.panel.offer(game && game.map ? 'Stand at the map' : words,
             game && (swaps ? `You carry ${carrying.game.name}` : game.hint || { durak: 'Sit down at the table', map: 'Then point at a place to go there',
-                wardrobe: 'Or walk through the door', workshop: 'Or walk through the door', labroom: 'Or walk through the door' }[game.slug] || 'You stay in VR'),
+                wardrobe: 'Or walk through the door', workshop: 'Or walk through the door', labroom: 'Or walk through the door' }[game.slug] || ''),
             carrying ? 'Cancel' : door && door.cabinet ? 'Grab and move' : newWings ? 'Put on your wings' : '');
         $('shift').hidden = !(carrying || door && door.cabinet);
         $('shift-text').textContent = carrying ? `Take ${carrying.game.name} to another game` : '';
