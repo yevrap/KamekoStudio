@@ -1763,6 +1763,50 @@ await test('town: a second finger, Q, and the trackpad turn the view, and up sti
   assert(await page.evaluate(() => Math.abs(arcadeTown.camera.getWorldDirection(arcadeTown.camera.position.clone()).x) < 0.05), 'Reset view did not turn it back');
 });
 
+await test('town: the right thumb looks around while the left one walks, a tap still goes there, and it can be off', async page => {
+  await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  await sleep(2500);
+  const at = () => page.evaluate(() => { const d = arcadeTown.camera.getWorldDirection(arcadeTown.camera.position.clone()); return { ...arcadeTown.spot, east: d.x }; });
+  // The right thumb first and alone: you look, and stay where you are.
+  const right = await page.touchscreen.touchStart(300, 520);
+  await right.move(260, 520);
+  await sleep(900);
+  const looked = await at();
+  assert(looked.x === 0 && looked.z === 6 && Math.abs(looked.east) > 0.1, 'the right thumb does not only look: ' + JSON.stringify(looked));
+  // The left one joins it, and both work.
+  const left = await page.touchscreen.touchStart(90, 520);
+  await left.move(90, 470);
+  await sleep(500);
+  await right.move(200, 520);
+  await sleep(900);
+  const both = await at();
+  assert(both.z < 5 && Math.abs(both.east) > Math.abs(looked.east) + 0.1, 'both thumbs do not work at once: ' + JSON.stringify(both));
+  await left.end();
+  await right.end();
+  await page.click('#north');
+  await sleep(1200);
+  const before = await at();
+  await page.touchscreen.tap(270, 560);
+  await page.waitForFunction(b => Math.hypot(arcadeTown.spot.x - b.x, arcadeTown.spot.z - b.z) > 0.5, { timeout: 5000 }, before).catch(() => { throw new Error('a tap on the right goes nowhere'); });
+  // Switched off, a drag on the right walks.
+  await page.click('#settings-hamburger-btn');
+  await sleep(400);
+  await page.waitForSelector('#town-thumb');
+  await page.evaluate(() => document.getElementById('town-thumb').click());
+  assert(await page.evaluate(() => localStorage.getItem('arcadeTown_thumb')) === 'off', 'the switch does nothing');
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  await sleep(1500);
+  const start = await at(), thumb = await page.touchscreen.touchStart(300, 520);
+  await thumb.move(300, 470);
+  await sleep(900);
+  await thumb.end();
+  assert((await at()).z < start.z - 0.5, 'switched off, the right side does not walk');
+  await page.evaluate(() => localStorage.removeItem('arcadeTown_thumb'));
+});
+
 await test('town: Durak opens over the town, your music goes on, and Back or its links leave it', async page => {
   await page.setViewport({ width: 390, height: 844 });
   await page.goto(TOWN, { waitUntil: 'load' });
