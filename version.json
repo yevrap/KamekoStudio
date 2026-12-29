@@ -1,11 +1,15 @@
 {
   "version": 162,
   "buildDate": "2026-12-29",
-  "timestamp": 1798507790950,
+  "timestamp": 1798508171075,
   "news": [
     {
       "version": 162,
       "text": "The update message closes with ×, Esc or a tap anywhere"
+    },
+    {
+      "version": 161,
+      "text": "Golden wings: find all seven golden picks in the town and fly. And E, or A on a controller, uses what you stand at"
     },
     {
       "version": 160,
@@ -38,10 +42,6 @@
     {
       "version": 152,
       "text": "Little surprises in the town: toss a coin in the fountain, and touch other things too"
-    },
-    {
-      "version": 151,
-      "text": "small surprises in the games, and River Run counts its bubbles"
     }
   ]
 }

@@ -191,6 +191,24 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
     user-select: none;
     -webkit-user-select: none;
 }
+/* Over Jump, once the golden wings are yours. */
+#wings {
+    right: calc(env(safe-area-inset-right) + 24px);
+    bottom: calc(env(safe-area-inset-bottom) + 214px);
+    width: 60px;
+    height: 60px;
+    padding: 0;
+    border: 2px solid var(--edge);
+    border-radius: 50%;
+    background: var(--glass);
+    color: #ffd166;
+}
+#wings svg { width: 34px; height: 34px; margin: auto; display: block; fill: currentColor; }
+#wings[aria-pressed="true"] { background: #ffd166; border-color: #ffffff; color: #2a1238; }
+#wings.new { animation: call 1.2s ease-in-out infinite; }
+@keyframes call { 50% { box-shadow: 0 0 0 12px #ffd16655; } }
+@media (min-width: 700px) { #wings { bottom: calc(env(safe-area-inset-bottom) + 130px); right: calc(env(safe-area-inset-right) + 30px); } }
+@media (prefers-reduced-motion: reduce) { #wings.new { animation: none; box-shadow: 0 0 0 8px #ffd16655; } }
 #jump:active { background: var(--main); color: var(--on-main); }
 @media (min-width: 700px) { #jump { bottom: calc(env(safe-area-inset-bottom) + 28px); width: 88px; height: 88px; } }
 
@@ -215,6 +233,18 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
 }
 @keyframes rise { from { opacity: 0; transform: translate(-50%, 14px); } }
 @media (prefers-reduced-motion: reduce) { #play { animation: none; } }
+/* With a keyboard, a shortcut's letter is underlined in the button's own words. Where it isn't
+   in them, and for a controller, there is a small label. Both follow what you used last. */
+#hud u { text-decoration: none; }
+.with-keys #hud u { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+#hud kbd { box-sizing: border-box; min-width: 28px; height: 28px; padding: 0 6px; display: inline-grid; place-content: center; border-radius: 8px; background: #2a1238; color: #ffffff; font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1; }
+#hud kbd::after { content: attr(data-now); }
+#hud kbd:not([data-now]), #hud kbd[data-now=""] { display: none; }
+.with-pad #hud kbd { border-radius: 14px; }
+#play kbd { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); }
+#play:has(kbd[data-now]:not([data-now=""])) { padding-inline: 54px; }
+#shift kbd { margin-right: 8px; background: #ffffff; color: #2a1238; }
+#wings kbd { position: absolute; right: -8px; top: -8px; border: 1px solid #ffffff; }
 #play:active { filter: brightness(.93); }
 #play strong { font-size: 20px; font-weight: 600; line-height: 1.3; }
 #play span { font-size: 14px; }

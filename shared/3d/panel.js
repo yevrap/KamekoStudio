@@ -12,12 +12,14 @@ export function createPanel(rig, actions) {
     const buttons = [
         { id: 'outside', text: () => '← Outside', w: 0.17, when: () => indoors },
         { id: 'turnLeft', text: () => '↶ Turn', w: 0.13 },
+        { id: 'down', text: () => '↓ Down', w: 0.13, when: () => aloft },
         { id: 'menu', text: () => 'Menu', w: 0.16 },
+        { id: 'up', text: () => '↑ Up', w: 0.13, when: () => wings },
         { id: 'turnRight', text: () => 'Turn ↷', w: 0.13 }
     ];
     const GAP = 0.012, HEIGHT = 0.08;
     const width = buttons.reduce((sum, b) => sum + b.w + GAP, GAP);
-    let indoors = false, shown = [], span = [0, 0];      // the buttons there are now, and from where to where
+    let indoors = false, wings = false, aloft = false, shown = [], span = [0, 0];      // the buttons there are now, and from where to where
     function layOut() {
         shown = buttons.filter(b => !b.when || b.when());
         const all = shown.reduce((sum, b) => sum + b.w + GAP, GAP);
@@ -39,7 +41,7 @@ export function createPanel(rig, actions) {
     row.visible = play.visible = more.visible = false;
     rig.add(row, menu.mesh, play, more);
     let moreText = '';
-    let playText = '', playHint = '', offered = false, stowed = false;
+    let playText = '', playHint = '', playKey = '', offered = false, stowed = false;
 
     let hovered = '';          // ids, joined
     let settled = false;
@@ -71,10 +73,18 @@ export function createPanel(rig, actions) {
         g.textBaseline = 'middle';
         g.fillStyle = '#2a1238';
         g.font = `600 44px ${FONT}`;
-        g.font = `600 ${Math.min(44, 44 * (w - 40) / g.measureText(playText).width)}px ${FONT}`;
+        g.font = `600 ${Math.min(44, 44 * (w - (playKey ? 200 : 40)) / g.measureText(playText).width)}px ${FONT}`;
         g.fillText(playText, w / 2, 46);
         g.font = `400 26px ${FONT}`;
         g.fillText(playHint, w / 2, 90);
+        if (playKey) {
+            g.beginPath();
+            g.arc(56, h / 2, 32, 0, 7);
+            g.fill();
+            g.fillStyle = '#ffffff';
+            g.font = `600 38px ${FONT}`;
+            g.fillText(playKey, 56, h / 2 + 2);
+        }
         texture.needsUpdate = true;
     }
 
@@ -120,6 +130,15 @@ export function createPanel(rig, actions) {
             drawRow();
         },
 
+        // With wings on there is a way up, and in the air a way down.
+        wings(on, up) {
+            if (on === wings && up === aloft) return;
+            wings = on;
+            aloft = up;
+            layOut();
+            drawRow();
+        },
+
         // The Play button, or null to put it away. second: the words on the smaller one, or none.
         offer(text, hint, second = '') {
             more.visible = Boolean(second) && !stowed;
@@ -134,6 +153,13 @@ export function createPanel(rig, actions) {
             playHint = hint;
             drawPlay();
         },
+        // The button on a controller that does the same, or '' for bare hands.
+        key(name) {
+            if (name === playKey) return;
+            playKey = name;
+            if (playText) drawPlay();
+        },
+        canPlay: () => play.visible,
         // Put away while you sit at a table, which has its own buttons.
         stow(away) {
             stowed = away;
