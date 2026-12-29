@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 
 
@@ -39,4 +40,9 @@ test('the installed app is called Vibe Arcade everywhere, and its icons exist', 
   assert.match(read('index.html'), /apple-mobile-web-app-title" content="Vibe Arcade"/);
   assert.match(read('shared/settings.js'), /apple-mobile-web-app-title', 'content', 'Vibe Arcade'/);
   for (const icon of manifest.icons) assert.ok(fs.existsSync(new URL(icon.src, root)), icon.src);
+});
+
+test('no link is committed that leads out of the repo, or GitHub Pages cannot publish the site', () => {
+  const links = execFileSync('git', ['ls-files', '-s'], { cwd: root, encoding: 'utf8' }).split('\n').filter(l => l.startsWith('120000')).map(l => l.split('\t')[1]);
+  assert.deepEqual(links, ['.agents/skills']);
 });
