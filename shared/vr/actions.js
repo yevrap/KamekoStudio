@@ -5,6 +5,7 @@
  *   Grip or fist         grab: hold a thing
  *   Thumbstick           moves you; left and right turn in steps
  *   B or Y               opens the handheld menu (handheld.js)
+ *   A or X               use what you stand at, or lift: held to go up, where a game lets you fly
  *   Thumb gestures       hands only: swipe left/right turns, forward/back steps, tap aims
  *
  * Either hand does everything. The Quest's own menu button and palm pinch are left alone:
@@ -62,6 +63,7 @@ export function createActions() {
                 stepForward: gesture === 'forward',
                 stickForward: flick === 'forward',                           // true while held
                 tap: gesture === 'tap',
+                lift: !isHand && pressed(gamepad, 4),                        // true while held
                 cancel: stickClick && !was.stickClick,
                 menu: menu && !was.menu
             };

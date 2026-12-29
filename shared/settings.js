@@ -1265,6 +1265,8 @@ if (window.parent !== window) {
     musicSection.id = 'settings-music-section';
     musicSection.className = 'ks-section';
     pages.music.prepend(musicSection);
+    // The town has rows of its own on top: the song comes next, to stay in view.
+    if (document.getElementById('town')) pages.settings.append(pages.music);
 
     const lookRow = el('div');
     lookRow.id = 'settings-look-row';
