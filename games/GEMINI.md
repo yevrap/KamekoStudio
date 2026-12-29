@@ -119,6 +119,7 @@ A new key gets a row here and an entry in `SAVES` (`shared/saves.js`), under the
 | `music_on` | music.js | `'true'`\|`'false'` | Whether music plays; the next page resumes it |
 | `music_position` | music.js | number string | Seconds into the song |
 | `music_volume` | music.js | number string (0-1) | Music only; default 0.8 |
+| `arcade_closedUpdate` | settings.js | number | The version whose update notice was closed, so it stays closed on every page |
 | `arcade_seenVersion` | settings.js | number | The version last seen on Home or the Lab's list; a newer one says what's new |
 | `devMode` | settings.js | `'true'`\|`'false'` | Enables developer tools in settings panel |
 | `season_saves` | season.js | JSON `{[season]: {counts, cleared}}` | Season progress and medals; past seasons stay |

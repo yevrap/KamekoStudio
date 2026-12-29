@@ -192,7 +192,7 @@ self.OFFLINE_FILES = {
   "shared/3d/sfx.js": "b35d2c2605554555",
   "shared/3d/shops.js": "fc21b9021fc64f75",
   "shared/3d/solids.js": "679bc2c0b7d398c3",
-  "shared/3d/style.css": "428b0c40a4307cea",
+  "shared/3d/style.css": "2ea8e034d89acbc3",
   "shared/3d/style.js": "2da38261d867eb2c",
   "shared/3d/town.js": "eaaf33536fa2a4d2",
   "shared/3d/vr-menu.js": "9d3e2921950e6fbd",
@@ -240,10 +240,10 @@ self.OFFLINE_FILES = {
   "shared/puzzle/saving.js": "60dd06bb8a6c10c3",
   "shared/puzzle/weeks.js": "78ab9fae78638310",
   "shared/saves-panel.js": "3176e4b892c5c993",
-  "shared/saves.js": "c25a3e9daefcc360",
+  "shared/saves.js": "ab369bca7f2d028f",
   "shared/season.js": "dc0bccda76c95f46",
-  "shared/settings.css": "01e7f5111a5da483",
-  "shared/settings.js": "6b39a13c33b0d9ee",
+  "shared/settings.css": "f3dce35e968cfce7",
+  "shared/settings.js": "b7e620d7195cea58",
   "shared/stats-card.js": "e9057499c860cff7",
   "shared/stats.js": "b03d5a9b6d777f6e",
   "shared/synth.js": "dc4b0a3e5fd15666",
@@ -258,5 +258,5 @@ self.OFFLINE_FILES = {
   "shared/vr/handheld.js": "a3ce3f76f7110ac3",
   "shared/vr/menu.js": "44eb6da8e8dce39f",
   "stats.html": "93a906957f95238a",
-  "version.json": "3bdb2fe9dccd1fe8"
+  "version.json": "a9c169a227c0167b"
 };
