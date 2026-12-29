@@ -42,6 +42,7 @@ function buildHouse(scene, spec) {
     const width = facesZ ? w : d, depth = facesZ ? d : w;
     const on = (set, color, bw, bh, bd, along, y, out) =>
         set.add(color, new THREE.BoxGeometry(bw, bh, bd).translate(along, y, depth / 2 + out).rotateY(turn));
+    const materials = [paint(), new THREE.MeshBasicMaterial({ vertexColors: true })];
     if (shop) {
         // An open door with light behind it, a mat, and a striped awning.
         on(body, COLOR.plum, 1.9, 2.4, 0.1, 0, 1.2, 0.02);
@@ -55,6 +56,7 @@ function buildHouse(scene, spec) {
         emblem.position.set(x + Math.sin(turn) * reach, h + 1.5, z + Math.cos(turn) * reach);
         emblem.rotation.y = turn * 0.45;       // half towards the south, where the camera is
         scene.add(emblem);
+        materials.push(emblem.material);       // it goes away with the house
     } else {
         // No door, and a hedge along the front: this house is there to look at.
         for (let i = 0; i <= width / 0.7; i++) {
@@ -77,7 +79,6 @@ function buildHouse(scene, spec) {
             }
         }
     }
-    const materials = [paint(), new THREE.MeshBasicMaterial({ vertexColors: true })];
     const meshes = [body.mesh(materials[0]), glass.mesh(materials[1], false)];
     for (const mesh of meshes) mesh.position.set(x, 0, z);
     scene.add(...meshes);
