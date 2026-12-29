@@ -27,8 +27,10 @@ for (const [name, createGame, { goalFor }] of [['Drop & Merge', createDrop, drop
   test(`${name}: every level can be done and says what to do`, () => {
     for (let week = 0; week < 60; week++) for (let n = 0; n < 12; n++) {
       const goal = goalFor(week, n);
-      assert.deepEqual(goalFor(week, n), goal);
-      assert.ok(goal.need > 0 && goal.text && ['rows', 'pairs', 3, 4, 5, 6].includes(goal.kind), JSON.stringify(goal));
+      const { say, ...rest } = goalFor(week, n);
+      assert.deepEqual({ ...rest, words: say(2) }, { kind: goal.kind, need: goal.need, words: goal.say(2) });
+      assert.ok([goal.need, 1].every(n => [true, false].every(more => goal.say(n, more).length <= 36)), 'too many words: ' + goal.say(goal.need));
+      assert.ok(goal.need > 0 && ['rows', 'pairs', 3, 4, 5, 6].includes(goal.kind), JSON.stringify(goal));
     }
   });
 

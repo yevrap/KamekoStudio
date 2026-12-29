@@ -14,6 +14,31 @@ export function drawBar(ctx, palette, { x0, x1, y, r }, got) {
     }
 }
 
+/**
+ * The same bar with what is left to do at its right end: a small picture and a number.
+ * goal: { left, wide, picture(ctx, palette) }, the picture drawn one unit tall around 0, 0.
+ * tall: how tall both are, in the game's units. size: pixels per unit.
+ */
+export function drawGoal(ctx, palette, place, got, tall, size, { left, wide = 1, picture }) {
+    const from = place.x1 - (wide + 2.15) * tall;
+    drawBar(ctx, palette, { ...place, x1: from }, got);
+    ctx.save();
+    ctx.translate(from + (0.45 + wide / 2) * tall, place.y);
+    ctx.scale(tall, tall);
+    picture(ctx, palette);
+    ctx.restore();
+    ctx.save();
+    // Type is set in pixels: a browser may round a font smaller than that.
+    ctx.translate(from + (0.7 + wide) * tall, place.y);
+    ctx.scale(1 / size, 1 / size);
+    ctx.font = `700 ${tall * size}px system-ui, sans-serif`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = palette.text;
+    ctx.fillText(left, 0, tall * size * 0.06);
+    ctx.restore();
+}
+
 /** For VR. solids is shared/3d/solids.js, which the flat page never loads. Call the result each frame. */
 export function buildBar({ many, slab, roundedBox }, group, palette, { x0, x1, y, r }) {
     // One unit long from its left end, so filling it is only a stretch.

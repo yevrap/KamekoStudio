@@ -8,6 +8,10 @@
 
 ## Log
 
+2026-12-29 — [Drop & Merge](games/drop-merge/README.md) (arcade, on an iPhone) — bug — **Yev's own read:** "in drop and merge, i got the achievement for getting the biggest ball a while after getting it. is that intentional?" It wasn't: the medal reads the saved count, and the game reported before it saved, so the medal came with the next join. Now it comes as the circle is made. Block Fall, Line Up and [Maze Warden](games/maze-warden/README.md) had the same delay. Then, with two orange circles in the jar and "Make 2 orange circles · 1 of 2": "i made two here but some before but it doesn't update. am i not understanding?" One was from the level before, which didn't count. Now a new level counts what is already in the jar.
+
+2026-12-29 — [Block Fall](games/block-fall/README.md) (arcade, on an iPhone) — iterate — **Yev's own read:** "in block fall it's also not obvious that the blocks can be rotated" and, about "Clear two rows at once, 4 times · 3 of 4", "the bottom text is wordy and i don't get what it's trying to tell me". A turn sign under every shape, and the goal as a picture and a number beside the bar, in [Drop & Merge](games/drop-merge/README.md) too.
+
 2026-12-29 — [Line Up](games/line-up/README.md) (arcade, on an iPhone) — iterate — **Yev's own read:** "about the countdown of squares to go in the match game, it shows the count going down by one when 3 are cleared or 4. what is that abour?", "the goal is to pop the squares under the shapes?", and "make it more intuitive on what is going on and what the goal is". The three steps of light could hardly be told apart, so now the squares do pop. The night sky and the bar: "it's fine. leave it for now".
 
 2026-12-29 — [Arcade Town](games/music-town/README.md) (on a Quest) — iterate — **Yev's own read:** "when i back out of a building it brings me back. i can leave just fine going forwards. the jump in vr flat mode doesn't really work and i have some trouble doing the platforms". The first became p1-103, fixed the same day. The second waits as p3-58: "we can think about it later".

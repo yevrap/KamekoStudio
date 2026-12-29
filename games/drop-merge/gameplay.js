@@ -5,7 +5,7 @@
 import { addGoals } from '../../shared/puzzle/weeks.js';
 import { goalFor, JAR, RADII, BIGGEST, pickPiece, newJar, addPiece, dropPiece, stepJar } from './rules.js';
 
-export const HEADROOM = 118;     // above the rim, for the piece in hand and the bar
+export const HEADROOM = 123;     // above the rim, for the piece in hand and the bar
 const STEP = 1 / 60, READY = 0.4;
 const HOP = 0.7, HOP_CHAIN = 4;
 
@@ -29,8 +29,8 @@ export function createGame(fx) {
         // The biggest piece on its way there; it takes two of each size to make the next.
         const best = Math.max(-1, ...g.jar.pieces.map(p => p.level).filter(level => level < size));
         return best < 0 ? 0 : 0.5 ** (size - best);
-    });
-    let spare = 0;
+    }, size => g.jar.pieces.filter(p => p.level === size).length);
+    let spare = 0, owed = false;
 
     function fresh() {
         g.jar = newJar();
@@ -43,7 +43,11 @@ export function createGame(fx) {
         if (e.type === 'merge') {
             g.chain = g.chainLeft > 0 ? g.chain + 1 : 1;
             g.chainLeft = 1;
-            globalThis.KamekoSeason?.report('dropMerge', { merges: 1, chain: g.chain });
+            // The biggest one counts the moment it is made. Saved first, because the medal reads the saved count.
+            const biggest = e.level === BIGGEST ? 1 : 0;
+            g.total += biggest;
+            g.onChange();
+            globalThis.KamekoSeason?.report('dropMerge', { merges: 1, chain: g.chain, biggest });
             fx.burst(e.x, e.y, e.level, 5 + e.level);
             g.count(e.level);
             // A surprise nobody is told about: on a long chain the whole jar hops for joy.
@@ -53,11 +57,13 @@ export function createGame(fx) {
             }
             if (g.chain > 2) fx.word(`Chain of ${g.chain}!`, e.x, e.y - 20);
         } else if (e.type === 'glow') {
-            g.total++;
-            globalThis.KamekoSeason?.report('dropMerge', { biggest: 1 });
             g.chainLeft = 1.4;
             fx.burst(e.x, e.y, 'bright', 16, 6);
             for (const p of e.lit) { fx.burst(p.x, p.y, 'bright', 5); g.count(p.level); }
+            const grown = e.lit.filter(p => p.level === BIGGEST).length;
+            g.total += grown;
+            g.onChange();
+            if (grown) globalThis.KamekoSeason?.report('dropMerge', { biggest: grown });
         } else if (e.type === 'full') empty();
         g.onChange();
     }
@@ -76,6 +82,7 @@ export function createGame(fx) {
         g.held = g.queue.shift();
         g.queue.push(pickPiece());
         g.cooldown = READY;
+        if (owed) { owed = false; g.count(g.goal.kind); }
         g.onChange();
     }
 
@@ -129,11 +136,13 @@ export function createGame(fx) {
     };
     g.load = (saved, records) => {
         fresh();
-        g.startGoal(saved?.goal);
         g.total = Math.max(saved?.total || 0, records?.dropMerge_made || 0);
         const level = n => Number.isInteger(n) && n >= 0 && n <= BIGGEST;
         for (const [n, x, y] of saved?.pieces || []) if (level(n) && Number.isFinite(x + y)) addPiece(g.jar, n, x, y).age = 2;
         if (saved && level(saved.held) && saved.queue?.length === 2 && saved.queue.every(level)) { g.held = saved.held; g.queue = saved.queue; g.jar.drops = saved.drops || 0; }
+        g.startGoal(saved?.goal);
+        // Levels begun before circles in the jar counted: if they are all there, the next drop finishes it.
+        owed = saved?.goal?.have === g.goal.have && saved.goal.before === undefined && g.goal.before >= g.goal.need;
     };
     g.save = () => ({ pieces: g.jar.pieces.map(p => [p.level, Math.round(p.x), Math.round(p.y)]), held: g.held, queue: g.queue, drops: g.jar.drops, total: g.total, goal: g.savedGoal() });
     g.records = () => ({ dropMerge_made: g.total });

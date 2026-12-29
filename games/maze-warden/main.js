@@ -19,7 +19,12 @@ function bestWave() {
 }
 setBestWave({
   best: bestWave,
-  reached: function (wave) { if (wave > bestWave()) localStorage.setItem(LS_BEST_WAVE, String(wave)); }
+  reached: function (wave) {
+    if (wave <= bestWave()) return;
+    localStorage.setItem(LS_BEST_WAVE, String(wave));
+    // Nothing to count, but the medal is for reaching a wave, so it comes now and not when the wave is cleared.
+    globalThis.KamekoSeason?.report('mazeWarden', {});
+  }
 });
 
 // ------------------------------------------------------------------

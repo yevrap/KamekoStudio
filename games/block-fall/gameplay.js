@@ -4,9 +4,9 @@
 
 import { addGoals } from '../../shared/puzzle/weeks.js';
 import { BAR } from '../../shared/puzzle/bar.js';
-import { goalFor, COLS, ROWS, SHAPES, ROOM, RISE, newBoard, at, turned, widthOf, heightOf, free, fitsSomewhere, nearest, rate, canRise, risen, offer, place, fullRows, without, settleBlocks } from './rules.js';
+import { goalFor, COLS, ROWS, SHAPES, ROOM, RISE, newBoard, at, turned, widthOf, heightOf, turns, free, fitsSomewhere, nearest, rate, canRise, risen, offer, place, fullRows, without, settleBlocks } from './rules.js';
 
-export const TRAY = 3.3;            // room for the shapes on offer, in blocks
+export const TRAY = 3.75;           // room for the shapes on offer, in blocks
 export const SMALL = 0.66;          // how big they are while they wait
 const SET = 0.2, SWEEP = 0.028, CLEAR = SWEEP * COLS + 0.2;
 const TONES = [0, 0, 3, 0, 2, 3, 3, 4, 1, 1];
@@ -16,6 +16,7 @@ export function createGame(fx) {
     const g = {
         board: [], tray: [null, null, null], // { shape, turns, pop, spin }
         lines: 0, drops: 0, nextId: 1,
+        hasTurned: false, here: 0,           // whether you ever turned a shape, and drops since the page opened
         offset: Array(COLS * ROWS).fill(0),  // how far each block is drawn from home
         speed: Array(COLS * ROWS).fill(0),
         phase: 'idle',                       // idle, set, fall, clear, rise
@@ -31,7 +32,12 @@ export function createGame(fx) {
         fx.word(words, COLS / 2, ROWS * 0.3, 0.9);
     });
 
-    g.slot = n => (g.wide ? { x: COLS + 2.1, y: ROWS * (n + 0.5) / 3 } : { x: COLS * (n + 0.5) / 3, y: ROWS + TRAY / 2 + 0.2 });
+    g.slot = n => (g.wide ? { x: COLS + 2.1, y: ROWS * (n + 0.5) / 3 } : { x: COLS * (n + 0.5) / 3, y: ROWS + 1.75 });
+    // The turn sign beside each shape, for those that look different turned.
+    g.sign = n => {
+        const t = g.tray[n], { x, y } = g.slot(n);
+        return t && turns(t.shape) && !(g.drag?.moved && g.drag.slot === n) ? { x: x + (g.wide ? 1.7 : 0), y: y + (g.wide ? 0 : 1.65), turn: t.spin } : null;
+    };
     const cellsOf = t => turned(t.shape, t.turns);
 
     // Fills the empty places, once the board has settled.
@@ -65,7 +71,7 @@ export function createGame(fx) {
         g.board = place(g.board, cells, col, row, id, tone);
         g.justSet = { id, x: col + widthOf(cells) / 2, y: row + heightOf(cells) / 2 };
         g.tray[slot] = null;
-        g.drops++; g.chain = 0; g.quiet = 0;
+        g.drops++; g.here++; g.chain = 0; g.quiet = 0;
         for (const [x, y] of cells) fx.burst(col + x + 0.5, row + y + 0.9, tone, 2, 2.5);
         if (!fit.filled && fit.snug >= 0.85) fx.word('Snug!', g.justSet.x, row + 0.2);
         g.phase = 'set'; g.clock = 0;
@@ -77,6 +83,7 @@ export function createGame(fx) {
         if (rows.length) {
             g.chain++;
             g.lines += rows.length;
+            g.onChange();                    // saved first: the medal reads the saved count
             globalThis.KamekoSeason?.report('blockFall', { rows: rows.length, chain: g.chain });
             clearRows(rows);
             if (g.goal.kind === 'rows') g.count('rows', rows.length);
@@ -161,7 +168,7 @@ export function createGame(fx) {
         }
         if (g.drag?.moved) glide(dt);
     };
-    // The shapes sway for a while after a move, then rest.
+    // The shapes rock for a while after a move, then rest.
     g.busy = () => g.moving() || g.phase !== 'idle' || !!g.drag?.moved || g.quiet < 12 || g.tray.some(t => t && (t.pop < 1 || t.spin));
 
     // Where each shape on offer is drawn right now.
@@ -169,8 +176,8 @@ export function createGame(fx) {
         const t = g.tray[n], { x, y } = g.slot(n);
         // It comes in a little too far and settles back.
         const up = 1 + 2.7 * (t.pop - 1) ** 3 + 1.7 * (t.pop - 1) ** 2;
-        const sway = Math.max(0, Math.min(1, g.quiet - 1, 12 - g.quiet)) * Math.sin(g.quiet * 1.6 + n * 1.3) * 0.06;
-        return { x: x + (g.wide ? (1 - up) * 1.5 : 0), y: y + (g.wide ? 0 : (1 - up) * 1.5) + sway, turn: t.spin, alpha: (g.waiting?.slot === n ? 0.4 : 1) * Math.min(1, t.pop * 2) };
+        const sway = Math.max(0, Math.min(1, g.quiet - 1, 12 - g.quiet)) * Math.sin(g.quiet * 1.6 + n * 1.3);
+        return { x: x + (g.wide ? (1 - up) * 1.5 : 0), y: y + (g.wide ? 0 : (1 - up) * 1.5), turn: t.spin + (turns(t.shape) ? sway * 0.09 : 0), alpha: (g.waiting?.slot === n ? 0.4 : 1) * Math.min(1, t.pop * 2) };
     };
     // Where the shape in hand is drawn, and whether it would go there.
     g.inHand = () => {
@@ -190,6 +197,7 @@ export function createGame(fx) {
         t.turns = (t.turns + 1) % 4;
         t.spin -= Math.PI / 2;
         g.quiet = 0;
+        g.hasTurned = true;
         g.onChange();
     }
     g.press = p => {
@@ -256,14 +264,15 @@ export function createGame(fx) {
         fx.list = [];
         settle();
     }
-    g.load = (saved, records) => { g.lines = Math.max(saved?.lines || 0, records?.blockFall_rows || 0); g.drops = saved?.drops || 0; g.startGoal(saved?.goal); begin(saved); };
-    g.save = () => ({ board: g.board, tray: g.tray.map(t => t && { shape: t.shape, turns: t.turns }), lines: g.lines, drops: g.drops, nextId: g.nextId, goal: g.savedGoal() });
+    g.load = (saved, records) => { g.lines = Math.max(saved?.lines || 0, records?.blockFall_rows || 0); g.drops = saved?.drops || 0; g.hasTurned = Boolean(saved?.hasTurned); g.startGoal(saved?.goal); begin(saved); };
+    g.save = () => ({ board: g.board, tray: g.tray.map(t => t && { shape: t.shape, turns: t.turns }), lines: g.lines, drops: g.drops, nextId: g.nextId, hasTurned: g.hasTurned, goal: g.savedGoal() });
     g.records = () => ({ blockFall_rows: g.lines });
     g.restart = () => { begin(null); g.onChange(); };
     g.status = () => `Rows ${g.lines}`;
     g.next = () => '';
     g.goNext = () => {};
-    g.hint = () => (g.drops < 3 ? 'Drag a shape into any open space. Tap a shape to turn it.'
-        : g.lines < 2 ? 'Fill a row to clear it. What was above falls, and can clear more.' : g.goalText());
+    g.hint = () => (g.drops < 2 ? 'Drag a shape into any open space.'
+        : !g.hasTurned && g.here < 12 ? 'Tap a shape to turn it.'
+        : g.lines < 2 ? 'Fill a row to clear it.' : g.goalText());
     return g;
 }

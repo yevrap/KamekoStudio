@@ -43,11 +43,12 @@ export function addWeeks(g, sky) {
 
 /**
  * For a game that never stops: its level is something to do along the way.
- * goalFor(week, n) gives { kind, need, text }; the game calls count(kind, amount),
+ * goalFor(week, n) gives { kind, need, say(left, more) }, say in a few words; the game calls count(kind, amount),
  * and done(words) is called when a level is finished. near(kind) says how close the next one
- * is, 0 to 1, for the bar. The game calls tick(dt), and draws while moving() is true.
+ * is, 0 to 1, for the bar. there(kind) says how many already lie on the board: a new level
+ * counts them, but always leaves one to make. The game calls tick(dt), and draws while moving() is true.
  */
-export function addGoals(g, sky, goalFor, done, near = () => 0) {
+export function addGoals(g, sky, goalFor, done, near = () => 0, there = () => 0) {
     addWeeks(g, sky);
     let shown = 0, full = 0;         // the bar as drawn, and how long it still stays full
     const want = () => (full > 0 ? 1 : Math.min(1, (g.goal.have + near(g.goal.kind)) / g.goal.need));
@@ -60,7 +61,10 @@ export function addGoals(g, sky, goalFor, done, near = () => 0) {
         shown += (want() - shown) * Math.min(1, dt * 9);
     };
     g.moving = () => full > 0 || Math.abs(want() - shown) > 0.003;
-    const start = have => { g.goal = { ...goalFor(g.week, g.doneIn(g.week)), have }; };
+    const start = have => {
+        const goal = goalFor(g.week, g.doneIn(g.week)), before = there(goal.kind);
+        g.goal = { ...goal, before, have: Math.max(have, Math.min(before, goal.need - 1)) };
+    };
     g.startGoal = saved => {
         g.startWeek();
         start(saved?.week === g.week && saved.n === g.doneIn(g.week) ? saved.have || 0 : 0);
@@ -77,8 +81,9 @@ export function addGoals(g, sky, goalFor, done, near = () => 0) {
         g.startWeek();
         start(0);
     };
-    g.savedGoal = () => ({ week: g.week, n: g.doneIn(g.week), have: g.goal.have });
-    g.goalText = () => g.greeting || g.goal.text + (g.goal.need > 1 ? ` · ${g.goal.have} of ${g.goal.need}` : '');
+    g.savedGoal = () => ({ week: g.week, n: g.doneIn(g.week), have: g.goal.have, before: g.goal.before });
+    g.goalText = () => g.greeting || g.goal.say(g.goalLeft(), g.goal.have + g.goal.before > 0);
+    g.goalLeft = () => g.goal.need - g.goal.have;
 }
 
 /* ── For Your weeks ───────────────────────────────────────────────────────────── */

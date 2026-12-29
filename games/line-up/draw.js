@@ -1,6 +1,6 @@
 import { COLS, ROWS, FULL, PLAIN, popsLeft } from './rules.js';
 import { CLEAR } from './gameplay.js';
-import { BAR, drawBar } from '../../shared/puzzle/bar.js';
+import { BAR, drawGoal } from '../../shared/puzzle/bar.js';
 import { colorOf } from '../../shared/puzzle/palette.js';
 
 // The outline of each shape, within one unit of its middle. The first is a circle. VR uses it too.
@@ -43,28 +43,20 @@ export const layersOf = v => ({ plate: Math.max(0, Math.min(1, FULL - v)), frame
 
 export const PROGRESS = { x0: 0.04, x1: COLS - 0.04, y: -BAR / 2 - 0.02, r: 0.11 };
 
-export function draw(ctx, g, palette, size) {
-    // How many pops are left, beside the bar: a small square and the number.
-    drawBar(ctx, palette, { ...PROGRESS, x1: COLS - 1.15 }, g.progress());
+function square(ctx, palette) {
     ctx.fillStyle = palette.frame;
     ctx.beginPath();
-    ctx.roundRect(COLS - 0.96, PROGRESS.y - 0.13, 0.26, 0.26, 0.06);
+    ctx.roundRect(-0.37, -0.37, 0.74, 0.74, 0.16);
     ctx.fill();
-    ctx.save();
-    // Type is set in pixels: a browser may round a font smaller than that.
-    ctx.translate(COLS - 0.6, PROGRESS.y);
-    ctx.scale(1 / size, 1 / size);
-    ctx.font = `700 ${0.36 * size}px system-ui, sans-serif`;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = palette.text;
-    ctx.fillText(popsLeft(g.squares), 0, size * 0.02);
-    ctx.restore();
+}
+
+export function draw(ctx, g, palette, size) {
+    drawGoal(ctx, palette, PROGRESS, g.progress(), 0.36, size, { left: popsLeft(g.squares), wide: 0.75, picture: square });
 
     // The squares still to pop. A popped one swells, fades and is gone.
     const box = (i, half) => { ctx.beginPath(); ctx.roundRect(i % COLS + 0.5 - half, Math.floor(i / COLS) + 0.5 - half, half * 2, half * 2, 0.15); };
-    g.squares.forEach((square, i) => {
-        if (square < 0) return;
+    g.squares.forEach((pops, i) => {
+        if (pops < 0) return;
         const { plate, frame } = layersOf(g.shown[i]);
         ctx.fillStyle = palette.plate;
         ctx.globalAlpha = plate;

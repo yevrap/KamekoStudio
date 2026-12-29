@@ -26,6 +26,7 @@ Requires Node.js 18+. The browser tests also need `npm install` once, and Chrome
 | `astro-salon.test.mjs` | `games/astro-salon/`: sign data, scoring, charts, text |
 | `black-hole-in-one.test.mjs`, `explore.test.mjs` | `games/black-hole-in-one/`: physics, holes, rounds, Explore mode |
 | `maze-warden.test.mjs` | `games/maze-warden/`: pathfinding, wave scaling, costs, effect limits |
+| `puzzle-medals.test.mjs` | The puzzles' medals come the moment they are earned |
 | `puzzle-weeks.test.mjs` | The puzzles' weekly levels: the calendar, goals, and what a new week keeps |
 | `line-up.test.mjs`, `drop-merge.test.mjs`, `block-fall.test.mjs` | The three calm puzzles, rules and whole games played without a page |
 | `hover-still.test.mjs` | No `:hover` style in the arcade moves or resizes anything |

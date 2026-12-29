@@ -106,3 +106,29 @@ test('a long chain makes the jar hop, and hopping moves nothing for real', () =>
   assert.ok(top > 15);
   assert.equal(g.hop, 0);
 });
+
+test('a new level counts the circles already in the jar, but always leaves one to make', () => {
+  const open = (week, done, levels, goal) => {
+    const g = createGame(createEffects(45));
+    g.today = () => week;
+    g.weeks = { [week]: done };
+    g.load({ pieces: levels.map((n, i) => [n, 70 + i * 220, 430]), held: 0, queue: [0, 0], goal }, {});
+    g.greeting = '';
+    return g;
+  };
+  // Week 0: level 4 is one orange circle (5), level 5 is two.
+  const g = open(0, 3, [5]);
+  assert.deepEqual([g.goal.kind, g.goalLeft(), g.goalText()], [5, 1, 'Make one more orange circle']);
+  g.count(5);
+  assert.deepEqual([g.doneIn(0), g.goal.need, g.goalLeft(), g.goalText()], [4, 2, 1, 'Make one more orange circle']);
+  assert.equal(open(0, 4, []).goalText(), 'Make 2 orange circles');
+  // Two there already still leaves one, also after a reload.
+  const two = open(0, 4, [5, 5], open(0, 4, [5, 5]).save().goal);
+  two.lift({ x: 180, y: 0 });
+  assert.deepEqual([two.doneIn(0), two.goalLeft()], [4, 1]);
+  // Begun before they counted, with both in the jar: the next drop finishes it.
+  const old = open(0, 4, [5, 5], { week: 0, n: 4, have: 1 });
+  assert.equal(old.doneIn(0), 4);
+  old.lift({ x: 180, y: 0 });
+  assert.equal(old.doneIn(0), 5);
+});

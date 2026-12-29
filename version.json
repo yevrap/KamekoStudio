@@ -1,8 +1,12 @@
 {
-  "version": 176,
+  "version": 177,
   "buildDate": "2026-12-29",
-  "timestamp": 1798521589239,
+  "timestamp": 1798522088786,
   "news": [
+    {
+      "version": 177,
+      "text": "Block Fall shows that shapes turn, goals are pictures, and Drop & Merge counts the circles already in the jar"
+    },
     {
       "version": 176,
       "text": "The 3D town: something new behind the arcade, and five more spots to decorate"
@@ -38,10 +42,6 @@
     {
       "version": 168,
       "text": "Line Up shows how far along the level is"
-    },
-    {
-      "version": 167,
-      "text": "In VR: jump with A, and look at a controller to see what its buttons do"
     }
   ]
 }

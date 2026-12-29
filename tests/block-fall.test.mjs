@@ -115,3 +115,18 @@ test('a saved board comes back, and the count is the higher of the save and the 
   assert.equal(again.lines, 12);
   assert.ok(start({ board: [1, 2], lines: 5 }).tray.every(Boolean));
 });
+
+test('a turn sign beside every shape but the square, and a word about it until you turned one', () => {
+  const g = createGame(createEffects());
+  g.load({ board: Array(COLS * ROWS).fill(null), tray: [{ shape: 4, turns: 0 }, { shape: 0, turns: 0 }, { shape: 6, turns: 0 }], drops: 40, lines: 90 }, {});
+  for (let i = 0; i < 300; i++) g.update(1 / 60);
+  assert.equal(g.sign(0), null);
+  assert.ok(g.sign(1) && g.sign(2));
+  g.greeting = '';
+  assert.match(g.hint(), /Tap a shape to turn it/);
+  const at = g.slot(1);
+  g.press(at); g.lift(at);
+  assert.equal(g.tray[1].turns, 1);
+  assert.equal(g.hint(), g.goalText());
+  assert.equal(g.save().hasTurned, true);
+});

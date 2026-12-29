@@ -33,6 +33,8 @@ Then, after playing it the same day: "the block game is a good start, i do want 
 
 ## Decisions and why
 
+- **A turn sign under every shape** (2026-12-29). Yevster: "it's also not obvious that the blocks can be rotated". Every shape but the square has a round arrow beside it, and rocks a little while it waits. Until you have turned one, the line under the board says how.
+- **The goal is a picture and a number** beside the bar (2026-12-29): one full row or two together, and how many are left. Yevster on "Clear two rows at once, 4 times · 3 of 4": "the bottom text is wordy and i don't get what it's trying to tell me". The line below has a few words at most. VR has only the words, right over the board.
 - **What is borrowed and what is new.** Shapes that fill rows is a known genre (Tetris), and so is placing one of three (Block Blast). Here shapes can hang anywhere, and clearing a row brings down everything above it.
 - **The game looks at the board, only to help.** Iteration 1 promised plain random shapes. Yevster asked for shapes that fit, so now, when neither of the two waiting shapes has a snug spot or fills a row, the new one is picked from those with the best spot. Otherwise it is any shape that fits. It never picks to make things harder. In a simulation, about 98 turns in 100 had at least one such choice, and usually about two of the three were.
 - **Right and wrong choices without losing.** A good spot fills rows or fits snugly; a poor one leaves gaps. Careless random placing cleared well under half as many rows as a player who looked for good spots.

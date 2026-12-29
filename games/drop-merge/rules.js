@@ -139,6 +139,7 @@ export function goalFor(week, n) {
     const random = dice(week, n), step = LADDER[n < LADDER.length ? n : Math.floor(random() * LADDER.length)];
     // The first choice is as likely again as the second.
     const [size, need] = step[random() < 0.66 ? 0 : 1];
-    const text = size === BIGGEST ? 'Make the biggest circle' + (need > 1 ? ` ${need} times` : '') : need === 1 ? `Make ${size === 5 ? 'an' : 'a'} ${NAMES[size]} circle` : `Make ${need} ${NAMES[size]} circles`;
-    return { kind: size, need, text };
+    if (size === BIGGEST) return { kind: size, need, say: (left, more) => (more ? `Make the biggest circle ${left === 1 ? 'once' : left + ' times'} more` : left === 1 ? 'Make the biggest circle' : `Make the biggest circle ${left} times`) };
+    const name = NAMES[size];
+    return { kind: size, need, say: (left, more) => (more ? `Make ${left === 1 ? 'one' : left} more ${name} circle${left === 1 ? '' : 's'}` : left === 1 ? `Make ${size === 5 ? 'an' : 'a'} ${name} circle` : `Make ${left} ${name} circles`) };
 }
