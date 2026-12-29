@@ -14,6 +14,6 @@ openPuzzle({
         'Four in a line clears the whole line. Five clears every shape of that kind.',
         'A match where nothing needs light sends a spark to a square that does.',
         'There is no clock and no way to lose. Wait a little and a good swap wiggles.',
-        'Seven new levels come every Monday. Tap the small pictures at the top to see all you have finished.'
+        'Every level you finish lights a star. Seven new levels come every Monday: tap the stars at the top to see all your weeks.'
     ]
 });

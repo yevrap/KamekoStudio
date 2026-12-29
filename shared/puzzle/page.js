@@ -1,20 +1,21 @@
 // The page around the three calm puzzles: sizes the canvas, runs the clock, passes on taps
 // and keys, saves, and fills the ☰ menu. The games know nothing about the screen:
 //
+//   covers()          { x0, y0, x1, y1 } of the board and what lies around it, in board units
 //   layout(w, h)      where the board goes: { size, x, y }, in pixels per board unit
 //   press, move, lift, cancel({ x, y, touch })   a finger, in board units; one at a time
 //   key(name)         true when it used the key
 //   update(dt), busy()   nothing is drawn while busy is false
 //   save(), load(data), restart()
 //   status(), hint(), next()   the words around the board; next is a button's words, or ''
-//   picture(ctx, palette, week, n, done)   a weekly level, drawn small (weeks.js)
 //   records()         { key: value } kept in localStorage besides the save
 //
 // A game calls its onChange() after anything worth saving or saying.
 
 import { paletteFor, colorOf } from './palette.js';
 import { keep } from './saving.js';
-import { drawWeek, weekWidth, listWeeks, inAll } from './weeks.js';
+import { PER_WEEK, listWeeks, inAll } from './weeks.js';
+import { drawWeek, weekWidth, drawSky, starAt } from './sky.js';
 import { inHeadset, vrSupported } from '../vr/actions.js';
 
 export function openPuzzle({ id, title, game, fx, draw, rules }) {
@@ -23,7 +24,7 @@ export function openPuzzle({ id, title, game, fx, draw, rules }) {
     const statusEl = document.getElementById('status');
     const hintEl = document.getElementById('hint');
     const nextEl = document.getElementById('next');
-    let stripKey = '', view = null, dirty = true, paused = false, last = 0, finger = null;
+    let stripKey = '', stars = -1, view = null, dirty = true, paused = false, last = 0, finger = null;
 
     const isDark = () => document.body.classList.contains('dark-mode');
     let palette = paletteFor(isDark());
@@ -69,6 +70,7 @@ export function openPuzzle({ id, title, game, fx, draw, rules }) {
         const whole = n => Math.round(n * dpr) / dpr;
         const { size, x, y } = game.layout(w, h);
         view = { w, h, dpr, size, x: whole(x), y: whole(y) };
+        drawStars();
         dirty = true;
     }
 
@@ -77,9 +79,51 @@ export function openPuzzle({ id, title, game, fx, draw, rules }) {
         nextEl.textContent = game.next();
         nextEl.hidden = !game.next();
         hintEl.textContent = game.next() ? '' : game.hint();
-        const key = [game.week, game.doneIn(game.week), isDark(), window.innerWidth < 360].join();
-        if (key !== stripKey) { stripKey = key; drawStrip(strip, game.week, window.innerWidth < 360 ? 28 : 32); }
+        const all = listWeeks(game).reduce((sum, w) => sum + w.done, 0), fresh = stars >= 0 && all > stars;
+        stars = all;
+        if (fresh && !matchMedia('(prefers-reduced-motion: reduce)').matches) fly();
+        else drawStars();
         dirty = true;
+    }
+
+    // ─── The sky ───────────────────────────────────────────────────────────
+    const sky = document.createElement('canvas');
+    sky.id = 'sky';
+    sky.setAttribute('aria-hidden', 'true');
+    document.body.prepend(sky);
+    const box = () => (window.innerWidth < 360 ? 28 : 32);
+    function drawStars() {
+        const key = [game.week, stars, isDark(), window.innerWidth, window.innerHeight, view && view.size].join();
+        if (key === stripKey || !view) return;
+        stripKey = key;
+        drawStrip(strip, game.week, box());
+        const dpr = Math.min(window.devicePixelRatio || 1, 3), w = sky.clientWidth, h = sky.clientHeight;
+        sky.width = Math.round(w * dpr);
+        sky.height = Math.round(h * dpr);
+        const c = sky.getContext('2d'), stage = canvas.getBoundingClientRect(), field = game.covers();
+        c.scale(dpr, dpr);
+        // Nothing behind the board or the words: the shapes stay easy to read.
+        const words = [weekEl, nextEl.parentElement].map(e => e.getBoundingClientRect()).map(r => ({ x: r.x, y: r.y, w: r.width, h: r.height }));
+        drawSky(c, game, palette, w, h, [...words, {
+            x: stage.x + view.x + field.x0 * view.size, y: stage.y + view.y + field.y0 * view.size,
+            w: (field.x1 - field.x0) * view.size, h: (field.y1 - field.y0) * view.size
+        }]);
+    }
+    // The star of a level you just finished rises from the board to its place at the top.
+    function fly() {
+        const n = game.doneIn(game.week) - 1, from = canvas.getBoundingClientRect(), to = strip.getBoundingClientRect();
+        const place = n >= 0 && n < PER_WEEK ? starAt(game, game.week, n) : { x: PER_WEEK / 2, y: 0.5 };
+        const star = document.createElement('i');
+        star.className = 'star';
+        star.style.left = to.x + place.x * box() + 'px';
+        star.style.top = to.y + place.y * box() + 'px';
+        document.body.append(star);
+        const x = from.x + from.width / 2 - to.x - place.x * box(), y = from.y + from.height * 0.45 - to.y - place.y * box();
+        star.animate([
+            { transform: `translate(${x}px, ${y}px) scale(0) rotate(0)` },
+            { transform: `translate(${x}px, ${y}px) scale(5) rotate(90deg)`, offset: 0.35, easing: 'cubic-bezier(.5, 0, .3, 1)' },
+            { transform: 'translate(0, 0) scale(1) rotate(360deg)' }
+        ], { duration: 1300, easing: 'ease-out' }).finished.catch(() => {}).then(() => { star.remove(); drawStars(); });
     }
     const saves = keep(id, game);
     game.onChange = () => { show(); saves.store(); };
@@ -178,7 +222,7 @@ export function openPuzzle({ id, title, game, fx, draw, rules }) {
     function openWeeks() {
         const total = inAll(game);
         weeksEl.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Your weeks"><h1>Your weeks</h1>
-            <p>${total ? total + '. They stay here.' : 'Finish a level and it stays here.'} Seven new ones every Monday.</p>
+            <p>${total ? total + '. Each one lit a star.' : 'Every level you finish lights a star.'} Seven new ones every Monday.</p>
             <ol>${listWeeks(game).map(w => `<li><span>${w.name}</span><small>${w.week === game.week ? 'This week · ' : ''}${Math.min(w.done, 7)} of 7</small><canvas data-week="${w.week}"></canvas></li>`).join('')}</ol>
             <button class="main" type="button">Play</button><a href="../../season.html" target="_top">This season’s levels in every game</a></div>`;
         weeksEl.querySelectorAll('canvas').forEach(c => drawStrip(c, Number(c.dataset.week), 38));

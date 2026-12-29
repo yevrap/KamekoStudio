@@ -23,7 +23,7 @@ Yevster, 2026-12-28: "i'm looking for a game i can play while listening to an au
 
 ## The look
 
-Yevster on the first version, 2026-12-28: "the bee garden icons are too complex and hard to look at. i want it to be simple and not overwhelming to look at. I don't love the garden theme in both games but they play okay". So the pictures and the garden are gone from both. The names are plain working titles until a theme is picked.
+Yevster on the first version, 2026-12-28: "the bee garden icons are too complex and hard to look at. i want it to be simple and not overwhelming to look at. I don't love the garden theme in both games but they play okay". So the pictures and the garden are gone from both. The names are plain working titles.
 
 The pieces are five flat shapes, each with its own color and outline, on a plain dark background, with few sparkles.
 
@@ -44,7 +44,7 @@ After playing all three, the same day: "line up pieces look somewhat fuzzy and h
 - **No sound, on purpose.** Sound from a page can interrupt an audiobook on some phones, and this game is meant to sit beside one.
 - **It draws nothing while nothing moves,** to go easy on the battery.
 - **Leaving is safe.** The board, and what you have made so far, are saved on the device.
-- **Theme undecided.** A night sky, where each cleared level lights a star and a week of levels completes a constellation, is Claude's suggestion, not an answer.
+- **A night sky.** Offered "a night sky look for the puzzle games, where each level you finish lights a star", Yevster said on 2026-12-29: "do all 3". The pieces keep their plain, sharp look, and no star sits behind the board or the words. In light mode it is a pale dawn.
 
 ## In the arcade
 
@@ -59,16 +59,16 @@ After playing all three, the same day: "line up pieces look somewhat fuzzy and h
 Yevster, 2026-12-28: "i like the cascade aspect, having a weekly reset working on the levels", and "have some reason to have played before in a way a player would notice and appreciate".
 
 - **What they are:** seven new shapes each Monday, worked out from the week's number so every device has the same ones. After the seventh, more keep coming. The level number at the top never goes back.
-- **Your weeks:** this week's seven are small pictures at the top. Tap them to see every week you played. In VR they hang on a board at your left. Back in a new week, the game says how many you finished last time.
+- **Stars:** this week's seven are a constellation at the top. A finished level's star rises from the board to its place there, and stays in the sky behind the game for good. Tap the constellation for "Your weeks", with one for every week you played. In VR they hang on a board at your left, under your own stars. Back in a new week, the game says how many you finished last time.
 - **Part of the seasons, not a second system.** Weeks are the four weeks of a [season](../../planning/seasons.md) and carry its name. A finished level reports to the season like anything else, and there are no extra medals.
 - **Nothing runs out.** A missed week is only an empty place. A level begun on Sunday still counts for that week.
-- **Easy to change the look.** Only counts are saved. A picture is drawn from its week and number (`picture.js`), so a theme can replace it, past weeks included.
+- **Easy to change the look.** Only counts are saved. A star's place is worked out from its week and number (`shared/puzzle/sky.js`).
 
 The sizes come from a simulation, not from play. All of this but the weekly reset is Claude's proposal.
 
 ## Left out for now
 
-A theme, and more. They are in [ideas](ideas.md).
+More [ideas](ideas.md).
 
 ## A small surprise
 
