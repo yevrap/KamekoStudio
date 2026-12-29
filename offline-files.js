@@ -184,7 +184,7 @@ self.OFFLINE_FILES = {
   "shared/3d/lab-room.js": "c3c646c7c3967567",
   "shared/3d/lend.js": "8dd0f391ea27d121",
   "shared/3d/look.js": "e75c02f19a0a1a81",
-  "shared/3d/main.js": "f810918f2481afd4",
+  "shared/3d/main.js": "370b8361060b3dc7",
   "shared/3d/map.js": "03c5c28974925b85",
   "shared/3d/medal-stand.js": "7e92046061a78fd6",
   "shared/3d/moving.js": "87842bad0c888c40",
@@ -251,7 +251,7 @@ self.OFFLINE_FILES = {
   "shared/puzzle/saving.js": "60dd06bb8a6c10c3",
   "shared/puzzle/weeks.js": "17168d6540357da3",
   "shared/saves-panel.js": "3176e4b892c5c993",
-  "shared/saves.js": "5835670474b5e6ee",
+  "shared/saves.js": "93ab7109b2e6f935",
   "shared/season.js": "32e17214b67302cc",
   "shared/settings.css": "f3dce35e968cfce7",
   "shared/settings.js": "4929ae5c8a3a5a4f",
@@ -269,5 +269,5 @@ self.OFFLINE_FILES = {
   "shared/vr/handheld.js": "a3ce3f76f7110ac3",
   "shared/vr/menu.js": "44eb6da8e8dce39f",
   "stats.html": "93a906957f95238a",
-  "version.json": "33d7698956afb79d"
+  "version.json": "63e4226712ad1218"
 };
