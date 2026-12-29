@@ -40,7 +40,7 @@ If the headset can't hold 72 after tuning, the fallback is an installed app, mos
   - **It opens** with the Bag button under the mini map, with B on a keyboard, from ☰ on every page outside a game, and from the Prizes page. Opened from another page, closing it takes you back there. In VR it is a tab of the handheld menu, in words instead of pictures.
   - **One panel, not two.** The bag is what you wear; Body, Hair and Face beside it are who you are. The Wardrobe's mirror opens the same panel, and Surprise me and Start over change only the side you are on. The Prizes page is where new things come from.
   - **For whoever adds a thing to wear:** a row in `PRIZES` (or an option in `look.js`) and a drawing in `people.js` are enough; the bag finds it, draws its picture and saves it. `shared/3d/bag.js` has `equip`, `takeOff` and `toggle`.
-- **The Lab is a room of its own.** Yev, 2026-12-29: "maybe labs can be it's own room in town?" It is the house with a flask over its roof, on the way to the garden, and the Lab's cabinet in the arcade takes you there too. Each prototype and each shelved game has a machine. The list is `shared/lab.js`, which the Lab page reads as well, so a new prototype is in both. The empty plates on the floor wait for the next ones. The cellar door is locked, and something moves behind it when you knock: it is where the small dungeon will be (p3-54), which Yev liked. The machines, the plates and the knock are Claude's ideas.
+- **The Lab is a room of its own.** Yev, 2026-12-29: "maybe labs can be it's own room in town?" It is the house with a flask over its roof, on the way to the garden, and the Lab's cabinet in the arcade takes you there too. Each prototype and each shelved game has a machine. The list is `shared/lab.js`, which the Lab page reads as well, so a new prototype is in both. The empty plates on the floor wait for the next ones. The cellar door leads down to the dungeon, below. The machines and the plates are Claude's ideas.
   - **It loads when you go in** (`shared/3d/lab-room.js`). Yev, the same day: "would it make sense for the rooms and buildings to load. so you go in and out and maybe that can help with performance?" Measured on 2026-12-29, in a simulated phone:
 
     | What | Cost | Loaded on entry instead |
@@ -52,6 +52,22 @@ If the headset can't hold 72 after tuning, the fallback is an installed app, mos
     | The woods round the town | 2 of every 3 triangles drawn | not a room: drawn simpler now, 212,000 triangles down to 129,000 |
 
     So a new room should load on entry, because each one would add to the start. Moving the two shops isn't worth it. Loading the VR part only in a headset is the next thing that would help.
+- **The cellar under the Lab** is a small dungeon. Yev, 2026-12-29: "would it be too much to have a sort of dungeon crawler part of the game? I'm worried about performance or not using an engine", and about one behind a door in the Lab: "yeah i like the dugeon in tha lab idea". Everything below is Claude's proposal, live since the same day (p3-54) and waiting for a verdict. It grows only if it runs well on Yev's phone and Quest and Yev wants to go back in.
+  - **Six rooms, a few minutes.** Take the giant arcade joystick from its stand and the first door opens. A room's doors shut while something is after you. One room is off to the side. The chest at the end has a little goo that sits on your head, for the bag; after that your fastest time is kept.
+  - **Two creatures.** Goo squashes down, then hops at you: step aside or hit it. The big one at the end falls apart into three. Fizz, a floating flask, keeps away, lights up and blows a bubble; hit the bubble and it flies back.
+  - **Hitting:** the round button where Jump is, Space, or a controller's right button; hold it to go on. It turns you to what is nearest. Tapping a creature hits it, or walks you there. E stays the "use this" key, for the joystick, the stairs and the chest. In VR the joystick is in the hand that doesn't walk you: swing it. A slow touch does nothing. Creatures don't shove you in VR.
+  - **Five hearts,** at the top of the screen, or as lights along the joystick in VR. A red jar gives two back. At none you wake up in the Lab and the cellar fills up again; nothing you have is lost. Going up by yourself keeps what is quiet and fills your hearts. Any open menu stops the fight.
+  - **Speed,** measured on 2026-12-29 in simulation, not on a real phone or headset:
+
+    | What | The cellar, at most | The square |
+    |---|---|---|
+    | Triangles drawn, phone | 17,000 | 132,000 |
+    | Things drawn, phone | 35 | 132 |
+    | Triangles drawn, VR, both eyes | 29,000 | 277,000 |
+    | Things drawn, VR, both eyes | 92 | 316 |
+
+    Working out the fight takes 0.05 ms a frame on a computer slowed down four times. No engine needed for this size: only the rooms you can see into are drawn, and a room is five meshes at most. It loads when you first go down.
+  - **For whoever adds to it:** rooms, doors and who waits where are in `shared/3d/cellar-plan.js`, the rules in `cellar-rules.js`, the drawing in `cellar.js`. `tests/town-cellar.test.mjs` has a simple player that must get through.
 - **In the Wardrobe** six outfits stand along the walls: walk up to one and put it on. An outfit changes your clothes and accessories, never your body or hair. The mirror shows you as you walk about. Go up to it to choose everything yourself: your bag, then body, height, head and skin; eleven hairstyles; eyes and cheeks. Every part has its own color, from swatches or the device's color picker. You see each change at once, and dragging turns you round. "Surprise me" mixes everything. It is saved on the device. In VR you see yourself in the mirror, with the choices on a board beside it.
 - **The Workshop** changes the place. A small model of the town stands on a table for each of the seven themes: walk up to one and the town outside becomes that. The big model on the bench always shows your own town, and there you can change every part by itself. The themes are Sunny, Blossom, Seaside, Autumn, Snow, Candy and Neon. The parts: time of day and what drifts through the air; roofs and walls; four kinds of trees, leaves, grass, what grows by the paths, paving and water; the arcade's front; and its walls and carpet inside. The camera shows the part you are changing. "Surprise me" takes each part from a different theme. In VR the choices are on a board beside the bench.
 - **Map:** a mini map at the top right keeps you in the middle, with north at the top. Tap it, press M, or walk up to the map board by the start and press Open the map, and the whole map opens. Tapping the board opens it from afar too. Pick a place on it and you are there. A switch on the map turns the mini map off; a small Map button stays in its place. In VR there is no mini map, but pointing at a place on the board takes you there.
@@ -155,6 +171,7 @@ Everything you see is AI-made, drawn in code (◐). Nothing here is Yev's yet. M
 | ◐ The prize stall and the decorations | A striped stall, a snowman, a giant duck and fourteen more | `pieces.js` |
 | ◐ The Workshop's room and its little towns | Bench, paint pots, a model per theme | `buildRooms`, `miniTown` in `shops.js` |
 | ◐ The Lab's room, machines and cellar door | Machines with an emoji on the screen, jars, a stone arch | `lab-room.js` |
+| ◐ The cellar: rooms, goo, fizz, the joystick, the chest | Simple solids in violet stone; the creatures are a good piece for Yev to draw | `cellar.js`, and `drawGoo` in `people.js` |
 | ◐ The emblems on the roofs | A coat, a paint roller and a flask | `makeEmblem` in `shops.js` |
 | ◐ Houses | One shape, two chosen roof colors | `buildHouse` in `world.js` |
 | ◐ Porch, fountain, garden pond, lamps, signposts | Simple solids | `buildPlaces` in `world.js` |

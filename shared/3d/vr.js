@@ -34,7 +34,7 @@ const EYES = 1.55;            // how high your eyes are lifted when you play sit
 // Dark edges: how far from the middle of your view they begin and are black, in radians.
 const EDGES = { some: [0.62, 0.95], strong: [0.36, 0.62] };
 
-// inView(from): what you can point at from there. shortcuts: () => the places on the menu, and travel(id) takes you to one. standUp leaves the table. onOutside: out of the building, to the square. fights(): you are where you swing the giant joystick, and don't jump. onTouch(hand, tip): true when that hand has just touched something.
+// inView(from): what you can point at from there. shortcuts: () => the places on the menu, and travel(id) takes you to one. standUp leaves the table. onOutside: out of the building, to the square. fights(): 'armed' or 'unarmed' in the cellar, where you don't jump. onTouch(hand, tip): true when that hand has just touched something.
 export function createVR({ renderer, scene, camera, rig, music, stats, inView, places, placeOf, exact, shortcuts, travel: goThere, standUp, onPlay, onMove, winged, wings, arranged, bag, onOutside, onSign, onPlace, onTouch, fights = () => false }) {
     const xr = renderer.xr;
     xr.enabled = true;
@@ -45,6 +45,7 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
     const turnOnly = new THREE.Euler(0, 0, 0, 'YXZ');
     const q = new THREE.Quaternion();
     const v = new THREE.Vector3();
+    const held = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), buzz: null };
     let arriving = null;      // where to stand on the first frame
     let welcome = false;      // open the help on the first frame
     let blink = null;         // { time, act }
@@ -749,6 +750,16 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
         flying: () => flying,
         jumping: () => rise !== null,
         labels: () => labels.shown(),       // for tests
+        // What holds the joystick in the cellar: the hand that doesn't walk you, or the only one.
+        weapon() {
+            const there = hands.filter(h => h.input);
+            const hand = there.find(h => h.input.handedness !== moving.stick) || there[0];
+            if (!hand) return null;
+            hand.pointer.updateWorldMatrix(true, false);
+            hand.pointer.matrixWorld.decompose(held.position, held.quaternion, v);
+            held.buzz = (strength, ms) => buzz(hand, strength, ms);
+            return held;
+        },
         tips: () => hands.filter(h => h.input).map(h => h.tip),
         isSeated: () => Boolean(table),
         // Lends the headset to a game that has its own VR mode, until it gives it back.

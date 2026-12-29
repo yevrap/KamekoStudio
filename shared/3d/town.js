@@ -2,6 +2,7 @@
 // Units are meters at life size. North is -z, which is up the screen.
 
 import { LAB } from '../lab.js';
+import { CELLAR_SPOTS, inCellar, cellarFloor, placesInCellar } from './cellar-plan.js';
 
 export const PLAYER_RADIUS = 0.3;
 
@@ -18,7 +19,7 @@ export const PLACES = [
     { name: 'The garden', x: 14, z: -28.5, reach: 8, sign: { x: 11.4, z: -21.6 } }
 ];
 
-const ON_ROOF = { name: 'The arcade’s roof' };
+const ON_ROOF = { name: 'The arcade’s roof' }, DOWN = { name: 'The cellar' };
 
 // Where your decorations stand, on either side of the arcade's door (pieces.js).
 export const STANDS = [{ key: 'standLeft', x: -5.2, z: -6.7, r: 0.9 }, { key: 'standRight', x: 5.2, z: -6.7, r: 0.9 }];
@@ -169,10 +170,13 @@ export const STATIONS = [
     ...Object.keys(ROOMS).map(room => inRoom(room, room + ' out', 0, 5.4, 0, 4.7, 0, 2.2))
 ];
 
-// Where you are: in the arcade, in a shop's room, or in the town.
+export const stationOf = name => STATIONS.find(s => s.name === name) || CELLAR_SPOTS.find(s => s.name === name);
+
+// Where you are: in the arcade, in a shop's room, in the cellar, or in the town.
 export function areaAt(x, z, up = 0) {
     if (up > 3) return 'town';             // on the arcade's roof
     if (inHall(x, z)) return 'arcade';
+    if (inCellar(x)) return 'cellar';
     return Object.keys(ROOMS).find(id => Math.abs(x - ROOMS[id].x) < ROOMS[id].w / 2 + 1) || 'town';
 }
 
@@ -223,7 +227,7 @@ export const HOUSES = [
     { x: 26.5, z: -28.5, w: 7, d: 10, h: 3.8, roof: 2, door: 'w' }
 ];
 
-const ROUND_THINGS = [BOARD, FOUNTAIN, POND, MEDAL_STAND, PRIZE_STALL, ...STANDS, ...TABLES, ...TREES, ...STATIONS.filter(s => s.r)];
+const ROUND_THINGS = [BOARD, FOUNTAIN, POND, MEDAL_STAND, PRIZE_STALL, ...STANDS, ...TABLES, ...TREES, ...STATIONS.filter(s => s.r), ...placesInCellar];
 // Each shop's doorstep, then the rooms.
 const OPEN_GROUND = [...GROUND, ...SHOPS.map(s => ({ x0: s.x - 0.8, x1: s.x + 0.8, z0: s.z - 0.8, z1: s.z + 0.8 })), ...ROOM_GROUND];
 
@@ -235,7 +239,7 @@ export function canStand(x, z, up = 0) {
 function onGround(x, z) {
     const r = PLAYER_RADIUS;
     // Checking the four edges of the body lets rectangles join without a seam.
-    const on = (px, pz) => OPEN_GROUND.some(g => px >= g.x0 && px <= g.x1 && pz >= g.z0 && pz <= g.z1);
+    const on = (px, pz) => OPEN_GROUND.some(g => px >= g.x0 && px <= g.x1 && pz >= g.z0 && pz <= g.z1) || cellarFloor(px, pz);
     return on(x - r, z) && on(x + r, z) && on(x, z - r) && on(x, z + r);
 }
 
@@ -267,6 +271,7 @@ export function walk({ x, z, up = 0 }, dx, dz) {
 
 export function placeAt(x, z, up = 0) {
     if (up >= ROOF) return ON_ROOF;
+    if (inCellar(x)) return DOWN;
     const shop = SHOPS.find(s => s.slug === areaAt(x, z));
     if (shop) return PLACES.find(p => p.name === shop.name);
     return PLACES.find(p => Math.hypot(x - p.x, z - p.z) <= p.reach) || null;
@@ -359,7 +364,7 @@ export function doorOf(at) {
         const stand = { x: CHAIR.x, z: 19 };
         return { ...stand, reach: 1.7, stand, sign: { x: CHAIR.x, y: 1.6, z: CHAIR.z } };
     }
-    const station = STATIONS.find(s => s.name === at);
+    const station = stationOf(at);
     if (station) {
         const { stand, x, z, high } = station;
         return { ...stand, reach: 0.95, stand, sign: { x, y: high, z } };
@@ -409,6 +414,7 @@ function inSight(a, b, high = false) {
     let was = a;
     for (let i = 1; i <= steps; i++) {
         const p = { x: a.x + (b.x - a.x) * i / steps, z: a.z + (b.z - a.z) * i / steps };
+        if (inCellar(p.x) && !cellarFloor(p.x, p.z)) return false;
         if (HOUSES.some(h => Math.abs(p.x - h.x) < h.w / 2 && Math.abs(p.z - h.z) < h.d / 2)) return false;
         if (!high && inHall(p.x, p.z) !== inHall(was.x, was.z) && (Math.abs(p.x - HALL.x) > HALL.door / 2 || p.z < HALL.z)) return false;
         was = p;
@@ -482,5 +488,5 @@ export function hopArc(origin, direction, steps = 24) {
         points.push(p);
     }
     const end = points[steps - 1];
-    return { points, x: end.x, z: end.z, ok: canStand(end.x, end.z) };
+    return { points, x: end.x, z: end.z, ok: canStand(end.x, end.z) && (!inCellar(end.x) || inSight(origin, end)) };
 }

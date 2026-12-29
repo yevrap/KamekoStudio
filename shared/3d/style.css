@@ -148,6 +148,13 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
     transition: opacity .2s;
 }
 #place.show { opacity: 1; }
+/* In the cellar: no map of the town, your hearts, and what is said goes below them. */
+.below #mini { display: none !important; }
+body.below #hud #mini ~ #bag { top: calc(env(safe-area-inset-top) + 8px); width: auto; padding: 0 16px; }
+#hearts:not([hidden]) { top: calc(env(safe-area-inset-top) + 64px); left: 50%; transform: translateX(-50%); display: flex; gap: 4px; padding: 6px 12px; border-radius: 18px; background: #180f38c4; pointer-events: none; }
+#hearts svg { width: 26px; height: 26px; fill: #ff5570; stroke: #ffffff; stroke-width: 1.6; }
+#hearts svg.lost { fill: none; stroke: #8f7fe0; }
+#hearts:not([hidden]) ~ #place { top: calc(env(safe-area-inset-top) + 112px); }
 #north {
     left: calc(env(safe-area-inset-left) + 8px);
     top: calc(env(safe-area-inset-top) + 60px);

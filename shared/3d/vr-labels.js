@@ -9,7 +9,7 @@ const LINE = 0.034, EDGE = 0.012, WIDTH = 0.29, KEY = 0.062, LINES = 5;
 
 // side: 'left' or 'right'. alone: the only controller. moving: the choices in moving.js.
 // uses: A works what you stand at. jumps, flies: you could now. flying: you are in the air.
-// fights: the hand that doesn't walk you swings the giant joystick.
+// fights: 'armed' in the cellar, where the hand that doesn't walk you swings the giant joystick.
 // Returns [[button, words]], from top to bottom.
 export function labelsFor({ side, alone, moving, uses, jumps, flies, flying, fights = false }) {
     const [a, b] = side === 'left' ? ['X', 'Y'] : ['A', 'B'];
@@ -22,7 +22,7 @@ export function labelsFor({ side, alone, moving, uses, jumps, flies, flying, fig
         ['Trigger', flying ? 'Land there' : moving.move === 'point' ? 'Walk there' : 'Hop there'],
         ...up ? [[a, up]] : [],
         [b, 'Menu'],
-        ...fights && (!ahead || alone) ? [['Swing', 'Hit']] : []
+        ...fights === 'armed' && (side !== moving.stick || alone) ? [['Swing', 'Hit']] : []
     ];
 }
 

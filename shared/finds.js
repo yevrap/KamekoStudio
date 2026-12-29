@@ -26,7 +26,8 @@ export const FINDS = [
   { id: 'town-tree', name: 'A bird in a tree', where: 'Arcade Town' },
   { id: 'town-stand', name: 'A jumping decoration', where: 'Arcade Town' },
   { id: 'town-roof', name: 'The arcade’s roof', where: 'Arcade Town' },
-  { id: 'town-picks', name: 'All the golden picks', where: 'Arcade Town' }
+  { id: 'town-picks', name: 'All the golden picks', where: 'Arcade Town' },
+  { id: 'town-cellar', name: 'The end of the cellar', where: 'Arcade Town' }
 ];
 
 function read(storage) {

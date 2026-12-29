@@ -2,7 +2,9 @@
 // cabinet or a table. In a browser or in VR.
 // Design: docs/games/music-town/README.md
 import * as THREE from '../vendor/three-r185/three.module.min.js';
-import { START, PLACES, HALL, TABLES, CABINETS, walk, canStand, findPath, placeAt, inHall, doorOf, doorNear, nearestOpen, landing, SHOPS, ROOMS, STATIONS, areaAt, insideOf, outsideOf, throughDoor, floorUnder, TOUCHABLE, LAMPS, TREES, STANDS, PLATFORMS, ROOF } from './town.js';
+import { START, PLACES, HALL, TABLES, CABINETS, walk, canStand, findPath, placeAt, inHall, doorOf, doorNear, nearestOpen, landing, SHOPS, ROOMS, STATIONS, areaAt, insideOf, outsideOf, throughDoor, stationOf, floorUnder, TOUCHABLE, LAMPS, TREES, STANDS, PLATFORMS, ROOF } from './town.js';
+import { ARRIVE, CELLAR_ROOMS, CELLAR_SPOTS, inCellar, roomAt } from './cellar-plan.js';
+import { cellarSave, keepRun, clock, HEARTS } from './cellar-rules.js';
 import { GAMES } from './games.js';
 import { makeMedalStand } from './medal-stand.js';
 import { makeStall } from './pieces.js';
@@ -50,6 +52,7 @@ const VIEWS = {
     town: { from: [0, 6.2, 11.5], at: [0, 2.2, -4] },
     arcade: { from: [0, 5.8, 8.3], at: [0, 1.1, -1.8] },
     room: { from: [0, 4.3, 6.6], at: [0, 1.2, -1.6] },
+    cellar: { from: [0, 8.4, 6.6], at: [0, 0.3, -1.1] },
     welcome: { from: [4.5, 2.4, 9], at: [0, 4.4, -9] },
     // While you change how you look: in front of you, from head to toe or close to the face.
     whole: { from: [0, 1.35, 4], at: [0, 0.95, 0] },
@@ -188,7 +191,7 @@ function run() {
     // In a shop's room, what each thing does: an outfit or a theme is on you, or on the town, at
     // once; the mirror and the bench have every choice there is.
     const stationGame = ({ name: at, room }) => {
-        const [kind, n] = at.split(' '), color = SHOPS.find(s => s.slug === room).color;
+        const [kind, n] = at.split(' '), color = (SHOPS.find(s => s.slug === room) || { color: '#6ff5d0' }).color;
         const use = { slug: at.replace(' ', '-'), at, color, room, best: () => '' };
         if (kind === 'outfit') {
             const { name, wear: parts } = OUTFITS[n - 1];
@@ -204,7 +207,8 @@ function run() {
             const { slug, name, emoji, url, color, shelved } = LAB[n - 1];
             return { ...use, slug, name, emoji, url, color, verb: `▶ Play ${name}`, hint: shelved ? 'Once in the arcade' : 'A prototype, rough on purpose', best: () => shelved ? 'Once in the arcade' : 'A prototype, rough on purpose' };
         }
-        if (kind === 'cellar') return { ...use, name: 'Cellar door', verb: 'Knock', hint: 'It is locked', act: () => lab.knock(say) };
+        if (kind === 'cellar') return { ...use, name: 'Cellar', verb: 'Go down to the cellar', hint: 'Something moves down there', best: fastest, act: goDown };
+        if (room === 'cellar') return cellarUse(use, at);
         const shop = SHOPS.find(s => s.slug === room);
         return { ...use, name: kind === 'mirror' ? 'Mirror' : 'Your town', verb: shop.verb, hint: 'Your choices are on a board', act: () => inVR ? visitInVR(shop) : visit(shop) };
     };
@@ -250,8 +254,8 @@ function run() {
         }
         if (game.room) {
             sign.scale.setScalar(sign.userData.size = 0.62);
-            const s = STATIONS.find(t => t.name === game.at);
-            const box = new THREE.Mesh(new THREE.BoxGeometry(...{ mirror: [2, 3, 0.6], outfit: [1.1, 2, 1.1], theme: [1.3, 1.3, 1.3], bench: [1.8, 1.4, 1.8], draft: [1.3, 2.5, 1.3] }[s.name.split(' ')[0]] || [1.9, 2.4, 0.3]));
+            const s = stationOf(game.at);
+            const box = new THREE.Mesh(new THREE.BoxGeometry(...{ mirror: [2, 3, 0.6], outfit: [1.1, 2, 1.1], theme: [1.3, 1.3, 1.3], bench: [1.8, 1.4, 1.8], draft: [1.3, 2.5, 1.3], stairs: [1.9, 1.8, 1.6], weapon: [0.8, 1.6, 0.8], chest: [1.4, 1.2, 1.1] }[s.name.split(' ')[0]] || [1.9, 2.4, 0.3]));
             box.position.set(s.x, box.geometry.parameters.height / 2, s.z);
             box.visible = false;           // only there to be pointed at
             scene.add(box);
@@ -272,7 +276,7 @@ function run() {
     };
     const doors = [...GAMES, medals, prizes, ...shops, mapBoard, ...STATIONS.filter(s => s.room !== 'labroom').map(stationGame), ...wonderful].map(makeDoor);
     // What you can point at or tap from here: only what is on your side of the walls.
-    const inAreas = { labroom: [] };
+    const inAreas = { labroom: [], cellar: [] };
     for (const d of doors) (inAreas[areaAt(d.x, d.z)] ||= []).push(...d.targets);
     inAreas.town.push(...wonders.targets);
     const areaNow = () => areaAt(spot.x, spot.z, spot.up);
@@ -280,17 +284,20 @@ function run() {
     const inView = () => carrying ? inAreas[areaNow()].filter(o => o.parent !== carrying.cabinet) : inAreas[areaNow()];
     // The Lab loads when you first go in, so that the town doesn't wait for it.
     let lab = null, labComing = null, waiting = false;
+    function addDoors(stations, area) {
+        for (const d of stations.map(stationGame).map(makeDoor)) {
+            lightUp(d, false);
+            doors.push(d);
+            stops.push(stopAt(d));
+            inAreas[area].push(...d.targets);
+        }
+    }
     function openLab() {
         return labComing ||= import('./lab-room.js').then(({ buildLab }) => {
             const made = buildLab(world.lampPaint);
             scene.add(made.room);
             world.rooms.labroom = made;
-            for (const d of STATIONS.filter(s => s.room === 'labroom').map(stationGame).map(makeDoor)) {
-                lightUp(d, false);
-                doors.push(d);
-                stops.push(stopAt(d));
-                inAreas.labroom.push(...d.targets);
-            }
+            addDoors(STATIONS.filter(s => s.room === 'labroom'), 'labroom');
             lab = made;
         }).catch(problem => {
             labComing = null;          // the next try may find the network again
@@ -309,10 +316,134 @@ function run() {
         }).finally(() => { waiting = false; });
     }
     const say = words => inVR ? vr.tell(words) : tell(words);
+
+    // ─── The cellar under the Lab: cellar.js draws it, cellar-rules.js has the fighting ──
+
+    let cellar = null, below = false;         // below: you are down there
+    const push = { x: 0, z: 0 };              // what hit you shoves you back, on a screen
+    const fastest = () => {
+        const had = cellarSave();
+        return had ? `Your fastest: ${clock(had.best)}` : 'Something moves down there';
+    };
+    const GOO = findPrize('hat', 'goo');
+    function cellarUse(use, at) {
+        if (at === 'stairs') return { ...use, name: 'Stairs', verb: 'Go back up', hint: 'Your place down here is kept', act: () => goUp() };
+        if (at === 'weapon') return { ...use, name: 'Joystick', verb: 'Take the giant joystick', done: 'It’s yours', hint: 'For whatever is through that door', isOn: () => cellar.run().armed, act() {
+            cellar.arm();
+            say(inVR ? 'Swing your hand to hit.' : using === 'key' ? 'Space hits. Hold it to keep hitting.' : 'Hit with the round button.');
+            $('hint').hidden = true;
+        } };
+        const { run } = cellar;
+        return { ...use, name: 'Chest', isOn: () => run().opened ? look.hat === 'goo' || !owns(GOO) : !run().canOpen(),
+            get done() { return run().opened ? 'Your little goo likes it there' : 'Shut tight, for now'; },
+            get verb() { return run().opened ? 'Put the little goo on your head' : 'Open the chest'; },
+            hint: 'At the end of the cellar', act: openChest };
+    }
+    function openChest() {
+        if (cellar.run().opened) {
+            if (look.hat === 'goo') return;
+            wear(equip(look, 'hat', 'goo'));
+            saveLook(look);
+            if (!inVR) keepPortrait(look);
+            return golden();
+        }
+        const seconds = cellar.run().openChest();
+        if (seconds === null) return;
+        const { first, fastest } = keepRun(seconds);
+        golden();
+        wonders.glitter(spot.x, 1, spot.z - 1, 40);
+        found('town-cellar');
+        say(first ? `A little goo! It’s in your bag. ${clock(seconds)}` : fastest ? `Your fastest yet: ${clock(seconds)}` : `Done in ${clock(seconds)}`);
+    }
+    function openCellar() {
+        return import('./cellar.js').then(({ buildCellar }) => {
+            if (cellar) return;
+            cellar = buildCellar(scene, hallLight, {
+                say, glitter: wonders.glitter, changed: showPrompt,
+                hurt(dx, dz, hearts) {
+                    const far = Math.hypot(dx, dz) || 1;
+                    if (inVR) {
+                        const hand = vr.weapon();
+                        if (hand) hand.buzz(1, 150);
+                        if (hearts) vr.tell(`Ouch! ${hearts === 1 ? 'One heart' : hearts + ' hearts'} left.`);
+                    } else Object.assign(push, { x: dx / far * 5, z: dz / far * 5 });
+                },
+                out: () => goUp('You wake up in the Lab. The cellar has filled up again.')
+            });
+            cellar.begin();
+            addDoors(CELLAR_SPOTS, 'cellar');
+        });
+    }
+    function goDown() {
+        if (waiting) return;
+        waiting = true;
+        if (!cellar) say('Opening the cellar…');
+        openCellar().then(() => {
+            cellar.begin();
+            arrive(ARRIVE);
+            if (inVR) say(cellar.run().armed ? 'Back in the cellar.' : 'Take the giant joystick from its stand.');
+        }, () => say('The cellar didn’t load. Check your connection and try again.')).finally(() => { waiting = false; });
+    }
+    const cellarDoor = { ...stationOf('cellar').stand, aim: { x: stationOf('cellar').x, z: -5 } };
+    function goUp(words = '') {
+        withLab(() => {
+            arrive(cellarDoor);
+            if (!words) return;
+            if (!inVR) place = placeAt(spot.x, spot.z);      // or its name would take their place
+            say(words);
+        });
+    }
+    // One swing with the joystick: Space, the round button or a controller's right one.
+    function hit() {
+        if (!cellar.run().armed) return;
+        const facing = cellar.swing(spot, heading);
+        if (facing !== null) heading = facing;
+    }
+    let heartsShown = -1;
+    function showHearts() {
+        const now = below && cellar.run().armed && !inVR && !changing ? cellar.run().hearts : -1;
+        if (now === heartsShown) return;
+        const lost = now >= 0 && now < heartsShown;
+        heartsShown = now;
+        const row = $('hearts');
+        row.hidden = now < 0;
+        if (now < 0) return;
+        row.setAttribute('aria-label', `${now} of ${HEARTS} hearts`);
+        [...row.children].forEach((heart, i) => heart.classList.toggle('lost', i >= now));
+        if (lost && !stillPlease.matches) row.animate([{ transform: 'translateX(-50%) scale(1.25)' }, { transform: 'translateX(-50%)' }], 300);
+    }
+    // Every frame, wherever you are.
+    function runCellar(dt) {
+        if (!cellar) return;
+        const now = areaNow() === 'cellar';
+        if (below && !now) cellar.leave();
+        if (below !== now) {
+            below = now;
+            push.x = push.z = 0;
+            $('jump').textContent = now ? 'Hit' : 'Jump';
+            document.body.classList.toggle('below', now);
+        }
+        showHearts();
+        if (!now) return;
+        const paused = Boolean(changing || reading || menuOpen || gameScreen || inVR && vr.menu.showing());
+        if (!inVR && !paused) {
+            if (jumpHeld.size) hit();
+            if (push.x || push.z) {
+                Object.assign(spot, walk(spot, push.x * dt, push.z * dt));
+                const slow = Math.exp(-dt * 9);
+                Object.assign(push, Math.hypot(push.x, push.z) < 0.3 ? { x: 0, z: 0 } : { x: push.x * slow, z: push.z * slow });
+            }
+            cellar.hold(me, dt);
+        }
+        // Nothing can hurt you for a moment after it did: you flicker.
+        me.visible = !inVR && !(cellar.run().isSafe() && !stillPlease.matches && Math.floor(performance.now() / 90) % 2);
+        for (const { game, sign } of doors) if (game.room === 'cellar') sign.visible = cellar.shows(sign.position) && !(game.at === 'weapon' && cellar.run().armed);
+        cellar.update(dt, spot, { inVR, paused, calm: stillPlease.matches || inVR && isLowMotion(vr.moving()), hand: inVR ? vr.weapon() : null, rig });
+    }
     const doorAt = object => doors.find(d => d.targets.includes(object));
 
     // Coming back from a game, you stand where you left the town.
-    const saved = savedSpot();
+    const stood = savedSpot(), saved = stood && inCellar(stood.x) ? { ...cellarDoor, heading: 0 } : stood;
     // Durak's own page sends a headset here, and so do the puzzles': ?table=durak.
     const wanted = new URLSearchParams(location.search).get('table');
     const straightTo = inHeadset() && doors.find(d => d.game.slug === wanted && (wanted === 'durak' || PUZZLES[wanted]));
@@ -444,7 +575,8 @@ function run() {
     // Out of the building you are in, to the square. False when you are outside already.
     function goOutside() {
         const area = areaNow();
-        if (area in ROOMS) goThrough({ slug: area, into: false });
+        if (area === 'cellar') goUp();
+        else if (area in ROOMS) goThrough({ slug: area, into: false });
         else if (area !== 'town') {
             if (inVR) vr.hopTo(wayOut);
             else {
@@ -462,14 +594,18 @@ function run() {
     // In at a shop's door, or out of it.
     function goThrough({ slug, into }) {
         if (into && slug === 'labroom' && !lab) return withLab(() => goThrough({ slug, into }));
-        const to = into ? insideOf(slug) : outsideOf(slug);
+        arrive(into ? insideOf(slug) : outsideOf(slug));
+        if (!into && !inVR) keepPortrait(look);
+    }
+
+    // At once in another place, facing what it aims at.
+    function arrive(to) {
         if (inVR) return vr.hopTo(to);
         route = null;
         Object.assign(spot, { x: to.x, z: to.z });
         heading = Math.atan2(to.x - to.aim.x, to.z - to.aim.z);
         showArea();
         cut();
-        if (!into) keepPortrait(look);
     }
 
     // The view of where you are now, at once.
@@ -494,7 +630,7 @@ function run() {
     const pushing = { time: 0, x: 0, z: 0, offer: 0 };
     function watchStuck(dt, pushes) {
         if (Math.hypot(spot.x - pushing.x, spot.z - pushing.z) > STUCK_WITHIN) Object.assign(pushing, { time: 0, x: spot.x, z: spot.z, offer: 0 });
-        else if (pushes) pushing.time += dt;
+        else if (pushes && !below) pushing.time += dt;
         if (pushing.time > STUCK_AFTER) Object.assign(pushing, { time: 0, offer: STUCK_OFFER });
         pushing.offer = Math.max(0, pushing.offer - dt);
         $('unstuck').hidden = !pushing.offer;
@@ -527,6 +663,7 @@ function run() {
         },
         onPlay: () => door && openGame(door.game),
         winged: () => winged(),
+        fights: () => below && (cellar.run().armed ? 'armed' : 'unarmed'),
         wings: { has: () => hasWings, isOn: () => winged(), set: on => putWings(on) },
         onMove: () => carrying ? putDown() : door && door.cabinet ? pickUpGame() : putWings(true),
         arranged: { isUsual: () => isUsual(spots), reset: putAllBack },
@@ -738,7 +875,7 @@ function run() {
         const words = swaps ? door === carrying ? 'Put it back here' : `Swap with ${game.name}` : game && (game.isOn && game.isOn() ? game.done : game.shop ? `Go into the ${game.name}` : game.map || game.room || game.wonder ? game.verb : game.says ? game.says : `▶ ${game.verb} ${game.name}`);
         vr.panel.offer(game && game.map ? 'Stand at the map' : words,
             game && (swaps ? `You carry ${carrying.game.name}` : game.hint || { durak: 'Sit down at the table', map: 'Then point at a place to go there',
-                wardrobe: 'Or walk through the door', workshop: 'Or walk through the door', labroom: 'Or walk through the door' }[game.slug] || 'You stay in VR'),
+                wardrobe: 'Or walk through the door', workshop: 'Or walk through the door', labroom: 'Or walk through the door' }[game.slug] || ''),
             carrying ? 'Cancel' : door && door.cabinet ? 'Grab and move' : newWings ? 'Put on your wings' : '');
         $('shift').hidden = !(carrying || door && door.cabinet);
         $('shift-text').textContent = carrying ? `Take ${carrying.game.name} to another game` : '';
@@ -803,6 +940,9 @@ function run() {
 
     function tap(x, y) {
         const chosen = gameAt(x, y);
+        // A creature: hit it, or walk up to it.
+        const foe = below && cellar.under(ray.ray);
+        if (foe) return Math.hypot(foe.x - spot.x, foe.z - spot.z) - foe.r < 1.4 ? hit() : walkTo(foe);
         if (chosen && chosen.wonder) return wonders.play(chosen.wonder, new THREE.Vector3(spot.x, 1.1, spot.z), chosen.point);
         if (chosen && (chosen === door || chosen.game.map)) return openGame(chosen.game);     // the map opens from afar too
         if (chosen && chosen.game.shop) return walkTo({ x: chosen.game.x, z: chosen.game.z }, chosen);     // in at the door
@@ -925,7 +1065,9 @@ function run() {
         if (now.landed) wonders.dust(spot.x, spot.up, spot.z);
     }
     function jump() {
-        if (entered && !inVR && !changing && !reading && !playing && !menuOpen) jumpAsked = LATE;
+        if (!entered || inVR || changing || reading || playing || menuOpen) return;
+        if (below) hit();              // and goes on while you hold it: runCellar()
+        else jumpAsked = LATE;
     }
     $('jump').addEventListener('pointerdown', e => {
         e.preventDefault();
@@ -1504,7 +1646,7 @@ function run() {
     const touch = matchMedia('(pointer: coarse)').matches, thumbs = touch || inHeadset();
     const eye = new THREE.Vector3(), aim = new THREE.Vector3(), chest = new THREE.Vector3();
     const lookAt = new THREE.Vector3(), other = new THREE.Vector3();
-    let last = 0, lift = 0;
+    let last = 0, lift = 0, under = CELLAR_ROOMS[0];      // under: the cellar's room you are in
 
     // Turned by hand: the camera goes round you, and up or down a little.
     const UP = new THREE.Vector3(0, 1, 0);
@@ -1518,10 +1660,12 @@ function run() {
 
     // The camera hangs behind you, closer in the arcade, and follows softly.
     function moveCamera(dt) {
-        const hall = ROOMS[areaNow()] || HALL;
+        const deep = areaNow() === 'cellar', at = deep ? roomAt(spot.x, spot.z) : -1;
+        if (at >= 0) under = CELLAR_ROOMS[at];
+        const hall = deep ? under : ROOMS[areaNow()] || HALL;
         // It goes up with you, but not with every jump.
         lift = rise === null || spot.up < lift ? spot.up : Math.max(lift, spot.up - 1.6);
-        const blend = (key, out) => out.fromArray(VIEWS.town[key]).lerp(other.fromArray((hall === HALL ? VIEWS.arcade : VIEWS.room)[key]), indoors);
+        const blend = (key, out) => out.fromArray(VIEWS.town[key]).lerp(other.fromArray((deep ? VIEWS.cellar : hall === HALL ? VIEWS.arcade : VIEWS.room)[key]), indoors);
         blend('from', eye);
         blend('at', aim);
         if (camera.aspect < 0.8) eye.multiplyScalar(1.12);      // a tall screen sees less to the sides
@@ -1602,7 +1746,7 @@ function run() {
             const under = inRoom ? null : floorUnder(spot.x, spot.z, spot.up);
             shade.position.y = inRoom ? ROOM.y + 0.05 : (under ? under.up : 0) + 0.055;
             me.rotation.y = heading;
-            const area = areaNow(), inside = spot.up < 3 && inHall(spot.x, spot.z + 0.4) || area in ROOMS ? 1 : 0;
+            const area = areaNow(), inside = spot.up < 3 && inHall(spot.x, spot.z + 0.4) || area in ROOMS || area === 'cellar' ? 1 : 0;
             light(inside);
             showTwin(me.position, heading);
             indoors += (inside - indoors) * Math.min(1, dt * 5);
@@ -1620,7 +1764,7 @@ function run() {
             else chest.set(spot.x, 1 + spot.up, spot.z);
             fadeHouses(houses, camera.position, chest, dt);
             air.update(dt, chest.x, chest.z, canvas.height / 2, sight ? sight === SIGHTS.inside : inside);
-            maps.update(area in ROOMS ? outsideOf(area) : spot, heading);      // the map shows the house you are in
+            maps.update(area === 'cellar' ? outsideOf('labroom') : area in ROOMS ? outsideOf(area) : spot, heading);      // the map shows the house you are in
             if (entered) {
                 showPlace(spot.x, spot.z);
                 showDoor();
@@ -1628,8 +1772,9 @@ function run() {
         }
         const outside = areaNow() === 'town';
         $('wings').hidden = !(hasWings && outside && entered && !inVR && !changing && !reading);
-        $('jump').hidden = !(thumbs && outside && entered && !inVR && !changing && !reading);
+        $('jump').hidden = !(thumbs && (outside || below && cellar.run().armed) && entered && !inVR && !changing && !reading);
         moveCabinets(dt, now);
+        runCellar(dt);
         if (lab) lab.update(dt, stillPlease.matches || inVR && isLowMotion(vr.moving()));
         wonders.update(dt, spot, inVR ? 1000 : canvas.height / 2, { inVR, outside: outside && entered && !vr.isSeated() });
         // Signs turn to face you, so they read from every side.
@@ -1756,5 +1901,5 @@ function run() {
     if (areaNow() === 'labroom') withLab(() => {});       // back from one of its games
 
     // For tests.
-    window.arcadeTown = { spot, me, wonders, board, doors, walkTo, tap, table: () => durakTable, screen: () => gameScreen, openGame, closeGame, vr, rig, camera, renderer, state: () => ({ entered, inVR, door: door && door.game.slug, heading, ...rate }) };
+    window.arcadeTown = { spot, me, wonders, board, doors, walkTo, tap, table: () => durakTable, screen: () => gameScreen, cellar: () => cellar, openGame, closeGame, vr, rig, camera, renderer, state: () => ({ entered, inVR, door: door && door.game.slug, heading, ...rate }) };
 }

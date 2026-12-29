@@ -75,7 +75,7 @@ export function createPanel(rig, actions) {
         g.fillStyle = '#2a1238';
         g.font = `600 44px ${FONT}`;
         g.font = `600 ${Math.min(44, 44 * (w - (playKey ? 200 : 40)) / g.measureText(playText).width)}px ${FONT}`;
-        g.fillText(playText, w / 2, 46);
+        g.fillText(playText, w / 2, playHint ? 46 : h / 2 + 2);
         g.font = `400 26px ${FONT}`;
         g.fillText(playHint, w / 2, 90);
         if (playKey) {

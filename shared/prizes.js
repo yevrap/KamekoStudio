@@ -26,7 +26,9 @@ export const PRIZES = [
   prize('back', 'balloons', 'Balloons', 50, '#ff5570'),
   prize('back', 'jetpack', 'Jetpack', 80, '#2a9d9a'),
   // Its other way, to find instead of buy: every golden pick in the 3D town.
-  { ...prize('back', 'skywings', 'Golden wings', 80, '#ffd166'), picks: 7 },
+  { ...prize('back', 'skywings', 'Golden wings', 80, '#ffd166'), picks: 7, how: 'They let you fly in the 3D town. Find all seven golden guitar picks there, and they are yours for nothing.' },
+  // The same for this one: it waits in the chest at the end of the cellar, under the Lab.
+  { ...prize('hat', 'goo', 'Little goo', 60, '#6ff5d0'), cellar: true, how: 'It lives in the cellar under the Lab, in the 3D town. Open the chest at the end, and it is yours for nothing.' },
   prize('stand', 'sign', 'Your name', 30, '#5b3fa8'),
   prize('stand', 'duck', 'Giant duck', 50, '#ffd166'),
   prize('stand', 'guitar', 'Giant guitar', 80, '#ff8570'),
@@ -106,13 +108,14 @@ export function tickets(storage = localStorage, now = new Date()) {
   return 0;
 }
 
-const foundAll = (prize, storage) => {
-  if (!prize.picks) return false;
+const foundIt = (prize, storage) => {
+  if (!prize.picks && !prize.cellar) return false;
+  if (prize.cellar) try { return JSON.parse(storage.getItem('arcadeTown_cellar')).won > 0; } catch { return false; }
   try { return Object.keys(JSON.parse(storage.getItem('arcadeTown_picks')) || {}).length >= prize.picks; } catch { return false; }
 };
 /** Whether tickets went into it, which you can have back. */
 export const paidFor = (prize, storage = localStorage) => prize.id in read(storage).paid;
-export const owns = (prize, storage = localStorage) => paidFor(prize, storage) || foundAll(prize, storage);
+export const owns = (prize, storage = localStorage) => paidFor(prize, storage) || foundIt(prize, storage);
 
 /** Gets a prize. False when it isn't here yet, is yours already, or costs more than you have. */
 export function get(prize, storage = localStorage, now = new Date()) {

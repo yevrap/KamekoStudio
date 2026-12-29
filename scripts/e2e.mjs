@@ -2234,11 +2234,10 @@ await test('town: the Lab is a room that loads when you go in, with a machine fo
     return LAB.filter(g => !arcadeTown.doors.some(d => d.game.slug === g.slug && d.game.url === g.url)).map(g => g.name);
   });
   assert(!games.length, 'not in the Lab: ' + games);
-  // The cellar is locked, and says so.
+  // The cellar's door has a button. What is down there loads when you press it.
   await page.evaluate(() => Object.assign(arcadeTown.spot, { x: 380, z: -0.3 }));
-  await until(() => document.getElementById('play-name').textContent === 'Knock', 'no button at the cellar door');
-  await page.click('#play');
-  await until(() => /Locked/.test(document.getElementById('place').textContent), 'a knock says nothing');
+  await until(() => document.getElementById('play-name').textContent === 'Go down to the cellar', 'no button at the cellar door');
+  assert(!await page.evaluate(() => performance.getEntriesByType('resource').some(r => r.name.endsWith('/cellar.js'))), 'the cellar loads with the Lab');
   // A game, and back to the same machine.
   const stand = await page.evaluate(() => { const { x, z } = arcadeTown.doors.find(d => d.game.slug === 'flow-glider').stand; Object.assign(arcadeTown.spot, { x, z }); return { x, z }; });
   await until(() => /Play Flow Glider/.test(document.getElementById('play').textContent), 'no button at Flow Glider');
@@ -2255,6 +2254,152 @@ await test('town: the Lab is a room that loads when you go in, with a machine fo
   await until(() => arcadeTown.spot.x > 370, 'the cabinet does not take you to the Lab');
   await page.goto(base + '/drafts/', { waitUntil: 'load' });
   assert(await page.$$eval('.draft-card', a => a.length) === await page.evaluate(async () => (await import('/shared/lab.js')).LAB.length), 'the Lab page misses a game');
+});
+
+const pressBack = async page => { await page.waitForSelector('#ks-back', { visible: true }); await page.click('#ks-back'); };
+// Down in the cellar under the Lab, from the page's start.
+async function goToCellar(page) {
+  await page.evaluate(() => arcadeTown.openGame(arcadeTown.doors.find(d => d.game.slug === 'labroom').game));
+  await page.waitForFunction(() => arcadeTown.doors.some(d => d.game.at === 'cellar') && arcadeTown.spot.x > 370, { timeout: 10000 });
+  await page.evaluate(() => arcadeTown.openGame(arcadeTown.doors.find(d => d.game.at === 'cellar').game));
+  await page.waitForFunction(() => arcadeTown.spot.x > 440, { timeout: 10000 });
+}
+const cellarFoes = (page, room) => page.evaluate(room => arcadeTown.cellar().run().foes.filter(f => f.room === room).length, room);
+
+await test('town: in the cellar you take the joystick, hit with Space, come home with a little goo, and Back keeps your place', async page => {
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.evaluate(() => { for (const key of ['arcadeTown_cellar', 'arcadeTown_look', 'small_finds']) localStorage.removeItem(key); });
+  await page.waitForSelector('#hud:not([hidden])');
+  await goToCellar(page);
+  const until = (test, what, arg) => page.waitForFunction(test, { timeout: 10000 }, arg).catch(async () => { throw new Error(what + ', at ' + await page.evaluate(() => JSON.stringify(arcadeTown.spot))); });
+  const stand = (x, z) => page.evaluate((x, z) => Object.assign(arcadeTown.spot, { x: 460 + x, z }), x, z);
+  const button = words => until(words => document.getElementById('play-name').textContent === words && !document.getElementById('play').hidden, 'no button: ' + words, words);
+  assert(await page.$eval('#hearts', h => h.hidden) && !await page.$eval('#mini', m => m.checkVisibility()), 'hearts before there is a fight, or a map of the town');
+  await stand(1.7, 0.1);
+  await button('Take the giant joystick');
+  await page.keyboard.press('e');
+  await until(() => !document.getElementById('hearts').hidden, 'no hearts');
+  // Into the first room: the door shuts, and Space hits what is near, once for each press.
+  await stand(0, -5.2);
+  await until(() => arcadeTown.cellar().run().fighting, 'nothing happens in the first room');
+  const all = await cellarFoes(page, 1);
+  await page.evaluate(() => { const { foes } = arcadeTown.cellar().run(); for (const f of foes.filter(f => f.room === 1)) f.wait = 9; Object.assign(foes[0], { x: 460, z: -6.4 }); });
+  await page.keyboard.press(' ');
+  await until(() => arcadeTown.cellar().run().foes[0].life === 1, 'Space does not hit');
+  assert(await page.evaluate(() => !arcadeTown.spot.up), 'Space jumps as well');
+  // The bag stops the fight.
+  await page.keyboard.press('b');
+  await until(() => document.body.classList.contains('changing'), 'B does not open the bag');
+  const time = await page.evaluate(() => arcadeTown.cellar().run().time);
+  await sleep(500);
+  assert(await page.evaluate(() => arcadeTown.cellar().run().time) - time < 0.1, 'the fight goes on behind the bag');
+  await page.keyboard.press('b');
+  await until(() => !document.body.classList.contains('changing'), 'B does not close the bag');
+  await page.evaluate(() => { arcadeTown.cellar().run().foes[0].wait = 9; });
+  await page.keyboard.down(' ');
+  await until(all => arcadeTown.cellar().run().foes.filter(f => f.room === 1).length < all, 'holding Space does not go on hitting', all);
+  await page.keyboard.up(' ');
+  // Out by Back, and down again: that room stays quiet.
+  await page.evaluate(() => { const { foes } = arcadeTown.cellar().run(); foes.splice(0, foes.length, ...foes.filter(f => f.room !== 1)); });
+  await sleep(300);
+  await pressBack(page);
+  await until(() => arcadeTown.spot.x < 400 && arcadeTown.spot.x > 370, 'Back does not take you up to the Lab');
+  assert(await page.$eval('#hearts', h => h.hidden) && await page.$eval('#mini', m => m.checkVisibility()), 'the cellar’s hearts follow you up');
+  await button('Go down to the cellar');
+  await page.click('#play');
+  await until(() => arcadeTown.spot.x > 440, 'you cannot go down again');
+  assert(await cellarFoes(page, 1) === 0 && await cellarFoes(page, 2) === 2, 'your place is not kept');
+  // The chest at the end.
+  await page.evaluate(() => { arcadeTown.cellar().run().foes.length = 0; });
+  await stand(0, -40.4);
+  await button('Open the chest');
+  await page.click('#play');
+  await button('Put the little goo on your head');
+  await page.click('#play');
+  await until(() => JSON.parse(localStorage.getItem('arcadeTown_look')).hat === 'goo', 'the goo does not go on');
+  assert(await page.evaluate(() => JSON.parse(localStorage.getItem('arcadeTown_cellar')).won > 0 && JSON.parse(localStorage.getItem('small_finds'))['town-cellar'] > 0), 'it is not saved');
+  // Out of hearts: up in the Lab, and everything is back.
+  await page.evaluate(() => arcadeTown.openGame(arcadeTown.doors.find(d => d.game.at === 'stairs').game));
+  await until(() => arcadeTown.spot.x < 400, 'the stairs do not go up');
+  await page.evaluate(() => arcadeTown.openGame(arcadeTown.doors.find(d => d.game.at === 'cellar').game));
+  await until(() => arcadeTown.spot.x > 440 && !arcadeTown.cellar().run().armed, 'it does not begin again after the chest');
+  await page.evaluate(() => { const run = arcadeTown.cellar().run(); run.arm(); run.hearts = 1; });
+  await stand(0, -5.2);
+  await until(() => arcadeTown.cellar().run().fighting, 'no second fight');
+  await page.evaluate(() => { Object.assign(arcadeTown.cellar().run().foes[0], { x: arcadeTown.spot.x, z: arcadeTown.spot.z }); });
+  await until(() => arcadeTown.spot.x < 400 && /wake up/.test(document.getElementById('place').textContent), 'you do not wake up in the Lab');
+  await page.evaluate(() => { for (const key of ['arcadeTown_cellar', 'arcadeTown_look', 'small_finds']) localStorage.removeItem(key); });
+});
+
+await test('town: in the cellar a thumb has a Hit button, and a tap on a creature hits it', async page => {
+  await page.setViewport({ width: 390, height: 780, isMobile: true, hasTouch: true });
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  await goToCellar(page);
+  await sleep(300);
+  assert(await page.$eval('#jump', b => b.hidden), 'a Hit button with nothing to hit with');
+  await page.evaluate(() => { arcadeTown.cellar().arm(); Object.assign(arcadeTown.spot, { x: 460, z: -5.2 }); });
+  await page.waitForFunction(() => arcadeTown.cellar().run().fighting && !document.getElementById('jump').hidden, { timeout: 5000 });
+  assert(await page.$eval('#jump', b => b.textContent) === 'Hit', 'the button does not say Hit');
+  const life = () => page.evaluate(() => arcadeTown.cellar().run().foes[0].life);
+  const near = () => page.evaluate(() => { const { foes } = arcadeTown.cellar().run(); for (const f of foes) f.wait = 99; Object.assign(foes[0], { x: 460, z: -6.5, life: 2, push: { x: 0, z: 0 } }); });
+  await near();
+  await page.tap('#jump');
+  await sleep(300);
+  assert(await life() === 1, 'the button does not hit');
+  await near();
+  await sleep(1200);
+  const at = await page.evaluate(() => { const v = arcadeTown.camera.position.clone().set(460, 0.4, -6.5).project(arcadeTown.camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; });
+  await page.touchscreen.tap(...at);
+  await sleep(300);
+  assert(await life() === 1, 'a tap on it does not hit');
+});
+
+await test('town: in VR the joystick is in your hand in the cellar, a swing hits, a slow touch does not, and Outside goes up', async page => {
+  await wearHeadset(page);
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#start .vr-button', { visible: true });
+  await page.evaluate(() => quest.position.set(0, 1.6, 0));
+  await page.click('#start .vr-button');
+  await page.waitForFunction(() => arcadeTown.state().inVR, { timeout: 5000 });
+  await sleep(500);
+  await page.evaluate(() => arcadeTown.vr.menu.press('close'));
+  await goToCellar(page);
+  await sleep(500);
+  await page.evaluate(() => { arcadeTown.cellar().arm(); arcadeTown.vr.hopTo({ x: 460, z: -5.4, aim: { x: 460, z: -12 } }); });
+  await page.waitForFunction(() => arcadeTown.cellar().run().fighting, { timeout: 5000 });
+  const life = () => page.evaluate(() => arcadeTown.cellar().run().foes[0].life);
+  // Nobody jumps down here, and the card says what the hand does instead.
+  await page.evaluate(() => { quest.controllers.right.updateButtonValue('a-button', 1); quest.controllers.right.position.set(0.1, 1.5, -0.4); });
+  await page.waitForFunction(() => arcadeTown.vr.labels().flat().some(line => line.join() === 'Swing,Hit'), { timeout: 5000 });
+  assert(!await page.evaluate(() => arcadeTown.vr.jumping() || arcadeTown.spot.up > 0), 'A jumps in the cellar');
+  await page.evaluate(() => quest.controllers.right.updateButtonValue('a-button', 0));
+  // The creature waits right in front. The hand comes down on it, in this many steps.
+  const swing = async steps => {
+    await page.evaluate(() => { const { foes } = arcadeTown.cellar().run(), { x, z } = arcadeTown.spot; for (const f of foes) f.wait = 99; Object.assign(foes[0], { x: x + 0.2, z: z - 0.95, life: 2, struck: 0, push: { x: 0, z: 0 } }); });
+    await page.evaluate(steps => new Promise(done => {
+      const right = quest.controllers.right;
+      let i = 0;
+      const go = () => {
+        right.position.set(0.2, 1.5 - 1.1 * i / steps, -0.35);
+        right.quaternion.set(0, 0, 0, 1);
+        if (i++ < steps) setTimeout(go, 16);
+        else done();
+      };
+      go();
+    }), steps);
+    await sleep(200);
+  };
+  await swing(150);
+  assert(await life() === 2, 'a slow touch hurts it');
+  await page.evaluate(() => quest.controllers.right.position.set(0.2, 1.5, -0.35));
+  await sleep(500);
+  await swing(9);
+  assert(await life() < 2, 'a swing does not hit');
+  await page.evaluate(() => { arcadeTown.cellar().run().foes.length = 0; });
+  await sleep(300);
+  await page.evaluate(() => arcadeTown.vr.panel.press('outside'));
+  await page.waitForFunction(() => arcadeTown.spot.x < 400 && arcadeTown.spot.x > 370, { timeout: 5000 });
 });
 
 await test('town: in VR you go into the Lab from the menu and open a prototype on the big screen', async page => {
@@ -2659,11 +2804,34 @@ await test('medals: the stand in the town opens them over it', async page => {
 });
 
 await test('medals: in VR they show on the big screen', async page => {
-  const { press } = await playInVR(page, 'medals');
+  const { press, aim, hold } = await playInVR(page, 'medals');
   await press('.medal', 'Never the Fool');
   assert(await page.evaluate(() => gamePage().document.getElementById('one').open), 'pressing a medal does not open it');
+  const under = await page.evaluate(() => gamePage().document.getElementById('settings-hamburger-btn').checkVisibility());
+  assert(!under, 'the page shows through the open medal');
   await press('#shut');
   await page.waitForFunction(() => !gamePage().document.getElementById('one').open, { timeout: 3000 });
+
+  // One new medal after another, also when the hand dips as it pinches.
+  await page.evaluate(() => {
+    localStorage.setItem('keypadQuestHighWave', '31');
+    localStorage.setItem('mazeWarden_bestWave', '11');
+    localStorage.setItem('riverRun_river', '3');
+    gamePage().document.dispatchEvent(new Event('visibilitychange'));
+  });
+  const name = () => page.evaluate(() => gamePage().document.getElementById('oneName').textContent);
+  await press('#openNew');
+  const seen = [await name()];
+  await press('#nextNew');
+  seen.push(await name());
+  const [x, y] = await page.evaluate(() => placeOf('#nextNew'));
+  await aim(x, y - 8);
+  await hold(1);
+  await aim(x, y + 14);
+  await hold(0);
+  await sleep(300);
+  seen.push(await name());
+  assert(new Set(seen).size === 3, 'Next new medal went ' + seen.join(', '));
 });
 
 // ── The bag: what you have, and the places on your body ─────────────────────────────────────
@@ -2877,7 +3045,6 @@ await test('prizes: in VR they show on the big screen, and you get one there', a
 
 // ── Back: beside ☰ on every page but Home, and out of every place in VR ─────────────────────
 
-const pressBack = async page => { await page.waitForSelector('#ks-back', { visible: true }); await page.click('#ks-back'); };
 const pathIs = (page, path) => page.waitForFunction(p => location.pathname === p, { timeout: 5000 }, path);
 const follow = (page, path) => Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.evaluate(p => { const a = document.createElement('a'); a.href = p; document.body.append(a); a.click(); }, path)]);
 
@@ -2973,7 +3140,7 @@ await test('back: in the town it closes the map, takes you out of a building, th
 });
 
 await test('back: in VR the page on the screen has one, and in a building there is a way outside', async page => {
-  const { press } = await playInVR(page, 'medals');
+  const { press, aim, hold } = await playInVR(page, 'medals');
   await press('.medal', 'Never the Fool');
   await press('#toList');
   await page.waitForFunction(() => !gamePage().document.getElementById('one').open, { timeout: 3000 });

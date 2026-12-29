@@ -1,11 +1,19 @@
 {
-  "version": 165,
+  "version": 167,
   "buildDate": "2026-12-29",
-  "timestamp": 1798512648190,
+  "timestamp": 1798512822132,
   "news": [
     {
-      "version": 165,
+      "version": 167,
       "text": "In VR: jump with A, and look at a controller to see what its buttons do"
+    },
+    {
+      "version": 166,
+      "text": "A small dungeon in the cellar under the Lab, in the 3D town"
+    },
+    {
+      "version": 165,
+      "text": "In VR, medals and buttons take a press the first time"
     },
     {
       "version": 164,
@@ -34,14 +42,6 @@
     {
       "version": 157,
       "text": "No more getting stuck behind the giant buttons in Arcade Town, and a way back to the square"
-    },
-    {
-      "version": 156,
-      "text": "Run in Arcade Town: hold Shift, or pull your thumb past the ring"
-    },
-    {
-      "version": 155,
-      "text": "Move the games in Arcade Town: pick up a cabinet and swap it with another"
     }
   ]
 }
