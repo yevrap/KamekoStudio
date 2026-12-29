@@ -82,7 +82,14 @@ Conventions: settings are **instant-apply, persisted** controls only, the ones y
 
 **Back (`#ks-back`):** beside ☰ on every page but Home, put there by `settings.js`, also on Lab prototypes without ☰. In a game it is gone while `playing()` is true, since one stray tap would end the run; ☰ has Home then. The three calm puzzles save as you go, so theirs stays.
 - **Where it leads:** to the page you came from, through the browser's history; from game to game, or from a game to the town or Lab, it goes up instead (the town if you came from there, the Lab for a prototype, else Home), so it never goes round in circles.
-- **A game says more with `back` in `registerGame`**, a page without that with `registerBack`: `{ when, steps }`. `steps` are the close buttons Back presses first, or functions that answer true when they went a step back themselves. A new screen opened from a start screen needs its close button in there.
+- **A game says more with `back` in `registerGame`**, a page without that with `registerBack`: `{ when, steps, pages, up, inner }`.
+  - `steps`: what can be open over the page, top one first. Each is a close button's selector, or a function that returns how to close it (or nothing when it isn't open).
+  - `pages`: the same for whole screens you went into, such as a level list. Back and Esc close them; a tap beside doesn't, because there is no beside.
+  - `up()`: for Back alone, once nothing is open; true when it went somewhere itself. `inner()`: the window of a game open over the page, which gets Esc first (the town).
+- **The same list closes things three more ways**, so a new card, panel or screen needs its close button in there and nothing else. Don't write your own Esc or backdrop handler.
+  - **Esc** closes the top one, one for each press, and does nothing when nothing is open: it never leaves a page or ends a run. Over the flat town, a page with nothing open and no run to lose closes too.
+  - **A tap outside** closes a `step`, a `<dialog>` or ☰, and never presses what is behind it. A drag isn't a tap.
+  - **Android's back gesture** does what Esc does, through `CloseWatcher`, where the browser has it. No iPhone has it yet.
 - **Room for it:** pad a top bar with `var(--back-space, 0px)` after the room for ☰; it is 0 while Back is away. A crowded bar sets `--back-text: none; --back-width: 52px` on `:root` for the arrow alone.
 - **In the town:** hidden on a page over the flat town, which has ← Town above it. On the big screen in VR it goes to the page before on that screen, then to the town (`townBack` in `3d/game-screen.js`).
 
