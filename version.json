@@ -1,11 +1,15 @@
 {
-  "version": 158,
+  "version": 160,
   "buildDate": "2026-12-29",
-  "timestamp": 1798506451548,
+  "timestamp": 1798506636875,
   "news": [
     {
-      "version": 158,
+      "version": 160,
       "text": "River Run: shots run out now. Ride over crates for more, and pick bigger loads at the forks."
+    },
+    {
+      "version": 159,
+      "text": "Your bag: see what you wear and change it, in the town or from the menu"
     },
     {
       "version": 157,
@@ -38,10 +42,6 @@
     {
       "version": 150,
       "text": "Tickets and prizes: earn them with levels and medals, dress up your character and town"
-    },
-    {
-      "version": 149,
-      "text": "a Back button on every page, and a way out everywhere in VR"
     }
   ]
 }
