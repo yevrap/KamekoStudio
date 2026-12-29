@@ -50,6 +50,8 @@ Then, after playing it the same day: "the block game is a good start, i do want 
 
 ## Weekly levels
 
+A bar over the board shows how far along the level is, as in Line Up. Yevster asked for it on 2026-12-29.
+
 Yevster, 2026-12-28: "i like the cascade aspect, having a weekly reset working on the levels", and "have some reason to have played before in a way a player would notice and appreciate".
 
 - **What they are:** seven things to do each Monday: clear so many rows, or two rows at once. The board is never interrupted: a level finishes while you play, and the next one starts.

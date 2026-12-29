@@ -1,5 +1,6 @@
 import { JAR, RADII, BIGGEST } from './rules.js';
 import { HEADROOM } from './gameplay.js';
+import { drawBar } from '../../shared/puzzle/bar.js';
 import { colorOf } from '../../shared/puzzle/palette.js';
 
 // Size, color and the mark in the middle all say which piece it is.
@@ -33,7 +34,10 @@ function piece(ctx, palette, level, x, y, r, turn = 0, alpha = 1) {
 }
 export const pulse = p => (p.level === BIGGEST ? 1 + Math.sin(p.fuse * 22) * 0.04 : 1);
 
+export const PROGRESS = { x0: 0, x1: JAR.w, y: 8 - HEADROOM, r: 5 };
+
 export function draw(ctx, g, palette) {
+    drawBar(ctx, palette, PROGRESS, g.progress());
     ctx.fillStyle = palette.board;
     ctx.strokeStyle = palette.wall;
     ctx.lineWidth = 5;
@@ -62,7 +66,7 @@ export function draw(ctx, g, palette) {
     }
     // What comes next, on the side the piece in hand isn't.
     const left = g.aim > JAR.w * 0.6;
-    g.queue.forEach((level, i) => piece(ctx, palette, level, left ? 14 + i * 32 : JAR.w - 14 - i * 32, 16 - HEADROOM, 13, 0, i ? 0.55 : 0.95));
+    g.queue.forEach((level, i) => piece(ctx, palette, level, left ? 14 + i * 32 : JAR.w - 14 - i * 32, 38 - HEADROOM, 13, 0, i ? 0.55 : 0.95));
 
     for (const p of g.jar.pieces) piece(ctx, palette, p.level, p.x, p.y - g.lifted(p), p.r * pulse(p), p.level === BIGGEST ? 0 : p.turn);
     for (const p of g.leaving) piece(ctx, palette, p.level, p.x, p.y, p.r, p.turn);

@@ -43,10 +43,22 @@ export function addWeeks(g) {
 /**
  * For a game that never stops: its level is something to do along the way.
  * goalFor(week, n) gives { kind, need, text }; the game calls count(kind, amount),
- * and done(words) is called when a level is finished.
+ * and done(words) is called when a level is finished. near(kind) says how close the next one
+ * is, 0 to 1, for the bar. The game calls tick(dt), and draws while moving() is true.
  */
-export function addGoals(g, goalFor, done) {
+export function addGoals(g, goalFor, done, near = () => 0) {
     addWeeks(g);
+    let shown = 0, full = 0;         // the bar as drawn, and how long it still stays full
+    const want = () => (full > 0 ? 1 : Math.min(1, (g.goal.have + near(g.goal.kind)) / g.goal.need));
+    g.progress = () => shown;
+    g.tick = dt => {
+        if (full > 0) {
+            full -= dt;
+            if (full <= 0) shown = 0;
+        }
+        shown += (want() - shown) * Math.min(1, dt * 9);
+    };
+    g.moving = () => full > 0 || Math.abs(want() - shown) > 0.003;
     const start = have => { g.goal = { ...goalFor(g.week, g.doneIn(g.week)), have }; };
     g.startGoal = saved => {
         g.startWeek();
@@ -58,6 +70,7 @@ export function addGoals(g, goalFor, done) {
         g.goal.have += amount;
         if (g.goal.have < g.goal.need) return;
         g.finishLevel();
+        full = 0.9;
         const n = g.doneIn(g.week);
         done(n === PER_WEEK ? 'All seven done!' : `Level ${n} done!`);
         g.startWeek();
