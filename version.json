@@ -1,11 +1,15 @@
 {
-  "version": 163,
+  "version": 164,
   "buildDate": "2026-12-29",
-  "timestamp": 1798508835922,
+  "timestamp": 1798508997625,
   "news": [
     {
-      "version": 163,
+      "version": 164,
       "text": "The Lab is a room in Arcade Town now: every prototype has a machine there, and there is a locked door"
+    },
+    {
+      "version": 163,
+      "text": "River Run: shots run out now. Ride over crates for more, and pick bigger loads at the forks."
     },
     {
       "version": 162,
@@ -38,10 +42,6 @@
     {
       "version": 154,
       "text": "Jump in Arcade Town: climb to the arcade's roof and look for seven golden guitar picks"
-    },
-    {
-      "version": 153,
-      "text": "Small surprises in five more games"
     }
   ]
 }

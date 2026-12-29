@@ -6,15 +6,16 @@ import {
   rapidsRow, slide, clearLane, readSaved, STRETCHES, REWARDS, STRETCH_SECONDS, STRETCH_COUNT, ROUTE_COUNT
 } from '../games/river-run/trip.js';
 
-test('a trip is three stretches, and every fork offers both rewards and two different stretches', () => {
-  const routes = new Set();
+test('a trip is three stretches, and every fork offers two different rewards and two different stretches', () => {
+  const routes = new Set(), offered = new Set();
   for (let i = 0; i < 200; i++) {
     const trip = newTrip(1);
     assert.equal(stretchOf(trip), 'woods');
     while (forkAhead(trip)) {
       const { left, right } = forkAhead(trip);
       assert.notEqual(left.stretch, right.stretch);
-      assert.deepEqual([left.reward, right.reward].sort(), Object.keys(REWARDS).sort());
+      assert.notEqual(left.reward, right.reward);
+      for (const { reward } of [left, right]) { assert.ok(REWARDS[reward]); offered.add(reward); }
       assert.ok(STRETCHES[left.stretch] && STRETCHES[right.stretch]);
       takeFork(trip, i % 2 ? 'left' : 'right');
     }
@@ -22,6 +23,7 @@ test('a trip is three stretches, and every fork offers both rewards and two diff
     routes.add(routeId(trip));
   }
   assert.equal(routes.size, ROUTE_COUNT);
+  assert.equal(offered.size, Object.keys(REWARDS).length);
 });
 
 test('the clock rings once, and progress only goes forward', () => {
@@ -75,6 +77,12 @@ test('Watch Mode stays put on clear water and leaves the way of a rock', () => {
   assert.equal(clearLane(0, []), 0);
   const lane = clearLane(0, [{ x: 0, dz: 10, half: 0.6 }]);
   assert.ok(Math.abs(lane) >= 1.5 && Math.abs(lane) < 4);
+});
+
+test('Watch Mode goes for a crate on clear water, and leaves one behind a rock', () => {
+  const crate = { x: 3, dz: 10 };
+  assert.ok(Math.abs(clearLane(0, [], [crate]) - 3) < 0.5);
+  assert.equal(clearLane(0, [{ x: 1.5, dz: 9, half: 0.6 }], [crate]), clearLane(0, [{ x: 1.5, dz: 9, half: 0.6 }]));
 });
 
 test('damaged saves start over instead of breaking the game', () => {

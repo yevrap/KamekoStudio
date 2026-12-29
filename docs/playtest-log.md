@@ -8,6 +8,8 @@
 
 ## Log
 
+2026-12-29 — [river-run](games/river-run/README.md) (arcade) — iterate — **Yev's own read:** "i think it would be interesting to have limited amo and have to avoid sometimes. maybe amo can be picked up, upgraded". Became p2-65 the same day.
+
 2026-12-29 — menus and cards (arcade, on a computer and a phone) — iterate — **Yev's own read:** "i also want to be able to escape out of menus" and "on a phone clicking out of the boundary should dismiss it". Became p1-100.
 
 2026-12-28 — the whole arcade (web and VR) — iterate — **Yev's own read:** "i think the medals but really other pages too need back buttons so people know how to get back. on web and vr as well". Became p1-96.
