@@ -233,7 +233,10 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
 }
 @keyframes rise { from { opacity: 0; transform: translate(-50%, 14px); } }
 @media (prefers-reduced-motion: reduce) { #play { animation: none; } }
-/* The key or the controller's button that does the same, for whichever you used last. */
+/* With a keyboard, a shortcut's letter is underlined in the button's own words. Where it isn't
+   in them, and for a controller, there is a small label. Both follow what you used last. */
+#hud u { text-decoration: none; }
+.with-keys #hud u { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 #hud kbd { box-sizing: border-box; min-width: 28px; height: 28px; padding: 0 6px; display: inline-grid; place-content: center; border-radius: 8px; background: #2a1238; color: #ffffff; font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1; }
 #hud kbd::after { content: attr(data-now); }
 #hud kbd:not([data-now]), #hud kbd[data-now=""] { display: none; }

@@ -1874,12 +1874,12 @@ await test('town: pick up a cabinet, swap it with another, and put all of them b
   const at = slug => page.evaluate(slug => { const d = arcadeTown.doors.find(d => d.game.slug === slug); return { x: d.cabinet.position.x, z: d.cabinet.position.z, size: d.cabinet.scale.x, sign: d.sign.position.x }; }, slug);
   const river = await at('river-run'), maze = await at('maze-warden');
   await standAt(page, 'river-run');
-  await says('shift', 'Move this game');
+  await says('shift', 'Grab and move');
   const fits = await page.evaluate(() => {
     const box = id => document.getElementById(id).getBoundingClientRect();
     return box('shift-move').height >= 44 && box('shift').bottom <= box('play').top;
   });
-  assert(fits, 'Move this game is too small or on top of Play');
+  assert(fits, 'Grab and move is too small or on top of Play');
   await page.tap('#shift-move');
   await says('shift', 'Take River Run to another game');
   await says('play', 'Put it back here');
@@ -2129,15 +2129,18 @@ await test('town: E or a controller’s button uses what you stand at, and the b
   // A cabinet: moving the game too.
   const at = await page.evaluate(() => { const d = arcadeTown.doors.find(d => d.cabinet); return [d.x, d.z]; });
   await go(...at);
-  await says('shift-move', 'X', 'Move this game');
+  await says('shift-move', 'X', 'Grab and move');
   await page.evaluate(() => press(2));
   await says('shift-move', 'X', 'Cancel');
   await page.evaluate(() => press(-1));
   await page.keyboard.press('g');
-  await says('shift-move', 'G', 'Move this game');
+  await says('shift-move', '', 'Grab and move');
+  const underlined = id => page.$eval(id + ' u', u => getComputedStyle(u).textDecorationLine === 'underline' && u.textContent);
+  assert(await underlined('#shift-move') === 'G' && await underlined('#bag') === 'B', 'the shortcut letters are not underlined');
   // A thumb sees no keys.
   await page.evaluate(() => dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' })));
   await says('play', '', '');
+  assert(!await underlined('#bag'), 'a thumb sees an underline');
 });
 
 await test('town: in VR A presses Play where you stand at something, and lifts you anywhere else', async page => {

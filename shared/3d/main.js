@@ -701,10 +701,12 @@ function run() {
         vr.panel.offer(game && game.map ? 'Stand at the map' : words,
             game && (swaps ? `You carry ${carrying.game.name}` : game.hint || { durak: 'Sit down at the table', map: 'Then point at a place to go there',
                 wardrobe: 'Or walk through the door', workshop: 'Or walk through the door' }[game.slug] || 'You stay in VR'),
-            carrying ? 'Cancel' : door && door.cabinet ? 'Move this game' : newWings ? 'Put on your wings' : '');
+            carrying ? 'Cancel' : door && door.cabinet ? 'Grab and move' : newWings ? 'Put on your wings' : '');
         $('shift').hidden = !(carrying || door && door.cabinet);
         $('shift-text').textContent = carrying ? `Take ${carrying.game.name} to another game` : '';
-        $('shift-move').lastChild.textContent = carrying ? 'Cancel' : 'Move this game';
+        $('shift-move').lastChild.innerHTML = carrying ? 'Cancel' : '<u>G</u>rab and move';
+        $('shift-move').firstChild.dataset.key = carrying ? 'G' : '';
+        label();
         $('shift-reset').hidden = isUsual(spots);
         $('play').hidden = !door;
         if (!door) return;
@@ -721,8 +723,12 @@ function run() {
         if (what === using) return;
         using = what;
         document.body.classList.toggle('with-pad', Boolean(what) && what !== 'key');
+        document.body.classList.toggle('with-keys', what === 'key');
+        label();
+    }
+    function label() {
         for (const key of document.querySelectorAll('#hud kbd')) {
-            key.dataset.now = !what ? '' : what === 'key' ? key.dataset.key : (what === 'shapes' ? '✕○□△' : 'ABXY')[key.dataset.pad] || '';
+            key.dataset.now = !using ? '' : using === 'key' ? key.dataset.key : (using === 'shapes' ? '✕○□△' : 'ABXY')[key.dataset.pad] || '';
         }
     }
     addEventListener('pointerdown', e => { if (e.pointerType === 'touch') use(''); }, true);
