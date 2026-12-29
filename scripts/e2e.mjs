@@ -1807,6 +1807,63 @@ await test('town: the right thumb looks around while the left one walks, a tap s
   await page.evaluate(() => localStorage.removeItem('arcadeTown_thumb'));
 });
 
+await test('town: you walk to the yard behind the arcade, its stones sing, and you decorate a spot for nothing', async page => {
+  await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.evaluate(() => { localStorage.removeItem('small_finds'); localStorage.removeItem('arcadeTown_style'); });
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  const onMap = async () => {
+    await page.click('#mini');
+    await page.waitForSelector('#map', { visible: true });
+    const shown = await page.evaluate(() => [...document.querySelectorAll('#map-sheet button')].some(b => b.textContent === 'The back yard' && !b.hidden));
+    await page.click('#map-close');
+    await page.waitForSelector('#map', { hidden: true });
+    return shown;
+  };
+  assert(!await onMap(), 'the map gives the yard away');
+  // From the garden, along the lane behind the arcade.
+  await page.evaluate(() => { Object.assign(arcadeTown.spot, { x: 8, z: -23.3 }); arcadeTown.walkTo({ x: -7.8, z: -23 }); });
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('small_finds') || '{}')['town-yard'], { timeout: 15000 });
+  await sleep(1200);
+  // Nothing in the arcade hides you while you are behind it, and it is back when you are not.
+  const cabinet = () => page.evaluate(() => arcadeTown.doors.find(d => d.cabinet).cabinet.visible);
+  assert(!await cabinet(), 'the arcade’s games hide you');
+  assert(await onMap(), 'the yard is not on the map');
+  const { STONES } = await page.evaluate(() => import('/shared/3d/town.js').then(({ STONES }) => ({ STONES })));
+  for (const { x, z } of STONES) {
+    await page.evaluate((x, z) => Object.assign(arcadeTown.spot, { x, z }), x, z);
+    await sleep(200);
+  }
+  assert(await page.evaluate(() => 'town-stones' in JSON.parse(localStorage.getItem('small_finds'))), 'the eight stones did nothing');
+
+  await standAt(page, 'standYard');
+  await page.waitForFunction(() => document.getElementById('play-name').textContent === 'Decorate this spot' && !document.getElementById('play').hidden, { timeout: 5000 });
+  await page.click('#play');
+  await page.waitForSelector('#customize', { visible: true });
+  assert(await page.$eval('input[name=where][value=standYard]', i => i.checked), 'it is about another spot');
+  assert(await page.evaluate(() => [...document.querySelectorAll('#customize fieldset')].filter(f => !f.hidden).length) === 2, 'it asks about more than this spot');
+  await page.evaluate(() => document.querySelector('input[name=standYard][value=pots]').click());
+  assert((await page.evaluate(() => JSON.parse(localStorage.getItem('arcadeTown_style')))).standYard === 'pots', 'the flower pots were not saved');
+  const button = text => page.evaluate(t => [...document.querySelectorAll('#customize footer button')].find(b => b.textContent === t).click(), text);
+  const yardNow = () => page.evaluate(() => JSON.parse(localStorage.getItem('arcadeTown_style')));
+  await button('Surprise me');
+  assert(!['none', 'pots'].includes((await yardNow()).standYard) && (await yardNow()).trees === 'round', 'a surprise here changed something else');
+  await button('Start over');
+  assert((await yardNow()).standYard === 'none', 'Start over left it there');
+  await page.evaluate(() => document.querySelector('input[name=standYard][value=pots]').click());
+  await page.evaluate(() => document.querySelector('input[name=where][value=standPorch]').click());
+  await page.evaluate(() => document.querySelector('input[name=standPorch][value=bench]').click());
+  await page.click('#customize .x');
+  await page.waitForFunction(() => document.getElementById('play-name').textContent === 'Change the decoration', { timeout: 5000 });
+  const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('arcadeTown_style')));
+  assert(kept.standPorch === 'bench' && kept.standYard === 'pots' && !('where' in kept), 'saved: ' + JSON.stringify(kept));
+  await page.evaluate(() => Object.assign(arcadeTown.spot, { x: 0, z: 4 }));
+  await sleep(700);
+  assert(await cabinet(), 'the arcade stayed empty');
+  await page.evaluate(() => { localStorage.removeItem('small_finds'); localStorage.removeItem('arcadeTown_style'); });
+});
+
 await test('town: Durak opens over the town, your music goes on, and Back or its links leave it', async page => {
   await page.setViewport({ width: 390, height: 844 });
   await page.goto(TOWN, { waitUntil: 'load' });
@@ -3802,6 +3859,20 @@ await test('town: in VR the Wardrobe and the Workshop change things without leav
   await press('tab outdoors');
   await press('trees palm');
   assert((await saved('arcadeTown_style')).trees === 'palm', 'the trees were not saved');
+
+  // A spot in the yard is decorated right there, and the board goes when you walk off.
+  await press('close');
+  await goTo('standYard');
+  assert('town-yard' in await saved('small_finds'), 'being in the yard did not count in VR');
+  await press('play');
+  assert(await page.evaluate(() => arcadeTown.vr.panel.showing()) === 'town', 'the spot did not open its choices');
+  await press('standYard toadstools');
+  assert((await saved('arcadeTown_style')).standYard === 'toadstools', 'the toadstools were not saved');
+  await page.evaluate(() => arcadeTown.vr.hopTo({ x: -7.8, z: -23 }));
+  await page.waitForFunction(() => !arcadeTown.vr.panel.showing(), { timeout: 5000 }).catch(async () => { throw new Error('the board stayed: ' + await page.evaluate(() => JSON.stringify([arcadeTown.spot, arcadeTown.vr.panel.showing()]))); });
+  await page.evaluate(() => { arcadeTown.vr.menu.open(null, 'go'); arcadeTown.vr.menu.press('go workshop'); });
+  await page.waitForFunction(() => arcadeTown.spot.x > 330, { timeout: 5000 });
+  await goTo('bench');
 
   // Leaving VR in the shop leaves you there on the flat page.
   await page.evaluate(() => { arcadeTown.vr.menu.open(); arcadeTown.vr.menu.press('leave'); });

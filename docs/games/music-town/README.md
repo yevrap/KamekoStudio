@@ -99,7 +99,13 @@ If the headset can't hold 72 after tuning, the fallback is an installed app, mos
 - **Moving the games.** Yev, 2026-12-28: "maybe the player can customize where the games are placed, or the items. so it doesn't feel as static but also not too confusing". At a cabinet, press "Grab and move", take it to another, press Swap, and the two change places. Cancel, or walking out of the arcade, puts it down where it was. "Put all back", also in the ☰ menu and VR's settings, undoes everything.
   - Games only swap, so every spot is always filled and nothing can be lost or in the way. The card tables stay where they are. VR's Go to list finds each game wherever it stands.
   - It is saved on the device and goes along in export and import. The rules are in `shared/3d/arrange.js`.
-  - Swapping, instead of placing freely, is Claude's idea. More spots to decorate with prizes may come next, once Yev has tried this.
+  - Swapping, instead of placing freely, is Claude's idea.
+- **The back yard, and more spots to decorate** (p3-60). Yev, 2026-12-28: "hidden things, places to customize. just a richer world that used more of the space"; 2026-12-29, on doing it next: "what else can we knock out". The yard, its stones and where the spots are, are Claude's ideas.
+  - **You walk there:** a lane runs behind the arcade from the garden. No jumping, because platforms are hard in VR for now. The map shows the ground but not the name until you have been there.
+  - **Eight stones** each play a note when you step on them and stay lit. Light all eight, in any order, and there are fireworks. No timer and no wrong order. Both the yard and the stones are listed in Your stats.
+  - **Seven spots to decorate:** the two by the arcade's door, one on the porch, one in the garden and three in the yard. Walk up and press "Decorate this spot", and you choose for that spot only; the Workshop has them all under Decorations. Flower pots, a bench and toadstools are free. What you got with tickets can stand on as many spots as you like.
+  - Behind the arcade its walls and all that is in it go away, or you couldn't see yourself. The yard isn't drawn while you can't see it.
+  - **To add a spot:** a line in `STANDS` in `town.js`. The choice, the saving, the prompt and VR follow from it.
 - **Sounds:** only what you touch makes one, and a switch in the ☰ menu or VR's settings turns them off. No music.
 - **Day and night** follow the arcade's light and dark mode, unless you choose day, sunset or night in the Workshop. The arcade is lit the same in both.
 - **Finding it:** first on the arcade's home page, on every device, and behind the 3D button at the top. A phone or computer is in the town at once, with a small VR button beside ☰. It opens a card that says how to play in VR, with "Send this page to a Quest". Only a headset's own browser gets the large Enter VR button first.
@@ -170,7 +176,8 @@ Everything you see is AI-made, drawn in code (◐). Nothing here is Yev's yet. M
 | ◐ Three neighbors | The same body in other colors | `NEIGHBORS` in `people.js` |
 | ◐ The Wardrobe's room | Mirror, curtains, rails of clothes, six dressed figures | `buildRooms` in `shops.js` |
 | ◐ The six outfits | Put together by Claude from the clothes above; Yev may want to choose their own | `OUTFITS` in `look.js` |
-| ◐ The prize stall and the decorations | A striped stall, a snowman, a giant duck and fourteen more | `pieces.js` |
+| ◐ The prize stall and the decorations | A striped stall, a snowman, a giant duck and seventeen more | `pieces.js` |
+| ◐ The back yard | String lights, a fence and eight stones; their notes would be a good piece for Yev to record on guitar | `yard.js` |
 | ◐ The Workshop's room and its little towns | Bench, paint pots, a model per theme | `buildRooms`, `miniTown` in `shops.js` |
 | ◐ The Lab's room, machines and cellar door | Machines with an emoji on the screen, jars, a stone arch | `lab-room.js` |
 | ◐ The cellar: rooms, goo, fizz, the joystick, the chest | Simple solids in violet stone; the creatures are a good piece for Yev to draw | `cellar.js`, and `drawGoo` in `people.js` |

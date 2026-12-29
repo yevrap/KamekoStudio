@@ -8,7 +8,8 @@ export const PLAYER_RADIUS = 0.3;
 
 export const START = { x: 0, z: 6 };
 
-// label: where its name goes on the map, when not in the middle.
+// label: where its name goes on the map, when not in the middle. secret: the map doesn't
+// name it until you have been there.
 export const PLACES = [
     { name: 'Wardrobe', x: -9.4, z: -1, reach: 1.6, sign: null, label: { x: -14.5, z: -2 } },
     { name: 'Workshop', x: 9.4, z: 5, reach: 1.6, sign: null, label: { x: 15, z: 2 } },
@@ -16,13 +17,30 @@ export const PLACES = [
     { name: 'The arcade', x: 0, z: -15, reach: 7, sign: null },
     { name: 'The square', x: 0, z: 0, reach: 8, sign: { x: 5.2, z: 8.6 }, label: { x: 0, z: 7 } },
     { name: 'The porch', x: -16, z: 20, reach: 6, sign: { x: -11.2, z: 18.2 } },
-    { name: 'The garden', x: 14, z: -28.5, reach: 8, sign: { x: 11.4, z: -21.6 } }
+    { name: 'The garden', x: 14, z: -28.5, reach: 8, sign: { x: 11.4, z: -21.6 } },
+    { name: 'The back yard', x: -7.8, z: -27.5, reach: 6.4, sign: { x: -0.4, z: -23.38 }, secret: true }
 ];
 
 const ON_ROOF = { name: 'The arcade’s roof' }, DOWN = { name: 'The cellar' };
 
-// Where your decorations stand, on either side of the arcade's door (pieces.js).
-export const STANDS = [{ key: 'standLeft', x: -5.2, z: -6.7, r: 0.9 }, { key: 'standRight', x: 5.2, z: -6.7, r: 0.9 }];
+// Where your decorations stand: a low stone each (pieces.js). A key is part of the saved style.
+const stand = (key, name, x, z, turn = 0) => ({ key, name, x, z, r: 0.9, turn });
+export const STANDS = [
+    stand('standLeft', 'Arcade, left', -5.2, -6.7, 0.25),
+    stand('standRight', 'Arcade, right', 5.2, -6.7, -0.25),
+    stand('standPorch', 'Porch', -15.4, 22.6),
+    stand('standGarden', 'Garden', 16.6, -33.5, -0.15),
+    stand('standYard', 'Back yard, middle', -7.8, -27.4),
+    stand('standYardLeft', 'Back yard, left', -12, -32, 0.25),
+    stand('standYardRight', 'Back yard, right', -3.7, -32, -0.25)
+];
+
+// The yard behind the arcade, and the stones round its middle that play when you step on them.
+export const YARD = { x0: -13.5, z0: -33.6, x1: -2.2, z1: -21.5 };
+export const STONES = Array.from({ length: 8 }, (_, i) => {
+    const a = i / 8 * Math.PI * 2 - Math.PI * 0.75;
+    return { x: -7.8 + Math.sin(a) * 2.7, z: -27.4 + Math.cos(a) * 2.7, r: 0.55 };
+});
 
 // The stall on the square with what you can get for tickets.
 export const PRIZE_STALL = { x: 5.8, z: -1.2, r: 1.2 };
@@ -47,6 +65,8 @@ export const GROUND = [
     { x0: 15.5, z0: -7.4, x1: 16.9, z1: -4.6 },// to the Lab's door
     { x0: 12, z0: -22.5, x1: 16, z1: -1 },    // up to the garden
     { x0: 6, z0: -35, x1: 22, z1: -22 },      // garden
+    { x0: -3, z0: -23.3, x1: 6.6, z1: -21.5 },// the lane behind the arcade
+    YARD,
     { x0: 9.1, z0: -17.6, x1: 12.5, z1: -7.9 },  // beside the arcade, where the way up to its roof is
     { x0: 8.5, z0: -8.2, x1: 12.5, z1: -4.8 }  // in front of the first step
 ];
@@ -103,7 +123,7 @@ export function floorUnder(x, z, up = 0) {
 }
 
 // The street lamps.
-export const LAMPS = [[-3.4, 9.2], [3.4, 9.2], [-8.7, -3.6], [8.8, 2.4], [-3.2, 17.5], [-9.2, 17.9], [16.8, -4], [16.8, -12], [11.2, -18], [7, -23], [21, -23], [-20.4, 18]].map(([x, z]) => ({ x, z }));
+export const LAMPS = [[-3.4, 9.2], [3.4, 9.2], [-8.7, -3.6], [8.8, 2.4], [-3.2, 17.5], [-9.2, 17.9], [16.8, -4], [16.8, -12], [11.2, -18], [7, -23], [21, -23], [-20.4, 18], [-13.1, -26.5]].map(([x, z]) => ({ x, z }));
 
 // What does something when you touch it, and is big enough to have a button when you walk up
 // to it. Lamps, trees and decorations react too, and have one for a keyboard or a controller,
@@ -293,9 +313,18 @@ function clear(a, b) {
 }
 
 // The corners to walk through from one spot to another, or null when there is no way.
+// It looks on a grid laid from where you are. A narrow place can fall between its lines, so
+// then it looks from the other end.
 export function findPath(from, to) {
     if (!canStand(to.x, to.z)) return null;
     if (clear(from, to)) return [{ x: to.x, z: to.z }];
+    const there = search(from, to);
+    if (there) return there;
+    const back = search(to, from);
+    return back && [...back.slice(0, -1).reverse(), { x: to.x, z: to.z }];
+}
+
+function search(from, to) {
     const at = (i, j) => ({ x: from.x + i * CELL, z: from.z + j * CELL });
     const left = (i, j) => Math.hypot(from.x + i * CELL - to.x, from.z + j * CELL - to.z);
     const nodes = new Map([['0,0', { i: 0, j: 0, cost: 0, total: left(0, 0), back: null, done: false }]]);
@@ -366,6 +395,11 @@ export function doorOf(at) {
     if (at === 'neighbor') {
         const stand = { x: CHAIR.x, z: 19 };
         return { ...stand, reach: 1.7, stand, sign: { x: CHAIR.x, y: 1.6, z: CHAIR.z } };
+    }
+    const spot = STANDS.find(s => s.key === at);
+    if (spot) {
+        const { x, z, r } = spot, stand = { x, z: z + r + 0.6 };
+        return { x, z, reach: r + 1.1, stand, sign: { x, y: 1.2, z } };
     }
     const station = stationOf(at);
     if (station) {

@@ -152,6 +152,7 @@
         import { PRIZES, TICKET, earned, tickets, ticketText, shortBy, owns, paidFor, get, giveBack, isHere, sky, setSky } from './shared/prizes.js';
         import { loadLook, saveLook } from './shared/3d/look.js';
         import { loadStyle, saveStyle } from './shared/3d/style.js';
+        import { STANDS } from './shared/3d/town.js';
         import { createStudio, keepPortrait } from './shared/3d/portrait.js';
 
         const $ = id => document.getElementById(id);
@@ -163,7 +164,7 @@
 
         const worn = p => ['hat', 'neck', 'back'].includes(p.field);
         const inUse = p => worn(p) ? loadLook()[p.field] === p.value
-            : p.field === 'stand' ? SIDES.some(([key]) => loadStyle()[key] === p.value)
+            : p.field === 'stand' ? STANDS.some(({ key }) => loadStyle()[key] === p.value)
             : p.field === 'air' ? loadStyle().air === p.value
             : sky() === p;
         const withIt = p => ({ ...loadLook(), [p.field]: p.value, ...(inUse(p) ? {} : { [p.field + 'Color']: p.color }) });
@@ -181,7 +182,7 @@
             if (p.field === 'sky') return inUse(p) && setSky(null);
             const style = loadStyle();
             if (p.field === 'air' && style.air === p.value) style.air = 'none';
-            for (const [key] of SIDES) if (style[key] === p.value && (!side || side === key)) style[key] = 'none';
+            for (const { key } of STANDS) if (style[key] === p.value && (!side || side === key)) style[key] = 'none';
             saveStyle(style);
         }
 
@@ -272,7 +273,7 @@
             if (window.top === window) history.pushState({ prize: true }, '');
         });
 
-        const WHERE = { stand: 'It stands beside the arcade’s door in the 3D town.', air: 'It fills the air of the 3D town.', sky: 'It hangs behind Home and the pages like this one, day and night.' };
+        const WHERE = { stand: 'It stands beside the arcade’s door in the 3D town, or on any other spot there that you walk up to and decorate.', air: 'It fills the air of the 3D town.', sky: 'It hangs behind Home and the pages like this one, day and night.' };
         function look(said) {
             const p = shown, mine = owns(p), on = inUse(p), short = shortBy(p);
             $('name').textContent = p.name;
