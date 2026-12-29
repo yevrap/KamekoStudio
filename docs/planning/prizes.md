@@ -24,8 +24,8 @@ These rules come from Yev's "i don't want it to feel like gambling or predatory"
 - Tickets come only from levels and medals. Never from money, time played, streaks or luck.
 - Every price is on the thing. Nothing is random.
 - Nothing sells out or leaves. A season adds prizes and never takes any away, so there is nothing to miss.
-- Anything can be given back for all it cost.
-- Everything that was free before stays free, and no game ever asks for a ticket. The arcade once had tokens that games cost; Yev had those removed on 2026-07-12.
+- Any prize can be given back for all it cost. A boost is used up by its run, and can be put back until the run begins.
+- Everything that was free before stays free, and every game can be played to its end without a ticket. The arcade once had tokens that games cost; Yev had those removed on 2026-07-12.
 
 ## Decisions and why
 
@@ -37,6 +37,17 @@ Yev asked for the currency and the feeling. The name, the prices, the prizes and
 - **Two devices put together keep every prize from both.** If that costs more than you earned, the difference is forgiven.
 
 - **Two prizes can be found too.** The golden wings cost 80 tickets or all seven golden picks in the town. The little goo costs 60 tickets or a trip to the end of the cellar under the Lab. What tickets paid for can be given back; what you found stays yours.
+
+## Boosts, for one run
+
+Yev, 2026-12-29: "there should be something consumable i can buy. maybe boosts that can be used in games or dungeons", and "not always stronger better but different play styles". They began in the [cellar under the Lab](../games/music-town/README.md), with four that cost 2 tickets each. This is what they must keep to:
+
+- **Another way to play, not a better one.** Each gives something and takes something away, and says both before you pay.
+- **Few at a time.** One for each place, two places in the cellar.
+- **Paid when the run really begins,** and never lost to a closed page: they stay until that run is over.
+- **Not in the bag.** What you wear is only looks.
+
+The price is low because tickets come only from levels and medals: a season level is worth five. The list is `BOOSTS` in `shared/prizes.js`, with `beginRun()` and `endRun()` for a game to call.
 
 ## Changing it
 

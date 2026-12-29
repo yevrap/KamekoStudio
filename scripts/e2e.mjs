@@ -2498,6 +2498,46 @@ await test('town: in the cellar a thumb has a Hit button, and a tap on a creatur
   assert(await life() === 1, 'a tap on it does not hit');
 });
 
+await test('town: in the cellar you take one thing for your hand and one for your side, and pay when the fight begins', async page => {
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.evaluate(() => { localStorage.removeItem('prize_saves'); localStorage.setItem('durak_wins', '10'); });
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  await goToCellar(page);
+  const until = (test, what, arg) => page.waitForFunction(test, { timeout: 10000 }, arg).catch(() => { throw new Error(what); });
+  const press = async (at, words) => {
+    await page.evaluate(at => { const { x, z } = arcadeTown.doors.find(d => d.game.at === at).stand; Object.assign(arcadeTown.spot, { x, z }); }, at);
+    await until(words => document.getElementById('play-name').textContent === words, 'no button: ' + words, words);
+    await page.click('#play');
+  };
+  const has = () => page.evaluate(() => { const { kit, side, armed } = arcadeTown.cellar().run(); return [armed && kit, side].join(); });
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('prize_saves')));
+  await press('friend', 'Take the goo friend');
+  assert(await has() === 'false,friend', 'no goo friend');
+  await press('friend', 'Put it back');
+  await press('jar', 'Take the bubble jar');
+  await press('friend', 'Take the goo friend');
+  await press('yoyo', 'Take the yo-yo');
+  await press('hammer', 'Take the hammer');
+  assert(await has() === 'hammer,friend', 'you hold ' + await has());
+  assert(await saved() === null, 'it is paid for before the fight');
+  await page.evaluate(() => Object.assign(arcadeTown.spot, { x: 460, z: -5.2 }));
+  await until(() => arcadeTown.cellar().run().fighting, 'no fight');
+  assert((await saved()).spent === 4, 'paid: ' + JSON.stringify(await saved()));
+  // A closed page doesn't lose them.
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  await goToCellar(page);
+  assert(await has() === 'hammer,friend', 'they are lost with the page');
+  await page.evaluate(() => { arcadeTown.cellar().run().hearts = 1; Object.assign(arcadeTown.spot, { x: 460, z: -5.2 }); });
+  await until(() => arcadeTown.cellar().run().fighting, 'no second fight');
+  assert((await saved()).spent === 4, 'paid twice');
+  await page.evaluate(() => { const { foes } = arcadeTown.cellar().run(); for (const f of foes) f.life = 99; Object.assign(foes[0], { x: arcadeTown.spot.x, z: arcadeTown.spot.z }); });
+  await until(() => arcadeTown.spot.x < 400, 'you do not wake up in the Lab');
+  assert(!(await saved()).runs.cellar.length, 'they are not used up');
+  await page.evaluate(() => { localStorage.removeItem('prize_saves'); localStorage.removeItem('durak_wins'); });
+});
+
 await test('town: in VR the joystick is in your hand in the cellar, a swing hits, a slow touch does not, and Outside goes up', async page => {
   await wearHeadset(page);
   await page.goto(TOWN, { waitUntil: 'load' });
@@ -2539,6 +2579,16 @@ await test('town: in VR the joystick is in your hand in the cellar, a swing hits
   await sleep(500);
   await swing(9);
   assert(await life() < 2, 'a swing does not hit');
+  // The yo-yo flies off when you swing, and the hammer lands on the floor or on a creature.
+  for (const kit of ['yoyo', 'hammer']) {
+    await page.evaluate(kit => { arcadeTown.cellar().run().arm(kit); quest.controllers.right.position.set(0.2, 1.5, -0.35); }, kit);
+    await sleep(1200);
+    // The last one may have cleared the room.
+    await page.evaluate(() => { const run = arcadeTown.cellar().run(); run.foes.push({ ...run.foes[0], room: 1 }); run.foes.unshift(run.foes.pop()); });
+    const foes = await page.evaluate(() => arcadeTown.cellar().run().foes.length);
+    await swing(9);
+    await page.waitForFunction(n => { const { foes } = arcadeTown.cellar().run(); return foes.length < n || foes[0].life < 2; }, { timeout: 3000 }, foes).catch(() => { throw new Error('the ' + kit + ' does not hit in VR'); });
+  }
   await page.evaluate(() => { arcadeTown.cellar().run().foes.length = 0; });
   await sleep(300);
   await page.evaluate(() => arcadeTown.vr.panel.press('outside'));

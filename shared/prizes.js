@@ -3,8 +3,8 @@
 // Why it works the way it does: docs/planning/prizes.md. The rules that keep it fair:
 //   - Tickets come from season levels and medals. Never from money, time, streaks or luck.
 //   - Every price is on the thing. Nothing is random, nothing sells out, nothing ever leaves.
-//   - Anything can be given back for all it cost.
-//   - What was free stays free, and no game ever asks for a ticket.
+//   - A prize can be given back for all it cost. A boost (BOOSTS) is used up by one run.
+//   - What was free stays free, and every game can be played to its end without a ticket.
 //
 // What you earned isn't stored: it is worked out from the season and medal saves, so it can't
 // be counted twice, and everything won before tickets existed counts. No drawing here.
@@ -12,7 +12,7 @@
 import { MEDALS, LEVEL_TICKETS, seasonAt, medals as seasonMedals } from './season.js';
 import { collection } from './medals.js';
 
-export const SAVE_KEY = 'prize_saves';      // { paid: { prize: price }, gift }
+export const SAVE_KEY = 'prize_saves';      // { paid: { prize: price }, gift, spent, runs: { game: [boosts] } }
 export const SKY_KEY = 'arcade_sky';
 
 /* ── What there is ──────────────────────────────────────────────────────────── */
@@ -57,6 +57,19 @@ export const PRIZES = [
     prize('stand', stand, standName, 60, standColor, season)
   ])
 ];
+
+// What you use up: one of these is for one run of a game, and changes how it plays. game: whose.
+// place: where it goes; you can take one for each place. The game works without any of them, and
+// takes the tickets only when the run really begins. Why: docs/planning/prizes.md.
+const boost = (game, place, id, name, gives, takes) => ({ game, place, id, name, gives, takes, price: 2 });
+export const BOOSTS = [
+  boost('cellar', 'hand', 'hammer', 'Hammer', 'Hits everything round you, hard', 'slow'),
+  boost('cellar', 'hand', 'yoyo', 'Yo-yo', 'Hits from far away', 'one at a time, and no push'),
+  boost('cellar', 'side', 'friend', 'Goo friend', 'Fights beside you', 'you have 3 hearts, not 5'),
+  boost('cellar', 'side', 'jar', 'Bubble jar', 'Every third hit sends off a bubble', 'red jars give 1 heart, not 2')
+];
+export const findBoost = (game, id) => BOOSTS.find(b => b.game === game && b.id === id) || null;
+
 export const SKIES = PRIZES.filter(p => p.field === 'sky');
 export const findPrize = (field, value) => PRIZES.find(p => p.field === field && p.value === value) || null;
 
@@ -76,7 +89,7 @@ function read(storage) {
   if (!isObject(saves)) saves = {};
   const paid = {};
   if (isObject(saves.paid)) for (const [id, price] of Object.entries(saves.paid)) if (price >= 0) paid[id] = Number(price);
-  return { paid, gift: saves.gift > 0 ? Number(saves.gift) : 0 };
+  return { paid, gift: saves.gift > 0 ? Number(saves.gift) : 0, spent: saves.spent > 0 ? Number(saves.spent) : 0, runs: isObject(saves.runs) ? saves.runs : {} };
 }
 
 function write(storage, saves) {
@@ -100,7 +113,7 @@ export function earned(storage = localStorage, now = new Date()) {
 /** The tickets you have to spend. */
 export function tickets(storage = localStorage, now = new Date()) {
   const saves = read(storage);
-  const left = earned(storage, now).total + saves.gift - sum(Object.values(saves.paid));
+  const left = earned(storage, now).total + saves.gift - saves.spent - sum(Object.values(saves.paid));
   if (left >= 0) return left;
   // Two devices that each spent the same tickets were put together. You keep both things,
   // and the difference is forgiven, so the next ticket you earn is yours to spend.
@@ -131,6 +144,29 @@ export function giveBack(prize, storage = localStorage) {
   if (!(prize.id in saves.paid)) return false;
   delete saves.paid[prize.id];
   return write(storage, saves);
+}
+
+/* ── Boosts, used up by one run ─────────────────────────────────────────────── */
+
+/** The boosts of a run that began and isn't over: closing the page doesn't lose them. */
+export const boostsOf = (game, storage = localStorage) => {
+  const ids = read(storage).runs[game];
+  return Array.isArray(ids) ? ids.map(id => findBoost(game, id)).filter(Boolean) : [];
+};
+/** The run begins: its boosts are paid for, and stay with it until endRun(). */
+export function beginRun(game, boosts, storage = localStorage) {
+  if (!boosts.length) return;
+  const saves = read(storage);
+  saves.spent += sum(boosts.map(b => b.price));
+  saves.runs = { ...saves.runs, [game]: boosts.map(b => b.id) };
+  write(storage, saves);
+}
+export function endRun(game, storage = localStorage) {
+  if (!boostsOf(game, storage).length) return;
+  const saves = read(storage);
+  // Empty, not gone: another device's copy would bring them back.
+  saves.runs = { ...saves.runs, [game]: [] };
+  write(storage, saves);
 }
 
 export const ticketText = n => n.toLocaleString('en-US') + (n === 1 ? ' ticket' : ' tickets');

@@ -36,6 +36,10 @@ export const whack = () => synth.play(({ tone, burst }) => {
     tone({ freq: 210, sweepTo: 90, type: 'triangle', vol: 0.22, dur: 0.13 });
     burst({ freq: 700, q: 0.8, vol: 0.2, dur: 0.08 });
 });
+export const slam = () => synth.play(({ tone, burst }) => {
+    tone({ freq: 130, sweepTo: 42, type: 'triangle', vol: 0.3, dur: 0.3 });
+    burst({ freq: 260, q: 0.6, vol: 0.28, dur: 0.18 });
+});
 export const splat = () => synth.play(({ tone, burst }) => {
     tone({ freq: 420, sweepTo: 80, vol: 0.18, dur: 0.24 });
     burst({ freq: 500, q: 0.6, vol: 0.24, dur: 0.2 });

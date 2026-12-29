@@ -1,6 +1,10 @@
 > **Idea Inbox** (arcade-wide, not game-specific)
 > These are raw ideas. The active roadmap is in the repo at `docs/roadmap.md`.
 
+## Boosts for more games (2026-12-29)
+
+Yev: "the boosts can be per game. like special items that are powerful in the games. or change the game play in an interesting way", and "special weather on a timer". The dungeon's four came first (p3-61). Next, if they are fun: timed weather in the town, then items for one other game. Rules: [tickets and prizes](prizes.md).
+
 ## Inbox
 
 - [ ] **Multiplayer.** Yev, 2026-12-28: "i have some desire to add multiplayer but don't know how that can work without paying for a backend. maybe having a computer run a server and coordinate what is going on. this is for another time but seems like a cool addition".

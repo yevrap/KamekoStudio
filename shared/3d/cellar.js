@@ -1,5 +1,5 @@
-// The cellar under the Lab, drawn: six rooms, two kinds of creatures and a giant joystick to hit
-// them with. The plan is cellar-plan.js, the rules cellar-rules.js. main.js loads this file when
+// The cellar under the Lab, drawn: six rooms, two kinds of creatures, and what you can take
+// along to hit them with. The plan is cellar-plan.js, the rules cellar-rules.js. main.js loads this file when
 // you first go down. All AI-made stand-ins: docs/games/music-town/README.md.
 //
 // Kept light on purpose: a room is four meshes, and only rooms you can see into are drawn.
@@ -7,15 +7,17 @@ import * as THREE from '../vendor/three-r185/three.module.min.js';
 import { COLOR, paint, shapes, dice, mix } from './paint.js';
 import { drawGoo } from './people.js';
 import { CELLAR_ROOMS, CELLAR_DOORS, CELLAR_SPOTS, barrelsOf, open, roomAt } from './cellar-plan.js';
-import { createRun, HEARTS, REACH, SQUASH, GLOW } from './cellar-rules.js';
+import { createRun, KITS, HEARTS, REACH, SQUASH, GLOW } from './cellar-rules.js';
 import * as sounds from './sfx.js';
 
 const TALL = 2.8, LOW = 0.16;          // a wall's height, and the share of it that stays when it is in the way
 const THICK = 0.5;
 const SWING = 0.2;                      // seconds
+const RING = 0.3;
 const FAST = 1.5;                       // meters a second the joystick must move in VR to hit
 const CLUB = 0.78;                      // from your hand to the middle of its ball
 const STONE = [0x6f66a0, 0x665c98, 0x786fa9], FLOOR = [0x4d437f, 0x554a88, 0x483e78];
+const STAND_COLOR = { weapon: COLOR.gold, hammer: COLOR.gold, yoyo: COLOR.gold, friend: COLOR.mint, jar: COLOR.mint };
 const GOO = 0x6ff5d0, BIG = 0xb59cff;
 
 // ─── Rooms ─────────────────────────────────────────────────────────────────
@@ -69,11 +71,10 @@ function buildRoom(r, i, stone, bright) {
         for (const side of [-1, 1]) floor.box(COLOR.plum, d.side ? 0.7 : 0.24, 0.6, d.side ? 0.24 : 0.7, d.side ? d.x : d.x + side * 1.2, 0.3, d.side ? d.z + side * 1.2 : d.z);
     }
     if (i === 0) {
-        // The stairs you came down, and the stand for the joystick.
+        // The stairs you came down, and the stands: gold for your hand, mint for your side.
         const { x, z } = CELLAR_SPOTS[0];
         for (let n = 0; n < 6; n++) floor.box(n % 2 ? 0x8d86a8 : 0xa49dbd, 0.3, 0.3 * (n + 1), 1.5, x + 0.75 - n * 0.3, 0.15 * (n + 1), z);
-        const s = CELLAR_SPOTS[1];
-        floor.tube(COLOR.plum, 0.3, 0.38, 0.5, s.x, 0.25, s.z, 16).tube(COLOR.gold, 0.31, 0.31, 0.06, s.x, 0.5, s.z, 16);
+        for (const s of CELLAR_SPOTS.filter(s => STAND_COLOR[s.name])) floor.tube(COLOR.plum, 0.3, 0.38, 0.5, s.x, 0.25, s.z, 16).tube(STAND_COLOR[s.name], 0.31, 0.31, 0.06, s.x, 0.5, s.z, 16);
     }
     // Only a headset looks up.
     const roof = shapes().box(0x1d1540, r.w + 1, 0.1, r.d + 1, r.x, TALL + 0.05, r.z).mesh(stone, false);
@@ -105,8 +106,27 @@ function joystick(material) {
     return s.mesh(material, false);
 }
 
+// A toy hammer, as big as you, held like the joystick.
+function mallet(material) {
+    return shapes().tube(COLOR.wood, 0.034, 0.038, 0.86, 0, 0.32, 0, 10).tube(COLOR.gold, 0.05, 0.05, 0.035, 0, 0.12, 0, 12)
+        .add(COLOR.teal, new THREE.CylinderGeometry(0.19, 0.19, 0.4, 18).rotateX(Math.PI / 2).translate(0, CLUB, 0))
+        .add(COLOR.gold, new THREE.CylinderGeometry(0.215, 0.215, 0.07, 18).rotateX(Math.PI / 2).translate(0, CLUB, -0.2)).add(COLOR.gold, new THREE.CylinderGeometry(0.215, 0.215, 0.07, 18).rotateX(Math.PI / 2).translate(0, CLUB, 0.2)).mesh(material, false);
+}
+// Two halves with a gap for the string, lying flat.
+const spool = (s, y) => {
+    for (const side of [-1, 1]) s.add(side < 0 ? COLOR.rose : COLOR.gold, new THREE.SphereGeometry(0.16, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 1).rotateX(side < 0 ? Math.PI : 0).translate(0, y + side * 0.018, 0));
+    return s;
+};
+// A jar with bubbles in it.
+function bubbleJar(material) {
+    const s = shapes().tube(COLOR.teal, 0.15, 0.17, 0.28, 0, 0.14, 0, 14).tube(COLOR.cream, 0.1, 0.1, 0.06, 0, 0.31, 0, 12);
+    for (const [x, y, z, r] of [[0, 0.42, 0, 0.075], [0.09, 0.5, 0.02, 0.045], [-0.07, 0.53, -0.02, 0.04], [0.02, 0.14, -0.15, 0.05], [-0.08, 0.2, -0.13, 0.03]]) s.add(COLOR.mint, new THREE.SphereGeometry(r, 10, 8).translate(x, y, z));
+    return s.mesh(material, false);
+}
+
 // lamp: the light indoors, a color that follows the time of day. host: { say(words), glitter(x, y, z, n),
-// hurt(dx, dz), out(), changed() }.
+// hurt(dx, dz), out(), changed(), began(), kept() }. began: the first fight, when what you took is
+// paid for. kept: { hand, side } of a run that a closed page cut short, or null.
 export function buildCellar(scene, lamp, host) {
     const stone = paint(), bright = new THREE.MeshBasicMaterial({ vertexColors: true });
     const all = new THREE.Group();
@@ -171,7 +191,33 @@ export function buildCellar(scene, lamp, host) {
 
     // ─── The joystick ──────────────────────────────────────────────────────
 
-    const club = joystick(paint()), stand = CELLAR_SPOTS[1];
+    const clubPaint = paint(), club = new THREE.Group();
+    const inHand = { joystick: joystick(clubPaint), hammer: mallet(clubPaint), yoyo: spool(shapes().tube(COLOR.cream, 0.008, 0.008, 0.14, 0, 0.02, 0, 6), 0.12).mesh(clubPaint, false) };
+    club.add(...Object.values(inHand));
+    // On their stands, until you take them.
+    const palShape = gooShape(COLOR.gold), jar = bubbleJar(clubPaint);
+    const shown = Object.entries({ weapon: inHand.joystick.geometry, hammer: inHand.hammer.geometry, yoyo: inHand.yoyo.geometry, friend: palShape, jar: jar.geometry }).map(([name, shape]) => {
+        const mesh = new THREE.Mesh(shape, clubPaint), at = CELLAR_SPOTS.find(s => s.name === name);
+        mesh.position.set(at.x, { yoyo: 0.76, friend: 0.56, jar: 0.53 }[name] || 0.62, at.z);
+        if (name === 'friend') {
+            mesh.scale.setScalar(0.26);
+            mesh.rotation.y = Math.PI;
+        } else if (name === 'yoyo') {
+            // On its edge, so you can see what it is.
+            mesh.scale.setScalar(1.5);
+            mesh.rotation.set(0.3, 0, Math.PI / 2);
+            mesh.position.x += 0.18;
+        }
+        else if (name === 'jar') mesh.scale.setScalar(1.25);
+        else mesh.rotation.z = 0.14;
+        all.add(mesh);
+        return { name, mesh };
+    });
+    // The yo-yo on its way, its string, and the goo that is with you.
+    const thrown = spool(shapes(), 0).mesh(clubPaint, false), string = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 1, 5).rotateX(Math.PI / 2).translate(0, 0, 0.5), new THREE.MeshBasicMaterial({ color: 0xfff4d6 }));
+    thrown.scale.setScalar(1.5);
+    const pal = new THREE.Mesh(palShape, clubPaint), palShade = new THREE.Mesh(shade, dark);
+    all.add(thrown, string, pal, palShade);
     // Your hearts, as lights along it: how you see them in a headset.
     const lights = Array.from({ length: HEARTS }, (_, i) => {
         const mesh = new THREE.Mesh(bubbleShape, new THREE.MeshBasicMaterial());
@@ -184,8 +230,12 @@ export function buildCellar(scene, lamp, host) {
     const sweep = new THREE.Mesh(new THREE.RingGeometry(0.45, REACH + 0.25, 24, 1, Math.PI / 2 - 1.3, 2.6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff4d6, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
     sweep.visible = false;
     all.add(sweep);
+    // Where the hammer came down.
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.72, 1, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: COLOR.gold, transparent: true, opacity: 0, depthWrite: false }));
+    ring.visible = false;
+    all.add(ring);
 
-    let run = null, time = 0, swinging = 0, slow = 0;
+    let run = null, time = 0, swinging = 0, long = SWING, slow = 0, landed = 0;     // long: how long this swing takes
     const head = new THREE.Vector3(), was = new THREE.Vector3(), tilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.9), local = new THREE.Vector3();
     let hadHead = false;
     const dim = new THREE.Color(0.86, 0.84, 1.05);
@@ -196,7 +246,15 @@ export function buildCellar(scene, lamp, host) {
             else if (e.type === 'gone') { sounds.splat(); host.glitter(e.x, e.y + 0.2, e.z, 16); }
             else if (e.type === 'back') { sounds.whack(); host.glitter(e.x, e.y, e.z, 6); }
             else if (e.type === 'blow') sounds.blow();
-            else if (e.type === 'shut') sounds.gate();
+            else if (e.type === 'slam') {
+                sounds.slam();
+                ring.position.set(e.x, 0.05, e.z);
+                landed = RING;
+            }
+            else if (e.type === 'shut') {
+                sounds.gate();
+                if (e.first) host.began();
+            }
             else if (e.type === 'heal') { sounds.heal(); host.glitter(e.x, 0.6, e.z, 10); }
             else if (e.type === 'hurt') { sounds.ouch(); host.hurt(e.dx, e.dz, run.hearts); }
             else if (e.type === 'out') host.out();
@@ -246,6 +304,34 @@ export function buildCellar(scene, lamp, host) {
         });
     }
 
+    // What you took along, and what is still on its stand. from: where the yo-yo's string starts.
+    function drawKit(dt, from, calm) {
+        for (const { name, mesh } of shown) mesh.visible = rooms[0].group.visible && name !== run.side && !(run.armed && name === (run.kit === 'joystick' ? 'weapon' : run.kit));
+        for (const [name, mesh] of Object.entries(inHand)) mesh.visible = name === run.kit && !run.yo;
+        thrown.visible = string.visible = Boolean(run.yo);
+        if (run.yo) {
+            thrown.position.set(run.yo.x, 0.75, run.yo.z);
+            if (!calm) thrown.rotation.y = time * 22;
+            string.position.copy(from);
+            string.lookAt(thrown.position);
+            string.scale.z = Math.max(0.01, string.position.distanceTo(thrown.position));
+        }
+        const { friend } = run;
+        pal.visible = palShade.visible = Boolean(friend);
+        if (friend) {
+            const breathe = calm ? 0 : Math.sin(time * 4) * 0.05, tall = friend.hop ? 1.15 : 1 + breathe;
+            pal.scale.set(friend.r / Math.sqrt(tall), friend.r * tall, friend.r / Math.sqrt(tall));
+            pal.position.set(friend.x, 0.03 + friend.up, friend.z);
+            pal.rotation.y = friend.way + Math.PI;
+            palShade.position.set(friend.x, 0.025, friend.z);
+            palShade.scale.setScalar(friend.r * 1.1);
+        }
+        landed = Math.max(0, landed - dt);
+        ring.visible = landed > 0;
+        ring.scale.setScalar(KITS.hammer.round * (calm ? 1 : 1 - (landed / RING) ** 2 * 0.7));
+        ring.material.opacity = 0.7 * landed / RING;
+    }
+
     // Rooms you can see into, with the walls between you and the camera down.
     function drawRooms(dt, you, inVR) {
         const now = roomAt(you.x, you.z);
@@ -282,29 +368,44 @@ export function buildCellar(scene, lamp, host) {
             if (run && !run.over && !run.opened) return;
             for (const f of [...bodies.keys()]) forget(f);
             run = createRun();
+            const had = host.kept();
+            if (had) {
+                run.arm(had.hand);
+                run.beside(had.side);
+                run.begun = true;
+            }
             lid.rotation.x = 0;
         },
         // You are somewhere else.
         leave() {
             all.visible = false;
             club.removeFromParent();
+            jar.removeFromParent();
             sweep.visible = hadHead = false;
             swinging = 0;
             if (run && !run.over) run.leave();
         },
-        arm() {
-            run.arm();
+        arm(kind) {
+            const first = !run.armed;
+            run.arm(kind);
             sounds.golden();
-            sounds.gate();
+            if (first) sounds.gate();
         },
+        // Something for your side, or null to put it back.
+        beside(kind) {
+            run.beside(kind);
+            if (kind) sounds.golden();
+        },
+        // How near a creature has to be to hit it from here.
+        reach: () => KITS[run.kit].far - 0.7,
         // One swing on a screen, at the nearest thing or straight ahead. Returns the way to face.
         swing(you, heading) {
-            const to = run.nearest(you, 2.1);
+            const to = run.nearest(you, KITS[run.kit].far);
             const facing = to ? Math.atan2(to.x - you.x, to.z - you.z) : heading + Math.PI;
             const events = run.swing(you, facing);
             if (!events) return null;
             sounds.swish();
-            swinging = SWING;
+            swinging = long = KITS[run.kit].late || SWING;
             sweep.rotation.y = facing + Math.PI;
             tell(events, you);
             return facing - Math.PI;
@@ -316,6 +417,12 @@ export function buildCellar(scene, lamp, host) {
         },
         // In your character's hand. Call after stride().
         hold(person, dt) {
+            if (run.side !== 'jar') jar.removeFromParent();
+            else if (jar.parent !== person) {
+                person.add(jar);
+                jar.position.set(-0.36, 0.42, 0.05);
+                jar.scale.setScalar(0.6);
+            }
             if (!run.armed) return;
             const { rightArm } = person.userData.limbs;
             if (club.parent !== rightArm) {
@@ -324,7 +431,7 @@ export function buildCellar(scene, lamp, host) {
                 club.rotation.set(-1.15, 0, 0);
                 club.scale.setScalar(1.25);
             }
-            const t = swinging / SWING;
+            const t = swinging / long;
             rightArm.rotation.set(swinging ? 0.35 + t * 2.5 : 0.55, 0, swinging ? 0.1 - (1 - t) * 0.5 : 0.22);
         },
         // you: { x, z, up }. hand: in VR, what holds the joystick: { position, quaternion, buzz }. rig: what you ride on.
@@ -334,31 +441,24 @@ export function buildCellar(scene, lamp, host) {
             // Dimmer than the rooms upstairs, and a little blue.
             stone.color.copy(lamp).multiply(dim);
             for (const { mesh } of bodies.values()) mesh.material.color.copy(lamp);
-            club.material.color.copy(lamp);
-            if (!run.armed || inVR && !hand) {
-                if (club.parent !== all) {
-                    all.add(club);
-                    club.scale.setScalar(1);
-                }
-                club.position.set(stand.x, 0.62, stand.z);
-                club.rotation.set(0, 0, 0.14);
-                club.visible = !run.armed;
-            } else club.visible = true;
+            clubPaint.color.copy(lamp);
+            club.visible = run.armed && !(inVR && !hand);
             for (const [i, light] of lights.entries()) {
-                light.visible = inVR && run.armed;
+                light.visible = inVR && run.armed && i < run.most;
                 light.material.color.setHex(i < run.hearts ? COLOR.rose : COLOR.violet);
             }
             if (!paused) {
-                tell(run.update(dt, you), you);
+                tell(run.update(dt, inVR && hand ? { x: you.x, z: you.z, up: you.up, hand: hand.position } : you), you);
                 if (inVR && hand && run.armed) this.follow(dt, you, hand, rig);
             }
             swinging = Math.max(0, swinging - dt);
-            sweep.visible = swinging > 0;
+            sweep.visible = swinging > 0 && run.kit === 'joystick';
             if (sweep.visible) {
                 sweep.position.set(you.x, 0.75, you.z);
                 sweep.material.opacity = 0.5 * swinging / SWING;
             }
             drawRooms(dt, you, inVR);
+            drawKit(dt, inVR && hand ? hand.position : local.set(you.x, 0.85, you.z), calm);
             drawCreatures(calm);
         },
         follow(dt, you, hand, rig) {
@@ -368,7 +468,7 @@ export function buildCellar(scene, lamp, host) {
             }
             club.position.copy(hand.position);
             club.quaternion.copy(hand.quaternion).multiply(tilt);
-            head.set(0, CLUB, 0).applyQuaternion(club.quaternion).add(club.position);
+            head.set(0, run.kit === 'yoyo' ? 0.12 : CLUB, 0).applyQuaternion(club.quaternion).add(club.position);
             // How fast you swing it, whatever you ride on does.
             local.copy(head);
             rig.worldToLocal(local);
@@ -382,9 +482,16 @@ export function buildCellar(scene, lamp, host) {
                 slow = 0.12;
             }
             if (speed < FAST) return;
+            // The yo-yo flies the way your hand points, or at a creature that is about there.
+            if (run.kit === 'yoyo') {
+                if (run.yo) return;
+                const way = local.set(0, 0, -1).applyQuaternion(hand.quaternion), facing = Math.atan2(way.x, way.z), to = run.nearest(you, KITS.yoyo.far, facing);
+                if (run.swing({ x: you.x, z: you.z, hand: hand.position }, to ? Math.atan2(to.x - hand.position.x, to.z - hand.position.z) : facing)) hand.buzz(0.4, 40);
+                return;
+            }
             // Everywhere it has been since the last frame, so a quick swing never jumps over something.
             const events = [];
-            for (let i = 1; i <= 5 && !events.length; i++) events.push(...run.strikeAt(from.lerp(head, 1 / (6 - i)), 0.26, you));
+            for (let i = 1; i <= 5 && !events.length; i++) events.push(...run.strikeAt(from.lerp(head, 1 / (6 - i)), KITS[run.kit].head, you));
             if (events.length) hand.buzz(0.8, 60);
             tell(events, you);
         }

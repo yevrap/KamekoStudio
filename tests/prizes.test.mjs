@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { THEMES, startOf } from '../shared/season.js';
-import { PRIZES, SKIES, SAVE_KEY, earned, tickets, owns, get, giveBack, isHere, shortBy, findPrize } from '../shared/prizes.js';
+import { PRIZES, SKIES, SAVE_KEY, earned, tickets, owns, get, giveBack, isHere, shortBy, findPrize, findBoost, boostsOf, beginRun, endRun } from '../shared/prizes.js';
 import { combine } from '../shared/saves.js';
 import { LOOK_GROUPS, DEFAULT_LOOK, clean, shuffled } from '../shared/3d/look.js';
 import { cleanStyle, themeOf, DEFAULT_STYLE, THEMES as STYLES, FREE_PIECES } from '../shared/3d/style.js';
@@ -91,4 +91,19 @@ test('a broken save starts over instead of stopping the arcade', () => {
   for (const bad of ['{', 'null', '[]', '7', '{"paid":[1],"gift":"x"}', '{"paid":{"hat-tophat":"x"}}']) {
     assert.equal(tickets(box({ durak_wins: '1', [SAVE_KEY]: bad }), now), 20, bad);
   }
+});
+
+test('a boost is paid once, survives a closed page, and is gone after its run', () => {
+  const storage = box({ durak_wins: '10' }), pack = [findBoost('cellar', 'hammer'), findBoost('cellar', 'friend')];
+  beginRun('cellar', [], storage);
+  assert.equal(storage.data[SAVE_KEY], undefined, 'a run without any saves something');
+  beginRun('cellar', pack, storage);
+  assert.equal(tickets(storage, now), 46);
+  assert.deepEqual(boostsOf('cellar', storage), pack);
+  assert.ok(get(hat, storage, now), 'and prizes still work beside it');
+  assert.deepEqual([tickets(storage, now), boostsOf('cellar', storage).length], [6, 2]);
+  const other = { ...storage.data };
+  endRun('cellar', storage);
+  assert.deepEqual([tickets(storage, now), boostsOf('cellar', storage)], [6, []]);
+  assert.deepEqual(boostsOf('cellar', box(combine(storage.data, other))), [], 'an old copy brings them back');
 });

@@ -3,9 +3,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CELLAR_ROOMS, CELLAR_DOORS, CELLAR_SPOTS, ARRIVE, open, roomAt, fits, barrelsOf } from '../shared/3d/cellar-plan.js';
-import { createRun, HEARTS, REACH, cellarSave, keepRun, clock, CELLAR_KEY } from '../shared/3d/cellar-rules.js';
+import { createRun, HEARTS, REACH, KITS, SIDES, cellarSave, keepRun, clock, CELLAR_KEY } from '../shared/3d/cellar-rules.js';
 import { canStand, walk, findPath, areaAt, doorOf, doorNear, groundAt, hopArc, placeAt, STATIONS } from '../shared/3d/town.js';
-import { findPrize, owns } from '../shared/prizes.js';
+import { BOOSTS, findPrize, owns } from '../shared/prizes.js';
 import { combine } from '../shared/saves.js';
 
 const DT = 1 / 60;
@@ -117,14 +117,18 @@ test('the big one falls apart into three, and hearts run out, once at a time', (
   assert.deepEqual(run.update(DT, at), []);
 });
 
-// Someone who walks straight at things and hits when they are near: no dodging at all.
-function play(seed, careful) {
+// Someone who walks straight at things and hits when they are near: no dodging at all. Careful
+// steps back every time. 'human' thinks only a few times a second, and doesn't always step back.
+function play(seed, careful, kit = 'joystick', side = null) {
   const run = createRun(dice(seed));
-  let at = { x: ARRIVE.x, z: ARRIVE.z }, hearts = [];
-  run.arm();
+  const roll = dice(seed + 7), away = kit === 'yoyo' ? 1.8 : 0.9;
+  let at = { x: ARRIVE.x, z: ARRIVE.z }, hearts = [], step = null;
+  run.arm(kit);
+  run.beside(side);
   for (const room of [1, 2, 3, 4, 5]) {
     const goal = into(room);
     if (room === 3) goal.x -= 1.8;
+    let path = null;
     for (let t = 0; t < 60 * 90; t++) {
       if (run.over) return { run, room };
       if (!run.fighting && run.isQuiet(room)) break;
@@ -133,14 +137,23 @@ function play(seed, careful) {
       if (foe) {
         to = foe;
         const d = Math.hypot(foe.x - at.x, foe.z - at.z) - foe.r;
-        if (d < 1.2 && t % 24 === 0) run.swing(at, Math.atan2(foe.x - at.x, foe.z - at.z));
-        if (careful && d < 0.9) to = { x: 2 * at.x - foe.x, z: 2 * at.z - foe.z };
+        if (d < (kit === 'yoyo' ? 2.9 : 1.2) && t % 24 === 0) run.swing(at, Math.atan2(foe.x - at.x, foe.z - at.z));
+        if (careful === 'human') {
+          if (t % 18 === 0) step = d < away && roll() < 0.6 ? { x: at.x - foe.x, z: at.z - foe.z } : { x: foe.x - at.x, z: foe.z - at.z };
+          if (step) to = { x: at.x + step.x, z: at.z + step.z };
+        } else if (careful && d < away) to = { x: 2 * at.x - foe.x, z: 2 * at.z - foe.z };
       } else if (!run.fighting) {
-        const path = findPath(at, goal);
+        // Looking for a way is slow, so not on every frame.
+        if (!path || t % 12 === 0) path = findPath(at, goal);
+        if (path && Math.hypot(path[0].x - at.x, path[0].z - at.z) < 0.12 && path.length > 1) path.shift();
         if (path) to = path[0];
       }
       const l = Math.hypot(to.x - at.x, to.z - at.z);
-      if (l > 0.1) at = { ...walk(at, (to.x - at.x) / l * 4 * DT, (to.z - at.z) / l * 4 * DT) };
+      if (l > 0.1) {
+        const [dx, dz] = [(to.x - at.x) / l * 4 * DT, (to.z - at.z) / l * 4 * DT], next = walk(at, dx, dz);
+        // Round a barrel that is in the way.
+        at = Math.hypot(next.x - at.x, next.z - at.z) > 0.01 ? { ...next } : { ...walk(at, t % 240 < 120 ? -dz : dz, t % 240 < 120 ? dx : -dx) };
+      }
       run.update(DT, at);
     }
     if (!run.isQuiet(room)) return { run, room, stuck: true };
@@ -183,4 +196,88 @@ test('the first time brings the little goo home, the fastest is kept, and two de
   assert.equal(cellarSave(storage), null);
   assert.equal(clock(130.4), '2:10');
   assert.equal(clock(59.8), '1:00');
+});
+
+// ─── What you take along ───────────────────────────────────────────────────
+
+const inFirst = (kit, side = null) => {
+  const run = createRun(dice(9)), at = into(1);
+  run.arm(kit);
+  run.beside(side);
+  const events = run.update(DT, at), [a, b] = run.foes.filter(f => f.room === 1);
+  for (const f of run.foes) f.wait = 99;
+  return { run, at, a, b, events };
+};
+const pass = (run, at, seconds) => { const all = []; for (let i = 0; i < seconds * 60; i++) all.push(...run.update(DT, at)); return all; };
+
+test('everything that costs tickets has rules and a stand, and only the first fight begins the run', () => {
+  assert.deepEqual(BOOSTS.filter(b => b.game === 'cellar' && b.place === 'hand').map(b => b.id), Object.keys(KITS).filter(k => k !== 'joystick'));
+  assert.deepEqual(BOOSTS.filter(b => b.game === 'cellar' && b.place === 'side').map(b => b.id), Object.keys(SIDES));
+  for (const b of BOOSTS) assert.ok(CELLAR_SPOTS.some(s => s.name === b.id), b.name);
+  const { run, events } = inFirst('hammer');
+  assert.ok(run.begun && events.find(e => e.type === 'shut').first);
+  empty(run, 1);
+  run.update(DT, into(1));
+  assert.equal(run.update(DT, into(2)).find(e => e.type === 'shut').first, false);
+});
+
+test('the hammer lands late, on everything round you, and is slow to come up again', () => {
+  const { run, at, a, b } = inFirst('hammer');
+  Object.assign(a, { x: at.x, z: at.z - 1.2 });
+  Object.assign(b, { x: at.x + 1.3, z: at.z + 0.2 });
+  assert.deepEqual(run.swing(at, 0), []);
+  assert.ok(!pass(run, at, 0.15).length, 'it lands at once');
+  const events = pass(run, at, 0.15);
+  assert.deepEqual(events.filter(e => e.type !== 'quiet').map(e => e.type), ['slam', 'gone', 'gone']);
+  assert.equal(run.swing(at, 0), null);
+});
+
+test('the yo-yo hits one thing from far away and comes back', () => {
+  const { run, at, a, b } = inFirst('yoyo');
+  Object.assign(a, { x: at.x, z: at.z - 2.4 });
+  Object.assign(b, { x: at.x, z: at.z - 3.3 });
+  run.swing(at, Math.PI);
+  assert.equal(run.swing(at, Math.PI), null, 'two at once');
+  assert.deepEqual(pass(run, at, 1).map(e => e.type), ['hit']);
+  assert.ok(a.life === 1 && b.life === 2 && !run.yo);
+});
+
+test('the goo friend fights by itself, costs two hearts, and stays with you', () => {
+  const { run, at, a } = inFirst('joystick', 'friend');
+  assert.ok(run.hearts === 3 && run.most === 3);
+  const events = pass(run, at, 6);
+  assert.ok(a.life < 2 || events.some(e => e.type === 'gone'), 'it does nothing');
+  empty(run, 1);
+  pass(run, at, 0.1);
+  const next = { x: at.x, z: at.z + 3 };
+  pass(run, next, 3);
+  assert.ok(Math.hypot(run.friend.x - next.x, run.friend.z - next.z) < 1.3, 'it stays behind');
+  run.beside(null);
+  assert.ok(run.hearts === HEARTS && !run.friend);
+});
+
+test('the bubble jar sends off a bubble with every third hit, and red jars help less', () => {
+  const { run, at, a, b } = inFirst('joystick', 'jar');
+  a.life = b.life = 9;
+  const blown = [];
+  for (let i = 0; i < 6; i++) {
+    Object.assign(a, { x: at.x, z: at.z - 1.2, push: { x: 0, z: 0 } });
+    blown.push(run.swing(at, Math.PI).filter(e => e.type === 'blow').length);
+    pass(run, at, 0.6);
+  }
+  assert.ok(blown.reduce((x, y) => x + y) >= 1 && blown[0] === 0 && blown[1] === 0 && b.life < 9, blown.join());
+  run.hearts = 2;
+  Object.assign(run.jars[0], at);
+  run.update(DT, at);
+  assert.equal(run.hearts, 3);
+});
+
+test('with every mix you can get through, and none is a sure thing', t => {
+  for (const kit of Object.keys(KITS)) for (const side of [null, 'friend', 'jar']) {
+    const runs = Array.from({ length: 4 }, (_, i) => play(i * 97 + 5, true, kit, side)), won = runs.filter(r => r.room === 6).length;
+    const human = Array.from({ length: 8 }, (_, i) => play(i * 97 + 5, 'human', kit, side)), far = human.reduce((sum, r) => sum + r.room, 0) / 8;
+    t.diagnostic(`${kit} and ${side || 'nothing'}: careful ${won} of 4; clumsy ${human.filter(r => r.room === 6).length} of 8, to room ${far.toFixed(1)}`);
+    assert.ok(won >= 2, `${kit} and ${side}: careful ${won} of 4`);
+    assert.ok(human.filter(r => r.room === 6).length <= 6, `${kit} and ${side} is too easy`);
+  }
 });
