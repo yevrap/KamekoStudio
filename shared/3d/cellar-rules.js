@@ -7,7 +7,7 @@
 import { CELLAR_ROOMS, CELLAR_DOORS, open, fits, roomAt } from './cellar-plan.js';
 
 export const HEARTS = 5;
-export const REACH = 1.45;                  // meters from you to the edge of what the joystick hits
+export const REACH = 1.7;                   // meters from you to the edge of what the joystick hits
 const WIDE = 1.3;                           // radians to either side of where you face
 const SAFE = 1.4;                           // seconds nothing can hurt you again
 const BODY = 0.28;
@@ -23,7 +23,7 @@ export const KITS = {
     // Everything round you at once, and hard. But it comes down late, and then it has to come up again.
     hammer: { power: 3, every: 0.85, far: 2.3, shove: 10, head: 0.34, late: 0.22, round: 1.95 },
     // From across the room, but only the first thing in its way, and it doesn't stop what is near you.
-    yoyo: { power: 1, every: 0.32, far: 3.7, shove: 1.5, head: 0.2, out: 3.3, speed: 8 }
+    yoyo: { power: 1, every: 0.32, far: 3.7, shove: 1.5, head: 0.2, out: 3.6, speed: 9 }
 };
 // And for your side. friend: a goo that fights beside you, and that they go after too; it lives on
 // two of your hearts. jar: every few hits a bubble of your own flies off, but red jars help less.
@@ -125,6 +125,8 @@ export function createRun(roll = Math.random) {
             yo.z += (home.z - yo.z) / d * step;
             return;
         }
+        // It bends after what you threw it at, or a hop would always be quicker.
+        if (run.foes.includes(yo.at) || run.bubbles.includes(yo.at)) yo.way = Math.atan2(yo.at.x - yo.x, yo.at.z - yo.z);
         const step = kit().speed * dt;
         yo.x += Math.sin(yo.way) * step;
         yo.z += Math.cos(yo.way) * step;
@@ -228,14 +230,14 @@ export function createRun(roll = Math.random) {
     run.nearest = (you, within, facing = null) => [...run.foes.filter(f => f.room === run.here), ...run.bubbles.filter(b => !b.yours)]
         .map(f => ({ f, d: far(f, you) - f.r })).filter(o => o.d < within && (facing === null || turn(Math.atan2(o.f.x - you.x, o.f.z - you.z), facing) < 0.6)).sort((a, b) => a.d - b.d).map(o => o.f)[0] || null;
 
-    // One swing on a screen. facing: the direction from you, as atan2(x, z). Null when it is too soon.
-    run.swing = (you, facing) => {
+    // One swing on a screen. at: what it is meant for, which the yo-yo follows. facing: the direction from you, as atan2(x, z). Null when it is too soon.
+    run.swing = (you, facing, at = null) => {
         if (!run.armed || run.over || swung > 0) return null;
         const events = [];
         if (run.kit === 'yoyo') {
             if (run.yo) return null;
             const from = you.hand || you;
-            run.yo = { x: from.x, z: from.z, way: facing, gone: 0, back: false };
+            run.yo = { x: from.x, z: from.z, way: facing, at, gone: 0, back: false };
             return events;
         }
         swung = kit().every;

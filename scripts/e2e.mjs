@@ -2458,10 +2458,22 @@ await test('town: in the cellar you take the joystick, hit with Space, come home
   await stand(0, -40.4);
   await button('Open the chest');
   await page.click('#play');
-  await button('Put the little goo on your head');
-  await page.click('#play');
-  await until(() => JSON.parse(localStorage.getItem('arcadeTown_look')).hat === 'goo', 'the goo does not go on');
+  // The end says so, and what you can do now.
+  await page.waitForSelector('#done:not([hidden])', { timeout: 5000 });
+  assert(/Your time: /.test(await page.$eval('#done', d => d.textContent)), 'the end does not show your time');
+  assert(await page.evaluate(() => {
+    const at = arcadeTown.doors.find(d => d.game.at === 'chest');
+    let lid = null;
+    arcadeTown.cellar().room.traverse(o => { if (o.name === 'chest') lid = o; });
+    return lid && lid.visible && Math.hypot(lid.position.x - at.sign.position.x, lid.position.z - at.sign.position.z) < 0.1;
+  }), 'the chest is not where its sign is');
   assert(await page.evaluate(() => JSON.parse(localStorage.getItem('arcadeTown_cellar')).won > 0 && JSON.parse(localStorage.getItem('small_finds'))['town-cellar'] > 0), 'it is not saved');
+  // The first room is a new run: no stands that say what you had, and the creatures are back.
+  await page.click('#done-close');
+  await page.waitForFunction(() => document.getElementById('done').hidden, { timeout: 5000 });
+  await button('Go up to the Lab');
+  await stand(0, 1.6);
+  await until(() => { const run = arcadeTown.cellar().run(); return !run.armed && !run.opened && run.foes.length > 5; }, 'the first room is not a new run');
   // Out of hearts: up in the Lab, and everything is back.
   await page.evaluate(() => arcadeTown.openGame(arcadeTown.doors.find(d => d.game.at === 'stairs').game));
   await until(() => arcadeTown.spot.x < 400, 'the stairs do not go up');
@@ -2491,6 +2503,22 @@ await test('town: in the cellar a thumb has a Hit button, and a tap on a creatur
   await page.tap('#jump');
   await sleep(300);
   assert(await life() === 1, 'the button does not hit');
+  // Two quick presses are two hits, and a thumb just beside the button counts.
+  await near();
+  await sleep(500);
+  const edge = await page.$eval('#jump', b => { const r = b.getBoundingClientRect(); return [r.left - 12, r.top + r.height / 2]; });
+  await page.touchscreen.tap(...edge);
+  await page.evaluate(() => { const { foes } = arcadeTown.cellar().run(); Object.assign(foes[0], { life: 9 }); });
+  await page.touchscreen.tap(...edge);
+  await page.waitForFunction(() => arcadeTown.cellar().run().foes[0].life === 8, { timeout: 3000 }).catch(() => { throw new Error('a press that came too soon is lost'); });
+  // Turned on its side, the picture keeps its shape, also when the window's own size is late.
+  await page.setViewport({ width: 780, height: 390, isMobile: true, hasTouch: true });
+  await page.waitForFunction(() => Math.abs(arcadeTown.camera.aspect - 2) < 0.01 && arcadeTown.renderer.domElement.width === arcadeTown.renderer.domElement.height * 2, { timeout: 3000 });
+  await page.evaluate(() => { window.realWidth = Object.getOwnPropertyDescriptor(window, 'innerWidth'); Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true }); dispatchEvent(new Event('resize')); });
+  await sleep(200);
+  assert(await page.evaluate(() => Math.abs(arcadeTown.camera.aspect - 2) < 0.01), 'a late window size stretches the picture');
+  await page.evaluate(() => Object.defineProperty(window, 'innerWidth', window.realWidth));
+  await page.setViewport({ width: 390, height: 780, isMobile: true, hasTouch: true });
   await near();
   await sleep(1200);
   const at = await page.evaluate(() => { const v = arcadeTown.camera.position.clone().set(460, 0.4, -6.5).project(arcadeTown.camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; });
