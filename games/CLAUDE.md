@@ -111,6 +111,7 @@ A new key gets a row here and an entry in `SAVES` (`shared/saves.js`), under the
 | `arcadeTown_moving` | 3D town | JSON | How you move in VR: walking and hopping, or one of them, and comfort (`shared/3d/moving.js`) |
 | `arcadeTown_tableHeight` | 3D town | number | Meters you moved the VR card table up or down |
 | `arcadeTown_picks` | 3D town | JSON `{[pick]: time}` | The golden guitar picks you have found (`PICKS` in `shared/3d/town.js`) |
+| `arcadeTown_cellar` | 3D town | JSON `{won, best}` | When you first opened the chest at the end of the cellar, and your fastest time in seconds |
 | `arcadeTown_muted` | 3D town | `'true'`\|`'false'` | Sound effects off (on until the player turns them off) |
 | `arcadeTown_minimap` | 3D town | `on` / `off` | Whether the mini map shows; on until switched off |
 | `music_song` | music.js | string | File name of the chosen song |

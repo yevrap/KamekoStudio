@@ -36,7 +36,7 @@ Yev asked for the currency and the feeling. The name, the prices, the prizes and
 - **The balance is worked out, not stored.** It is what your levels and medals earned, less what your prizes cost, so nothing can be counted twice.
 - **Two devices put together keep every prize from both.** If that costs more than you earned, the difference is forgiven.
 
-- **One prize can be found too.** The golden wings cost 80 tickets or all seven golden picks in the town. What tickets paid for can be given back; what you found stays yours.
+- **Two prizes can be found too.** The golden wings cost 80 tickets or all seven golden picks in the town. The little goo costs 60 tickets or a trip to the end of the cellar under the Lab. What tickets paid for can be given back; what you found stays yours.
 
 ## Changing it
 

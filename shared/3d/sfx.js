@@ -28,7 +28,21 @@ export const pop = () => synth.play(({ tone, burst }) => {
     tone({ freq: 170, sweepTo: 55, vol: 0.2, dur: 0.3 });
     for (let i = 0; i < 6; i++) burst({ freq: 4200, q: 1, vol: 0.05, at: 0.12 + i * 0.07, dur: 0.05 });
 });
-export const knock = () => synth.play(({ tone }) => {
-    for (const at of [0, 0.17]) tone({ freq: 150, sweepTo: 70, type: 'triangle', vol: 0.2, at, dur: 0.14 });
-    tone({ freq: 62, sweepTo: 44, vol: 0.18, at: 0.6, dur: 1.4 });
+// ─── The cellar ────────────────────────────────────────────────────────────
+
+export const swish = () => synth.play(({ burst }) => burst({ freq: 900, q: 0.8, vol: 0.12, dur: 0.13 }));
+export const whack = () => synth.play(({ tone, burst }) => {
+    tone({ freq: 210, sweepTo: 90, type: 'triangle', vol: 0.22, dur: 0.13 });
+    burst({ freq: 700, q: 0.8, vol: 0.2, dur: 0.08 });
 });
+export const splat = () => synth.play(({ tone, burst }) => {
+    tone({ freq: 420, sweepTo: 80, vol: 0.18, dur: 0.24 });
+    burst({ freq: 500, q: 0.6, vol: 0.24, dur: 0.2 });
+});
+export const ouch = () => synth.play(({ tone }) => tone({ freq: 300, sweepTo: 110, type: 'square', vol: 0.07, dur: 0.26 }));
+export const blow = () => synth.play(({ tone }) => tone({ freq: 240, sweepTo: 620, vol: 0.09, dur: 0.24 }));
+export const gate = () => synth.play(({ tone, burst }) => {
+    burst({ freq: 380, q: 0.7, vol: 0.2, dur: 0.3 });
+    tone({ freq: 95, sweepTo: 52, type: 'triangle', vol: 0.2, at: 0.12, dur: 0.3 });
+});
+export const heal = () => chime([523, 659, 784], 0.07, 0.07, 0.4);
