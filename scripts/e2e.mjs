@@ -1705,6 +1705,41 @@ await test('town: in the Workshop a theme sets the whole town, one part can be c
   assert((await chosen()).includes('sunny'), 'Start over did not bring the sunny town back');
 });
 
+await test('town: a globe in the Workshop brings special weather, paid when you walk out, and it can stop and go on', async page => {
+  await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.evaluate(() => { localStorage.removeItem('prize_saves'); localStorage.setItem('durak_wins', '10'); });
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  const press = async (slug, words) => {
+    await standAt(page, slug);
+    await page.waitForFunction(words => document.getElementById('play-name').textContent === words, { timeout: 5000 }, words).catch(() => { throw new Error('no button: ' + words); });
+    await page.click('#play');
+  };
+  const saved = key => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
+  const outside = () => page.evaluate(async () => { const { START } = await import('/shared/3d/town.js'); Object.assign(arcadeTown.spot, { x: START.x, z: START.z }); });
+  await press('globe-1', 'Let it snow');
+  await press('globe-1', 'Put it back');
+  await press('globe-2', 'Let it rain');
+  assert(await saved('prize_saves') === null, 'it is paid for indoors');
+  await outside();
+  await page.waitForFunction(() => (JSON.parse(localStorage.getItem('prize_saves')) || {}).spent === 2, { timeout: 5000 }).catch(() => { throw new Error('it did not begin outside'); });
+  assert(await page.$eval('#place', p => p.textContent) === 'Rain, and a rainbow!', 'nothing says so');
+  assert(await page.$$eval('#hud button', all => !all.some(b => b.offsetHeight && /rain|weather/i.test(b.textContent))), 'the weather has a button outside');
+  await press('globe-2', 'Stop the rain');
+  const { on, left } = await saved('arcadeTown_weather');
+  assert(on === null && left.rain > 500, 'stopping it lost the time: ' + JSON.stringify(left));
+  await press('globe-2', 'Let it rain');
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  assert(await page.evaluate(() => arcadeTown.weather.now()) === 'rain' && (await saved('prize_saves')).spent === 2, 'a closed page lost it, or it was paid twice');
+  await page.evaluate(() => { while (arcadeTown.weather.minutes('rain') > 0 && arcadeTown.weather.tick(1) !== 'over'); });
+  await page.evaluate(() => { localStorage.setItem('prize_saves', '{"spent":99999}'); });
+  await standAt(page, 'globe-3');
+  await page.waitForFunction(() => /not enough tickets/.test(document.getElementById('play-name').textContent), { timeout: 5000 });
+  await page.evaluate(() => { for (const key of ['prize_saves', 'arcadeTown_weather', 'durak_wins']) localStorage.removeItem(key); });
+});
+
 await test('town: the board and the mini map open the map, a place takes you there, and the mini map can be off', async page => {
   await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
   await page.goto(TOWN, { waitUntil: 'load' });
@@ -3957,6 +3992,9 @@ await test('town: in VR the Wardrobe and the Workshop change things without leav
   await goTo('theme-6');
   await press('play');
   assert((await saved('arcadeTown_style')).trees === 'lollipop', 'the theme was not saved');
+  await goTo('globe-1');
+  await press('play');
+  assert(await page.evaluate(() => arcadeTown.weather.now()) === 'snow', 'the globe does not work in VR');
   await goTo('bench');
   await press('play');
   await press('tab parts');

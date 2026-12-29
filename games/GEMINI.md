@@ -115,6 +115,7 @@ A new key gets a row here and an entry in `SAVES` (`shared/saves.js`), under the
 | `arcadeTown_tableHeight` | 3D town | number | Meters you moved the VR card table up or down |
 | `arcadeTown_picks` | 3D town | JSON `{[pick]: time}` | The golden guitar picks you have found (`PICKS` in `shared/3d/town.js`) |
 | `arcadeTown_cellar` | 3D town | JSON `{won, best}` | When you first opened the chest at the end of the cellar, and your fastest time in seconds |
+| `arcadeTown_weather` | 3D town | JSON `{on, left: {[weather]: seconds}}` | The special weather that is on, and the seconds outside left of each (`shared/3d/weather.js`) |
 | `arcadeTown_muted` | 3D town | `'true'`\|`'false'` | Sound effects off (on until the player turns them off) |
 | `arcadeTown_thumb` | 3D town | `on` / `off` | Whether the right thumb looks around on a touch screen; on until switched off |
 | `arcadeTown_minimap` | 3D town | `on` / `off` | Whether the mini map shows; on until switched off |

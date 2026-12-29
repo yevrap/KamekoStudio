@@ -3,7 +3,7 @@
 
 ## Boosts for more games (2026-12-29)
 
-Yev: "the boosts can be per game. like special items that are powerful in the games. or change the game play in an interesting way", and "special weather on a timer". The dungeon's four came first (p3-61). Next, if they are fun: timed weather in the town, then items for one other game. Rules: [tickets and prizes](prizes.md).
+Yev: "the boosts can be per game. like special items that are powerful in the games. or change the game play in an interesting way", and "special weather on a timer". The dungeon's four came first (p3-61). Timed weather in the town came next (p3-64). After that, if the dungeon's are fun: items for one other game. Rules: [tickets and prizes](prizes.md).
 
 ## Inbox
 

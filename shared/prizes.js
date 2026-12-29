@@ -68,6 +68,14 @@ export const BOOSTS = [
   boost('cellar', 'side', 'friend', 'Goo friend', 'Fights beside you', 'you have 3 hearts, not 5'),
   boost('cellar', 'side', 'jar', 'Bubble jar', 'Every third hit sends off a bubble', 'red jars give 1 heart, not 2')
 ];
+// The same for the town: ten minutes of special weather. A globe in the Workshop has each one, and
+// shared/3d/weather.js keeps the time. start and stop are what the button there says.
+const weather = (id, name, about, start, stop, began, over) => ({ id, name, about, start, stop, began, over, price: 2 });
+export const WEATHERS = [
+  weather('snow', 'Snowfall', 'Thick snow, and it lies on everything', 'Let it snow', 'Stop the snow', 'It’s snowing!', 'The snow has melted.'),
+  weather('rain', 'Sun shower', 'Warm rain and a rainbow', 'Let it rain', 'Stop the rain', 'Rain, and a rainbow!', 'The rain is over.'),
+  weather('stars', 'Falling stars', 'Night comes, and some land near you', 'Let the stars fall', 'Stop the stars', 'The stars are falling!', 'The last star has fallen.')
+];
 export const findBoost = (game, id) => BOOSTS.find(b => b.game === game && b.id === id) || null;
 
 export const SKIES = PRIZES.filter(p => p.field === 'sky');
@@ -160,6 +168,13 @@ export function beginRun(game, boosts, storage = localStorage) {
   saves.spent += sum(boosts.map(b => b.price));
   saves.runs = { ...saves.runs, [game]: boosts.map(b => b.id) };
   write(storage, saves);
+}
+/** Uses up tickets for something that isn't a run. False when you don't have that many. */
+export function spend(price, storage = localStorage, now = new Date()) {
+  if (tickets(storage, now) < price) return false;
+  const saves = read(storage);
+  saves.spent += price;
+  return write(storage, saves);
 }
 export function endRun(game, storage = localStorage) {
   if (!boostsOf(game, storage).length) return;

@@ -1,11 +1,15 @@
 {
-  "version": 182,
+  "version": 183,
   "buildDate": "2026-12-29",
-  "timestamp": 1798571054377,
+  "timestamp": 1798571993921,
   "news": [
     {
-      "version": 182,
+      "version": 183,
       "text": "Typing your name no longer zooms the page"
+    },
+    {
+      "version": 182,
+      "text": "Special weather for the town: snow, a rainbow or falling stars, in the Workshop"
     },
     {
       "version": 181,
@@ -38,10 +42,6 @@
     {
       "version": 174,
       "text": "A night sky in Line Up, Drop & Merge and Block Fall: every level you finish lights a star"
-    },
-    {
-      "version": 173,
-      "text": "The 3D town on a phone: the right thumb looks around while the left one walks"
     }
   ]
 }

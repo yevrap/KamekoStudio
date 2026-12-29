@@ -49,6 +49,18 @@ Yev, 2026-12-29: "there should be something consumable i can buy. maybe boosts t
 
 The price is low because tickets come only from levels and medals: a season level is worth five. The list is `BOOSTS` in `shared/prizes.js`, with `beginRun()` and `endRun()` for a game to call.
 
+## Weather for the town
+
+Yev, 2026-12-29: "there should be something consumable i can buy. maybe ... special weather on a timer". Three globes stand in the Workshop: Snowfall, which lies on everything, Sun shower, with a rainbow, and Falling stars, some of which land near you. Each is 2 tickets for ten minutes. All of this is Claude's proposal (p3-64).
+
+- **In the Workshop only,** where everything about the town is changed. Outside there is no button and no clock, only a line when it begins and ends. Yev, the same day: "Less is more".
+- **Only time outside in the town counts.** Games, rooms, menus and a closed page use up none of it.
+- **Stop it and go on later.** The globe keeps the minutes that are left, and says how many.
+- **Paid when you walk out into it.** Until then it can be put back.
+- **The free snow stays free.** Snow in the Workshop's "In the air" and the Snow theme are as they were.
+
+The list is `WEATHERS` in `shared/prizes.js`. What each does to the colors, and the time, are in `shared/3d/weather.js`; the drops and flakes in `air.js`; the rainbow and the stars in `weather-sky.js`; the globes in `shops.js`.
+
 ## Changing it
 
 `PRIZES` in `shared/prizes.js` lists everything; `tests/prizes.test.mjs` checks each one can be drawn and that every season has its two. `people.js` in `shared/3d/` draws what you wear, `pieces.js` the decorations, `air.js` what drifts by, and `shared/settings.css` the skies. What tickets are worth is in `shared/season.js`: `LEVEL_TICKETS` and `MEDALS`. The prices were chosen by counting what can be earned, not from play, so expect to tune them.

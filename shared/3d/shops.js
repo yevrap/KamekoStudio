@@ -3,6 +3,7 @@
 import * as THREE from '../vendor/three-r185/three.module.min.js';
 import { COLOR, paint, shapes } from './paint.js';
 import { ROOMS, STATIONS } from './town.js';
+import { WEATHERS } from '../prizes.js';
 import { OUTFITS } from './look.js';
 import { THEMES } from './style.js';
 import { makePerson } from './people.js';
@@ -153,13 +154,46 @@ function miniTown(style, lamp) {
     return s.mesh(lamp, false);
 }
 
+// A glass globe with a little weather in it.
+const glass = new THREE.MeshBasicMaterial({ color: 0xcdefff, transparent: true, opacity: 0.2, depthWrite: false });
+function makeGlobe(id, lamp) {
+    const s = shapes(), globe = new THREE.Group(), night = id === 'stars';
+    s.add(night ? COLOR.violet : COLOR.leaf, new THREE.SphereGeometry(0.36, 24, 8, 0, Math.PI * 2, Math.PI * 0.62, Math.PI * 0.38));
+    s.tube(night ? COLOR.violet : id === 'snow' ? COLOR.white : COLOR.leaf, 0.335, 0.335, 0.02, 0, -0.13, 0, 28);
+    if (id === 'snow') {
+        for (const [i, r] of [0.13, 0.1, 0.065].entries()) s.add(i ? COLOR.leafDark : COLOR.teal, new THREE.ConeGeometry(r, 0.13, 12).translate(0, -0.03 + i * 0.09, 0));
+        for (let i = 0; i < 22; i++) s.ball(COLOR.white, 0.017, Math.sin(i * 2.4) * (0.1 + i % 4 * 0.05), -0.08 + i * 0.016, Math.cos(i * 2.4) * (0.1 + i % 4 * 0.05));
+    } else if (id === 'rain') {
+        [COLOR.rose, COLOR.gold, COLOR.mint, 0x4a8df0].forEach((color, i) => s.add(color, new THREE.TorusGeometry(0.25 - i * 0.03, 0.016, 6, 24, Math.PI).translate(0, -0.12, 0)));
+        for (const [x, y, r] of [[-0.09, 0.17, 0.07], [0, 0.2, 0.09], [0.1, 0.17, 0.07]]) s.ball(COLOR.white, r, x, y, 0.08);
+        for (const [x, y] of [[-0.1, 0.05], [0, 0.02], [0.1, 0.06], [-0.05, -0.05], [0.06, -0.06]]) s.box(COLOR.water, 0.012, 0.05, 0.012, x, y, 0.1);
+    } else {
+        for (let i = 0; i < 9; i++) {
+            const a = i * 2.4, r = 0.08 + i % 3 * 0.08;
+            s.add(i % 3 ? COLOR.gold : COLOR.white, new THREE.OctahedronGeometry(i % 3 ? 0.032 : 0.05).translate(Math.sin(a) * r, -0.02 + i * 0.03, Math.cos(a) * r));
+        }
+    }
+    const inner = s.mesh(lamp, false), ball = new THREE.Mesh(new THREE.SphereGeometry(0.38, 28, 18), glass);
+    globe.add(inner, ball);
+    globe.userData.inner = inner;
+    return globe;
+}
+
 function buildWorkshop(lamp) {
     const { s, front } = shell(0x3f8f8d, COLOR.plum, 0);
+    const globes = {};
     const room = new THREE.Group(), tables = STATIONS.filter(t => t.room === 'workshop' && !t.name.endsWith('out'));
     s.box(COLOR.wood, 12.6, 0.1, 1.5, 0, 0.8, -1.7).box(COLOR.plum, 12.4, 0.75, 1.2, 0, 0.38, -1.75);
     for (const { name, x: at, z, r } of tables) {
-        const x = at - ROOMS.workshop.x, theme = Object.values(THEMES)[Number(name.split(' ')[1]) - 1];
+        const [kind, n] = name.split(' '), x = at - ROOMS.workshop.x, theme = kind === 'theme' && Object.values(THEMES)[n - 1];
         if (r) s.tube(COLOR.wood, r + 0.02, r + 0.02, 0.1, x, 0.8, z, 32).tube(COLOR.plum, 0.12, 0.3, 0.76, x, 0.38, z, 16);
+        if (kind === 'globe') {
+            const { id } = WEATHERS[n - 1], globe = globes[id] = makeGlobe(id, lamp);
+            s.tube(COLOR.plum, 0.24, 0.32, 0.12, x, 0.9, z, 24).tube(COLOR.gold, 0.25, 0.25, 0.03, x, 0.96, z, 24);
+            globe.position.set(x, 1.26, z);
+            globe.rotation.y = -Math.PI / 4;
+            room.add(globe);
+        }
         if (!theme) continue;
         const model = miniTown(theme, lamp);
         model.position.set(x, 0.85, z);
@@ -173,7 +207,10 @@ function buildWorkshop(lamp) {
     // The town as it is now, on the bench in the middle.
     const bench = STATIONS.find(t => t.name === 'bench');
     let now = null;
-    return { room, s, front, lamplit: [lamp], setStyle(style) {
+    return { room, s, front, lamplit: [lamp], stir(id, dt) {
+        // The globe whose weather is on goes round.
+        if (id) globes[id].userData.inner.rotation.y += dt * 0.9;
+    }, setStyle(style) {
         if (now) {
             room.remove(now);
             now.geometry.dispose();
