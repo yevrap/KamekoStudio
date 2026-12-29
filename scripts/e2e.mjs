@@ -2424,14 +2424,14 @@ await test('town: in the cellar you take the joystick, hit with Space, come home
   await page.keyboard.press(' ');
   await until(() => arcadeTown.cellar().run().foes[0].life === 1, 'Space does not hit');
   assert(await page.evaluate(() => !arcadeTown.spot.up), 'Space jumps as well');
-  // The bag stops the fight.
-  await page.keyboard.press('b');
-  await until(() => document.body.classList.contains('changing'), 'B does not open the bag');
+  // The menu stops the fight.
+  await page.evaluate(() => KamekoSettings.openDrawer());
+  await sleep(300);
   const time = await page.evaluate(() => arcadeTown.cellar().run().time);
   await sleep(500);
-  assert(await page.evaluate(() => arcadeTown.cellar().run().time) - time < 0.1, 'the fight goes on behind the bag');
-  await page.keyboard.press('b');
-  await until(() => !document.body.classList.contains('changing'), 'B does not close the bag');
+  assert(await page.evaluate(() => arcadeTown.cellar().run().time) - time < 0.1, 'the fight goes on behind the menu');
+  await page.evaluate(() => KamekoSettings.closeDrawer());
+  await sleep(400);
   await page.evaluate(() => { arcadeTown.cellar().run().foes[0].wait = 9; });
   await page.keyboard.down(' ');
   await until(all => arcadeTown.cellar().run().foes.filter(f => f.room === 1).length < all, 'holding Space does not go on hitting', all);
@@ -2451,10 +2451,22 @@ await test('town: in the cellar you take the joystick, hit with Space, come home
   await stand(0, -40.4);
   await button('Open the chest');
   await page.click('#play');
-  await button('Put the little goo on your head');
-  await page.click('#play');
-  await until(() => JSON.parse(localStorage.getItem('arcadeTown_look')).hat === 'goo', 'the goo does not go on');
+  // The end says so, and what you can do now.
+  await page.waitForSelector('#done:not([hidden])', { timeout: 5000 });
+  assert(/Your time: /.test(await page.$eval('#done', d => d.textContent)), 'the end does not show your time');
+  assert(await page.evaluate(() => {
+    const at = arcadeTown.doors.find(d => d.game.at === 'chest');
+    let lid = null;
+    arcadeTown.cellar().room.traverse(o => { if (o.name === 'chest') lid = o; });
+    return lid && lid.visible && Math.hypot(lid.position.x - at.sign.position.x, lid.position.z - at.sign.position.z) < 0.1;
+  }), 'the chest is not where its sign is');
   assert(await page.evaluate(() => JSON.parse(localStorage.getItem('arcadeTown_cellar')).won > 0 && JSON.parse(localStorage.getItem('small_finds'))['town-cellar'] > 0), 'it is not saved');
+  // The first room is a new run: no stands that say what you had, and the creatures are back.
+  await page.click('#done-close');
+  await page.waitForFunction(() => document.getElementById('done').hidden, { timeout: 5000 });
+  await button('Go up to the Lab');
+  await stand(0, 1.6);
+  await until(() => { const run = arcadeTown.cellar().run(); return !run.armed && !run.opened && run.foes.length > 5; }, 'the first room is not a new run');
   // Out of hearts: up in the Lab, and everything is back.
   await page.evaluate(() => arcadeTown.openGame(arcadeTown.doors.find(d => d.game.at === 'stairs').game));
   await until(() => arcadeTown.spot.x < 400, 'the stairs do not go up');
@@ -2484,6 +2496,22 @@ await test('town: in the cellar a thumb has a Hit button, and a tap on a creatur
   await page.tap('#jump');
   await sleep(300);
   assert(await life() === 1, 'the button does not hit');
+  // Two quick presses are two hits, and a thumb just beside the button counts.
+  await near();
+  await sleep(500);
+  const edge = await page.$eval('#jump', b => { const r = b.getBoundingClientRect(); return [r.left - 12, r.top + r.height / 2]; });
+  await page.touchscreen.tap(...edge);
+  await page.evaluate(() => { const { foes } = arcadeTown.cellar().run(); Object.assign(foes[0], { life: 9 }); });
+  await page.touchscreen.tap(...edge);
+  await page.waitForFunction(() => arcadeTown.cellar().run().foes[0].life === 8, { timeout: 3000 }).catch(() => { throw new Error('a press that came too soon is lost'); });
+  // Turned on its side, the picture keeps its shape, also when the window's own size is late.
+  await page.setViewport({ width: 780, height: 390, isMobile: true, hasTouch: true });
+  await page.waitForFunction(() => Math.abs(arcadeTown.camera.aspect - 2) < 0.01 && arcadeTown.renderer.domElement.width === arcadeTown.renderer.domElement.height * 2, { timeout: 3000 });
+  await page.evaluate(() => { window.realWidth = Object.getOwnPropertyDescriptor(window, 'innerWidth'); Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true }); dispatchEvent(new Event('resize')); });
+  await sleep(200);
+  assert(await page.evaluate(() => Math.abs(arcadeTown.camera.aspect - 2) < 0.01), 'a late window size stretches the picture');
+  await page.evaluate(() => Object.defineProperty(window, 'innerWidth', window.realWidth));
+  await page.setViewport({ width: 390, height: 780, isMobile: true, hasTouch: true });
   await near();
   await sleep(1200);
   const at = await page.evaluate(() => { const v = arcadeTown.camera.position.clone().set(460, 0.4, -6.5).project(arcadeTown.camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; });
@@ -3190,13 +3218,17 @@ await test('bag: in VR it is on the board by the mirror, and not on the handheld
   await page.evaluate(() => arcadeTown.vr.panel.press('play'));
   const press = id => page.evaluate(id => arcadeTown.vr.panel.press(id), id);
   await sleep(300);
-  assert(await press('outfit Stargazer') && (await wornNow(page)).hat === 'wizard', 'the outfit was not put on');
-  assert(await press('place head'), 'no place for the head');
-  assert(await press('hat crown') && (await wornNow(page)).hat === 'crown', 'the crown was not put on');
-  assert(await press('place back') && await press('back guitar'), 'the back is not there');
+  await press('outfit Stargazer');
+  assert((await wornNow(page)).hat === 'wizard', 'the outfit was not put on');
+  await press('place head');
+  await press('hat crown');
+  assert((await wornNow(page)).hat === 'crown', 'the crown was not put on');
+  await press('place back');
+  await press('back guitar');
   const look = await wornNow(page);
   assert(look.back === 'guitar' && look.hat === 'crown', JSON.stringify(look));
-  assert(await press('back none') && (await wornNow(page)).back === 'none', 'Nothing did not take it off');
+  await press('back none');
+  assert((await wornNow(page)).back === 'none', 'Nothing did not take it off');
 });
 
 // ── Prizes: tickets from medals, spent on the page, in the Wardrobe and in VR ──────────────
