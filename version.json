@@ -1,8 +1,12 @@
 {
-  "version": 183,
+  "version": 184,
   "buildDate": "2026-12-29",
-  "timestamp": 1798571993921,
+  "timestamp": 1798580483999,
   "news": [
+    {
+      "version": 184,
+      "text": "Holding Jump on an iPhone no longer brings up the magnifier"
+    },
     {
       "version": 183,
       "text": "Typing your name no longer zooms the page"
@@ -38,10 +42,6 @@
     {
       "version": 175,
       "text": "Line Up is clearer: line up three to pop the squares under them, and pop them all"
-    },
-    {
-      "version": 174,
-      "text": "A night sky in Line Up, Drop & Merge and Block Fall: every level you finish lights a star"
     }
   ]
 }

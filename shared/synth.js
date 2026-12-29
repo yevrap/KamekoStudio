@@ -26,7 +26,7 @@ export function createSynth(muteKey) {
         const unlock = () => {
             if (!muted && context() && ctx.state !== 'running') ctx.resume().catch(() => {});
         };
-        for (const type of ['pointerup', 'click', 'keydown']) document.addEventListener(type, unlock, true);
+        for (const type of ['pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(type, unlock, true);
     }
 
     // One decaying oscillator note.

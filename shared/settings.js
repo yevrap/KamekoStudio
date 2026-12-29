@@ -1406,6 +1406,22 @@ if (window.parent !== window) {
     openFromLink();
   }
 
+  // An iPhone answers a held finger, or a tap and then a hold, with its text magnifier, whatever
+  // user-select says. Only cancelling the touch stops it. That cancels the click and :active too,
+  // so data-hold is for what works on pointerdown, and it reads "down" while a finger is on it.
+  document.addEventListener('touchstart', function (e) {
+    const held = e.target.closest && e.target.closest('[data-hold]');
+    if (!held) return;
+    if (e.cancelable) e.preventDefault();
+    held.dataset.hold = 'down';
+  }, { capture: true, passive: false });
+  for (const type of ['touchend', 'touchcancel']) {
+    document.addEventListener(type, function (e) {
+      const held = e.target.closest && e.target.closest('[data-hold]');
+      if (held && ![...e.touches].some(function (t) { return held.contains(t.target); })) held.dataset.hold = '';
+    }, true);
+  }
+
   // Pressing a link or picture and drifting a little starts the browser's own
   // drag, which swallows the click. A headset controller always drifts a little.
   document.addEventListener('dragstart', function (e) {
