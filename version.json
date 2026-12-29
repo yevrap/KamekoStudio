@@ -1,8 +1,12 @@
 {
-  "version": 181,
+  "version": 182,
   "buildDate": "2026-12-29",
-  "timestamp": 1798569929550,
+  "timestamp": 1798571054377,
   "news": [
+    {
+      "version": 182,
+      "text": "Typing your name no longer zooms the page"
+    },
     {
       "version": 181,
       "text": "The 3D town is tidier: you get dressed in the Wardrobe house, and then go out"
@@ -38,10 +42,6 @@
     {
       "version": 173,
       "text": "The 3D town on a phone: the right thumb looks around while the left one walks"
-    },
-    {
-      "version": 172,
-      "text": "Block Fall and Drop & Merge show how far along the level is"
     }
   ]
 }

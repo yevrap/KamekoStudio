@@ -214,6 +214,19 @@ for (const [pagePath, start] of Object.entries(CHROME_PAGES)) {
   });
 }
 
+await test('no page is wider than a phone, also while you type your name (p1-105)', async page => {
+  for (const width of [320, 375, 393]) {
+    await page.setViewport({ width, height: 760, isMobile: true, hasTouch: true });
+    for (const pagePath of [...Object.keys(CHROME_PAGES), '/stats.html', '/medals.html', '/prizes.html', '/season.html', '/drafts/']) {
+      await page.goto(base + pagePath, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#settings-hamburger-btn');
+      if (pagePath === '/stats.html') await page.tap('#rename');
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      assert(wide <= width, pagePath + ' is ' + wide + ' wide on a ' + width + ' phone');
+    }
+  }
+});
+
 await test('menu: the icon sits in the middle of its button, ✕ takes its place, and Escape closes it (p1-80)', async page => {
   await page.setViewport({ width: 390, height: 844 });
   const middle = sel => page.evaluate(s => {

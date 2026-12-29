@@ -1,6 +1,9 @@
 /* settings.css — the ☰ menu and everything it opens, on every page.
    Colors: docs/planning/art-direction.md */
 
+/* Two quick taps never zoom the page. No weight, so a page's own rule wins. */
+:where(*) { touch-action: manipulation; }
+
 /* ─── ☰ button ───
    Same spot and size everywhere. A page with a top bar of another height sets
    --menu-top (and rarely --menu-left) on :root to line it up. */
