@@ -1,8 +1,12 @@
 {
-  "version": 177,
+  "version": 178,
   "buildDate": "2026-12-29",
-  "timestamp": 1798522088786,
+  "timestamp": 1798566588079,
   "news": [
+    {
+      "version": 178,
+      "text": "new ways to fight in the dungeon under the Lab: a hammer, a yo-yo, a goo friend and a bubble jar"
+    },
     {
       "version": 177,
       "text": "Block Fall shows that shapes turn, goals are pictures, and Drop & Merge counts the circles already in the jar"
@@ -38,10 +42,6 @@
     {
       "version": 169,
       "text": "Hidden Object: clear a house of six rooms, with a list in each and an end."
-    },
-    {
-      "version": 168,
-      "text": "Line Up shows how far along the level is"
     }
   ]
 }
