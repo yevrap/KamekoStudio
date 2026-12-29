@@ -198,6 +198,8 @@
             draw();
         });
 
+        window.addEventListener('DOMContentLoaded', () => window.KamekoSettings?.registerBack({ steps: [() => !$('naming').hidden && (() => { $('naming').hidden = true; })] }));
+
         /* ── A picture to share ───────────────────────── */
 
         const say = text => { $('said').textContent = text; };

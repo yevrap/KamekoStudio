@@ -1508,7 +1508,6 @@ await test('town: the Wardrobe changes your look, saves it, and Back closes it',
   assert(look.hair === 'curls' && look.back === 'guitar', 'saved ' + JSON.stringify(look));
 
   const spot = await page.evaluate(() => ({ ...arcadeTown.spot }));
-  await page.touchscreen.tap(60, 300);
   await page.keyboard.press('d');
   await sleep(500);
   assert(JSON.stringify(await page.evaluate(() => arcadeTown.spot)) === JSON.stringify(spot), 'you walk away while changing');
@@ -2896,6 +2895,165 @@ await test('back: in VR a Lab game goes back to the Lab, and the Lab to the town
   await sleep(500);
   await press('#ks-back');
   await page.waitForFunction(() => !arcadeTown.screen(), { timeout: 5000 });
+});
+
+// ── Closing what is open: Esc, a tap outside, and Android's back gesture ─────────────────────
+
+const menuIsOpen = page => page.evaluate(() => document.getElementById('settings-overlay').classList.contains('open'));
+const seen = (page, sel) => page.evaluate(s => Boolean(document.querySelector(s)?.checkVisibility({ opacityProperty: true, visibilityProperty: true })), sel);
+const esc = async page => { await page.keyboard.press('Escape'); await sleep(400); };
+
+await test('close: Esc closes the ☰ menu, a panel and a medal, and never leaves the page', async page => {
+  await page.goto(base + '/medals.html', { waitUntil: 'load' });
+  await page.waitForSelector('[data-id="durak"]');
+  await page.click('#settings-hamburger-btn');
+  await sleep(300);
+  await page.evaluate(() => document.activeElement.blur());      // a click on bare panel does this
+  await esc(page);
+  assert(!await menuIsOpen(page), 'the menu stayed open');
+  await page.evaluate(() => KamekoSettings.openInstall());
+  await page.waitForSelector('#ks-install[open]');
+  await esc(page);
+  assert(await page.$('#ks-install[open]') === null, 'the install panel stayed open');
+  await page.click('[data-id="durak"]');
+  await esc(page);
+  assert(!await page.evaluate(() => document.getElementById('one').open), 'the medal stayed open');
+  await esc(page);
+  assert(new URL(page.url()).pathname === '/medals.html', 'Esc left the page');
+});
+
+// slug, what opens it, what is open then, and what opens on top of that
+for (const [slug, begin, open, shown] of [
+  ['durak', '#btn-play', () => document.getElementById('rules-overlay').classList.remove('hidden'), '#btn-close-rules'],
+  ['tysiacha', '#setup-play', () => document.getElementById('btn-log').onclick(), '#lg-close-top'],
+  ['maze-warden', '#howtoCloseBtn', () => document.getElementById('helpBtn').click(), '#howtoCloseBtn'],
+  ['pachinko-bazaar', '#btn-start', () => document.getElementById('btn-help').click(), '#btn-start'],
+  ['keypad-quest', '#btn-play', () => document.getElementById('btn-help').click(), '#btn-help-close'],
+  ['line-up', null, () => document.getElementById('week').click(), '.over button'],
+  ['black-hole-in-one', '#modeEndless', () => KamekoSettings.describe().actions.find(a => a.id === 'help').act(), '#howto-close']
+]) {
+  await test(`close: in ${slug} one Esc closes the menu, one the card, and the run goes on`, async page => {
+    await page.setViewport({ width: 390, height: 844 });
+    await page.goto(base + `/games/${slug}/`, { waitUntil: 'load' });
+    await sleep(500);
+    await esc(page);
+    if (begin) await page.click(begin);
+    await sleep(500);
+    const playing = () => page.evaluate(() => KamekoSettings.describe().actions.some(a => a.id === 'restart'));
+    await page.evaluate(open);
+    await sleep(400);
+    assert(await seen(page, shown), 'nothing opened');
+    await page.evaluate(() => KamekoSettings.openDrawer());
+    await sleep(300);
+    await esc(page);
+    assert(!await menuIsOpen(page) && await seen(page, shown), 'the first Esc did not close just the menu');
+    await esc(page);
+    assert(!await seen(page, shown), 'the card stayed open');
+    await esc(page);
+    assert(await playing() && new URL(page.url()).pathname === `/games/${slug}/`, 'Esc ended the run');
+  });
+}
+
+await test('close: on a phone a tap outside closes a card, and does not press what is behind it', async page => {
+  await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
+  await page.goto(base + '/', { waitUntil: 'load' });
+  await sleep(300);
+  await page.evaluate(() => KamekoSettings.openInstall());
+  await page.waitForSelector('#ks-install[open]');
+  const box = await page.$eval('#ks-install', d => d.getBoundingClientRect().toJSON());
+  await page.touchscreen.tap(box.x + 8, box.y + 8);
+  await sleep(200);
+  assert(await page.$('#ks-install[open]'), 'a tap on its edge closed it');
+  await page.touchscreen.tap(195, Math.min(840, box.bottom + 8));
+  await sleep(500);
+  assert(await page.$('#ks-install[open]') === null && new URL(page.url()).pathname === '/', 'a tap outside did not just close it');
+
+  await page.goto(base + '/games/materials-run/', { waitUntil: 'load' });
+  await page.tap('#howto-button');
+  await sleep(400);
+  const panel = await page.$eval('#howto-panel', d => d.getBoundingClientRect().toJSON());
+  await page.touchscreen.tap(195, panel.y + 30);
+  await sleep(300);
+  assert(await seen(page, '#close-howto-button'), 'a tap on the card closed it');
+  await page.touchscreen.tap(195, panel.bottom + 20);
+  await sleep(500);
+  assert(!await seen(page, '#close-howto-button') && await seen(page, '#howto-button'), 'a tap below the card did not just close it');
+});
+
+await test('close: in the town Esc and a tap beside the choices close them, a drag does not', async page => {
+  await page.setViewport({ width: 390, height: 844 });
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  await page.click('#mini');
+  await page.waitForSelector('#map', { visible: true });
+  await esc(page);
+  assert(!await seen(page, '#map'), 'the map stayed open');
+  const wardrobe = async () => {
+    await page.evaluate(() => { KamekoSettings.openDrawer(); document.getElementById('town-wardrobe').click(); });
+    await page.waitForSelector('#customize', { visible: true });
+    await sleep(500);
+  };
+  await wardrobe();
+  await esc(page);
+  assert(!await seen(page, '#customize'), 'Esc did not close the Wardrobe');
+  await wardrobe();
+  await page.mouse.move(150, 200);
+  await page.mouse.down();
+  await page.mouse.move(240, 200, { steps: 5 });
+  await page.mouse.up();
+  await sleep(400);
+  assert(await seen(page, '#customize'), 'turning round closed the Wardrobe');
+  await page.mouse.click(150, 200);
+  await sleep(500);
+  assert(!await seen(page, '#customize'), 'a tap beside the choices did not close them');
+  const before = await page.evaluate(() => ({ x: arcadeTown.spot.x, z: arcadeTown.spot.z }));
+  await esc(page);
+  const after = await page.evaluate(() => ({ x: arcadeTown.spot.x, z: arcadeTown.spot.z }));
+  assert(JSON.stringify(before) === JSON.stringify(after) && new URL(page.url()).pathname === '/3d.html', 'Esc moved you with nothing open');
+});
+
+await test('close: over the town Esc closes the game’s cards, then the game, but not one you are playing', async page => {
+  await page.setViewport({ width: 1100, height: 800 });
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  const open = async slug => {
+    await page.evaluate(s => arcadeTown.openGame(arcadeTown.doors.find(d => d.game.slug === s).game), slug);
+    const frame = await (await page.waitForSelector('#game-layer iframe', { visible: true })).contentFrame();
+    await frame.waitForFunction(() => window.KamekoSettings && document.getElementById('settings-overlay'));
+    await sleep(500);
+    return frame;
+  };
+  const isOver = () => page.evaluate(() => !document.getElementById('game-layer').hidden);
+  await open('medals');
+  await esc(page);
+  assert(!await isOver(), 'the medals stayed open');
+  const frame = await open('durak');
+  await frame.evaluate(() => document.getElementById('rules-overlay').classList.remove('hidden'));
+  await page.evaluate(() => document.getElementById('game-close').focus());      // the keyboard is with the town
+  await sleep(400);
+  await esc(page);
+  assert(await isOver() && !await frame.evaluate(() => document.getElementById('btn-close-rules').checkVisibility({ opacityProperty: true, visibilityProperty: true })), 'Esc did not close just the rules');
+  await frame.click('#btn-play');
+  await sleep(500);
+  await esc(page);
+  assert(await isOver(), 'Esc threw the match away');
+  await frame.evaluate(() => KamekoSettings.describe().actions.find(a => a.id === 'setup').act());
+  await sleep(100);
+  await frame.evaluate(() => { const a = KamekoSettings.describe().actions.find(a => a.id === 'setup'); if (a) a.act(); });
+  await sleep(500);
+  await esc(page);
+  assert(!await isOver(), 'the game’s start screen stayed open');
+});
+
+await test('close: Android’s back gesture closes what is open', async page => {
+  await page.evaluateOnNewDocument(() => { const Real = window.CloseWatcher; window.CloseWatcher = class extends Real { constructor() { super(); window.lastWatcher = this; } }; });
+  await page.goto(base + '/games/materials-run/', { waitUntil: 'load' });
+  await page.click('#howto-button');
+  await page.waitForFunction(() => window.lastWatcher, { timeout: 3000 });
+  await page.evaluate(() => lastWatcher.requestClose());
+  await sleep(500);
+  assert(!await seen(page, '#close-howto-button'), 'the card stayed open');
+  assert(new URL(page.url()).pathname === '/games/materials-run/', 'it left the page');
 });
 
 // ── Your stats: stats.html, the ☰ menu, and the handheld menu in VR ─────────────────────

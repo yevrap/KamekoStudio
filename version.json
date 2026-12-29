@@ -1,8 +1,20 @@
 {
-  "version": 159,
+  "version": 162,
   "buildDate": "2026-12-29",
-  "timestamp": 1798506298348,
+  "timestamp": 1798508181681,
   "news": [
+    {
+      "version": 162,
+      "text": "The Lab is a room in Arcade Town now: every prototype has a machine there, and there is a locked door"
+    },
+    {
+      "version": 161,
+      "text": "Golden wings: find all seven golden picks in the town and fly. And E, or A on a controller, uses what you stand at"
+    },
+    {
+      "version": 160,
+      "text": "Esc, or a tap outside, closes whatever is open"
+    },
     {
       "version": 159,
       "text": "Your bag: see what you wear and change it, in the town or from the menu"
@@ -30,18 +42,6 @@
     {
       "version": 152,
       "text": "Little surprises in the town: toss a coin in the fountain, and touch other things too"
-    },
-    {
-      "version": 151,
-      "text": "small surprises in the games, and River Run counts its bubbles"
-    },
-    {
-      "version": 150,
-      "text": "Tickets and prizes: earn them with levels and medals, dress up your character and town"
-    },
-    {
-      "version": 149,
-      "text": "a Back button on every page, and a way out everywhere in VR"
     }
   ]
 }

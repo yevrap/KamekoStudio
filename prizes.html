@@ -335,7 +335,6 @@
         const shut = () => { if ($('one').open) window.top === window ? history.back() : close(); };
         $('shut').addEventListener('click', shut);
         $('one').addEventListener('cancel', e => { e.preventDefault(); shut(); });
-        $('one').addEventListener('click', e => { if (e.target === $('one')) shut(); });
         addEventListener('popstate', close);
 
         draw();

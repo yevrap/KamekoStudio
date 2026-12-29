@@ -448,7 +448,7 @@ const running = () => S.phase !== 'menu' && !S.menuOpen;
 window.KamekoSettings?.registerGame({
     playing: running,
     // Over a round, the menu closes and you are back in it.
-    back: { steps: ['#mm-close', '#mapSizeBack', () => S.phase !== 'menu' && (leaveMenu(), true)] },
+    back: { pages: ['#mm-close', '#mapSizeBack', () => S.menuOpen && leaveMenu, '#eo-close', '#sm-close', '#ts-close', '#ro-dismiss'] },
     // In the Map Maker a restart would throw the map away.
     get restart() { return S.mode === 'editor' ? null : doRestart; },
     setup: () => openGameMenu('play'),

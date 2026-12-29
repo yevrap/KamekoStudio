@@ -413,6 +413,8 @@ window.addEventListener('settingsClosed', () => {
 
 window.KamekoSettings?.registerGame({
     playing: () => state.mode !== 'howto' && state.mode !== 'over',
+    // The help is the start card too, and Back leaves from there.
+    back: { steps: [() => state.mode !== 'howto' && !$('howto').classList.contains('hidden') && (() => $('btn-start').click()), '#btn-keep', '#btn-resume'] },
     restart,
     restartHint: 'From round 1, with an empty bag',
     help: openHelp

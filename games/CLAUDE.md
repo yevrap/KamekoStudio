@@ -76,7 +76,7 @@ Single-file older games (`game.js`) are acceptable until they grow unwieldy. `ga
 - **`touch-action: none`** on interactive elements to prevent scroll hijacking
 - **`position: fixed`** for full-screen overlays (start, game over, win screens)
 - **Light/dark theme** via `body.dark-mode` class + CSS custom properties, persisted in localStorage
-- **No back-navigation** — games have internal menu screens; users use the browser back button or ☰ → Home
+- **Back, Esc and a tap outside** come from `shared/settings.js`: list every card and screen that opens in `registerGame`'s `back` (`shared/CLAUDE.md`, *Back*)
 - **All scores** stored in localStorage; no server communication
 
 

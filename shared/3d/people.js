@@ -83,7 +83,8 @@ export function makeThing(choices, key) {
         thing.add(mesh);
     };
     const all = shapes();
-    if (key === 'legs') for (const side of [-1, 1]) part(drawLeg(shapes(), look), side * legOut);
+    if (key === 'back' && look.back === 'skywings') for (const side of [-1, 1]) part(featherWing(look.backColor, side), side * 0.05);
+    else if (key === 'legs') for (const side of [-1, 1]) part(drawLeg(shapes(), look), side * legOut);
     else {
         if (key === 'hat') drawHat(all, look);
         else if (key === 'glasses') drawGlasses(all, look);
