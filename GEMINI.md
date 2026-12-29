@@ -81,7 +81,7 @@ Modern games are **native ES modules** split by concern (`constants.js`, `state.
 | `games/durak-dungeon/` | Durak Dungeon | Lab | Roguelike dungeon with Durak combat |
 | `games/durak-tactics/` | Durak Tactics | Lab | Grid tactics with Durak cards |
 
-*Arcade* games are on the main page; *Lab* games are listed in `drafts/index.html` and stay playable at their URLs. Prototypes live in `drafts/<slug>/`. For each game's modules, mechanics and saves read `games/CLAUDE.md`; for why it is the way it is, `docs/games/<slug>/README.md`.
+*Arcade* games are on the main page; *Lab* games are listed in `shared/lab.js`, for the Lab page and the Lab in the 3D town, and stay playable at their URLs. Prototypes live in `drafts/<slug>/`. For each game's modules, mechanics and saves read `games/CLAUDE.md`; for why it is the way it is, `docs/games/<slug>/README.md`.
 
 ## Shared Drawer and Saved Data
 
