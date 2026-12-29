@@ -5,7 +5,7 @@ import { dice } from '../../shared/puzzle/weeks.js';
 export const COLS = 7, ROWS = 8, KINDS = 5, FULL = 3;
 const at = (c, r) => r * COLS + c;
 
-// '#' is a square to light, '.' is empty floor. The board on top is always full.
+// '#' is a square to pop, '.' is empty floor. The board on top is always full.
 // These are the first week's; later weeks grow their own.
 export const LEVELS = [
     ['.......', '..###..', '.#####.', '.#####.', '.#####.', '.#####.', '..###..', '.......'],
@@ -16,11 +16,27 @@ export const LEVELS = [
     ['#.#.#.#', '#######', '.#####.', '#######', '#######', '.#####.', '#######', '#.#.#.#'],
     ['#######', '#######', '#######', '#######', '#######', '#######', '#######', '#######']
 ];
-const SIZES = [16, 20, 24, 28, 32, 38, 44];
+const SIZES = [24, 28, 32, 36, 40, 46, 56];
+// How many of a level's squares are double, nearest the middle first: none in a week's first level.
+const DOUBLES = [0, 0.4, 0.6, 0.8, 0.9, 1, 1];
 
-// A level's squares, the same on every device: 0 to light, -1 for floor. A shape grows from the
-// middle, always the same left and right, and often top and bottom too.
+// A square is how many pops it has behind it: FULL and it is gone. A plain one starts one short of
+// that, a double one two. (Saves from when each took three lights hold the same numbers.)
+export const PLAIN = FULL - 1, DOUBLE = FULL - 2;
+export const popsLeft = squares => squares.reduce((n, s) => n + (s < 0 ? 0 : FULL - s), 0);
+
+// A level's squares, the same on every device, -1 for floor.
 export function newSquares(week, n) {
+    const open = shapeOf(week, n).flatMap((s, i) => (s < 0 ? [] : [i])), out = Array(COLS * ROWS).fill(-1);
+    const far = i => Math.hypot(i % COLS - (COLS - 1) / 2, Math.floor(i / COLS) - (ROWS - 1) / 2);
+    // Squares equally far go together, so both halves of a shape always match.
+    const reach = open.map(far).sort((a, b) => a - b)[Math.round(open.length * DOUBLES[n % DOUBLES.length]) - 1] ?? -1;
+    for (const i of open) out[i] = far(i) <= reach + 1e-9 ? DOUBLE : PLAIN;
+    return out;
+}
+// 0 where there is a square. A shape grows from the
+// middle, always the same left and right, and often top and bottom too.
+function shapeOf(week, n) {
     if (week === 0 && n < LEVELS.length) return [...LEVELS[n].join('')].map(ch => (ch === '#' ? 0 : -1));
     const random = dice(week, n), mirrored = random() < 0.6, size = n < SIZES.length ? SIZES[n] : SIZES[Math.floor(random() * SIZES.length)];
     const squares = Array(COLS * ROWS).fill(-1), edge = [];
@@ -108,13 +124,13 @@ export function cellsToClear(board, runs) {
     return [...out];
 }
 
-// Each cleared tile lights the square under it. Where that square is done or there is none, a
-// spark carries the light to a square that still needs it, so no match is ever wasted.
-export function lightSquares(squares, cells, random = Math.random) {
-    const lit = [], sparks = [];
+// Each cleared tile pops the square under it. Where there is none (any more), a spark flies off
+// and pops one somewhere else, so no match is ever wasted.
+export function popSquares(squares, cells, random = Math.random) {
+    const popped = [], sparks = [];
     const spare = [];
     for (const i of cells) {
-        if (squares[i] >= 0 && squares[i] < FULL) { squares[i]++; lit.push(i); } else spare.push(i);
+        if (squares[i] >= 0 && squares[i] < FULL) { squares[i]++; popped.push(i); } else spare.push(i);
     }
     for (const from of spare) {
         const open = squares.map((b, i) => i).filter(i => squares[i] >= 0 && squares[i] < FULL);
@@ -123,9 +139,9 @@ export function lightSquares(squares, cells, random = Math.random) {
         squares[to]++;
         sparks.push({ from, to });
     }
-    return { lit, sparks };
+    return { popped, sparks };
 }
-export const allLit = squares => squares.every(b => b < 0 || b >= FULL);
+export const allGone = squares => squares.every(b => b < 0 || b >= FULL);
 
 // Drops what's left down each column and says how far each tile fell.
 export function refill(board, cleared, random = Math.random) {

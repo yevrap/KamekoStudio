@@ -13,7 +13,7 @@ tags: [game, puzzle, match-3]
 
 **Links:** [Studio Dashboard](../../README.md) · [Lineup](../README.md) · [Roadmap](../../roadmap.md) · [Playtest log](../../playtest-log.md) · [Ideas](ideas.md) · [Which one to keep](../../questionnaires/relaxing-puzzle-verdict.md)
 
-Swap two neighbors to line up three. The squares under a match light up, and a level is finished when every square is lit. Seven level shapes, then they repeat.
+Swap two neighbors to line up three. The squares under a match pop, and a level is finished when every square is gone. Seven level shapes, then they repeat.
 
 **Where it stands:** in the arcade since 2026-12-28, for phones, laptops and a headset's own browser. It started as one of three Lab prototypes the same day, beside [Drop & Merge](../drop-merge/README.md) and [Block Fall](../block-fall/README.md); Yevster liked all three. Playable in immersive VR too. [Play it](https://yevrap.github.io/KamekoStudio/games/line-up/). "Line Up" is still a working title.
 
@@ -33,14 +33,16 @@ After playing all three, the same day: "line up pieces look somewhat fuzzy and h
 
 - Swipe a tile, or tap it and then its neighbor. A swap that matches nothing slides back.
 - Four in a line clears the whole line. Five clears every tile of that kind.
-- **Sparks.** A match over empty floor or a finished square sends a spark to a square that still needs light.
+- **Squares.** A plain one takes one pop. One with a frame takes two: first the frame goes, then the square. A week's first level has only plain ones, its last only framed ones.
+- **Sparks.** A shape cleared where there is no square sends a spark that pops one somewhere else. So every shape cleared takes exactly one off the count.
 - After five seconds the best swap wiggles. If no swap is left, fresh tiles fall in and the squares stay as they were.
-- **A bar over the board** fills as the squares light up, and under the board it says how many are left. Yevster, 2026-12-29: "for line up i would also want a progress bar so i know what is going on and i'm not just waiting for the next level".
+- **A bar over the board** fills as the squares pop, and beside it is how many pops are left. Yevster, 2026-12-29: "for line up i would also want a progress bar so i know what is going on and i'm not just waiting for the next level".
 
 ## Decisions and why
 
+- **Squares pop, they don't light up** (2026-12-29). Each square used to take three lights, shown as slightly brighter blues, and only a square with all three came off the count. Yevster: "it shows the count going down by one when 3 are cleared or 4. what is that abour?", "the goal is to pop the squares under the shapes?" and "make it more intuitive on what is going on and what the goal is". On their iPhone the blues could hardly be told apart. So the game now works the way they first read it: match, and the squares go. Framed squares keep later levels from ending too soon. The pop and the frames are Claude's proposal.
 - **What is borrowed and what is new.** Swapping to match three is a known genre (Candy Crush), and so is clearing what lies under the tiles. The sparks are ours: no match is ever wasted, so there is no hunt for the last square.
-- **Always winnable, never a trick.** No move limit, no timer, and new tiles are an even pick of five that never looks at the board. In a simulation, any legal swaps finished a level in 2 to 32 moves, with a middle of 10 to 24 depending on its shape, and about four swaps in ten set off a chain.
+- **Always winnable, never a trick.** No move limit, no timer, and new tiles are an even pick of five that never looks at the board. In a simulation, a week's first level took about 3 good swaps and its seventh about 15.
 - **No sound, on purpose.** Sound from a page can interrupt an audiobook on some phones, and this game is meant to sit beside one.
 - **It draws nothing while nothing moves,** to go easy on the battery.
 - **Leaving is safe.** The board, and what you have made so far, are saved on the device.

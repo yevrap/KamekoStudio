@@ -1,7 +1,7 @@
 // Line Up as it is played: swaps, falling tiles, chains and levels. No drawing and no page
 // here, so the tests, the flat page and VR all run the same game. Places are in tiles.
 
-import { COLS, ROWS, FULL, newSquares, newBoard, neighbors, swapped, findRuns, findMove, cellsToClear, lightSquares, allLit, refill } from './rules.js';
+import { COLS, ROWS, FULL, DOUBLE, popsLeft, newSquares, newBoard, neighbors, swapped, findRuns, findMove, cellsToClear, popSquares, allGone, refill } from './rules.js';
 import { addWeeks } from '../../shared/puzzle/weeks.js';
 import { BAR } from '../../shared/puzzle/bar.js';
 
@@ -14,10 +14,10 @@ export function createGame(fx) {
     const g = {
         level: 0, board: [], squares: [],
         tiles: [],            // one per place: how far it is drawn from home
-        glow: [],             // the light in each square, as drawn
+        shown: [], total: 1,  // the squares as drawn, and the pops the whole level takes
         phase: 'idle',        // idle, swap, back, clear, fall, done
         clock: 0, swap: null, clearing: [], chain: 0,
-        sparks: [],           // light on its way to a square: { from, to, t, bend }
+        sparks: [],           // on its way to pop a square: { from, to, t, bend }
         wave: null,           // the shapes waving back: { kind, from, left }
         picked: -1, cursor: -1, tip: null, idle: 0, moves: 0,
         restartHint: 'The same level, with new shapes',
@@ -36,12 +36,17 @@ export function createGame(fx) {
         g.squares = saved?.squares || newSquares(g.week, g.doneIn(g.week));
         g.tiles = still();
         if (!saved) g.tiles.forEach((t, i) => { t.dy = -ROWS - 1 - (ROWS - Math.floor(i / COLS)) * 0.25; });
-        g.glow = g.squares.map(b => Math.max(0, b));
+        // What the level took from the start, for the bar. Squares from an older save may take fewer now.
+        const fresh = newSquares(g.week, g.doneIn(g.week)), same = fresh.every((s, i) => (s < 0) === (g.squares[i] < 0));
+        const starts = g.squares.map((s, i) => (s < 0 ? s : same ? fresh[i] : DOUBLE));
+        g.squares = g.squares.map((s, i) => Math.max(s, starts[i]));
+        g.total = popsLeft(starts);
+        g.shown = [...g.squares];
         g.phase = saved ? 'idle' : 'fall';
         g.sparks = []; g.clearing = []; g.picked = -1; g.tip = null; g.swap = null; g.idle = 0; g.chain = 0;
         press = null;
         fx.list = [];
-        if (saved && allLit(g.squares)) finish();
+        if (saved && allGone(g.squares)) finish();
         g.onChange();
     }
 
@@ -58,7 +63,8 @@ export function createGame(fx) {
         g.chain++;
         g.clearing = cellsToClear(g.board, runs);
         globalThis.KamekoSeason?.report('lineUp', { matches: runs.length, chain: g.chain });
-        const { sparks } = lightSquares(g.squares, g.clearing);
+        const { popped, sparks } = popSquares(g.squares, g.clearing);
+        for (const i of popped) fx.burst(at(i).x, at(i).y, 'bright', 2);
         for (const i of g.clearing) fx.burst(at(i).x, at(i).y, g.board[i], 3);
         sparks.forEach((s, k) => g.sparks.push({ ...s, t: -k * 0.05, bend: (Math.random() - 0.5) * 3 }));
         if (g.chain > 2) {
@@ -66,13 +72,15 @@ export function createGame(fx) {
             fx.word(`Chain of ${g.chain}!`, x, y);
         }
         g.phase = 'clear'; g.clock = 0;
+        // The count goes down with every match, not only at the end of a chain.
+        g.onChange();
         return true;
     }
 
     function settle() {
         if (clearRuns()) return;
         g.chain = 0;
-        if (allLit(g.squares)) {
+        if (allGone(g.squares)) {
             finish();
             g.finishLevel();
             globalThis.KamekoSeason?.report('lineUp', { level: 1, reached: g.level + 1 });
@@ -88,7 +96,7 @@ export function createGame(fx) {
     }
     function finish() {
         g.phase = 'done'; g.clock = 0; g.picked = -1; g.tip = null;
-        fx.word('All lit!', COLS / 2, ROWS / 2, 0.9);
+        fx.word('All popped!', COLS / 2, ROWS / 2, 0.9);
     }
 
     g.update = dt => {
@@ -109,7 +117,6 @@ export function createGame(fx) {
                     tiles[a].dx = tiles[a].dy = tiles[b].dx = tiles[b].dy = 0;
                     g.moves++; g.chain = 0;
                     clearRuns();
-                    g.onChange();
                 }
             }
         } else if (g.phase === 'clear' && g.clock > CLEAR) {
@@ -138,13 +145,13 @@ export function createGame(fx) {
             if (s.t >= 1) fx.burst(at(s.to).x, at(s.to).y, 'bright', 3);
         }
         g.sparks = g.sparks.filter(s => s.t < 1);
-        // A square shows its light once the spark bringing it has landed.
-        const shown = [...g.squares];
-        for (const s of g.sparks) shown[s.to]--;
-        g.glow = g.glow.map((v, i) => (g.squares[i] < 0 ? 0 : v + (shown[i] - v) * Math.min(1, dt * 9)));
+        // A square pops once the spark sent to it has landed.
+        const now = [...g.squares];
+        for (const s of g.sparks) now[s.to]--;
+        g.shown = g.shown.map((v, i) => Math.min(now[i], v + dt * 4.5));
     };
     // Whether anything on the board is moving.
-    g.busy = () => (g.phase === 'done' ? g.clock < 3 : g.phase !== 'idle' || Math.abs(g.idle) < 1 || !!g.tip) || g.sparks.length > 0 || !!g.wave;
+    g.busy = () => (g.phase === 'done' ? g.clock < 3 : g.phase !== 'idle' || Math.abs(g.idle) < 1 || !!g.tip) || g.sparks.length > 0 || g.shown.some((v, i) => v < g.squares[i]) || !!g.wave;
 
     const placeOf = p => {
         const c = Math.floor(p.x), r = Math.floor(p.y);
@@ -221,7 +228,7 @@ export function createGame(fx) {
         // A new week brings its own shape. What lay on the board stays, and saves from before weeks go on.
         if (good && (saved.week ?? g.week) !== g.week) {
             const squares = newSquares(g.week, g.doneIn(g.week));
-            begin(allLit(saved.squares) ? level + 1 : level, { ...saved, squares });
+            begin(allGone(saved.squares) ? level + 1 : level, { ...saved, squares });
         } else begin(level, good ? saved : null);
         g.greet();
         g.onChange();
@@ -230,12 +237,15 @@ export function createGame(fx) {
     g.records = () => ({ lineUp_level: g.level + 1 });
     g.restart = () => begin(g.level);
     g.goNext = () => { if (g.phase === 'done') begin(g.level + 1); };
-    // How much of the level's light is in, 0 to 1. It follows the squares as they are drawn.
-    g.progress = () => g.glow.reduce((sum, v) => sum + v, 0) / (FULL * g.squares.filter(s => s >= 0).length);
-    const left = () => { const n = g.squares.filter(s => s >= 0 && s < FULL).length; return `${n} square${n === 1 ? '' : 's'} to go`; };
+    // How much of the level is popped, 0 to 1. It follows the squares as they are drawn.
+    g.progress = () => 1 - popsLeft(g.shown) / g.total;
     g.status = () => `Level ${g.level + 1}`;
     g.next = () => (g.phase === 'done' ? 'Next level' : '');
-    g.hint = () => (g.greeting ? g.greeting : g.moves < 3 ? 'Swap two neighbors to line up three. The squares under them light up.'
-        : g.moves < 7 ? 'Spare matches send a spark to a square that still needs it.' : left());
+    g.hint = () => {
+        if (g.greeting) return g.greeting;
+        const left = popsLeft(g.squares);
+        if (left === g.total) return g.squares.includes(DOUBLE) ? 'Pop every square. The ones with a frame take two pops.' : 'Line up three of the same to pop the squares under them.';
+        return `Pop every square · ${left} to go`;
+    };
     return g;
 }

@@ -1,8 +1,12 @@
 {
-  "version": 174,
+  "version": 175,
   "buildDate": "2026-12-29",
-  "timestamp": 1798519869865,
+  "timestamp": 1798521044121,
   "news": [
+    {
+      "version": 175,
+      "text": "Line Up is clearer: line up three to pop the squares under them, and pop them all"
+    },
     {
       "version": 174,
       "text": "A night sky in Line Up, Drop & Merge and Block Fall: every level you finish lights a star"
@@ -38,10 +42,6 @@
     {
       "version": 166,
       "text": "A small dungeon in the cellar under the Lab, in the 3D town"
-    },
-    {
-      "version": 165,
-      "text": "In VR, medals and buttons take a press the first time"
     }
   ]
 }
