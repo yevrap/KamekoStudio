@@ -15,6 +15,23 @@ const worn = key => look => look[key] !== 'none';
 
 // The Customize panel shows these groups in this order. An option is [value, name].
 export const LOOK_GROUPS = [
+    // What you wear: bag.js puts these in places on your body.
+    { id: 'bag', title: 'Bag', fields: [
+        pick('hat', 'On your head', [['none', 'Nothing'], ['cap', 'Cap'], ['beanie', 'Beanie'], ['sunhat', 'Sun hat'], ['wizard', 'Pointed hat'],
+            ['crown', 'Crown'], ['ears', 'Cat ears'], ['headphones', 'Headphones'], ['flower', 'Flower'], ...prizeOptions('hat')]),
+        color('hatColor', 'Its color', PAINTS, worn('hat')),
+        pick('neck', 'Round your neck', [['none', 'Nothing'], ['scarf', 'Scarf'], ['bow', 'Bow tie'], ['medal', 'Medal'], ...prizeOptions('neck')]),
+        color('neckColor', 'Its color', PAINTS, worn('neck')),
+        pick('top', 'Top', [['coat', 'Coat'], ['hoodie', 'Hoodie'], ['stripes', 'Stripes'], ['overalls', 'Overalls'], ['dress', 'Dress']]),
+        color('topColor', 'Its color'),
+        color('trim', 'Second color'),
+        pick('glasses', 'Glasses', [['none', 'Nothing'], ['round', 'Round glasses'], ['square', 'Square glasses'], ['shades', 'Shades']]),
+        color('glassesColor', 'Its color', PAINTS, worn('glasses')),
+        pick('back', 'On your back', [['none', 'Nothing'], ['guitar', 'Guitar'], ['backpack', 'Backpack'], ['cape', 'Cape'], ['wings', 'Wings'], ...prizeOptions('back')]),
+        color('backColor', 'Its color', PAINTS, worn('back')),
+        color('legs', 'Trousers'),
+        color('shoes', 'Shoes')
+    ] },
     { id: 'body', title: 'Body', fields: [
         pick('body', 'Shape', [['classic', 'Classic'], ['slim', 'Slim'], ['round', 'Round'], ['blocky', 'Blocky']]),
         pick('size', 'Height', [['small', 'Small'], ['medium', 'Medium'], ['tall', 'Tall']]),
@@ -29,25 +46,7 @@ export const LOOK_GROUPS = [
     { id: 'face', title: 'Face', fields: [
         pick('eyes', 'Eyes', [['round', 'Round'], ['big', 'Big'], ['happy', 'Happy'], ['sleepy', 'Sleepy']]),
         color('eyeColor', 'Eye color', EYES),
-        pick('cheeks', 'Cheeks', [['rosy', 'Rosy'], ['freckles', 'Freckles'], ['none', 'Plain']]),
-        pick('glasses', 'Glasses', [['none', 'None'], ['round', 'Round'], ['square', 'Square'], ['shades', 'Shades']]),
-        color('glassesColor', 'Glasses color', PAINTS, worn('glasses'))
-    ] },
-    { id: 'clothes', title: 'Clothes', fields: [
-        pick('top', 'Top', [['coat', 'Coat'], ['hoodie', 'Hoodie'], ['stripes', 'Stripes'], ['overalls', 'Overalls'], ['dress', 'Dress']]),
-        color('topColor', 'Top color'),
-        color('trim', 'Second color'),
-        color('legs', 'Trousers'),
-        color('shoes', 'Shoes')
-    ] },
-    { id: 'extras', title: 'Extras', fields: [
-        pick('hat', 'On your head', [['none', 'Nothing'], ['cap', 'Cap'], ['beanie', 'Beanie'], ['sunhat', 'Sun hat'], ['wizard', 'Pointed hat'],
-            ['crown', 'Crown'], ['ears', 'Cat ears'], ['headphones', 'Headphones'], ['flower', 'Flower'], ...prizeOptions('hat')]),
-        color('hatColor', 'Its color', PAINTS, worn('hat')),
-        pick('neck', 'Round your neck', [['none', 'Nothing'], ['scarf', 'Scarf'], ['bow', 'Bow tie'], ['medal', 'Medal'], ...prizeOptions('neck')]),
-        color('neckColor', 'Its color', PAINTS, worn('neck')),
-        pick('back', 'On your back', [['none', 'Nothing'], ['guitar', 'Guitar'], ['backpack', 'Backpack'], ['cape', 'Cape'], ['wings', 'Wings'], ...prizeOptions('back')]),
-        color('backColor', 'Its color', PAINTS, worn('back'))
+        pick('cheeks', 'Cheeks', [['rosy', 'Rosy'], ['freckles', 'Freckles'], ['none', 'Plain']])
     ] }
 ];
 

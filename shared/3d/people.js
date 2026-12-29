@@ -48,19 +48,45 @@ export function dress(person, choices) {
     const head = shapes().ball(look.skin, 0.27, 0, 0, 0);
     drawHair(head, look);
     drawFace(head, look);
+    drawGlasses(head, look);
     drawHat(head, look);
     part(head, 0, 1.3, 0).scale.set(...HEAD[look.head]);
 
-    const wide = look.body === 'round' ? 1.2 : look.body === 'slim' ? 0.85 : 1;
-    const leg = x => part(shapes()
-        .tube(look.legs, 0.085 * wide, 0.08 * wide, 0.5, 0, -0.25, 0)
-        .ball(look.shoes, 0.1, 0, -0.52, -0.03, 0.95, 0.65, 1.35), x, 0.6, 0);
-    const arm = x => part(shapes()
-        .tube(look.top === 'overalls' ? look.trim : look.topColor, 0.06 * wide, 0.07 * wide, 0.34, 0, -0.17, 0)
-        .ball(look.skin, 0.07, 0, -0.38, 0), x, 1.03, 0);
+    const leg = x => part(drawLeg(shapes(), look), x, 0.6, 0);
+    const arm = x => part(drawSleeve(shapes(), look).ball(look.skin, 0.07, 0, -0.38, 0), x, 1.03, 0);
     person.userData.limbs = { left: leg(-legOut), right: leg(legOut), leftArm: arm(-armOut), rightArm: arm(armOut) };
     stride(person, 0, 0);
     return person;
+}
+
+const WIDE = { round: 1.2, slim: 0.85 };
+const drawLeg = (s, look, wide = WIDE[look.body] || 1) => s.tube(look.legs, 0.085 * wide, 0.08 * wide, 0.5, 0, -0.25, 0)
+    .ball(look.shoes, 0.1, 0, -0.52, -0.03, 0.95, 0.65, 1.35);
+const drawSleeve = (s, look, wide = WIDE[look.body] || 1) => s.tube(look.top === 'overalls' ? look.trim : look.topColor, 0.06 * wide, 0.07 * wide, 0.34, 0, -0.17, 0);
+
+// One thing you wear, by itself, for its picture in the bag. key: the choice in your look it
+// is, or 'legs' for the trousers and shoes.
+export function makeThing(choices, key) {
+    const look = { ...DEFAULT_LOOK, ...choices }, [shoulder, hem, armOut, legOut] = BODY[look.body];
+    const thing = new THREE.Group(), material = thing.userData.paint = paint({ side: THREE.DoubleSide });
+    const part = (set, x = 0, turn = 0, y = 0) => {
+        const mesh = set.mesh(material);
+        mesh.position.set(x, y, 0);
+        mesh.rotation.z = turn;
+        thing.add(mesh);
+    };
+    const all = shapes();
+    if (key === 'legs') for (const side of [-1, 1]) part(drawLeg(shapes(), look), side * legOut);
+    else {
+        if (key === 'hat') drawHat(all, look);
+        else if (key === 'glasses') drawGlasses(all, look);
+        else if (key === 'neck') drawNeck(all, look, shoulder);
+        else if (key === 'back') drawBack(all, look, hem);
+        else drawTop(all, look, shoulder, hem);
+        part(all);
+        if (key === 'top') for (const side of [-1, 1]) part(drawSleeve(shapes(), look), side * armOut, side * 0.22, 1.03);
+    }
+    return thing;
 }
 
 function drawTop(s, look, shoulder, hem) {
@@ -243,7 +269,7 @@ function drawHair(s, look) {
 }
 
 function drawFace(s, look) {
-    const { eyes, eyeColor, cheeks, glasses, glassesColor } = look;
+    const { eyes, eyeColor, cheeks } = look;
     for (const x of [-0.1, 0.1]) {
         if (eyes === 'happy' || eyes === 'sleepy') {
             const curve = new THREE.TorusGeometry(0.038, 0.012, 6, 12, Math.PI);
@@ -259,7 +285,12 @@ function drawFace(s, look) {
         if (cheeks === 'freckles') {
             for (const [dx, dy] of [[-0.025, 0], [0.025, 0.004], [0, -0.026]]) s.ball(0xa86a4a, 0.009, side * 0.155 + dx, -0.08 + dy, -0.222);
         }
-        if (glasses === 'none') continue;
+    }
+}
+
+function drawGlasses(s, { glasses, glassesColor }) {
+    if (glasses === 'none') return;
+    for (const side of [-1, 1]) {
         if (glasses === 'shades') s.add(glassesColor, new THREE.BoxGeometry(0.15, 0.095, 0.02).rotateY(-side * 0.42).translate(side * 0.095, 0, -0.275));
         else {
             const frame = glasses === 'round' ? new THREE.TorusGeometry(0.068, 0.011, 6, 20) : new THREE.TorusGeometry(0.085, 0.012, 4, 4).rotateZ(Math.PI / 4);
@@ -267,7 +298,7 @@ function drawFace(s, look) {
         }
         s.box(glassesColor, 0.014, 0.018, 0.26, side * 0.268, 0.01, -0.12);
     }
-    if (glasses !== 'none') s.box(glassesColor, 0.07, 0.016, 0.016, 0, 0.012, -0.302);
+    s.box(glassesColor, 0.07, 0.016, 0.016, 0, 0.012, -0.302);
 }
 
 function drawHat(s, look) {

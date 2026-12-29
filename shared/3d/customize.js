@@ -1,6 +1,8 @@
 // The Customize panel: a sheet at the bottom of a phone, a side panel on a wide screen.
 // It shows the choices it is given and reports each one as it is picked.
+// The Bag, one of its groups, shows things instead: bag-panel.js.
 import { isHere, ticketText } from '../prizes.js';
+import { createBag } from './bag-panel.js';
 
 function el(tag, cls, text) {
     const node = document.createElement(tag);
@@ -10,9 +12,10 @@ function el(tag, cls, text) {
 }
 
 // trying: what costs tickets and is only tried on so far; see main.js.
-// tabs: [{ id, title, groups, get, set(values, key), shuffle, reset }]
-// onGroup(tab, group) says what is on show; onClose() when the panel asks to be closed.
-export function createCustomize(root, tabs, trying, { onGroup, onClose }) {
+// tabs: [{ id, title, groups, get, set(values, key), shuffle(group), reset(group) }]
+// around: where the bag's places go. onGroup(tab, group) says what is on show, onSlot(slot) which
+// place of the bag; onMore() opens the Prizes page; onClose() when the panel asks to be closed.
+export function createCustomize(root, around, tabs, trying, { onGroup, onSlot, onMore, onClose }) {
     let tab = tabs[0], group = tab.groups[0], shown = [];
 
     const header = el('header');
@@ -27,8 +30,8 @@ export function createCustomize(root, tabs, trying, { onGroup, onClose }) {
     const footer = el('footer');
     const surprise = el('button', '', 'Surprise me'), reset = el('button', '', 'Start over');
     surprise.type = reset.type = 'button';
-    surprise.addEventListener('click', () => { tab.shuffle(); sync(); });
-    reset.addEventListener('click', () => { tab.reset(); sync(); });
+    surprise.addEventListener('click', () => { tab.shuffle(group.id); sync(); });
+    reset.addEventListener('click', () => { tab.reset(group.id); sync(); });
     // Takes their place while you try something on.
     const offer = el('footer', 'offer'), words = el('p'), get = el('button', 'get', 'Get it'), no = el('button', '', 'No thanks');
     words.setAttribute('role', 'status');
@@ -99,8 +102,17 @@ export function createCustomize(root, tabs, trying, { onGroup, onClose }) {
         return { set, show };
     }
 
+    const you = tabs.find(t => t.id === 'you');
+    const bag = createBag({ sheet: root, around, get: you.get, trying, drawField, onSlot, onMore,
+        choose(key, value) {
+            trying.choose(you, group.fields.find(f => f.key === key), value);
+            sync();
+        } });
+    const inBag = () => group.id === 'bag';
+
     function sync() {
         const values = tab.get();
+        if (inBag()) bag.sync();
         for (const { show } of shown) show(values);
         const prize = trying.now();
         offer.hidden = !prize;
@@ -113,8 +125,10 @@ export function createCustomize(root, tabs, trying, { onGroup, onClose }) {
     function draw() {
         title.textContent = tab.title;
         groups.replaceChildren(...tab.groups.map(g => chooser(g.title, g === group, () => show(tab.id, g.id))));
-        shown = group.fields.map(drawField);
-        body.replaceChildren(...shown.map(f => f.set));
+        around.hidden = !inBag();
+        shown = inBag() ? [] : group.fields.map(drawField);
+        if (inBag()) bag.draw(body);
+        else body.replaceChildren(...shown.map(f => f.set));
         sync();
     }
 
@@ -122,17 +136,22 @@ export function createCustomize(root, tabs, trying, { onGroup, onClose }) {
         trying.stop();
         tab = tabs.find(t => t.id === tabId);
         group = tab.groups.find(g => g.id === groupId) || tab.groups[0];
+        bag.start();
         draw();
         body.scrollTop = 0;
         onGroup(tab.id, group.id);
     }
 
     return {
-        open(tabId) {
+        open(tabId, groupId) {
             root.hidden = false;
-            show(tabId);
+            show(tabId, groupId);
             close.focus({ preventScroll: true });
         },
-        close() { root.hidden = true; }
+        redraw: draw,
+        close() {
+            root.hidden = around.hidden = true;
+            bag.close();
+        }
     };
 }
