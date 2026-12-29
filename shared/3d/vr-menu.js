@@ -36,7 +36,8 @@ const MENU_HELP = {
 // places: [{ id, text, group, here }]. go(id) takes you to one. moving: { get, set }.
 // music: { isOn, toggle }. effects: { isOn, set }. kind(): 'hand' or 'controller'. seated(): a game's tabs are there too,
 // and one of them is called Settings. arranged: { isUsual, reset }: where the games stand. stats: { text, open }: your numbers, and the page with all of them.
-export function townTabs({ stats, arranged, places, go, moving, music, effects, kind, seated = () => false }) {
+// bag(): the fields of your bag, from main.js.
+export function townTabs({ stats, arranged, bag, places, go, moving, music, effects, kind, seated = () => false }) {
     const onOff = (key, label, isOn, set) => ({ key, label, options: [['off', 'Off', false], ['on', 'On', true]]
         .map(([value, text, on]) => ({ value, text, on: isOn() === on, act: () => { if (isOn() !== on) set(on); } })) });
 
@@ -49,6 +50,7 @@ export function townTabs({ stats, arranged, places, go, moving, music, effects, 
             return { fields: [...new Set(all.map(p => p.group))].map(group => ({ key: 'go', label: group,
                 options: all.filter(p => p.group === group).map(p => ({ value: p.id, text: p.text, on: p.here, act: () => go(p.id) })) })) };
         } },
+        ...seated() ? [] : [{ id: 'bag', text: 'Bag', make: () => ({ fields: bag() }) }],
         { id: 'settings', text: seated() ? 'Town' : 'Settings', make() {
             const now = moving.get();
             return {

@@ -1,7 +1,7 @@
 // Pictures of you and of what you can get, for the pages that aren't 3D. One hidden renderer
 // draws each onto an ordinary canvas, so the big screen in VR can show them too.
 import * as THREE from '../vendor/three-r185/three.module.min.js';
-import { makePerson, dress } from './people.js';
+import { makePerson, makeThing, dress } from './people.js';
 import { makePiece, dropPiece } from './pieces.js';
 
 const PORTRAIT_KEY = 'arcade_portrait';       // { look, picture }
@@ -57,6 +57,20 @@ export function createStudio() {
             person.visible = false;
             piece.rotation.y = turn;
             shoot(canvas, name === 'guitar' ? 1.5 : 1.2, name === 'guitar' ? 3.5 : 2.9);
+        },
+        // One thing you wear, filling the picture. Things for your back are seen from behind.
+        thing(canvas, look, key) {
+            const thing = makeThing(look, key);
+            person.visible = false;
+            if (piece) piece.visible = false;
+            thing.rotation.set(0.15, key === 'back' ? 0.35 : Math.PI - 0.35, 0);
+            const box = new THREE.Box3().setFromObject(thing), size = box.getSize(new THREE.Vector3()), middle = box.getCenter(new THREE.Vector3());
+            thing.position.sub(middle);
+            scene.add(thing);
+            shoot(canvas, 0, Math.max(size.x, size.y) * 1.25);
+            scene.remove(thing);
+            for (const o of thing.children) o.geometry.dispose();
+            thing.userData.paint.dispose();
         },
         close() {
             renderer.dispose();

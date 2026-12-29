@@ -17,6 +17,7 @@
     <div id="hud" hidden>
         <button id="north" type="button" hidden>Reset view</button>
         <button id="mini" type="button" aria-label="Open the map"><canvas></canvas><span>Map</span></button>
+        <button id="bag" type="button" aria-label="Open your bag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.5h14V19a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19zM8.5 9.5V7a3.5 3.5 0 0 1 7 0v2.5M9.5 14h5v3h-5z"/></svg><span>Bag</span></button>
         <button id="vr-open" type="button" aria-label="Play in VR" hidden>VR</button>
         <button class="vr-button" type="button" hidden>Enter VR</button>
         <p id="place" role="status"></p>
@@ -48,6 +49,7 @@
         <nav><a href="./">Back to the arcade</a></nav>
     </main>
 
+    <div id="places" hidden></div>
     <section id="customize" hidden aria-label="Customize"></section>
 
     <!-- On a phone or a computer. A headset has #start instead. -->

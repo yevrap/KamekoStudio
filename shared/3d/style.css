@@ -102,7 +102,21 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
 #mini.off { width: auto; height: 48px; padding: 0 18px; border: 1px solid var(--edge); border-radius: 14px; background: var(--glass); }
 #mini.off canvas { display: none; }
 #mini.off span { display: inline; }
-@media (min-width: 700px) and (min-height: 600px) { #mini:not(.off) { width: 160px; height: 160px; } #hud .vr-button { right: 180px; } }
+@media (min-width: 700px) and (min-height: 600px) { #mini:not(.off) { width: 160px; height: 160px; } #hud .vr-button { right: 180px; } #mini:not(.off) ~ #bag { top: 176px; width: 160px; } }
+#bag {
+    top: calc(env(safe-area-inset-top) + 124px);
+    right: calc(env(safe-area-inset-right) + 8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 108px;
+    border: 1px solid var(--edge);
+    background: var(--glass);
+    color: var(--ink);
+}
+#bag svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+#hud #mini.off ~ #bag { top: calc(env(safe-area-inset-top) + 64px); width: auto; padding: 0 16px; }
 #vr-open {
     top: calc(env(safe-area-inset-top) + 8px);
     left: calc(env(safe-area-inset-left) + 60px + var(--back-space, 92px));
@@ -287,6 +301,54 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
 .colors .choice:has(:checked), .colors .own { border: 3px solid var(--panel); box-shadow: 0 0 0 3px var(--main); }
 .colors .any:not(.own) { background: conic-gradient(#ff5570, #ffd166, #4fb37a, #4a8df0, #5b3fa8, #ff5570); }
 .choice:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+/* The bag: places on both sides of you, in the room the panel leaves. */
+#places {
+    position: fixed;
+    z-index: 2;
+    inset: calc(env(safe-area-inset-top) + 8px) 0 54% 0;
+    display: grid;
+    grid-template: repeat(3, auto) / auto auto;
+    grid-auto-flow: column;
+    align-content: center;
+    justify-content: center;
+    gap: 10px clamp(150px, 44vw, 210px);
+    pointer-events: none;
+}
+.place, .thing {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 4px;
+    border: 2px solid var(--line);
+    border-radius: 16px;
+    background: var(--card);
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 1.2;
+    -webkit-tap-highlight-color: transparent;
+}
+.place { --size: clamp(56px, 9.5vh, 96px); width: calc(var(--size) + 12px); border-color: var(--edge-solid); pointer-events: auto; touch-action: none; }
+.place canvas { width: var(--size); height: calc(var(--size) - 8px); object-fit: contain; }
+.place.empty { border-style: dashed; }
+.place.empty canvas { opacity: 0; }
+.place[aria-pressed=true], .place.fits { border: 2px solid var(--main); box-shadow: 0 0 0 2px var(--main); }
+#customize .things { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; margin-bottom: 14px; }
+#customize button.thing:not(.x) { min-height: 98px; padding: 4px 2px; border: 2px solid var(--line); white-space: normal; }
+#customize button.thing[aria-pressed=true]:not(.x) { border-color: var(--main); box-shadow: inset 0 0 0 2px var(--main); }
+#customize .thing[aria-pressed=true]::after { content: '✓'; position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--main); color: var(--on-main); font-size: 13px; line-height: 20px; }
+.thing canvas { width: 60px; height: 60px; pointer-events: none; }
+.dark-mode :is(.thing, .place:not(.empty)) canvas { border-radius: 10px; background: #cfc4f5; }      /* so dark things show at night */
+.thing .price { position: absolute; top: 4px; left: 0; }
+.bag-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.bag-head h3 { flex: 1; font-size: 17px; }
+.more-title { margin: 4px 0 8px; font-size: 15px; }
+.bag-more { padding-bottom: 6px; }
+.carried { position: fixed; z-index: 3; left: -42px; top: -42px; width: 84px; height: 84px; pointer-events: none; }
+/* On a phone held upright, Back would lie on the first place. The X does the same. */
+@media (max-width: 699px) and (orientation: portrait) { body.changing:has(#places:not([hidden])) #ks-back { display: none !important; } }
+@media (min-width: 700px), (orientation: landscape) { #places { right: calc(min(46vw, 400px) + 12px); bottom: 0; } }
 
 /* The full map. The sheet keeps the town's shape: 55 by 77 meters. */
 /* What closes a panel, everywhere in the town. */
