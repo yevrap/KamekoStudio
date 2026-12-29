@@ -24,8 +24,8 @@ function button(cls, text, act) {
 
 // sheet: the panel. around: where the places go. choose(key, value) puts something on, 'none' for
 // nothing. drawField(field): the row of colors in customize.js. onSlot(slot) when a place is
-// chosen, or null for the outfits. outfits: { all(), isOn(outfit), put(outfit) }. onMore() opens the Prizes page.
-export function createBag({ sheet, around, get, trying, choose, drawField, onSlot, onMore, outfits }) {
+// chosen, or null for the outfits. outfits: { all(), isOn(outfit), put(outfit) }. wings: { has(), isOn(), set(on) }. onMore() opens the Prizes page.
+export function createBag({ sheet, around, get, trying, choose, drawField, onSlot, onMore, outfits, wings }) {
     let slot = null, tiles = [], worn = [], fields = [], home = null;
 
     // Pictures of the things, each drawn once.
@@ -123,6 +123,13 @@ export function createBag({ sheet, around, get, trying, choose, drawField, onSlo
                 return { node, canvas, outfit };
             });
             parts.push(el('p', 'bag-tip', 'Press a place beside you to change one thing, or start from an outfit.'), all);
+            if (wings.has()) {
+                const row = button('wings', '', () => { wings.set(!wings.isOn()); sync(); }), words = el('span', '', 'Golden wings');
+                row.setAttribute('role', 'switch');
+                words.append(el('small', '', 'Jump twice outside to fly'));
+                row.append(words, el('b'));
+                parts.push(row);
+            }
         }
         const more = el('div', 'bag-more');
         more.append(button('', 'See all prizes', onMore));
@@ -151,6 +158,11 @@ export function createBag({ sheet, around, get, trying, choose, drawField, onSlo
         for (const { node, canvas, outfit } of worn) {
             node.setAttribute('aria-pressed', String(outfits.isOn(outfit)));
             paintOutfit(canvas, outfit);
+        }
+        const row = home.querySelector('.wings');
+        if (row) {
+            row.setAttribute('aria-checked', String(wings.isOn()));
+            row.lastChild.textContent = wings.isOn() ? 'On' : 'Off';
         }
         for (const field of fields) field.show(look);
         const off = home.querySelector('.off');

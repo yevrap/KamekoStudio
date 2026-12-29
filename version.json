@@ -1,8 +1,12 @@
 {
-  "version": 179,
+  "version": 180,
   "buildDate": "2026-12-29",
-  "timestamp": 1798567984488,
+  "timestamp": 1798569336731,
   "news": [
+    {
+      "version": 180,
+      "text": "The 3D town is tidier: you get dressed in the Wardrobe house, and then go out"
+    },
     {
       "version": 179,
       "text": "The 3D town: the bag and the Wardrobe are one now, with less to look through, and so is the Workshop"
@@ -38,10 +42,6 @@
     {
       "version": 171,
       "text": "Materials Run: the Trail, six boards with a way out of each and an end."
-    },
-    {
-      "version": 170,
-      "text": "The 3D town: backing out of a building no longer takes you back in"
     }
   ]
 }

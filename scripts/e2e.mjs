@@ -1658,15 +1658,11 @@ await test('town: you walk into the Wardrobe and the Workshop, put an outfit and
   await use('workshop-out');
   await inside(9, 'the way out of the Workshop did not work');
 
-  // Without walking in: from the menu.
+  // Only in there: outside, no button, key or menu row changes your look or the town's.
+  await page.keyboard.press('b');
   await page.click('#settings-hamburger-btn');
-  await page.waitForSelector('#town-wardrobe', { visible: true });
-  await sleep(400);
-  await page.click('#town-wardrobe');
-  await page.waitForSelector('#customize', { visible: true });
-  await page.goBack();
-  await page.waitForSelector('#customize', { hidden: true });
-  assert(await page.evaluate(() => arcadeTown.spot.x) < 20, 'closing the choices left you in the shop');
+  await page.waitForSelector('#town-unstuck', { visible: true });
+  assert(await page.evaluate(() => document.getElementById('customize').hidden && !/wardrobe|workshop|your bag/i.test([...document.querySelectorAll('#hud button, #settings-panel button')].map(b => b.textContent + b.ariaLabel).join())), 'you can change clothes outside');
   await page.evaluate(() => { localStorage.removeItem('arcadeTown_look'); localStorage.removeItem('arcadeTown_style'); });
 });
 
@@ -2268,18 +2264,16 @@ await test('town: with the golden wings you jump twice to fly, hold on to rise, 
   await page.keyboard.up('ArrowUp');
   // Over a house now. Let go of everything, and you glide to somewhere you can stand.
   await until(() => { const { x, z, up } = arcadeTown.spot; return z > -35.2 && up < 5 && (window.same = Math.hypot(x - (window.at || {}).x, z - (window.at || {}).z, up - (window.at || {}).up) < 0.001 ? (window.same || 0) + 1 : 0, window.at = { x, z, up }, window.same > 20); }, 'you did not land by yourself');
-  // The button takes them off, and puts them on again.
-  await page.evaluate(() => Object.assign(arcadeTown.spot, { x: 0, z: 4, up: 0 }));
-  await page.waitForSelector('#wings:not([hidden])');
-  const clear = await page.evaluate(() => {
-    const [a, b, c] = ['wings', 'jump', 'mini'].map(id => document.getElementById(id).getBoundingClientRect());
-    return a.width >= 44 && a.bottom <= b.top && a.top >= c.bottom && a.right <= innerWidth;
-  });
-  assert(clear, 'the wings button is in the way of another');
-  await page.tap('#wings');
-  assert(await page.evaluate(() => JSON.parse(localStorage.getItem('arcadeTown_look')).wings) === 'none', 'the button did not take them off');
-  await page.tap('#wings');
-  assert(await page.evaluate(() => JSON.parse(localStorage.getItem('arcadeTown_look')).wings) === 'on', 'the button did not put them on');
+  // They go on and off in the Wardrobe, and nothing about them is on the screen outside.
+  await goInto(page, 'wardrobe');
+  const wings = () => page.evaluate(() => JSON.parse(localStorage.getItem('arcadeTown_look')).wings);
+  await page.click('#customize .wings');
+  assert(await wings() === 'none' && await page.$eval('#customize .wings', b => b.ariaChecked) === 'false', 'the switch did not take them off');
+  await page.click('[data-outfit="Royal"]');
+  await page.click('#customize .wings');
+  assert(await wings() === 'on' && (await page.evaluate(() => JSON.parse(localStorage.getItem('arcadeTown_look')).back)) === 'cape', 'the switch did not put them on over the cape');
+  await page.click('#customize .x');
+  await page.waitForSelector('#customize', { hidden: true });
   // The Jump button under a thumb does it too.
   await page.evaluate(() => Object.assign(arcadeTown.spot, { x: 0, z: 4, up: 0 }));
   await sleep(300);
@@ -2299,10 +2293,9 @@ await test('town: with the golden wings you jump twice to fly, hold on to rise, 
   });
   await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('#hud:not([hidden])');
-  assert(await page.$eval('#wings', e => e.hidden), 'the wings are there before the last pick');
   await page.evaluate(() => Object.assign(arcadeTown.spot, { x: 3.6, z: 5, up: 0 }));
   await page.tap('#jump');
-  await page.waitForSelector('#wings.new:not([hidden])', { timeout: 5000 });
+  await until(() => (JSON.parse(localStorage.getItem('arcadeTown_look')) || {}).wings === 'on', 'the last pick did not bring the wings');
   await noWings(page);
 });
 
@@ -2339,11 +2332,11 @@ await test('town: E or a controller’s button uses what you stand at, and the b
   await page.keyboard.press('g');
   await says('shift-move', '', 'Grab and move');
   const underlined = id => page.$eval(id + ' u', u => getComputedStyle(u).textDecorationLine === 'underline' && u.textContent);
-  assert(await underlined('#shift-move') === 'G' && await underlined('#bag') === 'b', 'the shortcut letters are not underlined');
+  assert(await underlined('#shift-move') === 'G', 'the shortcut letter is not underlined');
   // A thumb sees no keys.
   await page.evaluate(() => dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' })));
   await says('play', '', '');
-  assert(!await underlined('#bag'), 'a thumb sees an underline');
+  assert(!await underlined('#shift-move'), 'a thumb sees an underline');
 });
 
 await test('town: in VR A presses Play where you stand at something, and lifts you anywhere else', async page => {
@@ -2747,11 +2740,6 @@ await test('town: in VR the wings lift you by a button, in blinks for hands and 
   assert(await up() > high + 2.5, 'Up did not lift you');
   for (let n = 0; n < 5 && await up() > 0; n++) await press('down');
   assert(await up() === 0 && !await page.evaluate(() => arcadeTown.vr.flying()), 'Down did not set you on the ground');
-  // The menu takes them off and puts them on.
-  for (const [now, wings] of [['off', 'none'], ['on', 'on']]) {
-    await page.evaluate(now => { arcadeTown.vr.menu.open(null, 'settings'); arcadeTown.vr.menu.press('wings ' + now); arcadeTown.vr.menu.press('close'); }, now);
-    assert(await page.evaluate(() => JSON.parse(localStorage.getItem('arcadeTown_look')).wings) === wings, 'the menu did not turn the wings ' + now);
-  }
   // Low motion goes in blinks only.
   await page.evaluate(() => { arcadeTown.vr.menu.open(null, 'settings'); arcadeTown.vr.menu.press('lowMotion on'); arcadeTown.vr.menu.press('close'); });
   await sleep(300);
@@ -3088,12 +3076,12 @@ const richSaves = page => page.evaluate(() => { localStorage.clear(); localStora
 const wornNow = page => page.evaluate(() => JSON.parse(localStorage.getItem('arcadeTown_look')) || {});
 const middle = (page, at) => page.$eval(at, n => { const b = n.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; });
 
-await test('bag: opens in the town, a press or a drag puts things on and takes them off, and it is kept', async page => {
+await test('bag: at the mirror in the Wardrobe, a press or a drag puts things on and takes them off, and it is kept', async page => {
   await page.setViewport({ width: 1100, height: 800 });
   await page.goto(TOWN, { waitUntil: 'load' });
   await page.waitForSelector('#hud:not([hidden])');
   await page.evaluate(() => localStorage.removeItem('arcadeTown_look'));
-  await page.click('#bag');
+  await goInto(page, 'wardrobe');
   // It opens on whole outfits. Trying one never costs you what you chose yourself.
   await page.waitForSelector('[data-outfit="Stargazer"]', { visible: true });
   assert(await page.$('[data-thing], [data-outfit="Yours"]') === null, 'it opens with more than the outfits');
@@ -3151,19 +3139,15 @@ await test('bag: opens in the town, a press or a drag puts things on and takes t
   assert(after.hat === 'none' && after.hair === 'curls', 'Start over: ' + JSON.stringify(after));
   await page.keyboard.press('Escape');
   await page.waitForSelector('#customize', { hidden: true });
-  await page.keyboard.press('b');
-  await page.waitForSelector('#customize', { visible: true });
 });
 
-await test('bag: on a phone from the menu of any page, a finger can carry things, and closing goes back there', async page => {
+await test('bag: on a phone a finger can carry things, and what you get on the Prizes page is there to put on', async page => {
   await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
   await page.goto(base + '/', { waitUntil: 'load' });
   await richSaves(page);
-  await page.goto(base + '/medals.html', { waitUntil: 'load' });
-  await page.click('#settings-hamburger-btn');
-  await page.waitForSelector('#settings-bag-btn', { visible: true });
-  await sleep(400);
-  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#settings-bag-btn')]);
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  await goInto(page, 'wardrobe');
   await page.waitForSelector('[data-slot=head]', { visible: true });
   await page.click('[data-slot=head]');
   await page.waitForSelector('[data-thing="hat crown"]', { visible: true });
@@ -3186,23 +3170,29 @@ await test('bag: on a phone from the menu of any page, a finger can carry things
   await frame.evaluate(() => { document.querySelector('[data-id="hat-earmuffs"]').click(); [...document.querySelectorAll('#buttons .button')].find(b => b.textContent.startsWith('Get it')).click(); });
   await page.click('#game-close');
   await page.waitForSelector('#game-layer', { hidden: true });
-  assert(await page.$eval('[data-thing="hat earmuffs"]', n => n.ariaPressed) === 'true', 'the new prize is not in the bag');
-  await Promise.all([page.waitForFunction(() => location.pathname === '/medals.html'), page.click('#customize .x')]);
+  assert((await wornNow(page)).hat === 'crown', 'the Prizes page changed what you wear');
+  await page.click('[data-thing="hat earmuffs"]');
+  assert((await wornNow(page)).hat === 'earmuffs' && await page.$eval('#customize .offer', o => o.hidden), 'the new prize is not yours in the Wardrobe');
 });
 
-await test('bag: in VR it is on the handheld menu', async page => {
+await test('bag: in VR it is on the board by the mirror, and not on the handheld menu', async page => {
   await wearHeadset(page);
   await page.goto(TOWN, { waitUntil: 'load' });
   await page.waitForSelector('#start .vr-button', { visible: true });
   await page.click('#start .vr-button');
   await page.waitForFunction(() => arcadeTown.state().inVR, { timeout: 5000 });
   await sleep(400);
-  const press = id => page.evaluate(id => arcadeTown.vr.menu.press(id), id);
-  await page.evaluate(() => { localStorage.removeItem('prize_saves'); arcadeTown.vr.menu.open(null, 'bag'); });
+  assert(!await page.evaluate(() => { localStorage.removeItem('prize_saves'); arcadeTown.vr.menu.open(null, 'go'); return arcadeTown.vr.menu.press('tab bag'); }), 'the handheld menu still has your clothes');
+  await page.evaluate(() => arcadeTown.vr.menu.press('go wardrobe'));
+  await page.waitForFunction(() => arcadeTown.spot.x > 290, { timeout: 5000 });
+  await page.evaluate(() => { arcadeTown.vr.menu.press('close'); arcadeTown.vr.hopTo(arcadeTown.doors.find(d => d.game.slug === 'mirror').stand); });
+  await page.waitForFunction(() => arcadeTown.state().door === 'mirror', { timeout: 5000 });
+  await page.evaluate(() => arcadeTown.vr.panel.press('play'));
+  const press = id => page.evaluate(id => arcadeTown.vr.panel.press(id), id);
+  await sleep(300);
   assert(await press('outfit Stargazer') && (await wornNow(page)).hat === 'wizard', 'the outfit was not put on');
   assert(await press('place head'), 'no place for the head');
   assert(await press('hat crown') && (await wornNow(page)).hat === 'crown', 'the crown was not put on');
-  assert(!await press('hat earmuffs'), 'the handheld bag has something that is not yours');
   assert(await press('place back') && await press('back guitar'), 'the back is not there');
   const look = await wornNow(page);
   assert(look.back === 'guitar' && look.hat === 'crown', JSON.stringify(look));
@@ -3213,7 +3203,7 @@ await test('bag: in VR it is on the handheld menu', async page => {
 
 const paidFor = page => page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('prize_saves') || '{"paid":{}}').paid).join());
 
-await test('prizes: get one on a phone, wear it, and give it back for all it cost', async page => {
+await test('prizes: get one on a phone, and give it back for all it cost', async page => {
   await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
   await page.goto(base + '/', { waitUntil: 'load' });
   await richSaves(page);
@@ -3227,10 +3217,8 @@ await test('prizes: get one on a phone, wear it, and give it back for all it cos
   const hat = () => page.evaluate(() => JSON.parse(localStorage.getItem('arcadeTown_look') || '{}').hat);
   await page.click('[data-id="hat-earmuffs"]');
   await press('Get it for 40');
-  assert(await count() === '10 tickets' && await hat() === 'earmuffs', 'after getting it: ' + await count() + ', ' + await hat());
-  await press('Take it off');
-  assert(await hat() === 'none' && await count() === '10 tickets', 'taking it off should cost nothing and keep it');
-  await press('Put it on');
+  assert(await count() === '10 tickets' && !await hat() && /Put it on in the Wardrobe/.test(await page.$eval('#about', a => a.textContent)), 'after getting it: ' + await count() + ', ' + await hat());
+  assert(!await page.evaluate(() => /Put it on|Take it off/.test(document.getElementById('buttons').textContent)), 'you can get dressed on the Prizes page');
   await page.goBack();
   await page.waitForFunction(() => !document.getElementById('one').open);
   await page.click('[data-id="stand-duck"]');
@@ -3240,7 +3228,7 @@ await test('prizes: get one on a phone, wear it, and give it back for all it cos
   await page.waitForFunction(() => !document.getElementById('one').open);
   await page.click('[data-id="hat-earmuffs"]');
   await press('Give it back');
-  assert(await count() === '50 tickets' && await hat() === 'none' && await paidFor(page) === '', 'giving back: ' + await count() + ', ' + await hat());
+  assert(await count() === '50 tickets' && await paidFor(page) === '', 'giving back: ' + await count() + ', ' + await hat());
   await page.goBack();
   await page.waitForFunction(() => !document.getElementById('one').open);
   await page.click('[data-id="sky-aurora"]');
@@ -3518,8 +3506,7 @@ await test('close: in the town Esc and a tap beside the choices close them, a dr
   await esc(page);
   assert(!await seen(page, '#map'), 'the map stayed open');
   const wardrobe = async () => {
-    await page.evaluate(() => { KamekoSettings.openDrawer(); document.getElementById('town-wardrobe').click(); });
-    await page.waitForSelector('#customize', { visible: true });
+    await goInto(page, 'wardrobe');
     await sleep(500);
   };
   await wardrobe();
