@@ -2462,6 +2462,60 @@ await test('town: in VR you go into the Lab from the menu and open a prototype o
   await page.waitForFunction(() => !arcadeTown.screen() && arcadeTown.spot.x > 370, { timeout: 8000 });
 });
 
+await test('town: you can back out of a building, in VR and on a screen, and stay out', async page => {
+  await wearHeadset(page);
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#start .vr-button', { visible: true });
+  const until = (test, what, arg) => page.waitForFunction(test, { timeout: 12000 }, arg).catch(async () => { throw new Error(what + ', at ' + await page.evaluate(() => JSON.stringify(arcadeTown.spot))); });
+  const rooms = ['wardrobe', 'workshop', 'labroom'];
+  const inside = slug => page.evaluate(slug => arcadeTown.openGame(arcadeTown.doors.find(d => d.game.slug === slug).game), slug);
+  const stays = async slug => {
+    await until(() => arcadeTown.spot.x < 100, 'you cannot leave ' + slug);
+    const from = await page.evaluate(() => { window.back = false; const see = () => { if (arcadeTown.spot.x > 100) window.back = true; if (!window.done) requestAnimationFrame(see); }; window.done = false; see(); return { ...arcadeTown.spot }; });
+    await sleep(2500);
+    assert(!await page.evaluate(() => window.back), 'still walking, you are back in ' + slug);
+    await page.evaluate(() => { window.done = true; });
+    return from;
+  };
+  await page.evaluate(() => quest.position.set(0, 1.6, 0));
+  // On a screen, with the view turned either way.
+  await page.click('#enter');
+  await page.waitForSelector('#hud:not([hidden])');
+  for (const slug of rooms) for (const key of ['q', 'r']) {
+    await page.evaluate(slug => import('/shared/3d/town.js').then(({ insideOf }) => {
+      const door = arcadeTown.doors.find(d => d.game.slug === slug);
+      if (slug === 'labroom') arcadeTown.openGame(door.game);
+      else Object.assign(arcadeTown.spot, insideOf(slug));
+    }), slug);
+    await until(() => arcadeTown.spot.x > 100, 'you are not in ' + slug);
+    await page.keyboard.down(key);
+    await sleep(700);
+    await page.keyboard.up(key);
+    await page.evaluate(() => { arcadeTown.spot.z = 4.7; });
+    await page.keyboard.down('ArrowDown');
+    await stays(slug);
+    await page.keyboard.up('ArrowDown');
+    await page.evaluate(() => document.getElementById('north').click());
+  }
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#start .vr-button', { visible: true });
+  await page.evaluate(() => quest.position.set(0, 1.6, 0));
+  await page.click('#start .vr-button');
+  await page.waitForFunction(() => arcadeTown.state().inVR, { timeout: 5000 });
+  await sleep(500);
+  await page.evaluate(() => arcadeTown.vr.menu.press('close'));
+  for (const slug of rooms) {
+    await inside(slug);
+    await until(() => arcadeTown.spot.x > 100, 'you are not in ' + slug);
+    await sleep(500);
+    await page.evaluate(() => quest.controllers.left.updateAxes('thumbstick', 0, 1));
+    const from = await stays(slug);
+    assert(await page.evaluate(f => Math.hypot(arcadeTown.spot.x - f.x, arcadeTown.spot.z - f.z), from) > 1.5, 'you do not go on backwards from ' + slug);
+    await page.evaluate(() => quest.controllers.left.updateAxes('thumbstick', 0, 0));
+    await sleep(300);
+  }
+});
+
 await test('town: in VR A jumps, a hand has a Jump button, and a controller you look at says what it does', async page => {
   await wearHeadset(page);
   await wearWings(page);

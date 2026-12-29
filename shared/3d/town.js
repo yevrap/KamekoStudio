@@ -187,6 +187,9 @@ export function outsideOf(slug) {
     return { ...stand, aim: { x: stand.x + shop.out * 5, z: stand.z } };
 }
 
+// The way you go through a shop's door, as a heading: 0 is north.
+export const doorway = ({ slug, into }) => into ? SHOPS.find(s => s.slug === slug).out * Math.PI / 2 : Math.PI;
+
 // The shop whose door you have just walked through, in or out: { slug, into }, or null.
 export function throughDoor(x, z) {
     for (const shop of SHOPS) {

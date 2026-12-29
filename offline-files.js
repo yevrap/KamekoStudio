@@ -184,7 +184,7 @@ self.OFFLINE_FILES = {
   "shared/3d/lab-room.js": "c3c646c7c3967567",
   "shared/3d/lend.js": "8dd0f391ea27d121",
   "shared/3d/look.js": "e75c02f19a0a1a81",
-  "shared/3d/main.js": "18ba974dbfc43f71",
+  "shared/3d/main.js": "f810918f2481afd4",
   "shared/3d/map.js": "03c5c28974925b85",
   "shared/3d/medal-stand.js": "7e92046061a78fd6",
   "shared/3d/moving.js": "87842bad0c888c40",
@@ -202,10 +202,10 @@ self.OFFLINE_FILES = {
   "shared/3d/solids.js": "679bc2c0b7d398c3",
   "shared/3d/style.css": "146db299d245e5a7",
   "shared/3d/style.js": "2da38261d867eb2c",
-  "shared/3d/town.js": "26c7d52afc849896",
+  "shared/3d/town.js": "d9cd24fc579fb53b",
   "shared/3d/vr-labels.js": "510eb5ecad77b679",
   "shared/3d/vr-menu.js": "7a8ca6875b42e97b",
-  "shared/3d/vr.js": "74bba27eac8709cd",
+  "shared/3d/vr.js": "36d9d384dbe3169e",
   "shared/3d/wonders.js": "33552bb37d412733",
   "shared/3d/world.js": "271e7424ba83e3bd",
   "shared/arcade-page.css": "40e62fb9f28e5c96",
@@ -268,5 +268,5 @@ self.OFFLINE_FILES = {
   "shared/vr/handheld.js": "a3ce3f76f7110ac3",
   "shared/vr/menu.js": "44eb6da8e8dce39f",
   "stats.html": "93a906957f95238a",
-  "version.json": "c797d796acc03d74"
+  "version.json": "fe175ac59416a286"
 };

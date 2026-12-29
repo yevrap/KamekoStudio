@@ -309,11 +309,11 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
         placeHead();
     }
 
-    function arriveAt({ x, z, up = 0, aim, step }) {
+    function arriveAt({ x, z, up = 0, aim, step, turned = 0 }) {
         floor = up;
         flying = false;
         rise = null;
-        if (aim && !step) rig.rotation.y = Math.atan2(x - aim.x, z - aim.z) - head.yaw;
+        if (aim && !step) rig.rotation.y = Math.atan2(x - aim.x, z - aim.z) + turned - head.yaw;
         standAt(x, z);
     }
 
@@ -768,7 +768,8 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
             if (!session.lender) session.lender = createLender(session);
             await session.lender.lend(guest);
         },
-        // To a place at once, also from the table. aim: what to face there, if anything.
+        // To a place at once, also from the table. aim: what to face there, if anything, and turned:
+        // how far to the left of it.
         hopTo(to) {
             halt();
             blinkThen(() => {
