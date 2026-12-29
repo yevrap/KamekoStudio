@@ -70,7 +70,8 @@ test('a full jar empties and play goes on with the count kept', () => {
       before = g.jar.drops;
     }
     assert.equal(fresh, 1, 'the jar never filled up');
-    const made = reports.filter(r => r.biggest).length;
+    // One report can hold two: the biggest piece can grow several others at once.
+    const made = reports.reduce((sum, r) => sum + (r.biggest || 0), 0);
     assert.equal(g.total, made);
     assert.ok(reports.some(r => r.merges === 1 && r.chain >= 1 && r.game === 'dropMerge'));
     play(g, 3);
@@ -131,4 +132,16 @@ test('a new level counts the circles already in the jar, but always leaves one t
   assert.equal(old.doneIn(0), 4);
   old.lift({ x: 180, y: 0 });
   assert.equal(old.doneIn(0), 5);
+});
+
+test('two grown into the biggest at once count as two, in one report', () => {
+  const reports = [];
+  globalThis.KamekoSeason = { report: (game, stats) => reports.push(stats.biggest || 0) };
+  try {
+    const g = start();
+    addPiece(g.jar, BIGGEST, 180, 318);           // resting on the two below
+    for (const x of [70, 290]) addPiece(g.jar, BIGGEST - 1, x, JAR.h - RADII[BIGGEST - 1]);
+    play(g, 1.2);
+    assert.deepEqual([g.total, reports], [2, [2]]);
+  } finally { delete globalThis.KamekoSeason; }
 });
