@@ -1,8 +1,12 @@
 {
-  "version": 165,
+  "version": 166,
   "buildDate": "2026-12-29",
-  "timestamp": 1798512109204,
+  "timestamp": 1798512541352,
   "news": [
+    {
+      "version": 166,
+      "text": "A small dungeon in the cellar under the Lab, in the 3D town"
+    },
     {
       "version": 165,
       "text": "In VR, medals and buttons take a press the first time"
@@ -38,10 +42,6 @@
     {
       "version": 156,
       "text": "Run in Arcade Town: hold Shift, or pull your thumb past the ring"
-    },
-    {
-      "version": 155,
-      "text": "Move the games in Arcade Town: pick up a cabinet and swap it with another"
     }
   ]
 }

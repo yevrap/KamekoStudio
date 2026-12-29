@@ -44,6 +44,7 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
     const turnOnly = new THREE.Euler(0, 0, 0, 'YXZ');
     const q = new THREE.Quaternion();
     const v = new THREE.Vector3();
+    const held = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), buzz: null };
     let arriving = null;      // where to stand on the first frame
     let welcome = false;      // open the help on the first frame
     let blink = null;         // { time, act }
@@ -691,6 +692,16 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
         fitTable: () => { if (table) fitTable(); },
         floor: () => floor,
         flying: () => flying,
+        // What holds the joystick in the cellar: the hand that doesn't walk you, or the only one.
+        weapon() {
+            const there = hands.filter(h => h.input);
+            const hand = there.find(h => h.input.handedness !== moving.stick) || there[0];
+            if (!hand) return null;
+            hand.pointer.updateWorldMatrix(true, false);
+            hand.pointer.matrixWorld.decompose(held.position, held.quaternion, v);
+            held.buzz = (strength, ms) => buzz(hand, strength, ms);
+            return held;
+        },
         tips: () => hands.filter(h => h.input).map(h => h.tip),
         isSeated: () => Boolean(table),
         // Lends the headset to a game that has its own VR mode, until it gives it back.

@@ -332,6 +332,19 @@ function drawGlasses(s, { glasses, glassesColor }) {
     s.box(glassesColor, 0.07, 0.016, 0.016, 0, 0.012, -0.302);
 }
 
+// A goo: a drop that sits on the ground, with eyes and a shine. r: how wide. Facing -z.
+export function drawGoo(s, color, r, x, y, z) {
+    const at = (geometry, dx, dy, dz) => geometry.scale(r, r, r).translate(x + dx * r, y + dy * r, z + dz * r);
+    s.add(color, at(new THREE.SphereGeometry(1, 16, 9, 0, Math.PI * 2, 0, Math.PI * 0.62).scale(1, 1.15, 1), 0, 0.35, 0));
+    s.add(color, at(new THREE.CylinderGeometry(0.93, 1.12, 0.2, 16), 0, 0.02, 0));
+    for (const side of [-1, 1]) {
+        s.add(COLOR.white, at(new THREE.SphereGeometry(0.25, 10, 8), side * 0.36, 0.72, -0.8));
+        s.add(COLOR.plum, at(new THREE.SphereGeometry(0.14, 8, 6), side * 0.33, 0.7, -0.98));
+    }
+    s.add(COLOR.white, at(new THREE.SphereGeometry(0.16, 8, 6).scale(1.3, 0.8, 0.6), -0.42, 1.22, -0.42));
+    return s;
+}
+
 function drawHat(s, look) {
     const { hat, hatColor: c } = look;
     const dome = (r, y, tall = 1) => new THREE.SphereGeometry(r, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, tall, 1).translate(0, y, 0.03);
@@ -362,6 +375,9 @@ function drawHat(s, look) {
             s.add(c, new THREE.CylinderGeometry(0.095, 0.095, 0.07, 16).rotateZ(Math.PI / 2).translate(x * 0.32, -0.01, 0.03));
             s.add(COLOR.plum, new THREE.CylinderGeometry(0.06, 0.06, 0.02, 16).rotateZ(Math.PI / 2).translate(x * 0.362, -0.01, 0.03));
         }
+    } else if (hat === 'goo') {
+        // A small one of the cellar's, sitting on your hair.
+        drawGoo(s, c, 0.29, 0, 0.27, 0.02);
     } else if (hat === 'tophat') {
         s.tube(c, 0.4, 0.4, 0.03, 0, 0.2, 0.03, 24).tube(c, 0.27, 0.24, 0.42, 0, 0.42, 0.03, 22).tube(COLOR.gold, 0.252, 0.246, 0.07, 0, 0.26, 0.03, 22);
     } else if (hat === 'earmuffs') {

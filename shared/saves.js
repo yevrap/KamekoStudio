@@ -139,6 +139,7 @@ const SAVES = [
   [seasons, 'season_saves'],
   [medals, 'medal_saves'],
   [firsts, 'small_finds arcadeTown_picks'],
+  [firsts, 'arcadeTown_cellar'],   // when you first did it, and your fastest: the lower of each
   [each, 'prize_saves'],    // what either device got; prizes.js forgives tickets that were spent on both
   [playedLast('lineUp'), 'lineUp_save'],
   [playedLast('dropMerge'), 'dropMerge_save'],
