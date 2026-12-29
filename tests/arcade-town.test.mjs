@@ -136,6 +136,16 @@ test('in the shops you can stand at everything, and walk in and out at the doors
   assert.equal(areaAt(START.x, START.z), 'town');
 });
 
+test('the Lab has a place for everything on its list, and each one exists', async () => {
+  const { LAB } = await import('../shared/lab.js'), { existsSync } = await import('node:fs');
+  assert.ok(LAB.length <= town.LAB_SPOTS.length, 'the room is full: add places to LAB_SPOTS');
+  assert.equal(new Set(LAB.map(g => g.slug)).size, LAB.length);
+  for (const { slug, url } of LAB) {
+    assert.ok(existsSync(new URL(`../${url}index.html`, import.meta.url)), slug);
+    assert.ok(!GAMES.some(g => g.slug === slug), slug + ' is in the arcade too');
+  }
+});
+
 test('you can walk up to the fountain, the pond and the neighbor, and no game loses its button to them', () => {
   const others = [...town.CABINETS.map(c => c.name), ...town.TABLES.map(t => t.name), ...SHOPS.map(s => s.slug), 'map', 'medals', 'prizes'];
   const doors = [...others, ...TOUCHABLE].map(name => ({ ...doorOf(name), name }));
