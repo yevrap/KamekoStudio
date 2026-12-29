@@ -23,7 +23,7 @@ So the score counts what Yev has made, not what works. Shapes and sounds made in
 | Tysiacha | **0 of 6** | Cover ◐ · card back ◐ (p1-70) · jacks to kings ◐ · the other cards ◐ · table ◐ · 3 sounds | – |
 | Black Hole in One | **0 of 6** | Cover ◐ · comet and black hole ◐ · planets ◐ · map objects ◐ · sky ◐ · 8 sounds | Asteroids stand still (p1-82) |
 | Astro Salon | **0 of 6** | Cover ◐ · 12 guests ◐ · sky wheel ◐ · the salon · the readings, in Yev's words · 6 sounds | – |
-| Hidden Object | **0 of 4** | Cover ◐ · 34 objects ◐ (p2-60) · backdrop ◐ · 5 sounds | – |
+| Hidden Object | **0 of 4** | Cover ◐ · 34 objects ◐ (p2-60) · backdrop, six rooms ◐ · 5 sounds | – |
 | Line Up | **0 of 2** | Cover ◐ · 5 shapes and the board ◐ | – |
 | Drop & Merge | **0 of 2** | Cover ◐ · 7 pieces and the jar ◐ | – |
 | Block Fall | **0 of 1** | Cover ◐ | – |
