@@ -185,7 +185,7 @@ self.OFFLINE_FILES = {
   "shared/3d/page-picture.js": "3500e5898af5c4d8",
   "shared/3d/paint.js": "143191c043ce758d",
   "shared/3d/panel.js": "50e1ad45686a9eb4",
-  "shared/3d/people.js": "ca53d130c5d18d4f",
+  "shared/3d/people.js": "ec3c270bdb5f5100",
   "shared/3d/pieces.js": "7537368094f3a02b",
   "shared/3d/portrait.js": "6364a967b57e301b",
   "shared/3d/puzzle-room.js": "2b279805f9a248df",
@@ -259,5 +259,5 @@ self.OFFLINE_FILES = {
   "shared/vr/handheld.js": "a3ce3f76f7110ac3",
   "shared/vr/menu.js": "44eb6da8e8dce39f",
   "stats.html": "93a906957f95238a",
-  "version.json": "2e001cf18da0e8eb"
+  "version.json": "64d25de37574360f"
 };
