@@ -1,8 +1,8 @@
-// Line Up's board in VR: thick shapes on lit squares. shared/3d/puzzle-room.js puts it in front
+// Line Up's board in VR: thick shapes on squares to pop. shared/3d/puzzle-room.js puts it in front
 // of you and passes on your hands. Places are in tiles, as in gameplay.js.
-import { COLS, ROWS, FULL } from './rules.js';
-import { PROGRESS, OUTLINES, tileLook, sparkAt } from './draw.js';
-import { mix, colorOf } from '../../shared/puzzle/palette.js';
+import { COLS, ROWS } from './rules.js';
+import { PROGRESS, OUTLINES, layersOf, tileLook, sparkAt } from './draw.js';
+import { colorOf } from '../../shared/puzzle/palette.js';
 import { BAR, buildBar } from '../../shared/puzzle/bar.js';
 import * as solids from '../../shared/3d/solids.js';
 
@@ -15,7 +15,7 @@ const R = 0.34;
 const circle = Array.from({ length: 40 }, (_, i) => [Math.cos(i * Math.PI / 20) * 0.92, Math.sin(i * Math.PI / 20) * 0.92]);
 
 export function build(group, palette) {
-    const squares = many(slab(roundedBox(0.04, 0.04, 0.96, 0.96, 0.13), 0.14), COLS * ROWS);
+    const squares = many(slab(roundedBox(-0.46, -0.46, 0.46, 0.46, 0.13), 0.14), COLS * ROWS * 2);
     const frames = many(slab(roundedBox(-0.48, -0.48, 0.48, 0.48, 0.15), 0.05, 0.02), 3, { flat: true });
     const kinds = OUTLINES.map(points => many(slab((points || circle).map(([x, y]) => [x * R, y * R]), 0.2), COLS * ROWS));
     const bar = buildBar(solids, group, palette, PROGRESS);
@@ -29,7 +29,10 @@ export function build(group, palette) {
         const near = g.phase === 'idle' && c >= 0 && r >= 0 && c < COLS && r < ROWS ? r * COLS + c : -1;
         g.squares.forEach((square, i) => {
             if (square < 0) return;
-            squares.add({ x: i % COLS, y: Math.floor(i / COLS), z: -0.06, tone: mix(palette.square, palette.lit, g.glow[i] / FULL) });
+            // A double square is a bright plate with a smaller one on it, which reads as a frame.
+            const { plate, frame } = layersOf(g.shown[i]), place = { x: i % COLS + 0.5, y: Math.floor(i / COLS) + 0.5 }, k = plate * (1 - frame * 0.17);
+            if (plate) squares.add({ ...place, z: -0.06 + frame * 0.03, wide: k, tall: k, deep: 1, tone: palette.plate });
+            if (frame) squares.add({ ...place, z: -0.06, wide: frame, tall: frame, deep: 1, tone: palette.frame });
         });
         bar(g.progress());
         const clearing = new Set(g.clearing);

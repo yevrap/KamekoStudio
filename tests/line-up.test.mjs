@@ -1,7 +1,7 @@
 // Line Up (games/line-up): matches, lights, falling tiles, and the game as played.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COLS, ROWS, FULL, LEVELS, newBoard, newSquares, findRuns, findMove, swapped, neighbors, cellsToClear, lightSquares, allLit, refill } from '../games/line-up/rules.js';
+import { COLS, ROWS, FULL, PLAIN, DOUBLE, popsLeft, LEVELS, newBoard, newSquares, findRuns, findMove, swapped, neighbors, cellsToClear, popSquares, allGone, refill } from '../games/line-up/rules.js';
 import { createGame } from '../games/line-up/gameplay.js';
 import { createEffects } from '../shared/puzzle/effects.js';
 
@@ -10,7 +10,7 @@ const run = (g, seconds = 20) => { for (let t = 0; t < seconds && g.phase !== 'i
 const middle = i => ({ x: i % COLS + 0.5, y: Math.floor(i / COLS) + 0.5 });
 const tap = (g, i) => { g.press(middle(i)); g.lift(middle(i)); };
 
-test('every level is the size of the board and has squares to light', () => {
+test('every level is the size of the board and has squares to pop', () => {
   for (const level of LEVELS) {
     assert.equal(level.length, ROWS);
     assert.ok(level.every(row => row.length === COLS));
@@ -42,13 +42,13 @@ test('three clear themselves, four the whole line, five every one of the kind', 
   assert.ok(five.includes(COLS * 3));
 });
 
-test('no match is wasted: light with nowhere to go moves to a square that needs it', () => {
+test('no match is wasted: with no square under it, it pops another', () => {
   const squares = Array(COLS * ROWS).fill(-1);
   squares[10] = 0;
-  const { sparks } = lightSquares(squares, [0, 1, 2]);
+  const { sparks } = popSquares(squares, [0, 1, 2]);
   assert.equal(squares[10], FULL);
   assert.deepEqual(sparks.map(s => s.to), [10, 10, 10]);
-  assert.ok(allLit(squares));
+  assert.ok(allGone(squares));
 });
 
 test('tiles fall straight down into the gaps, and new ones fill the top', () => {
@@ -64,7 +64,7 @@ test('the progress bar only goes up, and is full when the level is done', () => 
   const g = start();
   g.moves = 9;
   assert.equal(g.progress(), 0);
-  assert.equal(g.hint(), g.squares.filter(s => s === 0).length + ' squares to go');
+  assert.match(g.hint(), /pop the squares under/i);
   let before = 0;
   for (let i = 0; i < 300 && g.phase !== 'done'; i++) {
     const { a, b } = findMove(g.board);
@@ -109,10 +109,10 @@ test('any swaps that match finish a level, and the next one starts', () => {
 
 test('every shape for months ahead is even left and right, in one piece, and the same each time', () => {
   for (let week = 0; week < 26; week++) for (let n = 0; n < 9; n++) {
-    const squares = newSquares(week, n), open = squares.flatMap((s, i) => (s === 0 ? [i] : []));
+    const squares = newSquares(week, n), open = squares.flatMap((s, i) => (s > 0 ? [i] : []));
     assert.deepEqual(newSquares(week, n), squares);
     assert.ok(open.length >= 14 && open.length <= COLS * ROWS);
-    assert.ok(open.every(i => squares[i - i % COLS + COLS - 1 - i % COLS] === 0));
+    assert.ok(open.every(i => squares[i - i % COLS + COLS - 1 - i % COLS] === squares[i]));
     if (!week) continue;
     const seen = new Set([open[0]]);
     for (const i of seen) for (const j of open) if (neighbors(i, j)) seen.add(j);
@@ -160,4 +160,40 @@ test('a shape tapped three times makes its twins wave, and the board stays as it
   for (let i = 0; i < 120; i++) g.update(1 / 60);
   assert.equal(g.wave, null);
   assert.deepEqual(g.board, board);
+});
+
+test('every shape cleared takes exactly one off the count, wherever the match is', () => {
+  const g = start(), counts = [];
+  g.onChange = () => counts.push([popsLeft(g.squares), g.clearing.length]);
+  assert.equal(popsLeft(g.squares), 26);
+  let left = 26;
+  for (let i = 0; i < 100 && g.phase !== 'done'; i++) {
+    const { a, b } = findMove(g.board);
+    tap(g, a); tap(g, b);
+    run(g);
+  }
+  for (const [now, cleared] of counts) {
+    if (!cleared) continue;
+    assert.equal(now, Math.max(0, left - cleared));
+    left = now;
+  }
+  assert.equal(left, 0);
+});
+
+test('a week starts with plain squares and brings more double ones each level', () => {
+  for (const week of [0, 1, 7]) {
+    assert.ok(!newSquares(week, 0).includes(DOUBLE));
+    assert.ok(!newSquares(week, 6).includes(PLAIN));
+    for (const n of [1, 2, 3]) assert.ok(newSquares(week, n).includes(DOUBLE) && newSquares(week, n).includes(PLAIN));
+  }
+  assert.match(createdAt(1).hint(), /with a frame take two pops/);
+});
+const createdAt = n => { const g = createGame(createEffects()); g.today = () => 0; g.weeks = { 0: n }; g.load(null, {}); g.greeting = ''; return g; };
+
+test('a level begun when squares took three lights goes on, and never needs more than before', () => {
+  const g = start(), old = g.save();
+  old.squares = g.squares.map((s, i) => (s < 0 ? s : i % 4));
+  const next = start(old);
+  next.squares.forEach((s, i) => assert.ok(s >= old.squares[i] && (s < 0) === (old.squares[i] < 0)));
+  assert.ok(next.progress() > 0 && next.progress() < 1);
 });
