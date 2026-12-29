@@ -1,7 +1,8 @@
 import { state, dom } from './state.js';
-import { BEST_KEY } from './constants.js';
-import { goToMenu, startNewGameSession, startNextRound, quit, handleTap, measure, paint, drawScene, run } from './gameplay.js';
+import { BEST_KEY, HOUSE_KEY } from './constants.js';
+import { goToMenu, startNewGameSession, startNextRound, quit, hint, handleTap, measure, paint, drawScene, run } from './gameplay.js';
 import { ICONS, picturesReady } from './art.js';
+import { readHouse } from './house.js';
 import { isMuted, setMuted } from './sfx.js';
 
 for (const [key, id] of Object.entries({
@@ -9,11 +10,17 @@ for (const [key, id] of Object.entries({
     round: 'round', time: 'time', timeFill: 'timeFill', timeText: 'timeText',
     startCard: 'startCard', bestLine: 'bestLine',
     foundCard: 'foundCard', foundPicture: 'foundPicture', foundTitle: 'foundTitle', foundTime: 'foundTime', foundNext: 'foundNext',
+    roomName: 'roomName', list: 'list', rooms: 'rooms', hintButton: 'hintButton',
+    doorCard: 'doorCard', doorTitle: 'doorTitle', doorRooms: 'doorRooms', doorNext: 'doorNext', doorHint: 'doorHint', perks: 'perks',
+    houseCard: 'houseCard', houseTitle: 'houseTitle', houseRooms: 'houseRooms', houseLine: 'houseLine', houseThings: 'houseThings', houseMore: 'houseMore', houseAgain: 'houseAgain',
     overCard: 'overCard', overPicture: 'overPicture', overRound: 'overRound', overBest: 'overBest'
 })) dom[key] = document.getElementById(id);
 dom.ctx = dom.canvas.getContext('2d');
 
 state.best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0;
+state.houseNumber = readHouse(localStorage.getItem(HOUSE_KEY));
+dom.hintButton.innerHTML = ICONS.hint;
+dom.hintButton.append(dom.hintCount = document.createElement('span'));
 
 const start = async () => {
     localStorage.setItem('lastPlayed_hiddenObject', Date.now());
@@ -21,7 +28,12 @@ const start = async () => {
     startNewGameSession();
 };
 const on = (id, act) => document.getElementById(id).addEventListener('click', act);
-on('startGameButton', start);
+const play = mode => () => { state.mode = mode; return start(); };
+on('startGameButton', play('house'));
+on('endlessButton', play('endless'));
+on('houseAgain', start);
+on('houseMenu', goToMenu);
+on('hintButton', hint);
 on('againButton', start);
 on('nextRoundButton', startNextRound);
 on('menuButton', goToMenu);
@@ -51,10 +63,17 @@ window.addEventListener('settingsClosed', () => {
 });
 
 window.KamekoSettings?.registerGame({
-    playing: () => state.phase === 'playing' || state.phase === 'reveal',
+    // The card between two rooms is in the middle of a run.
+    playing: () => state.phase === 'playing' || state.phase === 'reveal' || dom.doorCard.classList.contains('show'),
     restart: start,
-    restartHint: 'From round 1',
-    setup: goToMenu
+    restartHint: () => state.mode === 'house' ? `House ${state.houseNumber}, from the attic` : 'Endless, from round 1',
+    setup: goToMenu,
+    more: () => [{
+        id: 'mode', icon: 'list', ends: state.phase !== 'menu',
+        label: state.mode === 'house' ? 'Switch to Endless rounds' : 'Switch to clearing the house',
+        hint: state.mode === 'house' ? 'One thing at a time: how far can you get?' : 'Six rooms, a list in each, and an end',
+        act: play(state.mode === 'house' ? 'endless' : 'house')
+    }]
 });
 window.KamekoSettings?.registerSection('ho-sound', {
     render: container => container.appendChild(window.KamekoSettings.ui.toggle({

@@ -92,7 +92,7 @@ export function sprite(name, px) {
 export const forgetSprites = () => sprites.clear();
 
 /** The attic: a round window, its light on the floor boards, and quiet wallpaper. */
-export function paintRoom(ctx, w, h, dark) {
+function paintAttic(ctx, w, h, dark) {
     const wall = ctx.createLinearGradient(0, 0, 0, h);
     for (const [at, color] of dark ? [[0, '#3f2d86'], [1, '#5b3fa8']] : [[0, '#d3e9ff'], [1, '#eef7ff']]) wall.addColorStop(at, color);
     ctx.fillStyle = wall;
@@ -133,10 +133,123 @@ export function paintRoom(ctx, w, h, dark) {
     ctx.beginPath(); ctx.moveTo(wx - wr * 0.8, wy); ctx.lineTo(wx + wr * 0.8, wy); ctx.lineTo(wx + wr * 2.1, h); ctx.lineTo(wx - wr * 2.1, h); ctx.fill();
 }
 
+// The other rooms of the house, quieter than the things in front of them. Each has
+// its colors for dark and light: wall top, wall bottom, shape, inner shape, floor, and glow.
+const HOUSE = {
+    bedroom: { dark: ['#2c3a86', '#4a58b0', '#25306e', '#394798', '#2c3878', '#ffe9b0'], light: ['#dfe6ff', '#f5f7ff', '#bccaf2', '#d2dcfa', '#cdd8f6', '#fff3c4'] },
+    kitchen: { dark: ['#6a3a68', '#94557c', '#562c58', '#7c4470', '#5a2f5c', '#ffd9a0'], light: ['#ffe9dc', '#fff6ee', '#f3cdb8', '#fbdfd0', '#f5d6c4', '#ffffff'] },
+    cellar: { dark: ['#2a2a4c', '#43446e', '#222242', '#363760', '#24244a', '#ffc27a'], light: ['#d9dbe8', '#eceef6', '#bfc3d8', '#cfd2e2', '#c6cadc', '#fff0d0'] },
+    greenhouse: { dark: ['#1d5a66', '#32808a', '#17464f', '#276a74', '#1c4c50', '#bff5e0'], light: ['#d4f5ee', '#effcf6', '#a9ddcf', '#c4ebdf', '#b9e2d0', '#ffffff'] },
+    garden: { dark: ['#2b2f78', '#7a62b4', '#2a5a62', '#37747a', '#245058', '#ffe9b0'], light: ['#a9dcfa', '#e9f8ff', '#a8d99a', '#c2e8b4', '#9fd292', '#fff6c8'] }
+};
+
+const PAINT = {
+    // Curtains around a tall window with the moon in it, and a bed.
+    bedroom({ ctx, box, disc, w, h, u, shape, inner, glow }) {
+        box(w / 2 - u * 0.2, h * 0.08, u * 0.4, h * 0.4, shape, u * 0.2);
+        box(w / 2 - u * 0.17, h * 0.095, u * 0.34, h * 0.37, inner, u * 0.17);
+        disc(w / 2 + u * 0.06, h * 0.2, u * 0.05, glow);
+        for (const side of [-1, 1]) {
+            ctx.fillStyle = shape;
+            ctx.beginPath(); ctx.moveTo(w / 2 + side * u * 0.12, h * 0.05); ctx.quadraticCurveTo(w / 2 + side * u * 0.2, h * 0.3, w / 2 + side * u * 0.34, h * 0.52);
+            ctx.lineTo(w / 2 + side * u * 0.4, h * 0.05); ctx.fill();
+        }
+        box(w / 2 - u * 0.36, h * 0.66, u * 0.72, h * 0.2, shape, u * 0.06);
+        box(w / 2 - u * 0.4, h * 0.76, u * 0.8, h * 0.17, inner, u * 0.05);
+        for (const side of [-1, 1]) box(w / 2 + side * u * 0.17 - u * 0.12, h * 0.7, u * 0.24, h * 0.08, shape, u * 0.03);
+    },
+    // Tiles, a shelf of cups, and a stove.
+    kitchen({ ctx, box, disc, w, h, u, shape, inner }) {
+        const tile = Math.max(44, u * 0.12);
+        ctx.strokeStyle = inner; ctx.lineWidth = 2; ctx.beginPath();
+        for (let x = (w / 2) % tile; x < w; x += tile) { ctx.moveTo(x, h * 0.36); ctx.lineTo(x, h * 0.8); }
+        for (let y = h * 0.36; y < h * 0.8; y += tile) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+        ctx.stroke();
+        box(w / 2 - u * 0.42, h * 0.27, u * 0.84, u * 0.025, shape, 4);
+        for (let i = -2; i <= 2; i++) {
+            const x = w / 2 + i * u * 0.17, wide = u * (i % 2 ? 0.09 : 0.11);
+            box(x - wide / 2, h * 0.27 - wide, wide, wide, i % 2 ? shape : inner, u * 0.02);
+            if (i % 2) { ctx.strokeStyle = shape; ctx.lineWidth = u * 0.014; ctx.beginPath(); ctx.arc(x + wide * 0.55, h * 0.27 - wide * 0.55, wide * 0.25, 0, 7); ctx.stroke(); }
+        }
+        box(w / 2 - u * 0.24, h * 0.6, u * 0.48, h * 0.27, shape, u * 0.03);
+        box(w / 2 - u * 0.17, h * 0.7, u * 0.34, h * 0.13, inner, u * 0.03);
+        for (let i = -1; i <= 1; i++) disc(w / 2 + i * u * 0.12, h * 0.65, u * 0.022, inner);
+    },
+    // Bricks, an arch, and barrels on their sides.
+    cellar({ ctx, box, disc, w, h, u, shape, inner, glow }) {
+        const brick = Math.max(54, u * 0.15), tall = brick * 0.45;
+        for (let row = 0; row * tall < h * 0.8; row++) for (let i = -1; i * brick < w; i++) if ((row * 7 + i * 5) % 4 === 0) box(i * brick + (row % 2) * brick / 2 + 3, row * tall + 3, brick - 6, tall - 6, inner, 5);
+        ctx.fillStyle = shape;
+        ctx.beginPath(); ctx.arc(w / 2, h * 0.36, u * 0.24, Math.PI, 0); ctx.lineTo(w / 2 + u * 0.24, h * 0.8); ctx.lineTo(w / 2 - u * 0.24, h * 0.8); ctx.fill();
+        ctx.globalAlpha = 0.25; disc(w / 2, h * 0.38, u * 0.13, glow); ctx.globalAlpha = 1;
+        disc(w / 2, h * 0.38, u * 0.035, glow);
+        for (const [x, y] of [[-0.3, 0.8], [0.3, 0.8], [-0.12, 0.84], [0.12, 0.84]]) {
+            disc(w / 2 + x * u, h * y, u * 0.1, shape); disc(w / 2 + x * u, h * y, u * 0.078, inner); disc(w / 2 + x * u, h * y, u * 0.016, shape);
+        }
+    },
+    // Panes of glass and big leaves.
+    greenhouse({ ctx, box, w, h, u, shape, inner }) {
+        const pane = Math.max(70, u * 0.24);
+        for (let x = w / 2 % pane - pane; x < w; x += pane) box(x - 3, 0, 6, h * 0.8, inner);
+        for (let y = pane * 0.6; y < h * 0.8; y += pane) box(0, y - 3, w, 6, inner);
+        const leaf = (x, y, long, turn, color) => {
+            ctx.save(); ctx.translate(x, y); ctx.rotate(turn); ctx.fillStyle = color;
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(long * 0.32, -long * 0.5, 0, -long); ctx.quadraticCurveTo(-long * 0.32, -long * 0.5, 0, 0); ctx.fill();
+            ctx.restore();
+        };
+        for (const x of [0.06, 0.94, 0.5]) {
+            const far = x === 0.5 ? 0.7 : 1;
+            [-1, -0.5, 0, 0.5, 1].forEach((turn, i) => leaf(w * x, h * 0.84, u * 0.42 * far * (1 - Math.abs(turn) * 0.2), turn, i % 2 ? inner : shape));
+            box(w * x - u * 0.09 * far, h * 0.82, u * 0.18 * far, u * 0.14 * far, shape, u * 0.02);
+        }
+    },
+    // Hills, a tree, a fence and its open gate.
+    garden({ ctx, box, disc, w, h, u, shape, inner, floor, glow }) {
+        disc(w * 0.78, h * 0.15, u * 0.075, glow);
+        for (const [x, y, r, color] of [[0.2, 1.02, 0.62, inner], [0.85, 1.08, 0.66, inner]]) { ctx.fillStyle = color; ctx.beginPath(); ctx.ellipse(w * x, h * y, w * r, h * 0.52, 0, 0, 7); ctx.fill(); }
+        box(w * 0.2 - u * 0.03, h * 0.45, u * 0.06, h * 0.4, shape);
+        for (const [x, y, r] of [[-0.1, 0.42, 0.12], [0.1, 0.42, 0.12], [0, 0.32, 0.15]]) disc(w * 0.2 + x * u, h * y, u * r, shape);
+        for (let x = u * 0.04; x < w; x += u * 0.1) if (Math.abs(x - w / 2) > u * 0.14) {
+            box(x - u * 0.022, h * 0.68, u * 0.044, h * 0.16, shape, u * 0.02);
+        }
+        for (const y of [0.72, 0.78]) { box(0, h * y, w / 2 - u * 0.13, u * 0.018, shape); box(w / 2 + u * 0.13, h * y, w / 2, u * 0.018, shape); }
+        ctx.fillStyle = inner;
+        ctx.beginPath(); ctx.moveTo(w / 2 - u * 0.07, h * 0.82); ctx.lineTo(w / 2 + u * 0.07, h * 0.82); ctx.lineTo(w / 2 + u * 0.24, h); ctx.lineTo(w / 2 - u * 0.24, h); ctx.fill();
+    }
+};
+
+/** What is behind the things: one of the six rooms. */
+export function paintRoom(ctx, w, h, dark, name = 'attic') {
+    if (!HOUSE[name]) return paintAttic(ctx, w, h, dark);
+    const [top, bottom, shape, inner, floor, glow] = HOUSE[name][dark ? 'dark' : 'light'];
+    const wall = ctx.createLinearGradient(0, 0, 0, h);
+    wall.addColorStop(0, top); wall.addColorStop(1, bottom);
+    ctx.fillStyle = wall; ctx.fillRect(0, 0, w, h);
+    const box = (x, y, wide, tall, color, round = 0) => {
+        const r = Math.min(round, wide / 2, tall / 2);
+        ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x + r, y);
+        ctx.arcTo(x + wide, y, x + wide, y + tall, r); ctx.arcTo(x + wide, y + tall, x, y + tall, r);
+        ctx.arcTo(x, y + tall, x, y, r); ctx.arcTo(x, y, x + wide, y, r); ctx.fill();
+    };
+    const disc = (x, y, r, color) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
+    const on = { ctx, box, disc, w, h, u: Math.min(w, h * 0.9), shape, inner, floor, glow };
+    if (name === 'garden') { PAINT.garden(on); return; }
+    box(0, h * 0.8, w, h * 0.2, floor);
+    PAINT[name](on);
+}
+
 const icon = inner => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
 const SPEAKER = '<path fill="currentColor" d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/>';
 export const ICONS = {
     soundOn: icon(SPEAKER + '<path d="M15.5 9.2a4 4 0 0 1 0 5.6M18.3 6.5a8 8 0 0 1 0 11"/>'),
     soundOff: icon(SPEAKER + '<path d="m16 9.5 5 5M21 9.5l-5 5"/>'),
-    leave: icon('<path d="m6 6 12 12M18 6 6 18"/>')
+    leave: icon('<path d="m6 6 12 12M18 6 6 18"/>'),
+    hint: icon('<path d="M9 17.5c0-2.5-3.5-4-3.5-8a6.5 6.5 0 0 1 13 0c0 4-3.5 5.5-3.5 8zM9.5 21h5"/>')
+};
+/** What can be taken along between rooms. */
+export const PERK_ICONS = {
+    time: icon('<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5.5l3.5 2"/>'),
+    hints: ICONS.hint,
+    tidy: icon('<path d="M4 10h16v10H4zM3 6h18v4H3zM10 14h4"/>'),
+    steady: icon('<path d="M9 11V5.5a1.7 1.7 0 0 1 3.4 0V10l4.6 1.2c1.3.3 2 1.3 1.8 2.6l-.8 4.2c-.3 1.6-1.4 2.5-3 2.5h-3.5c-1.2 0-2-.4-2.7-1.4L5 14.5c-1-1.6 1-3 2.3-1.7z"/>')
 };

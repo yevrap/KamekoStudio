@@ -4389,7 +4389,96 @@ await test('music: a song that will not load says so and does not break the page
 
 const BH = base + '/games/black-hole-in-one/';
 
-await test('hidden-object: tap the right one, miss, run out of time, and keep the best round (p1-76, p1-79)', async page => {
+await test('hidden-object: clear the house, room by room, with a list, a bar and something to take along (p2-63)', async page => {
+  await page.setViewport({ width: 402, height: 760, hasTouch: true, isMobile: true });
+  await page.goto(base + '/games/hidden-object/', { waitUntil: 'load' });
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: 'load' });
+  const game = () => page.evaluate(async () => {
+    const { state } = await import('/games/hidden-object/state.js');
+    const r = document.getElementById('gameCanvas').getBoundingClientRect(), { house } = state;
+    // Everything stands still and apart, so a tap goes to one thing.
+    state.rules = { speed: 0 };
+    state.gameObjects.forEach((o, i) => { o.vx = o.vy = 0; o.x = 0.1 + (i % 5) * 0.2; o.y = 0.1 + Math.floor(i / 5) * 0.2; });
+    const at = o => ({ x: r.left + o.x * state.width, y: r.top + o.y * state.height });
+    return {
+      phase: state.phase, room: house.at, left: house.msLeft, hints: house.hints, count: state.gameObjects.length, hinted: !!state.hinted,
+      targets: state.gameObjects.filter(o => o.isTarget && !o.found).map(at), wrong: at(state.gameObjects.find(o => !o.isTarget)),
+      list: document.querySelectorAll('#list li').length, ticked: document.querySelectorAll('#list .found').length,
+      bar: [...document.querySelectorAll('#rooms i')].map(i => +i.style.getPropertyValue('--full')), name: document.getElementById('roomName').textContent
+    };
+  });
+  const phase = want => page.waitForFunction(async want => (await import('/games/hidden-object/state.js')).state.phase === want, { timeout: 5000 }, want);
+  await page.tap('#startGameButton');
+  await phase('playing');
+  let g = await game();
+  assert(g.list === 2 && g.targets.length === 2 && g.hints === 2 && g.name === 'AtticRoom 1 of 6', 'the first room: ' + JSON.stringify(g));
+  await page.touchscreen.tap(g.wrong.x, g.wrong.y);
+  let after = await game();
+  assert(g.left - after.left >= 2000 && g.left - after.left < 3500 && after.phase === 'playing', 'a wrong tap should cost 2 seconds: ' + [g.left, after.left]);
+  await page.tap('#hintButton');
+  after = await game();
+  assert(after.hinted && after.hints === 1, 'the hint: ' + JSON.stringify(after));
+  await page.touchscreen.tap(g.targets[0].x, g.targets[0].y);
+  after = await game();
+  assert(after.phase === 'playing' && after.ticked === 1 && after.bar.join() === '0.5,0,0,0,0,0', 'half of the first room: ' + JSON.stringify(after));
+  await page.touchscreen.tap(after.targets[0].x, after.targets[0].y);
+  await phase('card');
+  const door = await page.$eval('#doorCard', el => ({ shown: el.classList.contains('show'), text: el.textContent, picks: el.querySelectorAll('#perks button').length }));
+  assert(door.shown && door.picks === 2 && /Attic done/.test(door.text) && /room 2 of 6: the Bedroom/.test(door.text), 'the door: ' + JSON.stringify(door));
+  await page.evaluate(async () => { (await import('/games/hidden-object/state.js')).state.house.msLeft = 60000; });
+  // The rest of the house.
+  for (let room = 1; room < 6; room++) {
+    await page.tap('#perks button');
+    await phase('playing');
+    g = await game();
+    assert(g.room === room && g.targets.length === g.list && g.left > 70000, 'room ' + (room + 1) + ': ' + JSON.stringify(g));
+    for (const { x, y } of g.targets) await page.touchscreen.tap(x, y);
+    await phase('card');
+  }
+  const end = await page.$eval('#houseCard', el => ({ shown: el.classList.contains('show'), text: el.textContent, things: el.querySelectorAll('.shelf img').length }));
+  const kept = await page.evaluate(() => [localStorage.getItem('hiddenObject_house'), JSON.parse(localStorage.getItem('medal_saves')).totals.hiddenObject]);
+  assert(end.shown && /house is clear/.test(end.text) && /Start House 2/.test(end.text) && end.things === 21, 'the end: ' + JSON.stringify(end));
+  assert(kept[0] === '2' && kept[1].found[0] === 21 && kept[1].house[0] === 1 && kept[1].game[0] === 1, 'kept: ' + JSON.stringify(kept));
+  // Out of time: what is left on the list is shown.
+  await page.tap('#houseAgain');
+  await phase('playing');
+  await page.evaluate(async () => { (await import('/games/hidden-object/state.js')).state.house.msLeft = 50; });
+  await phase('card');
+  assert(await page.$eval('#houseCard', el => /Time’s up/.test(el.textContent) && /Attic, room 1 of 6/.test(el.textContent) && /Try House 2 again/.test(el.textContent) && el.querySelectorAll('.shelf img').length === 2), 'out of time: ' + await page.$eval('#houseCard', el => el.textContent));
+  assert(await page.evaluate(() => localStorage.getItem('hiddenObject_house')) === '2', 'losing changed the house');
+  await page.reload({ waitUntil: 'load' });
+  assert(/House 2 is open/.test(await page.$eval('#bestLine', el => el.textContent)), 'the house was forgotten');
+});
+
+await test('hidden-object: a room fits phones and laptops, with nothing on top of anything else (p2-63)', async page => {
+  for (const [width, height] of [[360, 640], [390, 664], [844, 390], [1280, 670]]) {
+    await page.setViewport({ width, height });
+    await page.goto(base + '/games/hidden-object/', { waitUntil: 'load' });
+    await page.click('#startGameButton');
+    await page.waitForFunction(async () => (await import('/games/hidden-object/state.js')).state.phase === 'playing');
+    await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--back-space') === '0px');
+    const wrong = await page.evaluate(async () => {
+      // The longest list and name, the most hints and a long clock.
+      document.querySelector('#roomName b').textContent = 'Greenhouse';
+      while (document.querySelectorAll('#list li').length < 5) document.getElementById('list').append(document.querySelector('#list li').cloneNode(true));
+      document.querySelector('#hintButton span').textContent = '12';
+      document.getElementById('timeText').textContent = '148s';
+      const names = ['#settings-hamburger-btn', '#roomName b', '#hintButton', '#soundButton', '#quitButton', '#list li:first-child', '#list li:last-child', '#rooms', '#timeText', '#gameCanvas'];
+      const range = document.createRange();
+      const at = names.map(q => { const el = document.querySelector(q); if (q !== '#roomName b') return el.getBoundingClientRect(); range.selectNodeContents(el); return range.getBoundingClientRect(); });
+      const out = [];
+      at.forEach((a, i) => {
+        if (a.left < 0 || a.right > innerWidth + 0.5 || a.bottom > innerHeight + 0.5) out.push(names[i] + ' is cut off');
+        at.slice(i + 1).forEach((b, j) => { if (a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5) out.push(names[i] + ' and ' + names[i + 1 + j]); });
+      });
+      return out;
+    });
+    assert(!wrong.length, `at ${width}x${height}: ${wrong}`);
+  }
+});
+
+await test('hidden-object: in Endless, tap the right one, miss, run out of time, and keep the best round (p1-76, p1-79)', async page => {
   await page.setViewport({ width: 402, height: 760, hasTouch: true, isMobile: true });
   await page.goto(base + '/games/hidden-object/', { waitUntil: 'load' });
   // Everything as the game knows it, with where the target and a clear wrong object are on the screen.
@@ -4402,7 +4491,7 @@ await test('hidden-object: tap the right one, miss, run out of time, and keep th
     return { phase: state.phase, round: state.currentRoundNumber, left: state.timeLeft, best: localStorage.getItem('hiddenObject_best'), target, other, smallest: Math.min(...state.gameObjects.map(o => o.size)) * 390 };
   });
   const phase = want => page.waitForFunction(async want => (await import('/games/hidden-object/state.js')).state.phase === want, { timeout: 5000 }, want);
-  await page.tap('#startGameButton');
+  await page.tap('#endlessButton');
   await phase('playing');
   let g = await game();
   assert(g.round === 1 && g.smallest >= 44, 'the first round: ' + JSON.stringify(g));

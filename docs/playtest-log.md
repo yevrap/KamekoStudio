@@ -8,7 +8,11 @@
 
 ## Log
 
+<<<<<<< HEAD
 2026-12-29 — [Arcade Town](games/music-town/README.md) (on a Quest) — iterate — **Yev's own read:** "when i back out of a building it brings me back. i can leave just fine going forwards. the jump in vr flat mode doesn't really work and i have some trouble doing the platforms". The first became p1-103, fixed the same day. The second waits as p3-58: "we can think about it later".
+=======
+2026-12-29 — [hidden-object](games/hidden-object/README.md) and [materials-run](games/materials-run/README.md) (arcade) — iterate — **Yev's own read:** "Stages and an ending is good". Became p2-63 and p2-64.
+>>>>>>> origin/main
 
 2026-12-29 — [Line Up](games/line-up/README.md) (arcade) — iterate — **Yev's own read:** "for line up i would also want a progress bar so i know what is going on and i'm not just waiting for the next level".
 
