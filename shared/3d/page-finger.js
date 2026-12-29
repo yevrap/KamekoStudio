@@ -3,6 +3,7 @@
 const ID = 77;                     // the pointer's number, not one the browser hands out
 const HOLD = 10;                   // pixels a press may shake before it becomes a drag
 const SCROLL_FROM = 16;
+const SCROLL_FROM_BUTTON = 48;     // a hand dips as it pinches, which must not turn a press on a button into scrolling
 const PUSHED = 0.5;                // how far a stick goes to count as an arrow key
 const ARROWS = { ArrowLeft: s => s.x < -PUSHED, ArrowRight: s => s.x > PUSHED, ArrowUp: s => s.y < -PUSHED, ArrowDown: s => s.y > PUSHED };
 
@@ -43,7 +44,9 @@ export function createPageFinger(win, { onLink }) {
     }
 
     function scrollerAt(element, across = false) {
-        return line(element).find(e => {
+        const all = line(element), dialog = all.findIndex(e => e.matches('dialog:modal'));
+        // Under an open dialog, the page stays where it is.
+        return (dialog < 0 ? all : all.slice(0, dialog + 1)).find(e => {
             const looks = win.getComputedStyle(e);
             return across ? e.scrollWidth > e.clientWidth + 2 && /auto|scroll/.test(looks.overflowX)
                 : e.scrollHeight > e.clientHeight + 2 && (/auto|scroll/.test(looks.overflowY) || e === doc.scrollingElement && looks.overflowY !== 'hidden');
@@ -94,7 +97,7 @@ export function createPageFinger(win, { onLink }) {
             }
             held.moved = true;
             if (held.slider) return slide(held.slider);
-            if (!captured && !held.scroll && held.canScroll && Math.abs(y - held.y) > SCROLL_FROM && Math.abs(y - held.y) > Math.abs(x - held.x)) {
+            if (!captured && !held.scroll && held.canScroll && Math.abs(y - held.y) > held.scrollFrom && Math.abs(y - held.y) > Math.abs(x - held.x)) {
                 held.scroll = held.canScroll;
                 send('pointercancel', held.target);
             }
@@ -111,7 +114,7 @@ export function createPageFinger(win, { onLink }) {
             if (held) return;
             const target = find();
             goOver(target);
-            held = { target, ...at, moved: false };
+            held = { target, ...at, moved: false, scrollFrom: target.closest('button, a[href], select, label, [role=button]') ? SCROLL_FROM_BUTTON : SCROLL_FROM };
             const slider = target.closest('input[type=range]');
             const wanted = send('pointerdown', target, { button: 0 });
             if (slider) slide(held.slider = slider);
