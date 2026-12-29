@@ -2,7 +2,7 @@
 // cabinet or a table. In a browser or in VR.
 // Design: docs/games/music-town/README.md
 import * as THREE from '../vendor/three-r185/three.module.min.js';
-import { START, PLACES, HALL, TABLES, CABINETS, walk, canStand, findPath, placeAt, inHall, doorOf, doorNear, nearestOpen, landing, SHOPS, ROOMS, STATIONS, areaAt, insideOf, outsideOf, throughDoor, stationOf, floorUnder, TOUCHABLE, LAMPS, TREES, STANDS, PLATFORMS, ROOF } from './town.js';
+import { START, PLACES, HALL, TABLES, CABINETS, walk, canStand, findPath, placeAt, inHall, doorOf, doorNear, nearestOpen, landing, SHOPS, ROOMS, STATIONS, areaAt, insideOf, outsideOf, throughDoor, doorway, stationOf, floorUnder, TOUCHABLE, LAMPS, TREES, STANDS, PLATFORMS, ROOF } from './town.js';
 import { ARRIVE, CELLAR_ROOMS, CELLAR_SPOTS, inCellar, roomAt } from './cellar-plan.js';
 import { cellarSave, keepRun, clock, HEARTS } from './cellar-rules.js';
 import { GAMES } from './games.js';
@@ -592,9 +592,14 @@ function run() {
     }
 
     // In at a shop's door, or out of it.
-    function goThrough({ slug, into }) {
-        if (into && slug === 'labroom' && !lab) return withLab(() => goThrough({ slug, into }));
-        arrive(into ? insideOf(slug) : outsideOf(slug));
+    // on: you walked there. Then you go on the way you were going, also if that was backwards.
+    let through = null;       // where you came out of a door that you walked through, on a screen
+    function goThrough({ slug, into, on = false }) {
+        if (into && slug === 'labroom' && !lab) return withLab(() => goThrough({ slug, into, on }));
+        const to = into ? insideOf(slug) : outsideOf(slug);
+        if (inVR && on) to.turned = heading - doorway({ slug, into });
+        arrive(to);
+        through = on && !inVR ? { x: to.x, z: to.z } : null;
         if (!into && !inVR) keepPortrait(look);
     }
 
@@ -1561,6 +1566,7 @@ function run() {
         const turn = facing(), sin = Math.sin(turn), cos = Math.cos(turn);
         [x, y] = [x * cos + y * sin, y * cos - x * sin];
         const push = Math.hypot(x, y);
+        if (push < 0.15) through = null;
         const before = { ...spot };
         const run = stick.run || pad.run || keys.has('shift');
         gait += ((run ? RUNS : 1) - gait) * Math.min(1, dt * 8);
@@ -1719,8 +1725,8 @@ function run() {
                 standsOn = (floorUnder(spot.x, spot.z, spot.up) || {}).on;
                 pickUp(dt, vr.tips());
                 heading = Math.atan2(-forward.x, -forward.z);
-                const through = !vr.isSeated() && !spot.up && throughDoor(spot.x, spot.z);
-                if (through) goThrough(through);
+                const at = !vr.isSeated() && !spot.up && throughDoor(spot.x, spot.z);
+                if (at) goThrough({ ...at, on: true });
                 showDoor();
                 vr.panel.inside(areaNow() !== 'town');
                 if (vr.panel.showing() && vr.panel.showing() !== areaNow()) {
@@ -1736,8 +1742,10 @@ function run() {
             else if (entered && !reading) {
                 step(dt);
                 pickUp(dt);
-                const through = spot.up < 1 && throughDoor(spot.x, spot.z);
-                if (through) goThrough(through);
+                // Still pushing after a door, you don't go straight back through it.
+                if (through && Math.hypot(spot.x - through.x, spot.z - through.z) > 2) through = null;
+                const at = spot.up < 1 && !through && throughDoor(spot.x, spot.z);
+                if (at) goThrough({ ...at, on: true });
             }
             const inRoom = changing && changing.view;
             me.position.x = shade.position.x = inRoom ? ROOM.x : spot.x;
