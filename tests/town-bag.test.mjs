@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SLOTS, thingsFor, canBeEmpty, colorOf, equip, takeOff, toggle } from '../shared/3d/bag.js';
+import { SLOTS, thingsFor, canBeEmpty, colorOf, equip, takeOff } from '../shared/3d/bag.js';
 import { LOOK_GROUPS, DEFAULT_LOOK, clean } from '../shared/3d/look.js';
 import { makeThing } from '../shared/3d/people.js';
 
@@ -32,15 +32,6 @@ test('a thing keeps its color while another is on', () => {
   look = { ...equip(look, 'neck', 'bow'), neckColor: '#abcdef' };
   assert.equal(colorOf(look, 'neck', 'scarf'), '#123456');
   assert.equal(equip(look, 'neck', 'scarf').neckColor, '#123456');
-});
-
-test('toggle puts back what was there before, unless it is no longer yours', () => {
-  const guitar = equip(DEFAULT_LOOK, 'back', 'guitar');
-  const wings = toggle(guitar, 'back', 'wings');
-  assert.equal(wings.back, 'wings');
-  assert.equal(toggle(wings, 'back', 'wings').back, 'guitar');
-  const over = toggle(equip(DEFAULT_LOOK, 'back', 'balloons'), 'back', 'wings');
-  assert.equal(toggle(over, 'back', 'wings').back, 'none');
 });
 
 test('what costs tickets is only yours once you have it', () => {

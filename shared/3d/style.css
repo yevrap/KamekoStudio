@@ -111,13 +111,15 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 5px;
     width: 108px;
+    padding: 0;
+    font-size: 14px;
     border: 1px solid var(--edge);
     background: var(--glass);
     color: var(--ink);
 }
-#bag svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+#bag svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
 #hud #mini.off ~ #bag { top: calc(env(safe-area-inset-top) + 64px); width: auto; padding: 0 16px; }
 #vr-open {
     top: calc(env(safe-area-inset-top) + 8px);
@@ -376,6 +378,9 @@ body.below #hud #mini ~ #bag { top: calc(env(safe-area-inset-top) + 8px); width:
 .place.empty { border: 2px dashed var(--soft); }
 .place.empty canvas { opacity: 0; }
 .place[aria-pressed=true], .place.fits { border: 2px solid var(--main); box-shadow: 0 0 0 2px var(--main); }
+#customize .outfits { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+#customize .outfits canvas { width: 92px; height: 92px; }
+.bag-tip { margin-bottom: 10px; color: var(--soft); font-size: 15px; }
 #customize .things { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; margin-bottom: 14px; }
 #customize button.thing:not(.x) { min-height: 98px; padding: 4px 2px; border: 2px solid var(--line); white-space: normal; }
 #customize button.thing[aria-pressed=true]:not(.x) { border-color: var(--main); box-shadow: inset 0 0 0 2px var(--main); }

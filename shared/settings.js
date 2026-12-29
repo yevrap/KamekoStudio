@@ -1314,7 +1314,7 @@ if (window.parent !== window) {
     section('settings', 'Arcade').appendChild(ui.group([
       lookRow,
       !inGame && !document.getElementById('stats-page') && ui.action({ id: 'settings-stats-btn', icon: 'stats', label: 'Your stats', onClick: openStats }),
-      !inGame && !document.getElementById('town') && ui.action({ id: 'settings-bag-btn', icon: 'bag', label: 'Your bag', hint: 'What your character wears', onClick: function () {
+      !inGame && !document.getElementById('town') && ui.action({ id: 'settings-bag-btn', icon: 'bag', label: 'Wardrobe', hint: 'How your character looks', onClick: function () {
         closeSettings();
         location.href = getGalleryPath().replace('index.html', '') + '3d.html?bag';
       } }),

@@ -1,6 +1,6 @@
 // The Customize panel: a sheet at the bottom of a phone, a side panel on a wide screen.
 // It shows the choices it is given and reports each one as it is picked.
-// The Bag, one of its groups, shows things instead: bag-panel.js.
+// Clothes, one of its groups, shows things instead: bag-panel.js.
 import { isHere, ticketText } from '../prizes.js';
 import { createBag } from './bag-panel.js';
 
@@ -12,7 +12,8 @@ function el(tag, cls, text) {
 }
 
 // trying: what costs tickets and is only tried on so far; see main.js.
-// tabs: [{ id, title, groups, get, set(values, key), shuffle(group), reset(group) }]
+// tabs: [{ id, title, groups, get, set(values, key), shuffle(group), reset(group),
+// offers(key, value): whether that is a choice now, where that can change }]
 // around: where the bag's places go. onGroup(tab, group) says what is on show, onSlot(slot) which
 // place of the bag; onMore() opens the Prizes page; onClose() when the panel asks to be closed.
 export function createCustomize(root, around, tabs, trying, { onGroup, onSlot, onMore, onClose }) {
@@ -71,7 +72,7 @@ export function createCustomize(root, around, tabs, trying, { onGroup, onSlot, o
             trying.choose(tab, field, value);
             sync();
         };
-        const radios = (field.options?.filter(o => !o[2] || isHere(o[2])) || field.colors.map((color, i) => [color, `${field.label} ${i + 1}`])).map(([value, name, prize]) => {
+        const radios = (field.options?.filter(o => !o[2] || isHere(o[2])) || field.colors.slice(0, field.few).map((color, i) => [color, `${field.label} ${i + 1}`])).map(([value, name, prize]) => {
             const price = prize && trying.price(prize);
             const holder = radio(field.key, value, false, price ? `${name}, ${ticketText(price)}` : name, () => choose(value));
             if (field.colors) holder.style.setProperty('--color', value);
@@ -91,19 +92,22 @@ export function createCustomize(root, around, tabs, trying, { onGroup, onSlot, o
         }
         const show = values => {
             const now = values[field.key];
-            for (const input of radios) input.checked = input.value === now;
+            for (const input of radios) {
+                input.checked = input.value === now;
+                if (tab.offers) input.parentNode.hidden = !tab.offers(field.key, input.value);
+            }
             // A color is only offered while the thing it paints is there.
             set.hidden = Boolean(field.when) && !field.when(values);
             if (!field.colors) return;
             any.value = now;
-            holder.classList.toggle('own', !field.colors.includes(now));
+            holder.classList.toggle('own', !radios.some(input => input.checked));
             holder.style.setProperty('--color', now);
         };
         return { set, show };
     }
 
     const you = tabs.find(t => t.id === 'you');
-    const bag = createBag({ sheet: root, around, get: you.get, trying, drawField, onSlot, onMore,
+    const bag = createBag({ sheet: root, around, get: you.get, trying, drawField, onSlot, onMore, outfits: you.outfits,
         choose(key, value) {
             trying.choose(you, group.fields.find(f => f.key === key), value);
             sync();

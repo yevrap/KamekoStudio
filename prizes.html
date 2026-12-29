@@ -129,7 +129,7 @@
                 <div>
                     <div class="count"><span id="coin"></span><span id="count" role="status"></span></div>
                     <p>For your character, the 3D town and the arcade’s sky. Give any prize back for all it cost.</p>
-                    <a class="button" id="toBag" href="3d.html?bag">Open your bag</a>
+                    <a class="button" id="toBag" href="3d.html?bag">Open your Wardrobe</a>
                 </div>
             </div>
             <details class="panel">
@@ -156,7 +156,7 @@
     <script type="module">
         import { MEDALS, LEVEL_TICKETS, seasonAt, themeOf, startOf } from './shared/season.js';
         import { PRIZES, BOOSTS, TICKET, earned, tickets, ticketText, shortBy, owns, paidFor, get, giveBack, isHere, sky, setSky } from './shared/prizes.js';
-        import { loadLook, saveLook } from './shared/3d/look.js';
+        import { loadLook, saveLook, hasOn, putOn, putOff } from './shared/3d/look.js';
         import { loadStyle, saveStyle } from './shared/3d/style.js';
         import { STANDS } from './shared/3d/town.js';
         import { createStudio, keepPortrait } from './shared/3d/portrait.js';
@@ -169,11 +169,11 @@
         /* ── Using what you have ──────────────────────── */
 
         const worn = p => ['hat', 'neck', 'back'].includes(p.field);
-        const inUse = p => worn(p) ? loadLook()[p.field] === p.value
+        const inUse = p => worn(p) ? hasOn(loadLook(), p)
             : p.field === 'stand' ? STANDS.some(({ key }) => loadStyle()[key] === p.value)
             : p.field === 'air' ? loadStyle().air === p.value
             : sky() === p;
-        const withIt = p => ({ ...loadLook(), [p.field]: p.value, ...(inUse(p) ? {} : { [p.field + 'Color']: p.color }) });
+        const withIt = p => putOn(loadLook(), p);
 
         function use(p, side) {
             if (worn(p)) return saveLook(withIt(p));
@@ -184,7 +184,7 @@
             saveStyle({ ...style, [key]: p.value, [key + 'Color']: p.color });
         }
         function putAway(p, side) {
-            if (worn(p)) return inUse(p) && saveLook({ ...loadLook(), [p.field]: 'none' });
+            if (worn(p)) return saveLook(putOff(loadLook(), p));
             if (p.field === 'sky') return inUse(p) && setSky(null);
             const style = loadStyle();
             if (p.field === 'air' && style.air === p.value) style.air = 'none';
@@ -288,7 +288,7 @@
             $('bigSky').hidden = p.field !== 'sky';
             $('bigSky').dataset.sky = p.value;
             if (p.field !== 'sky') paint($('big'), p, bigTurn);
-            $('about').textContent = said || (mine ? (on ? (worn(p) ? 'You’re wearing it.' : 'It’s in use.') : 'It’s yours.') : (p.how ? p.how + ' ' : '') + (short || `${p.how ? '' : (WHERE[p.field] || 'It goes in your bag, where you can change its color.') + ' '}You have ${ticketText(tickets())}.`));
+            $('about').textContent = said || (mine ? (on ? (worn(p) ? 'You’re wearing it.' : 'It’s in use.') : 'It’s yours.') : (p.how ? p.how + ' ' : '') + (short || `${p.how ? '' : (WHERE[p.field] || 'It goes in your Wardrobe, where you can change its color.') + ' '}You have ${ticketText(tickets())}.`));
             const make = (text, act, main) => {
                 const b = document.createElement('button');
                 b.className = 'button' + (main ? ' main-one' : '');

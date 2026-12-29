@@ -11,7 +11,7 @@ const place = (id, name, key, ...colors) => ({ id, name, key, field: key ? field
 export const SLOTS = [
     place('head', 'Head', 'hat', 'hatColor'),
     place('neck', 'Neck', 'neck', 'neckColor'),
-    place('body', 'Body', 'top', 'topColor', 'trim'),
+    place('body', 'Top', 'top', 'topColor', 'trim'),
     place('eyes', 'Eyes', 'glasses', 'glassesColor'),
     place('back', 'Back', 'back', 'backColor'),
     place('legs', 'Legs', null, 'legs', 'shoes')
@@ -25,8 +25,8 @@ export const thingsFor = slot => slot.key ? slot.field.options.filter(([value, ,
 export const nameOf = (slot, look) => slot.key ? slot.field.options.find(o => o[0] === look[slot.key])[1] : 'Trousers and shoes';
 export const canBeEmpty = slot => Boolean(slot.key) && slot.field.options.some(o => o[0] === 'none');
 
-// Until you leave, a thing you take off keeps its color, and a place what was there before.
-const colors = new Map(), before = new Map();
+// Until you leave, a thing you take off keeps its color.
+const colors = new Map();
 const colorKey = key => slotOf(key).colors[0].key;
 /** The color a thing has, on you or in the bag. */
 export function colorOf(look, key, value) {
@@ -39,13 +39,6 @@ export function colorOf(look, key, value) {
 export function equip(look, key, value) {
     if (look[key] === value) return look;
     colors.set(key + ' ' + look[key], look[colorKey(key)]);
-    before.set(key, look[key]);
     return { ...look, [key]: value, ...value === 'none' ? {} : { [colorKey(key)]: colorOf(look, key, value) } };
 }
 export const takeOff = (look, key) => canBeEmpty(slotOf(key)) ? equip(look, key, 'none') : look;
-/** Puts it on, or takes it off and puts back what was there before it. */
-export function toggle(look, key, value) {
-    if (look[key] !== value) return equip(look, key, value);
-    const last = before.get(key);
-    return thingsFor(slotOf(key)).some(t => t.value === last && t.mine) ? equip(look, key, last) : takeOff(look, key);
-}
