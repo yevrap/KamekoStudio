@@ -23,7 +23,7 @@ export function buildYard(scene, bulb) {
             const a = new THREE.Vector3(...at(i)), b = new THREE.Vector3(...at(i + 1)), way = b.clone().sub(a);
             still.add(COLOR.plum, new THREE.CylinderGeometry(0.012, 0.012, way.length(), 4)
                 .applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), way.normalize())).translate(...a.add(b).multiplyScalar(0.5).toArray()));
-            if (i) lights.add(0xffffff, new THREE.IcosahedronGeometry(0.095, 0).translate(at(i)[0], at(i)[1] - 0.08, at(i)[2]));
+            if (i) lights.add(0xffffff, new THREE.IcosahedronGeometry(0.09, 1).translate(at(i)[0], at(i)[1] - 0.08, at(i)[2]));
         }
     };
     posts.forEach((post, i) => string(post, posts[(i + 1) % 4], 0.55));

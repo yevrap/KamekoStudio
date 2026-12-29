@@ -9,12 +9,12 @@ import { GAMES } from './games.js';
 import { makeMedalStand } from './medal-stand.js';
 import { makeStall } from './pieces.js';
 import { keepPortrait } from './portrait.js';
-import { tickets, ticketText, shortBy, owns, isHere, get, findPrize } from '../prizes.js';
+import { tickets, ticketText, shortBy, owns, isHere, get, findPrize, prizeOptions } from '../prizes.js';
 import { buildWorld, fadeHouses } from './world.js';
 import { makeCabinet, makeGameSign, makePointer } from './hall.js';
 import { makePerson, dress, stride, flap } from './people.js';
 import { LOOK_GROUPS, DEFAULT_LOOK, OUTFITS, wears, loadLook, saveLook, shuffled } from './look.js';
-import { TOWN_GROUPS, THEMES, DEFAULT_STYLE, loadStyle, saveStyle, themeOf, mixed } from './style.js';
+import { TOWN_GROUPS, THEMES, DEFAULT_STYLE, loadStyle, saveStyle, themeOf, mixed, FREE_PIECES } from './style.js';
 import { createCustomize } from './customize.js';
 import { SLOTS, equip, toggle, thingsFor, canBeEmpty } from './bag.js';
 import { ROOM, mirrored } from './shops.js';
@@ -1385,8 +1385,18 @@ function run() {
             if (world.pieceAt(key)) wonders.play(key, spot);         // it is glad to be there
             if (!trial) saveStyle(style);
         },
-        shuffle() { this.set({ ...style, ...mixed() }, 'all'); },
-        reset() { this.set({ ...DEFAULT_STYLE }, 'all'); }
+        // At a decoration's spot, only that spot changes.
+        shuffle(group) {
+            if (group !== 'stands') return this.set({ ...style, ...mixed() }, 'all');
+            const mine = [...FREE_PIECES, ...prizeOptions('stand').filter(o => owns(o[2]))].map(o => o[0]).filter(id => id !== style[decorating]);
+            const { colors } = TOWN_GROUPS.find(g => g.id === 'stands').fields.find(f => f.key === decorating + 'Color');
+            const any = list => list[Math.floor(Math.random() * list.length)];
+            this.set({ ...style, [decorating]: any(mine), [decorating + 'Color']: any(colors) }, decorating);
+        },
+        reset(group) {
+            if (group !== 'stands') return this.set({ ...DEFAULT_STYLE }, 'all');
+            this.set({ ...style, [decorating]: 'none' }, decorating);
+        }
     }];
     // Something that costs tickets is only tried on until you get it: shown, but not saved.
     let trial = null;         // { tab, prize, key, before }

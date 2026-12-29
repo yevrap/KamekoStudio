@@ -1845,6 +1845,13 @@ await test('town: you walk to the yard behind the arcade, its stones sing, and y
   assert(await page.evaluate(() => [...document.querySelectorAll('#customize fieldset')].filter(f => !f.hidden).length) === 2, 'it asks about more than this spot');
   await page.evaluate(() => document.querySelector('input[name=standYard][value=pots]').click());
   assert((await page.evaluate(() => JSON.parse(localStorage.getItem('arcadeTown_style')))).standYard === 'pots', 'the flower pots were not saved');
+  const button = text => page.evaluate(t => [...document.querySelectorAll('#customize footer button')].find(b => b.textContent === t).click(), text);
+  const yardNow = () => page.evaluate(() => JSON.parse(localStorage.getItem('arcadeTown_style')));
+  await button('Surprise me');
+  assert(!['none', 'pots'].includes((await yardNow()).standYard) && (await yardNow()).trees === 'round', 'a surprise here changed something else');
+  await button('Start over');
+  assert((await yardNow()).standYard === 'none', 'Start over left it there');
+  await page.evaluate(() => document.querySelector('input[name=standYard][value=pots]').click());
   await page.evaluate(() => document.querySelector('input[name=where][value=standPorch]').click());
   await page.evaluate(() => document.querySelector('input[name=standPorch][value=bench]').click());
   await page.click('#customize .x');

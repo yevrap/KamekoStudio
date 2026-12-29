@@ -181,7 +181,7 @@ self.OFFLINE_FILES = {
   "shared/3d/lab-room.js": "c3c646c7c3967567",
   "shared/3d/lend.js": "8dd0f391ea27d121",
   "shared/3d/look.js": "e75c02f19a0a1a81",
-  "shared/3d/main.js": "1526824d5ed2b32a",
+  "shared/3d/main.js": "83984648d5a7ecc0",
   "shared/3d/map.js": "b173f29494789e5a",
   "shared/3d/medal-stand.js": "7e92046061a78fd6",
   "shared/3d/moving.js": "87842bad0c888c40",
@@ -205,7 +205,7 @@ self.OFFLINE_FILES = {
   "shared/3d/vr.js": "36d9d384dbe3169e",
   "shared/3d/wonders.js": "33552bb37d412733",
   "shared/3d/world.js": "70d1d4a91600d64b",
-  "shared/3d/yard.js": "5e0791d6ea031b40",
+  "shared/3d/yard.js": "fb834c5f4135dba0",
   "shared/arcade-page.css": "40e62fb9f28e5c96",
   "shared/art/clouds-day.svg": "0a62fa2fba9c3208",
   "shared/art/clouds-night.svg": "3cdeb9e061228768",
@@ -268,5 +268,5 @@ self.OFFLINE_FILES = {
   "shared/vr/handheld.js": "a3ce3f76f7110ac3",
   "shared/vr/menu.js": "44eb6da8e8dce39f",
   "stats.html": "93a906957f95238a",
-  "version.json": "77ce703d9a1c90fb"
+  "version.json": "b67ef5d109c9f56a"
 };
