@@ -1988,6 +1988,41 @@ await test('town: Shift runs, and so does a thumb pulled past the stick’s ring
   assert(!await runs(), 'the stick stayed');
 });
 
+await test('town: pushing without getting anywhere offers the way back to the square, and so does the menu', async page => {
+  await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  const put = (x, z, up = 0) => page.evaluate(s => Object.assign(arcadeTown.spot, s), { x, z, up });
+  const home = () => page.waitForFunction(() => Math.hypot(arcadeTown.spot.x, arcadeTown.spot.z - 6) < 0.5 && arcadeTown.spot.up === 0, { timeout: 5000 });
+  // Walking about offers nothing.
+  await put(0, 0);
+  await page.keyboard.down('ArrowDown');
+  await sleep(1500);
+  assert(await page.$eval('#unstuck', e => e.hidden), 'it asks whether you are stuck while you walk');
+  // Against the arcade's back wall, which ends the walk.
+  await put(0, -20.3);
+  await page.keyboard.up('ArrowDown');
+  await page.keyboard.down('ArrowUp');
+  await page.waitForSelector('#unstuck:not([hidden])', { timeout: 15000 });
+  await page.keyboard.up('ArrowUp');
+  const box = await page.$eval('#unstuck', e => { const b = e.getBoundingClientRect(); return { h: b.height, left: b.left, right: b.right, top: b.top, mini: document.getElementById('mini').getBoundingClientRect().bottom }; });
+  assert(box.h >= 44 && box.left >= 0 && box.right <= 390 && box.top >= box.mini, 'the button does not fit: ' + JSON.stringify(box));
+  await page.tap('#unstuck');
+  await home();
+  assert(await page.$eval('#unstuck', e => e.hidden), 'the button stayed');
+  // Where it happened: off the second step, towards the wall.
+  for (const [x, z, up] of [[9.4, -11.5, 2.2], [9.4, -13.8, 4.3], [9.5, -12.7, 4.6]]) {
+    await put(x, z, up);
+    await sleep(1500);
+    const at = await page.evaluate(() => ({ ...arcadeTown.spot }));
+    assert(at.x > 9 && at.up > 1.8, 'you fell in behind the steps, or through the wall: ' + JSON.stringify(at));
+  }
+  await page.click('#settings-hamburger-btn');
+  await page.waitForSelector('#town-unstuck', { visible: true });
+  await page.evaluate(() => document.getElementById('town-unstuck').click());
+  await home();
+});
+
 await test('town: in VR you hop up the steps by pointing, with a controller or a bare hand, and walking never drops you', async page => {
   await wearHeadset(page);
   await page.goto(TOWN, { waitUntil: 'load' });

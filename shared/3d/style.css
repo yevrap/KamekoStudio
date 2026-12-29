@@ -158,6 +158,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
 #pad-stick i:nth-child(3) { transform: rotate(180deg); }
 #pad-stick i:nth-child(4) { transform: rotate(270deg); }
 
+/* Out of the way of a thumb that is still pushing. */
+#unstuck { top: calc(env(safe-area-inset-top) + 124px); left: 50%; transform: translateX(-50%); padding: 0 18px; border: 1px solid var(--edge); background: var(--glass); color: var(--ink); white-space: nowrap; }
+
 /* For a thumb, clear of the prompt. A keyboard has Space. */
 #jump {
     right: calc(env(safe-area-inset-right) + 16px);

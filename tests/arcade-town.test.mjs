@@ -219,3 +219,35 @@ test('every game keeps a cabinet of its own, whatever was saved about where they
   for (const bad of [{ 'river-run': 'back 4' }, { 'river-run': 'back 4', lab: 'back 4' }, { lab: 'left table', durak: 'front 1' }, { lab: 7 }, [], 'x', 3]) full(cleanSpots(bad));
   assert.ok(!canMove('durak') && !('durak' in cleanSpots({ durak: 'front 1' })));
 });
+
+test('there is no place in the town you can’t walk out of, on the ground or up high', () => {
+  const { floorUnder, ROOF, PLATFORMS } = town, S = 0.1;
+  const levels = [...new Set([0, ...PLATFORMS.map(p => p.top)])], id = (i, j, up) => `${i} ${j} ${up}`;
+  const cells = new Map();
+  for (let i = -215; i <= 230; i++) for (let j = -355; j <= 245; j++) {
+    for (const up of levels) {
+      const under = floorUnder(i * S, j * S, up);
+      if (under && under.up === up && canStand(i * S, j * S, up)) cells.set(id(i, j, up), { i, j, up, from: [] });
+    }
+  }
+  // One step over, on the same level or down to what is below. Turned round: who gets here from where.
+  for (const c of cells.values()) for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const i = c.i + di, j = c.j + dj;
+    if (!canStand(i * S, j * S, c.up)) continue;
+    let { up } = floorUnder(i * S, j * S, c.up);
+    let to = cells.get(id(i, j, up));
+    // Where you would land in something, the game slides you to the nearest open ground.
+    if (!to) {
+      const open = nearestOpen({ x: i * S, z: j * S }, up), x = Math.round(open.x / S), z = Math.round(open.z / S);
+      const wall = inHall(open.x, open.z) !== inHall(c.i * S, c.j * S) && up < 3 && c.up > 3;
+      assert.ok(!wall, `falling at ${i * S}, ${j * S} from ${c.up} you slide through the arcade's wall`);
+      to = cells.get(id(x, z, (floorUnder(open.x, open.z, up) || {}).up));
+    }
+    if (to) to.from.push(c);
+  }
+  const start = cells.get(id(START.x / S, START.z / S, 0)), out = new Set([start]);
+  for (const c of out) for (const f of c.from) out.add(f);
+  const stuck = [...cells.values()].filter(c => !out.has(c)).map(c => `${(c.i * S).toFixed(1)}, ${(c.j * S).toFixed(1)} at ${c.up}`);
+  assert.deepEqual(stuck.slice(0, 5), [], `${stuck.length} of ${cells.size} places`);
+  assert.ok([...out].some(c => c.up === ROOF), 'it never looked on the roof');
+});
