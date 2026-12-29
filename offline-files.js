@@ -174,7 +174,7 @@ self.OFFLINE_FILES = {
   "shared/3d/hands.js": "83ece5794b5cbd39",
   "shared/3d/lend.js": "8dd0f391ea27d121",
   "shared/3d/look.js": "2f911892160940bb",
-  "shared/3d/main.js": "d030d9566746f773",
+  "shared/3d/main.js": "65f9534d4b1ac826",
   "shared/3d/map.js": "03c5c28974925b85",
   "shared/3d/medal-stand.js": "7e92046061a78fd6",
   "shared/3d/moving.js": "20a05abffe2464c8",
@@ -190,7 +190,7 @@ self.OFFLINE_FILES = {
   "shared/3d/sfx.js": "b35d2c2605554555",
   "shared/3d/shops.js": "fc21b9021fc64f75",
   "shared/3d/solids.js": "679bc2c0b7d398c3",
-  "shared/3d/style.css": "f16edacd2354ebd2",
+  "shared/3d/style.css": "8032f012502a4c21",
   "shared/3d/style.js": "2da38261d867eb2c",
   "shared/3d/town.js": "94ad9f4199de4bf5",
   "shared/3d/vr-menu.js": "c931a0af37fb4060",
@@ -256,5 +256,5 @@ self.OFFLINE_FILES = {
   "shared/vr/handheld.js": "a3ce3f76f7110ac3",
   "shared/vr/menu.js": "44eb6da8e8dce39f",
   "stats.html": "93a906957f95238a",
-  "version.json": "a385884511babc43"
+  "version.json": "c536d8605c1171ab"
 };

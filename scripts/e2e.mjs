@@ -1507,7 +1507,6 @@ await test('town: the Wardrobe changes your look, saves it, and Back closes it',
   assert(look.hair === 'curls' && look.back === 'guitar', 'saved ' + JSON.stringify(look));
 
   const spot = await page.evaluate(() => ({ ...arcadeTown.spot }));
-  await page.touchscreen.tap(60, 300);
   await page.keyboard.press('d');
   await sleep(500);
   assert(JSON.stringify(await page.evaluate(() => arcadeTown.spot)) === JSON.stringify(spot), 'you walk away while changing');
@@ -1942,6 +1941,50 @@ await test('town: in VR you swap two games, the menu finds them, and puts them b
   await sleep(300);
   assert(await x('line-up') === line && await x('block-fall') === block, 'the menu did not put them back');
   await page.evaluate(() => localStorage.removeItem('arcadeTown_games'));
+});
+
+await test('town: Shift runs, and so does a thumb pulled past the stick’s ring', async page => {
+  await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  // Meters a second the page itself counts, over the open square and the way south.
+  const speed = () => page.evaluate(async () => {
+    Object.assign(arcadeTown.spot, { x: 0, z: -4, up: 0 });
+    await new Promise(r => setTimeout(r, 700));
+    const from = { ...arcadeTown.spot };
+    let time = 0, last = performance.now();
+    while (time < 0.8) {
+      const now = await new Promise(requestAnimationFrame);
+      time += Math.min(0.05, Math.max(0, (now - last) / 1000));       // as the game counts it
+      last = now;
+    }
+    return Math.hypot(arcadeTown.spot.x - from.x, arcadeTown.spot.z - from.z) / time;
+  });
+  await page.keyboard.down('ArrowDown');
+  const walking = await speed();
+  await page.keyboard.down('Shift');
+  const running = await speed();
+  await page.keyboard.up('Shift');
+  const after = await speed();
+  await page.keyboard.up('ArrowDown');
+  const seen = [walking, running, after].map(v => v.toFixed(1)).join(', ');
+  assert(walking > 2.5 && running > walking * 1.35 && after < running * 0.8, 'walk, run, walk: ' + seen);
+
+  const runs = () => page.$eval('#stick', e => !e.hidden && e.classList.contains('run'));
+  const finger = await page.touchscreen.touchStart(195, 500);
+  await finger.move(195, 555);
+  await sleep(100);
+  assert(!await runs(), 'a thumb on the ring already runs');
+  await finger.move(195, 600);
+  await sleep(100);
+  assert(await runs(), 'a thumb past the ring does not run');
+  const thumb = await speed();
+  assert(thumb > walking * 1.35, 'the thumb runs at ' + thumb.toFixed(1));
+  await finger.move(195, 550);
+  await sleep(100);
+  assert(!await runs(), 'back on the ring it still runs');
+  await finger.end();
+  assert(!await runs(), 'the stick stayed');
 });
 
 await test('town: in VR you hop up the steps by pointing, with a controller or a bare hand, and walking never drops you', async page => {

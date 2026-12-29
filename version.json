@@ -1,11 +1,15 @@
 {
-  "version": 156,
+  "version": 157,
   "buildDate": "2026-12-29",
-  "timestamp": 1798504490415,
+  "timestamp": 1798505053100,
   "news": [
     {
-      "version": 156,
+      "version": 157,
       "text": "Esc, or a tap outside, closes whatever is open"
+    },
+    {
+      "version": 156,
+      "text": "Run in Arcade Town: hold Shift, or pull your thumb past the ring"
     },
     {
       "version": 155,
@@ -38,10 +42,6 @@
     {
       "version": 148,
       "text": "Your stats: time played, wins and bests, and a picture to share"
-    },
-    {
-      "version": 147,
-      "text": "Seven new levels every week in Line Up, Drop & Merge and Block Fall"
     }
   ]
 }
