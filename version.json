@@ -1,8 +1,12 @@
 {
-  "version": 173,
+  "version": 174,
   "buildDate": "2026-12-29",
-  "timestamp": 1798519237728,
+  "timestamp": 1798520106340,
   "news": [
+    {
+      "version": 174,
+      "text": "The 3D town: something new behind the arcade, and five more spots to decorate"
+    },
     {
       "version": 173,
       "text": "The 3D town on a phone: the right thumb looks around while the left one walks"
@@ -38,10 +42,6 @@
     {
       "version": 165,
       "text": "In VR, medals and buttons take a press the first time"
-    },
-    {
-      "version": 164,
-      "text": "The Lab is a room in Arcade Town now: every prototype has a machine there, and there is a locked door"
     }
   ]
 }

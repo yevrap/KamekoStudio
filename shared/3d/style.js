@@ -2,6 +2,7 @@
 // world.js and hall.js draw a style. A theme is one full set of choices.
 import { clean, load } from './look.js';
 import { prizeOptions } from '../prizes.js';
+import { STANDS } from './town.js';
 
 const SAVED = 'arcadeTown_style';
 
@@ -13,6 +14,10 @@ const PALES = ['#ffe3b8', '#fff8ee', '#ffd9c2', '#ffd3e2', '#e9dcff', '#d3e8ff',
 const GREENS = ['#4fb37a', '#35926b', '#8ed081', '#c9d86a', '#ffb7d0', '#ff8fb5', '#f0953f', '#d8583a', '#eef6fb', '#b5d9e0', '#8f7fe0', '#2fd6c0'];
 const GROUNDS = ['#f6e2bf', '#fff8ee', '#e8d0a0', '#d9d3e4', '#ffd3e2', '#cfa27a', '#c9e4f2', '#9a92b8', '#5c4c8f'];
 
+// What costs no tickets (pieces.js draws it).
+export const FREE_PIECES = [['pots', 'Flower pots'], ['bench', 'Bench'], ['toadstools', 'Toadstools']];
+
+// where: the spot you are decorating, which is not saved.
 export const TOWN_GROUPS = [
     { id: 'theme', title: 'Theme', fields: [
         pick('theme', 'Theme', [['sunny', 'Sunny'], ['blossom', 'Blossom'], ['seaside', 'Seaside'], ['autumn', 'Autumn'], ['snow', 'Snow'], ['candy', 'Candy'], ['neon', 'Neon']]),
@@ -20,10 +25,13 @@ export const TOWN_GROUPS = [
         pick('air', 'In the air', [['none', 'Nothing'], ['petals', 'Petals'], ['leaves', 'Leaves'], ['snow', 'Snow'], ['bubbles', 'Bubbles'], ['fireflies', 'Fireflies'], ...prizeOptions('air')]),
         color('sky', 'Daytime sky', ['#3f9df0', '#6fb8f5', '#35b8d8', '#7f9cf0', '#a78bf0', '#f58fb8', '#f5a86a', '#9fb4c9'], s => s.time === 'auto' || s.time === 'day')
     ] },
-    { id: 'stands', title: 'Decorations', fields: ['Left', 'Right'].flatMap(side => [
-        pick('stand' + side, side + ' of the arcade’s door', [['none', 'Nothing'], ...prizeOptions('stand')]),
-        color('stand' + side + 'Color', 'Its color', BRIGHTS, s => s['stand' + side] !== 'none')
-    ]) },
+    { id: 'stands', title: 'Decorations', fields: [
+        pick('where', 'Where', STANDS.map(s => [s.key, s.name])),
+        ...STANDS.flatMap(({ key }) => [
+            pick(key, 'What stands there', [['none', 'Nothing'], ...FREE_PIECES, ...prizeOptions('stand')], s => s.where === key),
+            color(key + 'Color', 'Its color', BRIGHTS, s => s.where === key && s[key] !== 'none')
+        ])
+    ] },
     { id: 'houses', title: 'Houses', fields: [
         color('roofA', 'Roofs', BRIGHTS),
         color('roofB', 'More roofs', BRIGHTS),
@@ -61,7 +69,7 @@ const SUNNY = {
     front: '#ffe3b8', trim: '#ff8570', awning: '#ff5570', paper: '#5b3fa8', panels: '#9c2850', carpetPattern: 'stars', carpet: '#3d2a78', runner: '#ff8570'
 };
 // The decorations aren't part of a theme: changing it leaves them where they are.
-export const DEFAULT_STYLE = { ...SUNNY, standLeft: 'none', standLeftColor: '#ff5570', standRight: 'none', standRightColor: '#ff5570' };
+export const DEFAULT_STYLE = { ...SUNNY, ...Object.fromEntries(STANDS.flatMap(({ key }) => [[key, 'none'], [key + 'Color', '#ff5570']])) };
 const theme = changes => ({ ...SUNNY, ...changes });
 
 export const THEMES = {
@@ -94,7 +102,7 @@ export function mixed(roll = Math.random) {
     return style;
 }
 
-const stored = TOWN_GROUPS.map(g => ({ ...g, fields: g.fields.filter(f => f.key !== 'theme') }));
+const stored = TOWN_GROUPS.map(g => ({ ...g, fields: g.fields.filter(f => f.key !== 'theme' && f.key !== 'where') }));
 export const cleanStyle = saved => clean(stored, DEFAULT_STYLE, saved);
 export const loadStyle = () => load(SAVED, stored, DEFAULT_STYLE);
 export const saveStyle = style => localStorage.setItem(SAVED, JSON.stringify(style));

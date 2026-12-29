@@ -21,7 +21,7 @@ import { ROOM, mirrored } from './shops.js';
 import { LAB } from '../lab.js';
 import { makeWonders } from './wonders.js';
 import { isMuted, setMuted, golden, jump as jumpSound, bounce as bounceSound } from './sfx.js';
-import { found } from '../finds.js';
+import { found, finds } from '../finds.js';
 import { fly, WINGS, GRAVITY, JUMP, BOUNCE } from './flight.js';
 import { canMove, usual, isUsual, swapped, loadSpots, saveSpots } from './arrange.js';
 import { isLowMotion } from './moving.js';
@@ -68,6 +68,12 @@ const SIGHTS = {
     arcade: { from: [0, 4, 5.5], at: [0, 3.4, -8] },
     inside: { from: [0, 6, -3.4], at: [0, 0.8, -14.5] }
 };
+
+// The two by the arcade's door are seen together, any other from in front of it.
+function sightOf(key) {
+    const { x, z } = STANDS.find(s => s.key === key);
+    return key === 'standLeft' || key === 'standRight' ? SIGHTS.stands : { from: [x, 3, z + 5.6], at: [x, 1.1, z] };
+}
 
 const $ = id => document.getElementById(id);
 const canvas = $('town');
@@ -221,16 +227,24 @@ function run() {
         pond: { name: 'Pond', verb: 'Wake the fish', hint: 'Or put your hand in the water' },
         neighbor: { name: 'Neighbor', verb: 'Say hello', hint: 'They like visitors' }
     }[at], act: () => wonders.play(at, new THREE.Vector3(spot.x, inVR ? vr.head.position.y - 0.4 : 1.1, spot.z)) }));
-    // A lamp, a tree or a decoration is there to be found: a thumb taps it. With a keyboard or
+    // Every spot for a decoration: you choose what stands on it right there.
+    const decorations = STANDS.map(({ key, name }) => ({ slug: key, at: key, wonder: true, name, best: () => '',
+        get verb() { return world.pieceAt(key) ? 'Change the decoration' : 'Decorate this spot'; }, hint: 'Your choices are on a board',
+        act() {
+            decorating = key;
+            const shop = { slug: 'town', tab: 'town', group: 'stands' };
+            if (inVR) visitInVR(shop);
+            else visit(shop);
+        } }));
+    // A lamp or a tree is there to be found: a thumb taps it. With a keyboard or
     // a controller it has the button too, when you stand by it.
     const little = [
         ...LAMPS.map((at, i) => ({ ...at, slug: `lamp ${i + 1}`, name: 'Lamp', verb: 'Tap the lamp' })),
-        ...TREES.map((at, i) => ({ ...at, slug: `tree ${i + 1}`, name: 'Tree', verb: 'Shake the tree' })),
-        ...STANDS.map(at => ({ ...at, slug: at.key, name: 'Decoration', verb: 'Give it a poke', there: () => Boolean(world.pieceAt(at.key)) }))
-    ].map(({ x, z, r = 0.2, there = () => true, ...game }) => {
+        ...TREES.map((at, i) => ({ ...at, slug: `tree ${i + 1}`, name: 'Tree', verb: 'Shake the tree' }))
+    ].map(({ x, z, r = 0.2, ...game }) => {
         const sign = new THREE.Object3D();
         sign.position.set(x, 1, z);
-        return { x, z, reach: r + 1.6, sign, targets: [], there, game: { ...game, wonder: true, best: () => '', act: () => wonders.play(game.slug, spot) } };
+        return { x, z, reach: r + 1.6, sign, targets: [], game: { ...game, wonder: true, best: () => '', act: () => wonders.play(game.slug, spot) } };
     });
     let spots = loadSpots();         // which cabinet spot each game is on
     const makeDoor = game => {
@@ -274,7 +288,7 @@ function run() {
         scene.add(top);
         return { ...place, game, sign, targets: [sign, top] };
     };
-    const doors = [...GAMES, medals, prizes, ...shops, mapBoard, ...STATIONS.filter(s => s.room !== 'labroom').map(stationGame), ...wonderful].map(makeDoor);
+    const doors = [...GAMES, medals, prizes, ...shops, mapBoard, ...STATIONS.filter(s => s.room !== 'labroom').map(stationGame), ...wonderful, ...decorations].map(makeDoor);
     // What you can point at or tap from here: only what is on your side of the walls.
     const inAreas = { labroom: [], cellar: [] };
     for (const d of doors) (inAreas[areaAt(d.x, d.z)] ||= []).push(...d.targets);
@@ -712,7 +726,26 @@ function run() {
         if (now === place) return;
         place = now;
         tell(now && now.name);
+        if (now && now.secret) foundYard();
         if (now && spot.up >= ROOF) found('town-roof');
+    }
+
+    // The yard behind the arcade is on the map once you have been there.
+    function foundYard() {
+        if (finds().some(f => f.id === 'town-yard')) return;
+        found('town-yard');
+        board.setStyle(style);
+        wonders.glitter(spot.x, spot.up + 1.6, spot.z, 40);
+        golden();
+        say('You found the back yard!');
+    }
+    // You stepped on a stone. all: the last of them.
+    function playedStone({ x, z }, all) {
+        wonders.glitter(x, 0.3, z, all ? 30 : 6);
+        if (!all) return;
+        found('town-stones');
+        wonders.fireworks(spot);
+        say('Every stone sang!');
     }
 
     // A line at the top for a moment, or nothing.
@@ -865,7 +898,7 @@ function run() {
 
     function showDoor() {
         const now = spot.up > 0.5 ? null : doorNear(doors, spot.x, spot.z)
-            || (using && !inVR ? doorNear(little.filter(d => d.there()), spot.x, spot.z) : null);
+            || (using && !inVR ? doorNear(little, spot.x, spot.z) : null);
         if (now === door) return;
         lightUp(door, false);
         door = now;
@@ -1321,6 +1354,7 @@ function run() {
 
     // ─── Customize ─────────────────────────────────────────────────────────
 
+    let decorating = STANDS[0].key;      // which spot the Decorations are for
     let changing = null;      // { view, turn }: the panel is open and you face the camera
     let room = 0;             // how far the picture has moved aside for the panel, 0 to 1
     const sheet = $('customize');
@@ -1343,9 +1377,12 @@ function run() {
         reset(group) { this.some(DEFAULT_LOOK, group); }
     }, {
         id: 'town', title: 'Workshop', groups: TOWN_GROUPS,
-        get: () => ({ ...style, theme: themeOf(style) }),
-        set({ theme, ...next }, key) {
+        get: () => ({ ...style, theme: themeOf(style), where: decorating }),
+        set({ theme, where = decorating, ...next }, key) {
+            decorating = where;
+            if (changing && key === 'where') changing.sight = sightOf(where);
             decorate(key === 'theme' ? { ...next, ...THEMES[theme] } : next);
+            if (world.pieceAt(key)) wonders.play(key, spot);         // it is glad to be there
             if (!trial) saveStyle(style);
         },
         shuffle() { this.set({ ...style, ...mixed() }, 'all'); },
@@ -1387,7 +1424,7 @@ function run() {
     };
     const customize = createCustomize(sheet, $('places'), tabs, trying, {
         onGroup(tab, group) {
-            changing.sight = tab === 'town' ? SIGHTS[group] : null;
+            changing.sight = tab !== 'town' ? null : group === 'stands' ? sightOf(decorating) : SIGHTS[group];
             changing.view = tab === 'town' ? null : group === 'hair' || group === 'face' ? 'face' : 'whole';
             changing.turn = 0;
         },
@@ -1497,7 +1534,8 @@ function run() {
         ];
     }
 
-    // The same choices in VR, on a board beside the mirror or the bench.
+    // The same choices in VR, on a board beside the mirror or the bench, or where you decorate.
+    let decoratingFrom = spot;
     function visitInVR(shop) {
         const tab = tabs.find(t => t.id === shop.tab);
         let group = tab.groups.find(g => g.id === shop.group) || tab.groups[0];
@@ -1524,6 +1562,7 @@ function run() {
                 ]
             };
         };
+        decoratingFrom = { ...spot };
         vr.panel.setHome(shop.slug, make);
         vr.panel.offer(null);              // it would hang before the mirror
     }
@@ -1724,6 +1763,19 @@ function run() {
         makeRoom(dt);
     }
 
+    // While the shadow is drawn, once, everything that casts one has to be there.
+    let arcadeShown = true;
+    function showArcade(on) {
+        if (on === arcadeShown) return;
+        arcadeShown = on;
+        hall.inside.visible = medalStand.stand.visible = on;
+        for (const { game, cabinet, sign } of doors) {
+            if (!cabinet && game !== medals && game.slug !== 'durak' && game.slug !== 'tysiacha') continue;
+            sign.visible = on;
+            if (cabinet) cabinet.visible = on;
+        }
+    }
+
     function frame(now, xrFrame) {
         const gap = (now - last) / 1000;
         last = now;
@@ -1732,6 +1784,7 @@ function run() {
         countFrame(gap);
 
         if (inVR) {
+            showArcade(true);
             if (vr.update(dt, xrFrame)) {
                 countTime(now);
                 if (sitNext) {
@@ -1748,8 +1801,10 @@ function run() {
                 const at = !vr.isSeated() && !spot.up && throughDoor(spot.x, spot.z);
                 if (at) goThrough({ ...at, on: true });
                 showDoor();
+                if (!spot.up && (placeAt(spot.x, spot.z) || {}).secret && !vr.isSeated()) foundYard();
                 vr.panel.inside(areaNow() !== 'town');
-                if (vr.panel.showing() && vr.panel.showing() !== areaNow()) {
+                const left = vr.panel.showing() === 'town' && Math.hypot(spot.x - decoratingFrom.x, spot.z - decoratingFrom.z) > 2.5;
+                if (vr.panel.showing() && (left || vr.panel.showing() !== areaNow())) {
                     trying.stop();
                     vr.panel.setHome(null);
                 }
@@ -1768,6 +1823,7 @@ function run() {
                 if (at) goThrough({ ...at, on: true });
             }
             const inRoom = changing && changing.view;
+            me.visible = shade.visible = !(changing && changing.sight);      // you would stand before what you decorate
             me.position.x = shade.position.x = inRoom ? ROOM.x : spot.x;
             me.position.z = shade.position.z = inRoom ? ROOM.z : spot.z;
             if (!inRoom && !stepping && rise === null) me.position.y = spot.up;
@@ -1791,6 +1847,8 @@ function run() {
             if (sight) chest.fromArray(sight.at);
             else chest.set(spot.x, 1 + spot.up, spot.z);
             fadeHouses(houses, camera.position, chest, dt);
+            // Behind the arcade, what is in it would hide you as well as its walls.
+            showArcade(renderer.shadowMap.needsUpdate || changing || inside || spot.up > 3 || spot.z > HALL.z || hall.opacity > 0.3);
             air.update(dt, chest.x, chest.z, canvas.height / 2, sight ? sight === SIGHTS.inside : inside);
             maps.update(area === 'cellar' ? outsideOf('labroom') : area in ROOMS ? outsideOf(area) : spot, heading);      // the map shows the house you are in
             if (entered) {
@@ -1803,6 +1861,8 @@ function run() {
         $('jump').hidden = !(thumbs && (outside || below && cellar.run().armed) && entered && !inVR && !changing && !reading);
         moveCabinets(dt, now);
         runCellar(dt);
+        world.yard.show(renderer.shadowMap.needsUpdate || Boolean(changing) || outside && (spot.z < HALL.z || spot.up > 3));
+        world.yard.update(dt, outside && entered && !changing && !flying ? spot : null, playedStone);
         if (lab) lab.update(dt, stillPlease.matches || inVR && isLowMotion(vr.moving()));
         wonders.update(dt, spot, inVR ? 1000 : canvas.height / 2, { inVR, outside: outside && entered && !vr.isSeated() });
         // Signs turn to face you, so they read from every side.

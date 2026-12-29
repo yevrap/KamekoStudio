@@ -250,7 +250,7 @@ export function buildHall(scene) {
     }
     const over = new THREE.Box3(new THREE.Vector3(-5.7, ROOF, front - 0.3), new THREE.Vector3(5.7, h + 3, front + 0.6));
     const roof = { paint: roofPaint, materials: [roofPaint], glass: [], bounds, opacity: 1, roof: true };
-    return { roof, over, lamplit, setStyle, materials: [...shell, name.material], glass: [shell[1]], bounds, opacity: 1, hides: true };
+    return { inside, roof, over, lamplit, setStyle, materials: [...shell, name.material], glass: [shell[1]], bounds, opacity: 1, hides: true };
 }
 
 function marquee() {

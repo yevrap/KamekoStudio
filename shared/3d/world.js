@@ -9,6 +9,7 @@ import { makeAir } from './air.js';
 import { makeEmblem, buildRooms } from './shops.js';
 import { buildClimb } from './climb.js';
 import { makeStands } from './pieces.js';
+import { buildYard } from './yard.js';
 
 // Two chosen colors make five roofs, and two make four walls.
 const roofs = ({ roofA, roofB }) => [roofA, roofB, mix(roofA, COLOR.plum, 0.4), mix(roofB, COLOR.plum, 0.4), mix(roofA, COLOR.gold, 0.35)];
@@ -412,13 +413,13 @@ export function buildWorld() {
     const hallLight = new THREE.Color();
     const rooms = buildRooms(scene);
     const lamplit = [...hall.lamplit, ...rooms.lamplit, cabinetPaint];
-    const stands = makeStands(scene);
+    const stands = makeStands(scene), yard = buildYard(scene, bulb);
     const air = makeAir();
     scene.add(air.points);
     let green = null, greenKind = '', pavingKind = '';
 
     const world = {
-        scene, houses, hallLight, air, rooms, lampPaint: rooms.lamp, sitter, climb, pieceAt: stands.pieceAt, dark: false,
+        scene, houses, hallLight, air, rooms, lampPaint: rooms.lamp, sitter, climb, yard, pieceAt: stands.pieceAt, dark: false,
         // Paints the town in this style (style.js). dark: whether the arcade is in dark mode.
         // Returns true if a shape changed, so the shadow has to be drawn again.
         setStyle(style, dark) {
