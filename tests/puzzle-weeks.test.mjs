@@ -42,6 +42,22 @@ for (const [name, createGame, { goalFor }] of [['Drop & Merge', createDrop, drop
     } finally { delete globalThis.KamekoSeason; }
   });
 
+  test(`${name}: the bar follows the goal, fills when it is done, then starts over`, () => {
+    const g = open(3), wait = seconds => { for (let t = 0; t < seconds; t += 1 / 60) g.tick(1 / 60); };
+    wait(2);
+    assert.ok(g.progress() < 0.01 && !g.moving());
+    g.goal.need = 4;
+    g.count(g.goal.kind);
+    assert.ok(g.moving());
+    wait(2);
+    assert.ok(Math.abs(g.progress() - 0.25) < 0.01 && !g.moving());
+    g.count(g.goal.kind, 3);
+    wait(0.8);
+    assert.ok(g.progress() > 0.95);
+    wait(2);
+    assert.ok(g.progress() < 0.01 && !g.moving());
+  });
+
   test(`${name}: a level half done waits for you; a new week starts over and keeps the old one`, () => {
     const g = open(3, { 1: 2, 3: 1 });
     g.count(g.goal.kind);

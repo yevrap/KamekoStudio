@@ -1,5 +1,6 @@
 import { COLS, ROWS, at, turned, widthOf, heightOf, place, fullRows } from './rules.js';
 import { SMALL, toneOf } from './gameplay.js';
+import { BAR, drawBar } from '../../shared/puzzle/bar.js';
 import { colorOf } from '../../shared/puzzle/palette.js';
 
 const GAP = 0.045;
@@ -36,7 +37,10 @@ function shape(ctx, cells, x, y, size, color, { alpha = 1, turn = 0, edge = null
     ctx.restore();
 }
 
+export const PROGRESS = { x0: 0, x1: COLS, y: -BAR / 2 - 0.08, r: 0.12 };
+
 export function draw(ctx, g, palette) {
+    drawBar(ctx, palette, PROGRESS, g.progress());
     ctx.fillStyle = palette.board;
     ctx.beginPath();
     ctx.roundRect(-0.07, -0.07, COLS + 0.14, ROWS + 0.14, 0.2);

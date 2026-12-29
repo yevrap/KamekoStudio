@@ -6,7 +6,7 @@ import { addGoals } from '../../shared/puzzle/weeks.js';
 import { picture } from './picture.js';
 import { goalFor, JAR, RADII, BIGGEST, pickPiece, newJar, addPiece, dropPiece, stepJar } from './rules.js';
 
-export const HEADROOM = 96;      // above the rim, for the piece in hand
+export const HEADROOM = 118;     // above the rim, for the piece in hand and the bar
 const STEP = 1 / 60, READY = 0.4;
 const HOP = 0.7, HOP_CHAIN = 4;
 
@@ -27,6 +27,10 @@ export function createGame(fx) {
     addGoals(g, goalFor, words => {
         globalThis.KamekoSeason?.report('dropMerge', { level: 1 });
         fx.word(words, JAR.w / 2, JAR.h * 0.3, 0.9);
+    }, size => {
+        // The biggest piece on its way there; it takes two of each size to make the next.
+        const best = Math.max(-1, ...g.jar.pieces.map(p => p.level).filter(level => level < size));
+        return best < 0 ? 0 : 0.5 ** (size - best);
     });
     let spare = 0;
 
@@ -78,6 +82,7 @@ export function createGame(fx) {
     }
 
     g.update = dt => {
+        g.tick(dt);
         g.cooldown = Math.max(0, g.cooldown - dt);
         g.chainLeft = Math.max(0, g.chainLeft - dt);
         if (!g.chainLeft) g.chain = 0;
@@ -93,7 +98,7 @@ export function createGame(fx) {
         }
         if (g.leaving.length) g.leaving = g.leaving.filter(p => p.y > -HEADROOM - 150);
     };
-    g.busy = () => g.jar.still < 1 || g.cooldown > 0 || g.hop > 0 || g.leaving.length > 0;
+    g.busy = () => g.moving() || g.jar.still < 1 || g.cooldown > 0 || g.hop > 0 || g.leaving.length > 0;
 
     // How far up a piece is drawn, as a wave from left to right. It is only drawn: the pile never notices.
     g.lifted = p => {

@@ -3,12 +3,12 @@
 
 import { COLS, ROWS, FULL, newSquares, newBoard, neighbors, swapped, findRuns, findMove, cellsToClear, lightSquares, allLit, refill } from './rules.js';
 import { addWeeks } from '../../shared/puzzle/weeks.js';
+import { BAR } from '../../shared/puzzle/bar.js';
 import { picture } from './picture.js';
 
 const SWAP = 0.16, HINT_AFTER = 5, HINT_FOR = 8;
 const POKES = 3, WAVE = 1.4;
 export const CLEAR = 0.2;
-export const BAR = 0.55;             // room over the board for the progress bar, in tiles
 const at = i => ({ x: i % COLS + 0.5, y: Math.floor(i / COLS) + 0.5 });
 
 export function createGame(fx) {
