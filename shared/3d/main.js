@@ -974,10 +974,15 @@ function run() {
         route = points && { points, door: at };
     }
 
-    // ─── Looking round: a second finger, the right mouse button, a trackpad's scroll, Q and R,
+    // ─── Looking round: the right thumb, a second finger, the right mouse button, a trackpad's scroll, Q and R,
     //     or a controller's right stick. Never needed: the view starts right for walking. ──
 
-    const gaze = { turn: 0, tilt: 0, id: null, x: 0, y: 0 };
+    // tap: the finger hasn't moved yet, so it may still be a tap.
+    const gaze = { turn: 0, tilt: 0, id: null, x: 0, y: 0, tap: false };
+    // On a touch screen the left half walks and the right half looks round, unless you turn it off.
+    const THUMB = 'arcadeTown_thumb';
+    let thumbLooks = localStorage.getItem(THUMB) !== 'off';
+    const looksHere = e => thumbLooks && e.pointerType === 'touch' && !inHeadset() && entered && !inVR && !changing && e.clientX > innerWidth / 2;
     // In the arcade only so far round, or its walls would be in the way.
     const facing = () => gaze.turn + (Math.min(0.9, Math.max(-0.9, gaze.turn)) - gaze.turn) * indoors;
     function turnView(turn, tilt) {
@@ -1007,18 +1012,27 @@ function run() {
     for (const at of [canvas, $('pad')]) at.addEventListener('wheel', onWheel, { passive: false });
     canvas.addEventListener('pointerdown', e => {
         const second = e.pointerType !== 'mouse' && stick.id !== null && stick.id !== e.pointerId;
-        if (gaze.id !== null || !(second || e.button === 2)) return;
+        if (gaze.id !== null || !(second || e.button === 2 || looksHere(e))) return;
         canvas.setPointerCapture(e.pointerId);
-        Object.assign(gaze, { id: e.pointerId, x: e.clientX, y: e.clientY });
+        Object.assign(gaze, { id: e.pointerId, x: e.clientX, y: e.clientY, tap: !second && looksHere(e) });
+        if (gaze.tap) return;
         stick.tap = false;
     });
     canvas.addEventListener('pointermove', e => {
         if (e.pointerId !== gaze.id) return;
+        if (gaze.tap) {
+            if (Math.hypot(e.clientX - gaze.x, e.clientY - gaze.y) <= TAP) return;
+            gaze.tap = false;
+        }
         turnView((gaze.x - e.clientX) * 0.008, (e.clientY - gaze.y) * 0.005);
         Object.assign(gaze, { x: e.clientX, y: e.clientY });
     });
     for (const end of ['pointerup', 'pointercancel']) {
-        canvas.addEventListener(end, e => { if (e.pointerId === gaze.id) gaze.id = null; });
+        canvas.addEventListener(end, e => {
+            if (e.pointerId !== gaze.id) return;
+            gaze.id = null;
+            if (gaze.tap && end === 'pointerup') tap(e.clientX, e.clientY);
+        });
     }
 
     // ─── Walking: drag anywhere, or arrow keys / WASD ──────────────────────
@@ -1155,7 +1169,7 @@ function run() {
     const TURNS = { q: 1, r: -1 };
 
     canvas.addEventListener('pointerdown', e => {
-        if (!entered || inVR || stick.id !== null || e.button) return;
+        if (!entered || inVR || stick.id !== null || e.button || looksHere(e)) return;
         if (changing) route = null;
         canvas.setPointerCapture(e.pointerId);
         Object.assign(stick, { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0, tap: true });
@@ -1421,12 +1435,18 @@ function run() {
                 closeDrawer();
                 act();
             } });
+            const onPhone = matchMedia('(pointer: coarse)').matches && !inHeadset();
             // One group, so that the arcade's own settings below still show on a small phone.
+            // For the same reason a phone leaves out the bag, whose button is always on the screen.
             container.append(ui.group([
-                row('bag', 'Your bag', 'bag', openBag),
+                ...onPhone ? [] : [row('bag', 'Your bag', 'bag', openBag)],
                 ...SHOPS.filter(shop => shop.tab).map(shop => row(shop.slug, shop.verb, 'list', () => visit(shop))),
                 row('unstuck', 'Stuck? Back to the square', 'restart', backToSquare),
                 ...isUsual(spots) ? [] : [row('games-back', 'Put all games back', 'restart', putAllBack)],
+                ...onPhone ? [ui.toggle({ id: 'town-thumb', label: 'Right thumb looks around', checked: thumbLooks, onChange(on) {
+                    thumbLooks = on;
+                    localStorage.setItem(THUMB, on ? 'on' : 'off');
+                } })] : [],
                 ui.toggle({ id: 'town-sounds', label: 'Sound effects', checked: !isMuted(), onChange: on => setMuted(!on) })
             ]));
         }
@@ -1858,7 +1878,7 @@ function run() {
 
     $('hint-close').addEventListener('click', () => { $('hint').hidden = true; });
     $('hint-text').textContent = inHeadset() ? 'Point where you want to go and pull the trigger or pinch. Or hold the stick, or use a thumbstick.'
-        : touch ? 'Drag to walk, and further to run. Or tap where to go. A second finger turns the view.'
+        : touch ? thumbLooks ? 'Left thumb walks, and further runs. Right thumb looks around. Or tap where to go.' : 'Drag to walk, and further to run. Or tap where to go. A second finger turns the view.'
         : 'Walk with the arrow keys or WASD. Shift runs, Space jumps, Q and R turn the view.';
     // In a headset you choose between VR and the flat page. Anywhere else you are in the town
     // at once, and VR is a small button that says how.

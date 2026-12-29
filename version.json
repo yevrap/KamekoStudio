@@ -1,8 +1,12 @@
 {
-  "version": 171,
+  "version": 174,
   "buildDate": "2026-12-29",
-  "timestamp": 1798517777231,
+  "timestamp": 1798519049476,
   "news": [
+    {
+      "version": 174,
+      "text": "The 3D town on a phone: the right thumb looks around while the left one walks"
+    },
     {
       "version": 171,
       "text": "Materials Run: the Trail, six boards with a way out of each and an end."
@@ -38,10 +42,6 @@
     {
       "version": 163,
       "text": "River Run: shots run out now. Ride over crates for more, and pick bigger loads at the forks."
-    },
-    {
-      "version": 162,
-      "text": "The update message closes with ×, Esc or a tap anywhere"
     }
   ]
 }
