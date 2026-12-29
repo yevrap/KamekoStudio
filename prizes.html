@@ -139,7 +139,8 @@
         <section id="seasonShelf"><h2></h2><div class="shelf"></div></section>
         <section id="alwaysShelf"><h2>Always here</h2><div class="shelf"></div></section>
         <section id="pastShelf"><h2>From earlier seasons</h2><div class="shelf"></div></section>
-        <section id="boosts"><h2>For one run<small>In the cellar under the Lab, in the 3D town: one for your hand, one for your side. You take them there, and pay when the first fight begins.</small></h2><ul class="panel boosts"></ul></section>
+        <section id="boosts"><h2>For one run<small>In the cellar under the Lab, in the 3D town: one for your hand, one for your side. You take them there, and pay when the first fight begins.</small></h2><ul class="panel boosts" id="runs"></ul></section>
+        <section id="weather"><h2>Weather for the town<small>Ten minutes of it, counted only while you are outside. A globe for each stands in the Workshop, in the 3D town, and you can stop it and go on later.</small></h2><ul class="panel boosts" id="skies"></ul></section>
         <section><h2 id="next"></h2></section>
     </main>
 
@@ -154,7 +155,7 @@
 
     <script type="module">
         import { MEDALS, LEVEL_TICKETS, seasonAt, themeOf, startOf } from './shared/season.js';
-        import { PRIZES, BOOSTS, TICKET, earned, tickets, ticketText, shortBy, owns, paidFor, get, giveBack, isHere, sky, setSky } from './shared/prizes.js';
+        import { PRIZES, BOOSTS, WEATHERS, TICKET, earned, tickets, ticketText, shortBy, owns, paidFor, get, giveBack, isHere, sky, setSky } from './shared/prizes.js';
         import { loadLook, saveLook, hasOn, putOn, putOff } from './shared/3d/look.js';
         import { loadStyle, saveStyle } from './shared/3d/style.js';
         import { STANDS } from './shared/3d/town.js';
@@ -248,7 +249,8 @@
             $('count').textContent = ticketText(tickets());
             paintYou();
         }
-        document.querySelector('.boosts').innerHTML = BOOSTS.map(b => `<li><strong>${b.name}</strong><p>${b.gives}, but ${b.takes}.</p><span>${ticketText(b.price)}</span></li>`).join('');
+        $('runs').innerHTML = BOOSTS.map(b => `<li><strong>${b.name}</strong><p>${b.gives}, but ${b.takes}.</p><span>${ticketText(b.price)}</span></li>`).join('');
+        $('skies').innerHTML = WEATHERS.map(w => `<li><strong>${w.name}</strong><p>${w.about}.</p><span>${ticketText(w.price)}</span></li>`).join('');
         function draw() {
             const now = seasonAt(), here = PRIZES.filter(p => isHere(p)), got = earned();
             drawTop();

@@ -6,6 +6,8 @@ import { COLOR, DAY, NIGHT, SUNSET, paint, plain, shapes, picture, dice, slot, r
 import { makePerson, NEIGHBORS } from './people.js';
 import { buildHall, cabinetPaint } from './hall.js';
 import { makeAir } from './air.js';
+import { makeWeatherSky } from './weather-sky.js';
+import { weathered } from './weather.js';
 import { makeEmblem, buildRooms } from './shops.js';
 import { buildClimb } from './climb.js';
 import { makeStands } from './pieces.js';
@@ -414,15 +416,17 @@ export function buildWorld() {
     const rooms = buildRooms(scene);
     const lamplit = [...hall.lamplit, ...rooms.lamplit, cabinetPaint];
     const stands = makeStands(scene), yard = buildYard(scene, bulb);
-    const air = makeAir();
+    const air = makeAir(), weatherSky = makeWeatherSky(scene);
     scene.add(air.points);
     let green = null, greenKind = '', pavingKind = '';
 
     const world = {
-        scene, houses, hallLight, air, rooms, lampPaint: rooms.lamp, sitter, climb, yard, pieceAt: stands.pieceAt, dark: false,
+        scene, houses, hallLight, air, weatherSky, rooms, lampPaint: rooms.lamp, sitter, climb, yard, pieceAt: stands.pieceAt, dark: false,
         // Paints the town in this style (style.js). dark: whether the arcade is in dark mode.
+        // weather: the special weather over it (weather.js), if there is any.
         // Returns true if a shape changed, so the shadow has to be drawn again.
-        setStyle(style, dark) {
+        setStyle(chosen, dark, weather = null) {
+            const style = weathered(chosen, weather);
             const time = style.time === 'auto' ? (dark ? 'night' : 'day') : style.time;
             const look = { day: DAY, sunset: SUNSET, night: NIGHT }[time];
             world.dark = time === 'night';
@@ -441,7 +445,7 @@ export function buildWorld() {
             sun.color.set(look.sun);
             sun.intensity = look.sunlight;
 
-            const tint = new THREE.Color(look.tint);
+            const tint = new THREE.Color(weather === 'snow' ? mix(look.tint, 0xffffff, 0.45) : look.tint);      // snow is bright at night too
             ground.land.color.set(style.grass).multiply(tint);
             ground.path.color.set(style.path).multiply(tint);
             ground.edge.color.set(mix(style.path, COLOR.wood, 0.3)).multiply(tint);
@@ -476,6 +480,7 @@ export function buildWorld() {
             hall.setStyle(style);
             rooms.workshop.setStyle(style);
             air.set(style.air);
+            weatherSky.set(weather, time === 'night');
 
             // The arcade's lamps make up for the light the night takes away.
             hallLight.setRGB(...look.indoors);

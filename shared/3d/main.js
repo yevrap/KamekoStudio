@@ -9,7 +9,7 @@ import { GAMES } from './games.js';
 import { makeMedalStand } from './medal-stand.js';
 import { makeStall } from './pieces.js';
 import { keepPortrait } from './portrait.js';
-import { tickets, ticketText, shortBy, owns, isHere, get, findPrize, prizeOptions, findBoost, boostsOf, beginRun, endRun } from '../prizes.js';
+import { WEATHERS, tickets, ticketText, shortBy, owns, isHere, get, findPrize, prizeOptions, findBoost, boostsOf, beginRun, endRun } from '../prizes.js';
 import { buildWorld, fadeHouses } from './world.js';
 import { makeCabinet, makeGameSign, makePointer } from './hall.js';
 import { makePerson, dress, stride, flap } from './people.js';
@@ -21,7 +21,8 @@ import { SLOTS, equip, thingsFor, canBeEmpty } from './bag.js';
 import { ROOM, mirrored } from './shops.js';
 import { LAB } from '../lab.js';
 import { makeWonders } from './wonders.js';
-import { isMuted, setMuted, golden, jump as jumpSound, bounce as bounceSound } from './sfx.js';
+import { makeWeather, LASTS } from './weather.js';
+import { isMuted, setMuted, golden, twinkle, jump as jumpSound, bounce as bounceSound } from './sfx.js';
 import { found, finds } from '../finds.js';
 import { fly, GRAVITY, JUMP, BOUNCE } from './flight.js';
 import { canMove, usual, isUsual, swapped, loadSpots, saveSpots } from './arrange.js';
@@ -157,10 +158,11 @@ function run() {
     // Day and night follow the arcade's light or dark mode, unless you chose a time of day.
     let style = loadStyle();
     let dark = null;
+    const weather = makeWeather();
     function decorate(next = style) {
         style = next;
         dark = document.body.classList.contains('dark-mode');
-        if (world.setStyle(style, dark)) renderer.shadowMap.needsUpdate = true;
+        if (world.setStyle(style, dark, weather.now())) renderer.shadowMap.needsUpdate = true;
         board.setStyle(style);
         maps.setStyle(style);
     }
@@ -225,11 +227,42 @@ function run() {
             const { slug, name, emoji, url, color, shelved } = LAB[n - 1];
             return { ...use, slug, name, emoji, url, color, verb: `▶ Play ${name}`, hint: shelved ? 'Once in the arcade' : 'A prototype, rough on purpose', best: () => shelved ? 'Once in the arcade' : 'A prototype, rough on purpose' };
         }
+        if (kind === 'globe') return weatherUse(use, WEATHERS[n - 1]);
         if (kind === 'cellar') return { ...use, name: 'Cellar', verb: 'Go down to the cellar', hint: 'Something moves down there', best: fastest, act: goDown };
         if (room === 'cellar') return cellarUse(use, at);
         const shop = SHOPS.find(s => s.slug === room);
         return { ...use, name: kind === 'mirror' ? 'Mirror' : 'Your town', verb: shop.verb, hint: 'Your choices are on a board', act: () => inVR ? visitInVR(shop) : visit(shop) };
     };
+    // A globe with special weather. You pay when you walk out into it, so until then it can go back.
+    function weatherUse(use, { id, name, start, stop, price }) {
+        const about = () => {
+            const minutes = weather.minutes(id), time = minutes === 1 ? '1 minute' : minutes + ' minutes';
+            if (weather.now() !== id) return minutes ? `${time} left` : `${ticketText(price)} for ${LASTS / 60} minutes outside`;
+            return minutes ? `${time} left. It only counts outside` : `Go outside to see it, for ${ticketText(price)}`;
+        };
+        return { ...use, name, done: `${name}: not enough tickets`, isOn: () => !weather.canHave(id), get hint() { return about(); }, best: about,
+            get verb() { return weather.now() !== id ? start : weather.minutes(id) ? stop : 'Put it back'; },
+            act() {
+                if (this.isOn()) return;
+                weather.toggle(id);
+                if (weather.now()) twinkle();
+                decorate();
+                showPrompt();
+            } };
+    }
+    function runWeather(dt) {
+        const { began, over } = WEATHERS.find(w => w.id === weather.now()) || {};
+        const news = weather.tick(dt);
+        if (!news) return;
+        if (news !== 'began') decorate();
+        say(news === 'began' ? began : news === 'over' ? over : 'Not enough tickets for that weather now.');
+    }
+    // Where a falling star comes down: somewhere near, in the open.
+    function starFalls() {
+        const a = Math.random() * Math.PI * 2, far = 3 + Math.random() * 7;
+        const at = nearestOpen({ x: spot.x + Math.sin(a) * far, z: spot.z + Math.cos(a) * far });
+        return areaAt(at.x, at.z) === 'town' ? at : null;
+    }
     // The little surprises. Those you can walk up to have the button too.
     const stillPlease = matchMedia('(prefers-reduced-motion: reduce)');
     const wonders = makeWonders(scene, { sitter: world.sitter, pieceAt: world.pieceAt, style: () => style,
@@ -279,9 +312,9 @@ function run() {
             return { ...place, game, sign, targets: [sign, front] };
         }
         if (game.room) {
-            sign.scale.setScalar(sign.userData.size = 0.62);
             const s = stationOf(game.at);
-            const box = new THREE.Mesh(new THREE.BoxGeometry(...{ mirror: [2, 3, 0.6], outfit: [1.1, 2, 1.1], theme: [1.3, 1.3, 1.3], bench: [1.8, 1.4, 1.8], draft: [1.3, 2.5, 1.3], stairs: [1.9, 1.8, 1.6], ...Object.fromEntries(['weapon', 'hammer', 'yoyo', 'friend', 'jar'].map(name => [name, [0.8, 1.6, 0.8]])), chest: [1.4, 1.2, 1.1] }[s.name.split(' ')[0]] || [1.9, 2.4, 0.3]));
+            sign.scale.setScalar(sign.userData.size = s.name.startsWith('globe') ? 0.42 : 0.62);      // they stand close together
+            const box = new THREE.Mesh(new THREE.BoxGeometry(...{ mirror: [2, 3, 0.6], outfit: [1.1, 2, 1.1], theme: [1.3, 1.3, 1.3], bench: [1.8, 1.4, 1.8], globe: [1.1, 1.7, 1.1], draft: [1.3, 2.5, 1.3], stairs: [1.9, 1.8, 1.6], ...Object.fromEntries(['weapon', 'hammer', 'yoyo', 'friend', 'jar'].map(name => [name, [0.8, 1.6, 0.8]])), chest: [1.4, 1.2, 1.1] }[s.name.split(' ')[0]] || [1.9, 2.4, 0.3]));
             box.position.set(s.x, box.geometry.parameters.height / 2, s.z);
             box.visible = false;           // only there to be pointed at
             scene.add(box);
@@ -1963,6 +1996,10 @@ function run() {
         world.yard.show(renderer.shadowMap.needsUpdate || Boolean(changing) || outside && (spot.z < HALL.z || spot.up > 3));
         world.yard.update(dt, outside && entered && !changing && !flying ? spot : null, playedStone);
         if (lab) lab.update(dt, stillPlease.matches || inVR && isLowMotion(vr.moving()));
+        if (outside && entered && !(changing || reading || menuOpen || gameScreen || inVR && vr.menu.showing())) runWeather(dt);
+        world.rooms.workshop.stir(weather.now(), dt);
+        world.weatherSky.update(dt, inVR ? vr.head.position : camera.position, stillPlease.matches || inVR && isLowMotion(vr.moving()),
+            () => outside ? starFalls() : null, (x, z) => wonders.glitter(x, 0.3, z, 16));
         wonders.update(dt, spot, inVR ? 1000 : canvas.height / 2, { inVR, outside: outside && entered && !vr.isSeated() });
         // Signs turn to face you, so they read from every side.
         const viewer = inVR ? vr.head.position : camera.position;
@@ -2081,5 +2118,5 @@ function run() {
     if (areaNow() === 'labroom') withLab(() => {});       // back from one of its games
 
     // For tests.
-    window.arcadeTown = { spot, me, wonders, board, doors, walkTo, tap, table: () => durakTable, screen: () => gameScreen, cellar: () => cellar, openGame, closeGame, vr, rig, camera, renderer, state: () => ({ entered, inVR, door: door && door.game.slug, heading, ...rate }) };
+    window.arcadeTown = { spot, me, wonders, board, doors, walkTo, tap, table: () => durakTable, screen: () => gameScreen, cellar: () => cellar, weather, openGame, closeGame, vr, rig, camera, renderer, state: () => ({ entered, inVR, door: door && door.game.slug, heading, ...rate }) };
 }
