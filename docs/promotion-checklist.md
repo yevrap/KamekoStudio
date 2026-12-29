@@ -12,7 +12,7 @@ Work through the phases in order — each builds on the previous.
   - `constants.js`, `state.js`, `gameplay.js`, `main.js` — plus `ui.js`/`ai.js` where rendering or opponent logic is separable. If rendering is tightly coupled to state updates (canvas games), merging ui into `gameplay.js` is the accepted pattern (durak-tactics precedent).
 - [ ] Keep pure logic (rules, scoring, grid/card math) DOM-free in its own modules — that's what Phase 2 tests.
 - [ ] Add `games/<slug>/package.json` with `{"type": "module"}` if tests will import the game's modules (durak precedent).
-- [ ] Delete `drafts/<slug>/` and remove its card from `drafts/index.html` (git history preserves the draft). Update `drafts/CLAUDE.md`.
+- [ ] Delete `drafts/<slug>/` and remove its entry from `shared/lab.js` (git history preserves the draft). Update `drafts/CLAUDE.md`.
 
 ## Phase 2 — Tests
 

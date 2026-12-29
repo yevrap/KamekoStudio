@@ -2220,6 +2220,60 @@ await test('town: in VR A presses Play where you stand at something, and lifts y
   await noWings(page);
 });
 
+await test('town: the Lab is a room that loads when you go in, with a machine for all of its games', async page => {
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  const loaded = () => page.evaluate(() => performance.getEntriesByType('resource').some(r => r.name.includes('lab-room.js')));
+  const until = (test, what, arg) => page.waitForFunction(test, { timeout: 10000 }, arg).catch(async () => { throw new Error(what + ', at ' + await page.evaluate(() => JSON.stringify(arcadeTown.spot))); });
+  assert(!await loaded(), 'the Lab loads with the town');
+  await page.evaluate(() => Object.assign(arcadeTown.spot, { x: 15, z: -6 }));
+  await page.evaluate(() => arcadeTown.walkTo({ x: 17, z: -6 }));
+  await until(() => arcadeTown.spot.x > 370, 'walking in at the door does not take you to the Lab');
+  const games = await page.evaluate(async () => {
+    const { LAB } = await import('/shared/lab.js');
+    return LAB.filter(g => !arcadeTown.doors.some(d => d.game.slug === g.slug && d.game.url === g.url)).map(g => g.name);
+  });
+  assert(!games.length, 'not in the Lab: ' + games);
+  // The cellar is locked, and says so.
+  await page.evaluate(() => Object.assign(arcadeTown.spot, { x: 380, z: -0.3 }));
+  await until(() => document.getElementById('play-name').textContent === 'Knock', 'no button at the cellar door');
+  await page.click('#play');
+  await until(() => /Locked/.test(document.getElementById('place').textContent), 'a knock says nothing');
+  // A game, and back to the same machine.
+  const stand = await page.evaluate(() => { const { x, z } = arcadeTown.doors.find(d => d.game.slug === 'flow-glider').stand; Object.assign(arcadeTown.spot, { x, z }); return { x, z }; });
+  await until(() => /Play Flow Glider/.test(document.getElementById('play').textContent), 'no button at Flow Glider');
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#play')]);
+  assert(page.url().endsWith('/drafts/flow-glider/'), 'it opened ' + page.url());
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await until(({ x, z }) => window.arcadeTown && Math.hypot(arcadeTown.spot.x - x, arcadeTown.spot.z - z) < 0.6 && arcadeTown.state().door === 'flow-glider', 'you are not back at Flow Glider', stand);
+  await page.evaluate(() => Object.assign(arcadeTown.spot, { x: 380, z: 3 }));
+  await page.keyboard.down('ArrowDown');
+  await until(() => arcadeTown.spot.x < 100, 'you cannot walk out');
+  await page.keyboard.up('ArrowDown');
+  // The Lab's cabinet in the arcade is a way in too.
+  await page.evaluate(() => arcadeTown.openGame(arcadeTown.doors.find(d => d.game.slug === 'lab').game));
+  await until(() => arcadeTown.spot.x > 370, 'the cabinet does not take you to the Lab');
+  await page.goto(base + '/drafts/', { waitUntil: 'load' });
+  assert(await page.$$eval('.draft-card', a => a.length) === await page.evaluate(async () => (await import('/shared/lab.js')).LAB.length), 'the Lab page misses a game');
+});
+
+await test('town: in VR you go into the Lab from the menu and open a prototype on the big screen', async page => {
+  await wearHeadset(page);
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#start .vr-button', { visible: true });
+  await page.evaluate(() => quest.position.set(0, 1.6, 0));
+  await page.click('#start .vr-button');
+  await page.waitForFunction(() => arcadeTown.state().inVR, { timeout: 5000 });
+  await sleep(500);
+  await page.evaluate(() => { arcadeTown.vr.menu.press('close'); arcadeTown.openGame(arcadeTown.doors.find(d => d.game.slug === 'labroom').game); });
+  await page.waitForFunction(() => arcadeTown.spot.x > 370, { timeout: 10000 });
+  await page.evaluate(() => arcadeTown.openGame(arcadeTown.doors.find(d => d.game.slug === 'flow-glider').game));
+  await page.waitForFunction(() => arcadeTown.screen(), { timeout: 10000 });
+  await sleep(1500);
+  await page.evaluate(() => arcadeTown.closeGame());
+  await page.waitForFunction(() => !arcadeTown.screen() && arcadeTown.spot.x > 370, { timeout: 8000 });
+});
+
 await test('town: in VR the wings lift you by a button, in blinks for hands and low motion, and set you down', async page => {
   await wearHeadset(page);
   await wearWings(page);

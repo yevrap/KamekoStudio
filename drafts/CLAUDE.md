@@ -4,7 +4,7 @@ Game prototypes from `new-game` jam sessions, plus non-game experiments. Nothing
 
 ## Files
 
-- **`index.html`** — The Lab index: lists every prototype (name, one-liner, link, date, newest first), plus a "Shelved from the arcade" section for full games demoted out of the root gallery (p1-29: durak-dungeon, durak-tactics, durak-alchemist). Shelved games keep their `games/<name>/` URLs and code — shelving is a listing move, not a code move. Linked from the arcade root header ("Lab 🧪"). Register every new prototype here.
+- **`index.html`** — The Lab index: lists every prototype (name, one-liner, link, date, newest first), plus a "Shelved from the arcade" section for full games demoted out of the root gallery (p1-29: durak-dungeon, durak-tactics, durak-alchemist). Shelved games keep their `games/<name>/` URLs and code — shelving is a listing move, not a code move. Linked from the arcade root header ("Lab 🧪"). The list itself is `shared/lab.js`, which the Lab in the 3D town shows too: register every new prototype there, and both have it.
 
 Every prototype ends with `<script src="../../shared/settings.js" data-gallery-depth="2" data-menu="none"></script>` before `</body>`. Without it the page never notices a new version; `npm test` checks.
 

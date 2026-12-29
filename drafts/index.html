@@ -134,72 +134,25 @@
 
         <section>
             <div class="section-label">Prototypes — newest first</div>
-            <div class="draft-list">
-
-                <a href="skazka-trail/" class="draft-card">
-                    <div class="d-emoji">🪆</div>
-                    <div class="d-body">
-                        <span class="d-name">Skazka Trail — Vasilisa the Beautiful</span>
-                        <span class="d-desc">Turn-based, choice-driven folk-tale anthology, pilot tale. Baba Yaga's three impossible chores, the Three Riders, and one forbidden question — real choices, three distinct endings, dark where the source is dark.</span>
-                    </div>
-                    <div class="d-date">2026-07-22</div>
-                </a>
-
-                <a href="flow-glider/" class="draft-card">
-                    <div class="d-emoji">🪁</div>
-                    <div class="d-body">
-                        <span class="d-name">Flow Glider</span>
-                        <span class="d-desc">One-touch dive-and-soar over endless hills — chain perfect downhill landings to keep your speed and push the sunset back. Night ends the run.</span>
-                    </div>
-                    <div class="d-date">2026-07-14</div>
-                </a>
-
-            </div>
+            <div class="draft-list" id="prototypes"></div>
         </section>
 
         <section style="margin-top: 2.5rem;">
             <div class="section-label">Shelved from the arcade</div>
-            <div class="draft-list">
-
-                <a href="../games/durak-dungeon/" class="draft-card shelved">
-                    <div class="d-emoji">🏰</div>
-                    <div class="d-body">
-                        <span class="d-name">Durak Dungeon</span>
-                        <span class="d-desc">Roguelike dungeon crawler on Durak card mechanics — 20 floors, relics, seeded runs.</span>
-                    </div>
-                    <div class="d-date">shelved 2026-07</div>
-                </a>
-
-                <a href="../games/durak-tactics/" class="draft-card shelved">
-                    <div class="d-emoji">⚔️</div>
-                    <div class="d-body">
-                        <span class="d-name">Durak Tactics</span>
-                        <span class="d-desc">Turn-based grid tactics driven by Durak combat — campaign map, shops, bosses.</span>
-                    </div>
-                    <div class="d-date">shelved 2026-07</div>
-                </a>
-
-                <a href="../games/durak-alchemist/" class="draft-card shelved">
-                    <div class="d-emoji">⚗️</div>
-                    <div class="d-body">
-                        <span class="d-name">Durak Alchemist</span>
-                        <span class="d-desc">Grid puzzle-battler — merge Durak cards, trigger chained combat.</span>
-                    </div>
-                    <div class="d-date">shelved 2026-07</div>
-                </a>
-
-                <a href="../games/blob-zapper/" class="draft-card shelved">
-                    <div class="d-emoji">⚡</div>
-                    <div class="d-body">
-                        <span class="d-name">Blob Zapper</span>
-                        <span class="d-desc">Push blobs with electricity — cool plasma looks, controls await a rework (p1-31).</span>
-                    </div>
-                    <div class="d-date">shelved 2026-07</div>
-                </a>
-
-            </div>
+            <div class="draft-list" id="shelved"></div>
         </section>
     </main>
+    <script type="module">
+        import { LAB } from '../shared/lab.js';
+        const part = (tag, name, text) => Object.assign(document.createElement(tag), { className: name, textContent: text });
+        for (const { name, emoji, url, date, about, shelved } of LAB) {
+            const card = Object.assign(part('a', 'draft-card' + (shelved ? ' shelved' : ''), ''), { href: '../' + url });
+            const body = part('div', 'd-body', '');
+            body.append(part('span', 'd-name', name), part('span', 'd-desc', about));
+            card.append(part('div', 'd-emoji', emoji), body, part('div', 'd-date', (shelved ? 'shelved ' : '') + date));
+            document.getElementById(shelved ? 'shelved' : 'prototypes').append(card);
+        }
+    </script>
     <script src="../shared/settings.js" data-gallery-depth="1"></script>
 </body>
 

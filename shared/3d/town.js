@@ -1,6 +1,8 @@
 // The town's plan and its rules, with no drawing, so tests can check them.
 // Units are meters at life size. North is -z, which is up the screen.
 
+import { LAB } from '../lab.js';
+
 export const PLAYER_RADIUS = 0.3;
 
 export const START = { x: 0, z: 6 };
@@ -9,6 +11,7 @@ export const START = { x: 0, z: 6 };
 export const PLACES = [
     { name: 'Wardrobe', x: -9.4, z: -1, reach: 1.6, sign: null, label: { x: -14.5, z: -2 } },
     { name: 'Workshop', x: 9.4, z: 5, reach: 1.6, sign: null, label: { x: 15, z: 2 } },
+    { name: 'Lab', x: 15.9, z: -6, reach: 1.6, sign: null, label: { x: 20.5, z: -6 } },
     { name: 'The arcade', x: 0, z: -15, reach: 7, sign: null },
     { name: 'The square', x: 0, z: 0, reach: 8, sign: { x: 5.2, z: 8.6 }, label: { x: 0, z: 7 } },
     { name: 'The porch', x: -16, z: 20, reach: 6, sign: { x: -11.2, z: 18.2 } },
@@ -40,6 +43,7 @@ export const GROUND = [
     { x0: -2.2, z0: -9.8, x1: 2.2, z1: -7.5 },// through the arcade's door
     { x0: -8.7, z0: -20.7, x1: 8.7, z1: -9.3 },// the arcade
     { x0: 8.5, z0: -5, x1: 16, z1: -1 },      // out of the square
+    { x0: 15.5, z0: -7.4, x1: 16.9, z1: -4.6 },// to the Lab's door
     { x0: 12, z0: -22.5, x1: 16, z1: -1 },    // up to the garden
     { x0: 6, z0: -35, x1: 22, z1: -22 },      // garden
     { x0: 9.1, z0: -17.6, x1: 12.5, z1: -7.9 },  // beside the arcade, where the way up to its roof is
@@ -129,17 +133,19 @@ export function landing(p) {
     return Math.hypot(open.x - p.x, open.z - p.z) <= 4 ? open : null;
 }
 
-// The houses you can go into, and what each one changes: a tab of the Customize panel.
+// The houses you can go into, and what a shop changes: a tab of the Customize panel.
 export const SHOPS = [
     { slug: 'wardrobe', name: 'Wardrobe', tab: 'you', verb: 'Change your look', color: '#ff5570', x: -10.5, z: -1, out: 1 },
-    { slug: 'workshop', name: 'Workshop', tab: 'town', verb: 'Change the town', color: '#2a9d9a', x: 10.5, z: 5, out: -1 }
+    { slug: 'workshop', name: 'Workshop', tab: 'town', verb: 'Change the town', color: '#2a9d9a', x: 10.5, z: 5, out: -1 },
+    { slug: 'labroom', name: 'Lab', color: '#a88aff', x: 17, z: -6, out: -1 }
 ];
 
 // Each shop's room is a real place, too far from the town to see: going through the door takes
 // you there. North is the wall with the mirror, or with the themes. Center, width and depth.
 export const ROOMS = {
     wardrobe: { x: 300, z: 1.45, w: 14, d: 8.1 },
-    workshop: { x: 340, z: 1.45, w: 14, d: 8.1 }
+    workshop: { x: 340, z: 1.45, w: 14, d: 8.1 },
+    labroom: { x: 380, z: 1.45, w: 14, d: 8.1 }
 };
 const NORTH = -0.9, SOUTH = 5.45;          // how far you can walk, in every room
 const ROOM_GROUND = Object.values(ROOMS).map(r => ({ x0: r.x - 6.8, x1: r.x + 6.8, z0: NORTH, z1: SOUTH }));
@@ -147,12 +153,19 @@ const ROOM_GROUND = Object.values(ROOMS).map(r => ({ x0: r.x - 6.8, x1: r.x + 6.
 // What you can use in the rooms: where it is, the place to stand, and how wide it is.
 const inRoom = (room, name, x, z, sx, sz, r = 0, high = 2.35) =>
     ({ name, room, x: ROOMS[room].x + x, z, r, high, stand: { x: ROOMS[room].x + sx, z: sz } });
+// The Lab's machines: along the back wall, then down the sides. turn: which way one faces.
+export const LAB_SPOTS = [
+    ...[-2.6, 2.6, -5.2, 5.2].map(x => ({ x, z: -1.7, turn: 0, stand: [x, -0.3] })),
+    ...[1.2, 2.7, 4.2].flatMap(z => [-1, 1].map(side => ({ x: side * 5.8, z, turn: -side * Math.PI / 2, stand: [side * 4.4, z] })))
+];
 export const STATIONS = [
     inRoom('wardrobe', 'mirror', 0, -2.4, 0, 0, 0, 3.55),
     ...[0.1, 2, 3.9].flatMap((z, i) => [-1, 1].map((side, j) => inRoom('wardrobe', `outfit ${i * 2 + j + 1}`, side * 5.7, z, side * 4.6, z, 0.55))),
     ...[-5.2, -2.6, 0, 2.6, 5.2].map((x, i) => inRoom('workshop', `theme ${i + 1}`, x, -1.5, x, -0.3, 0, 2.1)),
     ...[-1, 1].map((side, i) => inRoom('workshop', `theme ${i + 6}`, side * 5.7, 2.4, side * 4.5, 2.4, 0.6, 2.1)),
     inRoom('workshop', 'bench', 0, 1.6, 0, 2.9, 0.85, 2.1),
+    ...LAB.slice(0, LAB_SPOTS.length).map((_, i) => inRoom('labroom', `draft ${i + 1}`, LAB_SPOTS[i].x, LAB_SPOTS[i].z, ...LAB_SPOTS[i].stand, 0.62, 2.72)),
+    inRoom('labroom', 'cellar', 0, -2, 0, -0.3, 0, 3.2),
     ...Object.keys(ROOMS).map(room => inRoom(room, room + ' out', 0, 5.4, 0, 4.7, 0, 2.2))
 ];
 
@@ -203,7 +216,7 @@ export const HOUSES = [
     { x: -13.5, z: -1, w: 6, d: 8, h: 5, roof: 2.4, door: 'e', shop: 'wardrobe' },
     { x: -14, z: -14, w: 7, d: 9, h: 4.4, roof: 2.2, door: 'e' },
     { x: 13.5, z: 5, w: 6, d: 8, h: 4.6, roof: 2, door: 'w', shop: 'workshop' },
-    { x: 20, z: -6, w: 6, d: 8, h: 3.4, roof: 2, door: 'w' },
+    { x: 20, z: -6, w: 6, d: 8, h: 4.2, roof: 2, door: 'w', shop: 'labroom' },
     { x: 20, z: -16, w: 6, d: 7, h: 4.2, roof: 2, door: 'w' },
     { x: 14, z: -39.5, w: 14, d: 6, h: 4.6, roof: 2.4, door: 's' }, // round the garden
     { x: 1.5, z: -28.5, w: 6, d: 10, h: 3.6, roof: 2, door: 'e' },

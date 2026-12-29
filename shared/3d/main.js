@@ -16,6 +16,7 @@ import { TOWN_GROUPS, THEMES, DEFAULT_STYLE, loadStyle, saveStyle, themeOf, mixe
 import { createCustomize } from './customize.js';
 import { SLOTS, equip, toggle, thingsFor, canBeEmpty } from './bag.js';
 import { ROOM, mirrored } from './shops.js';
+import { LAB } from '../lab.js';
 import { makeWonders } from './wonders.js';
 import { isMuted, setMuted, golden, jump as jumpSound, bounce as bounceSound } from './sfx.js';
 import { found } from '../finds.js';
@@ -189,7 +190,7 @@ function run() {
     const prizes = { slug: 'prizes', at: 'prizes', name: 'Prizes', says: 'See the prizes', color: '#ff5570', url: 'prizes.html', over: true, best: () => `You have ${ticketText(tickets())}` };
     // In a shop's room, what each thing does: an outfit or a theme is on you, or on the town, at
     // once; the mirror and the bench have every choice there is.
-    const inside = STATIONS.map(({ name: at, room }) => {
+    const stationGame = ({ name: at, room }) => {
         const [kind, n] = at.split(' '), color = SHOPS.find(s => s.slug === room).color;
         const use = { slug: at.replace(' ', '-'), at, color, room, best: () => '' };
         if (kind === 'outfit') {
@@ -202,9 +203,14 @@ function run() {
             return { ...use, name, verb: 'Use this theme', done: 'The town looks like this', hint: 'Go outside to see it', isOn: () => themeOf(style) === id, act() { decorate({ ...style, ...THEMES[id] }); saveStyle(style); } };
         }
         if (n === 'out') return { ...use, name: 'Way out', verb: 'Go outside', hint: 'Or walk over the mat', act: () => goThrough({ slug: room, into: false }) };
+        if (kind === 'draft') {
+            const { slug, name, emoji, url, color, shelved } = LAB[n - 1];
+            return { ...use, slug, name, emoji, url, color, verb: `▶ Play ${name}`, hint: shelved ? 'Once in the arcade' : 'A prototype, rough on purpose', best: () => shelved ? 'Once in the arcade' : 'A prototype, rough on purpose' };
+        }
+        if (kind === 'cellar') return { ...use, name: 'Cellar door', verb: 'Knock', hint: 'It is locked', act: () => lab.knock(say) };
         const shop = SHOPS.find(s => s.slug === room);
         return { ...use, name: kind === 'mirror' ? 'Mirror' : 'Your town', verb: shop.verb, hint: 'Your choices are on a board', act: () => inVR ? visitInVR(shop) : visit(shop) };
-    });
+    };
     // The little surprises. Those you can walk up to have the button too.
     const stillPlease = matchMedia('(prefers-reduced-motion: reduce)');
     const wonders = makeWonders(scene, { sitter: world.sitter, pieceAt: world.pieceAt, style: () => style,
@@ -226,7 +232,7 @@ function run() {
         return { x, z, reach: r + 1.6, sign, targets: [], there, game: { ...game, wonder: true, best: () => '', act: () => wonders.play(game.slug, spot) } };
     });
     let spots = loadSpots();         // which cabinet spot each game is on
-    const doors = [...GAMES, medals, prizes, ...shops, mapBoard, ...inside, ...wonderful].map(game => {
+    const makeDoor = game => {
         const at = spots[game.slug] || game.at, place = doorOf(at);
         if (game.wonder) {
             const sign = new THREE.Object3D();         // nothing to read, only where to look
@@ -248,7 +254,7 @@ function run() {
         if (game.room) {
             sign.scale.setScalar(sign.userData.size = 0.62);
             const s = STATIONS.find(t => t.name === game.at);
-            const box = new THREE.Mesh(new THREE.BoxGeometry(...{ mirror: [2, 3, 0.6], outfit: [1.1, 2, 1.1], theme: [1.3, 1.3, 1.3], bench: [1.8, 1.4, 1.8] }[s.name.split(' ')[0]] || [1.9, 2.4, 0.3]));
+            const box = new THREE.Mesh(new THREE.BoxGeometry(...{ mirror: [2, 3, 0.6], outfit: [1.1, 2, 1.1], theme: [1.3, 1.3, 1.3], bench: [1.8, 1.4, 1.8], draft: [1.3, 2.5, 1.3] }[s.name.split(' ')[0]] || [1.9, 2.4, 0.3]));
             box.position.set(s.x, box.geometry.parameters.height / 2, s.z);
             box.visible = false;           // only there to be pointed at
             scene.add(box);
@@ -266,14 +272,46 @@ function run() {
         top.visible = false;               // only there to be pointed at
         scene.add(top);
         return { ...place, game, sign, targets: [sign, top] };
-    });
+    };
+    const doors = [...GAMES, medals, prizes, ...shops, mapBoard, ...STATIONS.filter(s => s.room !== 'labroom').map(stationGame), ...wonderful].map(makeDoor);
     // What you can point at or tap from here: only what is on your side of the walls.
-    const inAreas = {};
+    const inAreas = { labroom: [] };
     for (const d of doors) (inAreas[areaAt(d.x, d.z)] ||= []).push(...d.targets);
     inAreas.town.push(...wonders.targets);
     const areaNow = () => areaAt(spot.x, spot.z, spot.up);
     // The cabinet you carry would be in the way of what is behind it.
     const inView = () => carrying ? inAreas[areaNow()].filter(o => o.parent !== carrying.cabinet) : inAreas[areaNow()];
+    // The Lab loads when you first go in, so that the town doesn't wait for it.
+    let lab = null, labComing = null, waiting = false;
+    function openLab() {
+        return labComing ||= import('./lab-room.js').then(({ buildLab }) => {
+            const made = buildLab(world.lampPaint);
+            scene.add(made.room);
+            world.rooms.labroom = made;
+            for (const d of STATIONS.filter(s => s.room === 'labroom').map(stationGame).map(makeDoor)) {
+                lightUp(d, false);
+                doors.push(d);
+                stops.push(stopAt(d));
+                inAreas.labroom.push(...d.targets);
+            }
+            lab = made;
+        }).catch(problem => {
+            labComing = null;          // the next try may find the network again
+            throw problem;
+        });
+    }
+    // Does this once the Lab is there: at once, or a moment later.
+    function withLab(act) {
+        if (lab) return act();
+        if (waiting) return;
+        waiting = true;
+        say('Opening the Lab…');
+        openLab().then(act, () => {
+            backToSquare();
+            say('The Lab didn’t load. Check your connection and try again.');
+        }).finally(() => { waiting = false; });
+    }
+    const say = words => inVR ? vr.tell(words) : tell(words);
     const doorAt = object => doors.find(d => d.targets.includes(object));
 
     // Coming back from a game, you stand where you left the town.
@@ -306,10 +344,11 @@ function run() {
     };
     // Where a bare hand in VR can go with one pinch: every game or shop on your side of the
     // arcade's walls, and the way in or out.
-    const stops = doors.filter(d => !d.game.wonder).map(d => {
+    const stopAt = d => {
         const table = TABLES.find(t => t.name === d.game.at);
         return { ...nearestOpen(d.stand), game: d.game, targets: d.targets, area: areaAt(d.x, d.z), aim: { x: d.sign.position.x, y: table ? 1 : d.game.room ? 1.1 : 1.35, z: d.sign.position.z } };
-    });
+    };
+    const stops = doors.filter(d => !d.game.wonder).map(stopAt);
     const front = HALL.z + HALL.d / 2;
     const wayIn = { x: HALL.x, z: HALL.z + 3.6, aim: { x: HALL.x, y: 1.6, z: HALL.z }, area: 'town' };
     const wayOut = { x: HALL.x, z: front + 3, aim: { x: HALL.x, y: 1.4, z: front + 8 }, area: 'arcade' };
@@ -397,11 +436,12 @@ function run() {
             const place = PLACES.find(p => p.name === name);
             return { id: name.split(' ')[1], text: name, group: 'Places', to: { ...nearestOpen({ x: place.x, z: place.z }) } };
         }),
-        ...stops.filter(s => !notGames.includes(s) && !s.game.room).map(s => ({ id: s.game.slug, text: s.game.name, group: 'Games', to: s }))
+        ...stops.filter(s => !notGames.includes(s) && !s.game.room && !s.game.lab).map(s => ({ id: s.game.slug, text: s.game.name, group: 'Games', to: s }))
     ];
     function travel(id) {
         const { to } = shortcuts.find(s => s.id === id);
-        vr.hopTo(to);
+        if (id === 'labroom') withLab(() => vr.hopTo(to));
+        else vr.hopTo(to);
     }
 
     // Out of the building you are in, to the square. False when you are outside already.
@@ -424,6 +464,7 @@ function run() {
 
     // In at a shop's door, or out of it.
     function goThrough({ slug, into }) {
+        if (into && slug === 'labroom' && !lab) return withLab(() => goThrough({ slug, into }));
         const to = into ? insideOf(slug) : outsideOf(slug);
         if (inVR) return vr.hopTo(to);
         route = null;
@@ -558,7 +599,7 @@ function run() {
     function openGame(game) {
         if (carrying && canMove(game.slug)) return game === carrying.game ? putDown() : swapWith(doors.find(d => d.game === game));
         if (carrying) putDown();
-        if (game.shop) return goThrough({ slug: game.slug, into: true });
+        if (game.shop || game.lab) return goThrough({ slug: game.shop ? game.slug : 'labroom', into: true });
         if (game.act) {
             game.act();
             return vr.panel.showing() || showPrompt();
@@ -700,7 +741,7 @@ function run() {
         const words = swaps ? door === carrying ? 'Put it back here' : `Swap with ${game.name}` : game && (game.isOn && game.isOn() ? game.done : game.shop ? `Go into the ${game.name}` : game.map || game.room || game.wonder ? game.verb : game.says ? game.says : `▶ ${game.verb} ${game.name}`);
         vr.panel.offer(game && game.map ? 'Stand at the map' : words,
             game && (swaps ? `You carry ${carrying.game.name}` : game.hint || { durak: 'Sit down at the table', map: 'Then point at a place to go there',
-                wardrobe: 'Or walk through the door', workshop: 'Or walk through the door' }[game.slug] || 'You stay in VR'),
+                wardrobe: 'Or walk through the door', workshop: 'Or walk through the door', labroom: 'Or walk through the door' }[game.slug] || 'You stay in VR'),
             carrying ? 'Cancel' : door && door.cabinet ? 'Grab and move' : newWings ? 'Put on your wings' : '');
         $('shift').hidden = !(carrying || door && door.cabinet);
         $('shift-text').textContent = carrying ? `Take ${carrying.game.name} to another game` : '';
@@ -1239,7 +1280,7 @@ function run() {
             // One group, so that the arcade's own settings below still show on a small phone.
             container.append(ui.group([
                 row('bag', 'Your bag', 'bag', openBag),
-                ...SHOPS.map(shop => row(shop.slug, shop.verb, 'list', () => visit(shop))),
+                ...SHOPS.filter(shop => shop.tab).map(shop => row(shop.slug, shop.verb, 'list', () => visit(shop))),
                 row('unstuck', 'Stuck? Back to the square', 'restart', backToSquare),
                 ...isUsual(spots) ? [] : [row('games-back', 'Put all games back', 'restart', putAllBack)],
                 ui.toggle({ id: 'town-sounds', label: 'Sound effects', checked: !isMuted(), onChange: on => setMuted(!on) })
@@ -1326,7 +1367,7 @@ function run() {
     // Your picture in the mirror, and which rooms there are to see at all.
     function showTwin({ x, z }, turn) {
         const { rooms } = world, seen = changing && changing.view ? 'wardrobe' : areaNow();
-        for (const slug of Object.keys(ROOMS)) {
+        for (const slug of Object.keys(rooms).filter(slug => slug in ROOMS)) {
             rooms[slug].room.visible = seen === slug;
             rooms[slug].closed(inVR);
             // Over the door in a headset; on the screen, down by the mat, out of the camera's way.
@@ -1592,6 +1633,7 @@ function run() {
         $('wings').hidden = !(hasWings && outside && entered && !inVR && !changing && !reading);
         $('jump').hidden = !(thumbs && outside && entered && !inVR && !changing && !reading);
         moveCabinets(dt, now);
+        if (lab) lab.update(dt, stillPlease.matches || inVR && isLowMotion(vr.moving()));
         wonders.update(dt, spot, inVR ? 1000 : canvas.height / 2, { inVR, outside: outside && entered && !vr.isSeated() });
         // Signs turn to face you, so they read from every side.
         const viewer = inVR ? vr.head.position : camera.position;
@@ -1713,6 +1755,8 @@ function run() {
     }
 
     setTimeout(() => inVR || keepPortrait(look), 2500);
+
+    if (areaNow() === 'labroom') withLab(() => {});       // back from one of its games
 
     // For tests.
     window.arcadeTown = { spot, me, wonders, board, doors, walkTo, tap, table: () => durakTable, screen: () => gameScreen, openGame, closeGame, vr, rig, camera, renderer, state: () => ({ entered, inVR, door: door && door.game.slug, heading, ...rate }) };

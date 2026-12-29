@@ -28,3 +28,7 @@ export const pop = () => synth.play(({ tone, burst }) => {
     tone({ freq: 170, sweepTo: 55, vol: 0.2, dur: 0.3 });
     for (let i = 0; i < 6; i++) burst({ freq: 4200, q: 1, vol: 0.05, at: 0.12 + i * 0.07, dur: 0.05 });
 });
+export const knock = () => synth.play(({ tone }) => {
+    for (const at of [0, 0.17]) tone({ freq: 150, sweepTo: 70, type: 'triangle', vol: 0.2, at, dur: 0.14 });
+    tone({ freq: 62, sweepTo: 44, vol: 0.18, at: 0.6, dur: 1.4 });
+});

@@ -40,6 +40,18 @@ If the headset can't hold 72 after tuning, the fallback is an installed app, mos
   - **It opens** with the Bag button under the mini map, with B on a keyboard, from ☰ on every page outside a game, and from the Prizes page. Opened from another page, closing it takes you back there. In VR it is a tab of the handheld menu, in words instead of pictures.
   - **One panel, not two.** The bag is what you wear; Body, Hair and Face beside it are who you are. The Wardrobe's mirror opens the same panel, and Surprise me and Start over change only the side you are on. The Prizes page is where new things come from.
   - **For whoever adds a thing to wear:** a row in `PRIZES` (or an option in `look.js`) and a drawing in `people.js` are enough; the bag finds it, draws its picture and saves it. `shared/3d/bag.js` has `equip`, `takeOff` and `toggle`.
+- **The Lab is a room of its own.** Yev, 2026-12-29: "maybe labs can be it's own room in town?" It is the house with a flask over its roof, on the way to the garden, and the Lab's cabinet in the arcade takes you there too. Each prototype and each shelved game has a machine. The list is `shared/lab.js`, which the Lab page reads as well, so a new prototype is in both. The empty plates on the floor wait for the next ones. The cellar door is locked, and something moves behind it when you knock: it is where the small dungeon will be (p3-54), which Yev liked. The machines, the plates and the knock are Claude's ideas.
+  - **It loads when you go in** (`shared/3d/lab-room.js`). Yev, the same day: "would it make sense for the rooms and buildings to load. so you go in and out and maybe that can help with performance?" Measured on 2026-12-29, in a simulated phone:
+
+    | What | Cost | Loaded on entry instead |
+    |---|---|---|
+    | All files of the town | 1,560 KB before packing, half of it Three.js | |
+    | The Wardrobe's and Workshop's rooms | 12 KB, 32 ms to build of about 2.9 s | saves about 1% |
+    | What only VR and the games on its big screen need | 210 KB | saves about 13% of the files |
+    | Drawing a room you are not in | nothing: it is hidden already | saves nothing |
+    | The woods round the town | 2 of every 3 triangles drawn | not a room: drawn simpler now, 212,000 triangles down to 129,000 |
+
+    So a new room should load on entry, because each one would add to the start. Moving the two shops isn't worth it. Loading the VR part only in a headset is the next thing that would help.
 - **In the Wardrobe** six outfits stand along the walls: walk up to one and put it on. An outfit changes your clothes and accessories, never your body or hair. The mirror shows you as you walk about. Go up to it to choose everything yourself: your bag, then body, height, head and skin; eleven hairstyles; eyes and cheeks. Every part has its own color, from swatches or the device's color picker. You see each change at once, and dragging turns you round. "Surprise me" mixes everything. It is saved on the device. In VR you see yourself in the mirror, with the choices on a board beside it.
 - **The Workshop** changes the place. A small model of the town stands on a table for each of the seven themes: walk up to one and the town outside becomes that. The big model on the bench always shows your own town, and there you can change every part by itself. The themes are Sunny, Blossom, Seaside, Autumn, Snow, Candy and Neon. The parts: time of day and what drifts through the air; roofs and walls; four kinds of trees, leaves, grass, what grows by the paths, paving and water; the arcade's front; and its walls and carpet inside. The camera shows the part you are changing. "Surprise me" takes each part from a different theme. In VR the choices are on a board beside the bench.
 - **Map:** a mini map at the top right keeps you in the middle, with north at the top. Tap it, press M, or walk up to the map board by the start and press Open the map, and the whole map opens. Tapping the board opens it from afar too. Pick a place on it and you are there. A switch on the map turns the mini map off; a small Map button stays in its place. In VR there is no mini map, but pointing at a place on the board takes you there.
@@ -140,7 +152,8 @@ Everything you see is AI-made, drawn in code (◐). Nothing here is Yev's yet. M
 | ◐ The six outfits | Put together by Claude from the clothes above; Yev may want to choose their own | `OUTFITS` in `look.js` |
 | ◐ The prize stall and the decorations | A striped stall, a snowman, a giant duck and fourteen more | `pieces.js` |
 | ◐ The Workshop's room and its little towns | Bench, paint pots, a model per theme | `buildRooms`, `miniTown` in `shops.js` |
-| ◐ Both shops' emblems | A coat and a paint roller | `makeEmblem` in `shops.js` |
+| ◐ The Lab's room, machines and cellar door | Machines with an emoji on the screen, jars, a stone arch | `lab-room.js` |
+| ◐ The emblems on the roofs | A coat, a paint roller and a flask | `makeEmblem` in `shops.js` |
 | ◐ Houses | One shape, two chosen roof colors | `buildHouse` in `world.js` |
 | ◐ Porch, fountain, garden pond, lamps, signposts | Simple solids | `buildPlaces` in `world.js` |
 | ◐ The fish, the birds, the coin, and the drops, sparks and leaves | Small solids and dots of light | `wonders.js` |

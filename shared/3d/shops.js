@@ -20,6 +20,13 @@ export function makeEmblem(name) {
         both(COLOR.coral, 0.47, 0.1, 0.26, 0.56, 0.5, 0.3);
         both(COLOR.white, 0, 0.33, 0.3, 0.12, 0, 0.38);
         both(COLOR.plum, 0, -0.18, 0.05, 0.8, 0, 0.38);
+    } else if (name === 'labroom') {
+        // A flask with something bubbling in it.
+        both(COLOR.white, 0, 0.42, 0.26, 0.6);
+        both(COLOR.plum, 0, 0.74, 0.42, 0.1);
+        s.add(COLOR.white, new THREE.CylinderGeometry(0.12, 0.58, 0.62, 24).scale(1, 1, 0.32).translate(0, -0.05, 0))
+            .add(COLOR.mint, new THREE.CylinderGeometry(0.42, 0.62, 0.34, 24).scale(1, 1, 0.34).translate(0, -0.42, 0));
+        for (const [x, y, r] of [[-0.12, -0.02, 0.09], [0.14, 0.12, 0.06], [0.02, 0.98, 0.08]]) s.ball(COLOR.mint, r, x, y, 0.2);
     } else {
         both(COLOR.teal, 0, 0.42, 1.1, 0.42);
         both(COLOR.plum, 0.66, 0.24, 0.08, 0.44);
@@ -42,7 +49,7 @@ export const ROOM = { x: ROOMS.wardrobe.x, y: 0, z: 0 };
 
 // Floor, walls and a doormat. front has the ceiling and the wall behind you: only a headset,
 // which can look all round, needs them.
-function shell(wall, low, gap) {
+export function shell(wall, low, gap) {
     const middle = (BACK + FRONT) / 2, deep = FRONT - BACK;
     const s = shapes()
         .box(COLOR.wood, WIDE, 0.1, deep, 0, -0.05, middle)
@@ -191,5 +198,5 @@ export function buildRooms(scene) {
         scene.add(room);
         all[slug].closed = yes => { lid.visible = yes; };
     }
-    return { ...all, lamplit: Object.values(all).flatMap(r => r.lamplit) };
+    return { ...all, lamp, lamplit: Object.values(all).flatMap(r => r.lamplit) };
 }

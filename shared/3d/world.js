@@ -222,7 +222,9 @@ function buildGround(scene) {
 function drawGreen({ trees: kind, bits }) {
     const still = shapes();
     const trunk = COLOR.bark;
-    const tree = (x, z, size, dark) => {
+    const tree = (x, z, size, dark, far = false) => {
+        // The woods are far off, and there are many of them: rounder than this nobody can see.
+        const ball = (color, r, bx, by, bz, high = 1) => still.add(color, new THREE.SphereGeometry(r, far ? 9 : 14, far ? 6 : 10).scale(1, high, 1).translate(bx, by, bz));
         const leaf = slot(dark ? 'leafB' : 'leafA'), tip = slot(dark ? 'leafA' : 'leafC');
         if (kind === 'pine') {
             still.tube(trunk, 0.14 * size, 0.2 * size, 0.8 * size, x, 0.4 * size, z, 8);
@@ -236,14 +238,15 @@ function drawGreen({ trees: kind, bits }) {
             }
             for (const [dx, dz] of [[0.14, 0], [-0.08, 0.12], [-0.06, -0.13]]) still.ball(COLOR.wood, 0.13 * size, px + dx * size, py - 0.16 * size, z + dz * size);
         } else if (kind === 'lollipop') {
-            still.tube(COLOR.white, 0.1 * size, 0.1 * size, 2.2 * size, x, 1.1 * size, z, 8).ball(leaf, 1.05 * size, x, 2.9 * size, z);
+            still.tube(COLOR.white, 0.1 * size, 0.1 * size, 2.2 * size, x, 1.1 * size, z, 8);
+            ball(leaf, 1.05 * size, x, 2.9 * size, z);
             for (const turn of [0, 1, 2]) still.add(COLOR.white, new THREE.TorusGeometry(1.03 * size, 0.07 * size, 5, 24).rotateX(Math.PI / 2 + 0.5).rotateY(turn * Math.PI / 3).translate(x, 2.9 * size, z));
         } else {
-            still.tube(trunk, 0.13 * size, 0.2 * size, 1.9 * size, x, 0.95 * size, z, 8)
-                .ball(leaf, 1.2 * size, x, 2.7 * size, z, 1, 0.9, 1)
-                .ball(leaf, 0.85 * size, x - 0.7 * size, 2.25 * size, z + 0.3 * size)
-                .ball(leaf, 0.8 * size, x + 0.75 * size, 2.35 * size, z - 0.1 * size)
-                .ball(tip, 0.75 * size, x - 0.2 * size, 3.35 * size, z + 0.15 * size);
+            still.tube(trunk, 0.13 * size, 0.2 * size, 1.9 * size, x, 0.95 * size, z, 8);
+            ball(leaf, 1.2 * size, x, 2.7 * size, z, 0.9);
+            ball(leaf, 0.85 * size, x - 0.7 * size, 2.25 * size, z + 0.3 * size);
+            ball(leaf, 0.8 * size, x + 0.75 * size, 2.35 * size, z - 0.1 * size);
+            ball(tip, 0.75 * size, x - 0.2 * size, 3.35 * size, z + 0.15 * size);
         }
     };
     const bit = (x, z) => {
@@ -266,7 +269,7 @@ function drawGreen({ trees: kind, bits }) {
     for (let i = 0; i < 150; i++) {
         const a = roll() * Math.PI * 2, far = 34 + roll() * 26;
         const x = Math.cos(a) * far + 2, z = Math.sin(a) * far * 0.95 - 5;
-        if (free(x, z, 2.5) && z < 42) tree(x, z, 1.1 + roll() * 0.9, roll() < 0.5);
+        if (free(x, z, 2.5) && z < 42) tree(x, z, 1.1 + roll() * 0.9, roll() < 0.5, true);
     }
     for (let i = 0; i < 700; i++) {
         const x = roll() * 56 - 26, z = roll() * 74 - 40;
@@ -415,7 +418,7 @@ export function buildWorld() {
     let green = null, greenKind = '', pavingKind = '';
 
     const world = {
-        scene, houses, hallLight, air, rooms, sitter, climb, pieceAt: stands.pieceAt, dark: false,
+        scene, houses, hallLight, air, rooms, lampPaint: rooms.lamp, sitter, climb, pieceAt: stands.pieceAt, dark: false,
         // Paints the town in this style (style.js). dark: whether the arcade is in dark mode.
         // Returns true if a shape changed, so the shadow has to be drawn again.
         setStyle(style, dark) {

@@ -71,7 +71,7 @@ YYYY-MM-DD — <slug> (draft) — keep|meh|kill — <why>
 
 ## 5. Register it
 
-Add it to `drafts/index.html` (the Lab page): name, one-liner, link (`<slug>/`, trailing
+Add it at the top of the list in `shared/lab.js`, which the Lab page and the Lab in the 3D town both show: name, one-liner, link (`<slug>/`, trailing
 slash), date. Newest first.
 
 ## 6. Verify in a browser

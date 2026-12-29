@@ -19,7 +19,7 @@ export const GAMES = [
     { slug: 'block-fall', at: 'back 3', name: 'Block Fall', emoji: '🧱', color: '#6fd6a8', best: best('blockFall_rows', 'Rows: ') },
     { slug: 'durak', at: 'left table', name: 'Durak', emoji: '🃏', color: '#e53935', best: best('durak_wins', 'Wins: '), over: true },
     { slug: 'tysiacha', at: 'right table', name: '1000', emoji: '🎴', color: '#ffd54f', best: best('tysiachaHighScore', 'Best: ', ' points'), over: true },
-    { slug: 'lab', at: 'back 4', name: 'The Lab', emoji: '🧪', color: '#ffffff', url: 'drafts/', cover: null, verb: 'Open' }
+    { slug: 'lab', at: 'back 4', name: 'The Lab', emoji: '🧪', color: '#ffffff', url: 'drafts/', cover: null, verb: 'Go to', lab: true }
 ].map(game => ({ url: `games/${game.slug}/`, cover: `shared/covers/${game.slug}.svg`, verb: 'Play', best: () => '', ...game }));
 
 // A golf round against par: 0 and below count, and are better.
