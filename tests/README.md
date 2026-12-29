@@ -52,6 +52,7 @@ Requires Node.js 18+. The browser tests also need `npm install` once, and Chrome
 | `pachinko-bazaar.test.mjs` | `games/pachinko-bazaar/`: quotas, pegs, scoring |
 | `guard-localStorage.test.mjs` | every key a page saves is listed in `shared/saves.js` |
 | `offline.test.mjs` | `offline-files.js` is up to date, pages load nothing from other sites |
+| `page-zoom.test.mjs` | Every page tells a phone not to zoom in by itself |
 | `saves.test.mjs` | `shared/saves.js`: combining two devices, undo, old files, links and QR digits, Clear all game data |
 | `repo-hygiene.test.mjs` | Tracked markdown holds no secrets, contact details or personal paths |
 | `studio/` | Shadow Studio's checks and games; some drive a browser (see `studio/README.md`) |
