@@ -125,7 +125,7 @@ const SAVES = [
   [highest, `lastPlayed_*
     gridGameTopScoreScore gridGameTopScoreSurvival riverRunHighScore riverRun_river keypadQuestHighWave
     blobZapperHighScore alchemistHighScore tysiachaHighScore astroSalon_bestStars astroSalon_bestStarsChart
-    bestScore_pachinkoBazaar hiddenObject_best durakDungeon_bestFloor durakDungeon_victories durakTactics_victories
+    bestScore_pachinkoBazaar hiddenObject_best hiddenObject_house durakDungeon_bestFloor durakDungeon_victories durakTactics_victories
     durak_wins durak_losses durak_draws mazeWarden_bestWave blackHoleInOne_stardust
     lineUp_level dropMerge_made blockFall_rows
     studio_samovar_best studio_riverRun_highScore`],
