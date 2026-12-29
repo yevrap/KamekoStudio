@@ -1,9 +1,8 @@
 // The weekly levels of the calm puzzles: seven new ones every Monday, the same on every
 // device, four weeks to a season (shared/season.js). A finished level counts for the season
-// through the game's own report, and stays for good as a small picture under "Your weeks".
+// through the game's own report, and stays for good as a star (sky.js).
 //
-// Only counts are kept (<id>_weeks, { week: levels finished }). A picture is worked out from
-// its week and number, so another look needs only another picture() in a game's draw.js.
+// Only counts are kept (<id>_weeks, { week: levels finished }).
 
 import { weekAt, weekName, startOfWeek } from '../season.js';
 
@@ -21,8 +20,10 @@ export function dice(week, n) {
 }
 
 /** Gives a game its weeks. A level belongs to the week it was started in, even if it ends later. */
-export function addWeeks(g) {
+// sky: which of the games it is, so each has constellations of its own.
+export function addWeeks(g, sky) {
     Object.assign(g, {
+        sky,
         weeks: {}, week: 0, greeting: '',
         today: weekAt,
         doneIn: week => g.weeks[week] || 0,
@@ -46,8 +47,8 @@ export function addWeeks(g) {
  * and done(words) is called when a level is finished. near(kind) says how close the next one
  * is, 0 to 1, for the bar. The game calls tick(dt), and draws while moving() is true.
  */
-export function addGoals(g, goalFor, done, near = () => 0) {
-    addWeeks(g);
+export function addGoals(g, sky, goalFor, done, near = () => 0) {
+    addWeeks(g, sky);
     let shown = 0, full = 0;         // the bar as drawn, and how long it still stays full
     const want = () => (full > 0 ? 1 : Math.min(1, (g.goal.have + near(g.goal.kind)) / g.goal.need));
     g.progress = () => shown;
@@ -80,37 +81,7 @@ export function addGoals(g, goalFor, done, near = () => 0) {
     g.goalText = () => g.greeting || g.goal.text + (g.goal.need > 1 ? ` · ${g.goal.have} of ${g.goal.need}` : '');
 }
 
-/* ── Drawing: the same for the page and for VR ──────────────────────────────── */
-
-/** A week's seven levels in a row, as wide as seven boxes of `box` pixels; then how many more. */
-export function drawWeek(ctx, g, palette, week, box) {
-    const done = g.doneIn(week);
-    for (let n = 0; n < PER_WEEK; n++) {
-        const now = week === g.week && n === done;
-        ctx.save();
-        ctx.translate(n * box, 0);
-        ctx.scale(box, box);
-        if (now) {
-            ctx.strokeStyle = palette.bright;
-            ctx.lineWidth = 0.06;
-            ctx.beginPath();
-            ctx.roundRect(0.04, 0.04, 0.92, 0.92, 0.2);
-            ctx.stroke();
-        }
-        ctx.translate(0.5, 0.5);
-        ctx.scale(0.72, 0.72);
-        ctx.globalAlpha = n < done ? 1 : now ? 0.6 : 0.28;
-        g.picture(ctx, palette, week, n, n < done);
-        ctx.restore();
-    }
-    if (done <= PER_WEEK) return;
-    ctx.fillStyle = palette.text;
-    ctx.font = `700 ${box * 0.42}px system-ui, sans-serif`;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('+' + (done - PER_WEEK), PER_WEEK * box + box * 0.12, box / 2);
-}
-export const weekWidth = (g, week, box) => box * (PER_WEEK + (g.doneIn(week) > PER_WEEK ? 1.1 : 0));
+/* ── For Your weeks ───────────────────────────────────────────────────────────── */
 
 /** Every week with a finished level, and this one: [{ week, name, done }], newest first. */
 export const listWeeks = g => [...new Set([g.week, ...Object.keys(g.weeks).map(Number)])]

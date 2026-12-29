@@ -55,13 +55,14 @@ A bar over the board shows how far along the level is, as in Line Up. Yevster as
 Yevster, 2026-12-28: "i like the cascade aspect, having a weekly reset working on the levels", and "have some reason to have played before in a way a player would notice and appreciate".
 
 - **What they are:** seven things to do each Monday: clear so many rows, or two rows at once. The board is never interrupted: a level finishes while you play, and the next one starts.
-- **Your weeks:** this week's seven are small pictures at the top. Tap them to see every week you played. In VR they hang on a board at your left. Back in a new week, the game says how many you finished last time.
+- **A night sky.** Offered "a night sky look for the puzzle games, where each level you finish lights a star", Yevster said on 2026-12-29: "do all 3". The pieces keep their plain, sharp look, and no star sits behind the board or the words. In light mode it is a pale dawn.
+- **Stars:** this week's seven are a constellation at the top. A finished level's star rises from the board to its place there, and stays in the sky behind the game for good. Tap the constellation for "Your weeks", with one for every week you played. In VR they hang on a board at your left, under your own stars. Back in a new week, the game says how many you finished last time.
 - **Part of the seasons, not a second system.** Weeks are the four weeks of a [season](../../planning/seasons.md) and carry its name. A finished level reports to the season like anything else, and there are no extra medals.
 - **Nothing runs out.** A missed week is only an empty place. A level begun on Sunday still counts for that week.
-- **Easy to change the look.** Only counts are saved. A picture is drawn from its week and number (`picture.js`), so a theme can replace it, past weeks included.
+- **Easy to change the look.** Only counts are saved. A star's place is worked out from its week and number (`shared/puzzle/sky.js`).
 
 The sizes come from a simulation, not from play. All of this but the weekly reset is Claude's proposal.
 
 ## Left out for now
 
-A theme, and more. They are in [ideas](ideas.md).
+More [ideas](ideas.md).

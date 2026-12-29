@@ -1,7 +1,7 @@
 /* The page around the three calm puzzles. Colors match shared/puzzle/palette.js. */
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-:root { --ground: #eef2fa; --text: #1d2543; --soft: #55608a; --panel: #ffffff; --edge: rgba(36, 48, 79, .18); --pick: #ff9a4d; --on-pick: #2a1238; }
-body.dark-mode { --ground: #11142a; --text: #f1f3ff; --soft: #aab2d6; --panel: #1c2140; --edge: rgba(190, 200, 255, .22); }
+:root { --ground: #eef2fa; --text: #1d2543; --soft: #55608a; --panel: #ffffff; --edge: rgba(36, 48, 79, .18); --pick: #ff9a4d; --on-pick: #2a1238; --star: #c07f0c; --sky-top: #e6ebfb; --sky-low: #fbeee6; }
+body.dark-mode { --ground: #11142a; --text: #f1f3ff; --soft: #aab2d6; --panel: #1c2140; --edge: rgba(190, 200, 255, .22); --star: #ffd98a; --sky-top: #0c0f24; --sky-low: #201c48; }
 
 html { background: #eef2fa; }
 html:has(body.dark-mode) { background: #11142a; }
@@ -12,7 +12,8 @@ body {
     flex-direction: column;
     overflow: hidden;
     padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
-    background: var(--ground);
+    isolation: isolate;                  /* so #sky lies over this background */
+    background: linear-gradient(var(--sky-top), var(--sky-low));
     color: var(--text);
     font: 16px/1.4 system-ui, -apple-system, sans-serif;
     user-select: none;
@@ -29,6 +30,8 @@ header { flex: 0 0 76px; display: flex; align-items: center; justify-content: ce
 @media (max-width: 480px) { :root { --back-text: none; --back-width: 52px; } header { padding: 0 8px 0 112px; } }
 #week { display: flex; flex-direction: column; align-items: center; min-height: 44px; padding: 4px 0; border: 0; border-radius: 14px; background: none; }
 #week canvas { display: block; }
+#sky { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+.star { position: fixed; z-index: 5; width: 16px; height: 16px; margin: -8px; background: var(--star); clip-path: polygon(50% 0, 65% 35%, 100% 50%, 65% 65%, 50% 100%, 35% 65%, 0 50%, 35% 35%); pointer-events: none; }
 #status { font-size: 20px; line-height: 28px; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #vr { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); padding: 0 20px; border-radius: 22px; background: var(--pick); color: var(--on-pick); font-weight: 750; line-height: 44px; text-decoration: none; }
 #stage { flex: 1; min-height: 0; position: relative; }

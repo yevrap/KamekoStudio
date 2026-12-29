@@ -1,6 +1,7 @@
 // The puzzles' weekly levels (shared/puzzle/weeks.js), for the two games that play on without stopping.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { starAt, lit } from '../shared/puzzle/sky.js';
 import { PER_WEEK, listWeeks, inAll } from '../shared/puzzle/weeks.js';
 import { weekAt, startOfWeek, startOf, weekName } from '../shared/season.js';
 import { createEffects } from '../shared/puzzle/effects.js';
@@ -80,3 +81,16 @@ for (const [name, createGame, { goalFor }] of [['Drop & Merge', createDrop, drop
     assert.deepEqual([g.weeks, g.week], [{ 3: 1 }, 4]);
   });
 }
+
+test('every finished level has a star, always in the same place, and each game its own sky', () => {
+  const open = createGame => { const g = createGame(createEffects()); g.weeks = { 0: 7, 2: 9 }; return g; };
+  const g = open(createDrop), other = open(createBlock);
+  for (let week = 0; week < 60; week++) for (let n = 0; n < PER_WEEK; n++) {
+    const { x, y, r } = starAt(g, week, n);
+    assert.deepEqual(starAt(g, week, n), { x, y, r });
+    assert.ok(x > n && x < n + 1 && y - r * 1.25 > -0.2 && y + r * 1.25 < 1.2);
+  }
+  assert.notDeepEqual(starAt(g, 1, 0), starAt(other, 1, 0));
+  assert.equal(lit(g).length, 16);
+  assert.deepEqual(lit(g, 5).map(random => random()), lit(g).slice(-5).map(random => random()));
+});

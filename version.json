@@ -1,11 +1,15 @@
 {
-  "version": 174,
+  "version": 175,
   "buildDate": "2026-12-29",
-  "timestamp": 1798520106340,
+  "timestamp": 1798520271307,
   "news": [
     {
-      "version": 174,
+      "version": 175,
       "text": "The 3D town: something new behind the arcade, and five more spots to decorate"
+    },
+    {
+      "version": 174,
+      "text": "A night sky in Line Up, Drop & Merge and Block Fall: every level you finish lights a star"
     },
     {
       "version": 173,
@@ -38,10 +42,6 @@
     {
       "version": 166,
       "text": "A small dungeon in the cellar under the Lab, in the 3D town"
-    },
-    {
-      "version": 165,
-      "text": "In VR, medals and buttons take a press the first time"
     }
   ]
 }

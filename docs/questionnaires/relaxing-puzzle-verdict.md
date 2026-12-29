@@ -23,9 +23,9 @@ Three rough games for playing beside an audiobook. Play each for a few minutes w
 
 ## Q2. What should having played before give you?
 
-Built for now: "Your weeks" in each game, a small picture for every level you finished. It can take any of these forms later.
+Yevster, 2026-12-29, to a night sky where each finished level lights a star: "do all 3". It is in the games themselves, as a constellation for each week. Stars over the town are not built.
 
-- [ ] A place that keeps what you did and can be visited, such as a star for each level in the sky over the town. **Recommended.**
+- [x] A place that keeps what you did and can be visited, such as a star for each level in the sky over the town. **Recommended.**
 - [ ] A new look for the pieces, earned over time
 - [ ] A record of each week's levels
 - [ ] Something else:

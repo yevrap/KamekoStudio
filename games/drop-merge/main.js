@@ -13,6 +13,6 @@ openPuzzle({
         'Two of the same join into the next size up. There are seven sizes.',
         'The biggest one makes everything it touches grow, then leaves the jar. The number at the top counts them.',
         'A full jar is not a loss. It empties itself and you go on.',
-        'Seven new levels come every Monday. Tap the small pictures at the top to see all you have finished.'
+        'Every level you finish lights a star. Seven new levels come every Monday: tap the stars at the top to see all your weeks.'
     ]
 });
