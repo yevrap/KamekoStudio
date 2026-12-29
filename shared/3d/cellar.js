@@ -24,7 +24,7 @@ const GOO = 0x6ff5d0, BIG = 0xb59cff;
 
 function buildRoom(r, i, stone, bright) {
     const roll = dice(i + 11), any = list => list[Math.floor(roll() * list.length)];
-    const group = new THREE.Group(), floor = shapes(), tall = shapes(), front = shapes(), lit = shapes();
+    const group = new THREE.Group(), floor = shapes(), sides = { back: shapes(), left: shapes(), right: shapes(), front: shapes() }, lit = shapes();
     const left = r.x - r.w / 2, right = r.x + r.w / 2, back = r.z - r.d / 2, near = r.z + r.d / 2;
     const tile = (w, d, x, z) => floor.add(any(FLOOR), new THREE.PlaneGeometry(w - 0.03, d - 0.03).rotateX(-Math.PI / 2).translate(x, 0.01, z));
     floor.box(0x2a2150, r.w + 1, 0.1, r.d + 1, r.x, -0.05, r.z);
@@ -37,27 +37,31 @@ function buildRoom(r, i, stone, bright) {
         const door = doors.find(d => alongX ? !d.side && Math.abs(d.z - z) < 1 : d.side && Math.abs(d.x - x) < 1);
         const middle = door ? alongX ? door.x : door.z : 0, half = 1.2, from = (alongX ? x : z) - long / 2, to = from + long;
         for (const [p, q] of door ? [[from, middle - half], [middle + half, to]] : [[from, to]]) {
-            const w = q - p, at = (p + q) / 2, box = (color, h, y, more = 0) => set.box(color, alongX ? w : THICK + more, h, alongX ? THICK + more : w, alongX ? at : x, y, alongX ? z : at);
-            box(STONE[0], TALL, TALL / 2);
+            const w = q - p, at = (p + q) / 2, box = (color, h, y, more = 0) => set.box(color, alongX ? w + more / 5 : THICK + more, h, alongX ? THICK + more : w + more / 5, alongX ? at : x, y, alongX ? z : at);
+            // The cap sits on the wall, not in it: two surfaces in one place flicker.
+            box(STONE[0], TALL - 0.16, (TALL - 0.16) / 2);
             box(COLOR.violet, 0.3, 0.15, 0.08);
             box(0x9a90c8, 0.16, TALL - 0.08, 0.1);
             // Some stones stand out.
+            const laid = [];
             for (let n = 0; n < w * 1.3; n++) {
                 const s = p + 0.35 + roll() * Math.max(0, w - 0.7), y = 0.5 + roll() * 1.9;
+                if (laid.some(l => Math.abs(l.s - s) < 0.54 && Math.abs(l.y - y) < 0.28)) continue;
+                laid.push({ s, y });
                 set.box(any(STONE.slice(1)), alongX ? 0.5 : THICK + 0.06, 0.24, alongX ? THICK + 0.06 : 0.5, alongX ? s : x, y, alongX ? z : s);
             }
         }
     };
     const t = THICK / 2;
-    wall(tall, true, r.x, back - t, r.w + THICK * 2);
-    wall(tall, false, left - t, r.z, r.d);
-    wall(tall, false, right + t, r.z, r.d);
-    wall(front, true, r.x, near + t, r.w + THICK * 2);
+    wall(sides.back, true, r.x, back - t, r.w + THICK * 2);
+    wall(sides.left, false, left - t, r.z, r.d);
+    wall(sides.right, false, right + t, r.z, r.d);
+    wall(sides.front, true, r.x, near + t, r.w + THICK * 2);
 
     // Jars of light on the back wall, with a pool of it on the floor.
     for (const side of [-1, 1]) {
         const x = r.x + side * (r.w / 2 - 1.1), color = i % 2 ? COLOR.gold : COLOR.mint;
-        tall.box(COLOR.wood, 0.5, 0.08, 0.4, x, 1.5, back + 0.2);
+        sides.back.box(COLOR.wood, 0.5, 0.08, 0.4, x, 1.5, back + 0.2);
         lit.add(color, new THREE.CylinderGeometry(0.13, 0.15, 0.34, 10).translate(x, 1.72, back + 0.2));
         floor.add(mix(color, FLOOR[0], 0.72), new THREE.CircleGeometry(1.1, 20).rotateX(-Math.PI / 2).translate(x, 0.018, back + 1.1));
     }
@@ -72,15 +76,17 @@ function buildRoom(r, i, stone, bright) {
     }
     if (i === 0) {
         // The stairs you came down, and the stands: gold for your hand, mint for your side.
-        const { x, z } = CELLAR_SPOTS[0];
+        const { x, z } = CELLAR_SPOTS.find(s => s.name === 'stairs');
         for (let n = 0; n < 6; n++) floor.box(n % 2 ? 0x8d86a8 : 0xa49dbd, 0.3, 0.3 * (n + 1), 1.5, x + 0.75 - n * 0.3, 0.15 * (n + 1), z);
         for (const s of CELLAR_SPOTS.filter(s => STAND_COLOR[s.name])) floor.tube(COLOR.plum, 0.3, 0.38, 0.5, s.x, 0.25, s.z, 16).tube(STAND_COLOR[s.name], 0.31, 0.31, 0.06, s.x, 0.5, s.z, 16);
     }
     // Only a headset looks up.
     const roof = shapes().box(0x1d1540, r.w + 1, 0.1, r.d + 1, r.x, TALL + 0.05, r.z).mesh(stone, false);
-    const walls = tall.mesh(stone, false), face = front.mesh(stone, false), lights = lit.mesh(bright, false);
-    group.add(floor.mesh(stone, false), walls, face, lights, roof);
-    return { group, walls, face, lights, roof };
+    // beyond: whether something is behind that wall, seen from the room.
+    const beyond = { back: at => at.z < back, left: at => at.x < left, right: at => at.x > right, front: () => true };
+    const walls = Object.entries(sides).map(([name, set]) => ({ mesh: set.mesh(stone, false), beyond: beyond[name] })), lights = lit.mesh(bright, false);
+    group.add(floor.mesh(stone, false), ...walls.map(w => w.mesh), lights, roof);
+    return { group, walls, lights, roof };
 }
 
 // ─── Creatures ─────────────────────────────────────────────────────────────
@@ -148,7 +154,8 @@ export function buildCellar(scene, lamp, host) {
     });
 
     // The chest: its lid turns on a hinge at the back.
-    const chestAt = CELLAR_SPOTS[2], chest = new THREE.Group();
+    const chestAt = CELLAR_SPOTS.find(s => s.name === 'chest'), chest = new THREE.Group();
+    chest.name = 'chest';
     const lid = shapes().add(COLOR.berry, new THREE.CylinderGeometry(0.42, 0.42, 1.2, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).translate(0, 0, 0.42)).box(COLOR.gold, 0.2, 0.24, 0.08, 0, 0.02, 0.86).mesh(stone, false);
     lid.position.set(0, 0.62, -0.42);
     chest.add(shapes().box(COLOR.berry, 1.2, 0.6, 0.84, 0, 0.31, 0).box(COLOR.gold, 1.24, 0.08, 0.88, 0, 0.58, 0).box(COLOR.gold, 0.12, 0.6, 0.88, -0.45, 0.31, 0).box(COLOR.gold, 0.12, 0.6, 0.88, 0.45, 0.31, 0).mesh(stone, false), lid);
@@ -333,20 +340,18 @@ export function buildCellar(scene, lamp, host) {
     }
 
     // Rooms you can see into, with the walls between you and the camera down.
-    function drawRooms(dt, you, inVR) {
+    function drawRooms(dt, you, inVR, eye) {
         const now = roomAt(you.x, you.z);
         const ease = 1 - Math.exp(-dt * 9), here = now < 0 ? run.here : now;
-        rooms.forEach(({ group, walls, face, lights, roof }, i) => {
+        rooms.forEach(({ group, walls, lights, roof }, i) => {
             const joined = CELLAR_DOORS.some((d, n) => (d.a === i && d.b === here || d.b === i && d.a === here) && (open[n] || gates[n].position.y > -2.2));
             const show = i === here || joined;
             // One that comes into view has its walls as they should be.
             const jump = show && !group.visible ? 1 : ease;
             group.visible = show;
             roof.visible = inVR;
-            const to = inVR || i === here ? 1 : LOW;
-            walls.scale.y += (to - walls.scale.y) * jump;
-            lights.visible = walls.scale.y > 0.85;
-            face.scale.y += ((inVR ? 1 : LOW) - face.scale.y) * jump;
+            for (const { mesh, beyond } of walls) mesh.scale.y += ((inVR || i === here && !(eye && beyond(eye)) ? 1 : LOW) - mesh.scale.y) * jump;
+            lights.visible = walls[0].mesh.scale.y > 0.85;
         });
         gates.forEach((mesh, i) => {
             const { a, b } = CELLAR_DOORS[i];
@@ -402,7 +407,7 @@ export function buildCellar(scene, lamp, host) {
         swing(you, heading) {
             const to = run.nearest(you, KITS[run.kit].far);
             const facing = to ? Math.atan2(to.x - you.x, to.z - you.z) : heading + Math.PI;
-            const events = run.swing(you, facing);
+            const events = run.swing(you, facing, to);
             if (!events) return null;
             sounds.swish();
             swinging = long = KITS[run.kit].late || SWING;
@@ -435,7 +440,7 @@ export function buildCellar(scene, lamp, host) {
             rightArm.rotation.set(swinging ? 0.35 + t * 2.5 : 0.55, 0, swinging ? 0.1 - (1 - t) * 0.5 : 0.22);
         },
         // you: { x, z, up }. hand: in VR, what holds the joystick: { position, quaternion, buzz }. rig: what you ride on.
-        update(dt, you, { inVR = false, calm = false, paused = false, hand = null, rig = null }) {
+        update(dt, you, { eye = null, inVR = false, calm = false, paused = false, hand = null, rig = null }) {
             all.visible = true;
             time += dt;
             // Dimmer than the rooms upstairs, and a little blue.
@@ -457,7 +462,7 @@ export function buildCellar(scene, lamp, host) {
                 sweep.position.set(you.x, 0.75, you.z);
                 sweep.material.opacity = 0.5 * swinging / SWING;
             }
-            drawRooms(dt, you, inVR);
+            drawRooms(dt, you, inVR, eye);
             drawKit(dt, inVR && hand ? hand.position : local.set(you.x, 0.85, you.z), calm);
             drawCreatures(calm);
         },
@@ -486,7 +491,7 @@ export function buildCellar(scene, lamp, host) {
             if (run.kit === 'yoyo') {
                 if (run.yo) return;
                 const way = local.set(0, 0, -1).applyQuaternion(hand.quaternion), facing = Math.atan2(way.x, way.z), to = run.nearest(you, KITS.yoyo.far, facing);
-                if (run.swing({ x: you.x, z: you.z, hand: hand.position }, to ? Math.atan2(to.x - hand.position.x, to.z - hand.position.z) : facing)) hand.buzz(0.4, 40);
+                if (run.swing({ x: you.x, z: you.z, hand: hand.position }, to ? Math.atan2(to.x - hand.position.x, to.z - hand.position.z) : facing, to)) hand.buzz(0.4, 40);
                 return;
             }
             // Everywhere it has been since the last frame, so a quick swing never jumps over something.

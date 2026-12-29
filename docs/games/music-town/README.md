@@ -69,6 +69,8 @@ If the headset can't hold 72 after tuning, the fallback is an installed app, mos
     - **Medals and best times count** with an item too. Yev: "Yeah they can."
     - The four items, the two places, the numbers and the price are Claude's proposals. Simulated players get through with every mix, and a clumsy one fails with every mix too, so none is simply the best. No person has played them yet.
     - **To add one:** a row in `BOOSTS` (`shared/prizes.js`), its rules in `KITS` or `SIDES` (`cellar-rules.js`), a stand in `CELLAR_SPOTS` and a drawing in `cellar.js`.
+  - **The end says so** (p1-104). Yev, 2026-12-29: "There is no way to know the dungeon is over and when I go back to the beginning room, it shows a bunch of dialogue that doesn't make sense". Opening the chest shows a card: Dungeon cleared, your time, what you got and what is used up, then Play again or Go up to the Lab. Walking back to the first room starts a new run. The stands only offer something before a run begins.
+  - **On a phone** Hit has a wide edge that counts, and a press that comes too soon lands as soon as it can. The yo-yo bends after what you threw it at. Walls between you and the camera go down, so the camera no longer comes close when you turn the view.
   - **Five hearts,** at the top of the screen, or as lights along the joystick in VR. A red jar gives two back. At none you wake up in the Lab and the cellar fills up again; nothing you have is lost. Going up by yourself keeps what is quiet and fills your hearts. Any open menu stops the fight.
   - **Speed,** measured on 2026-12-29 in simulation, not on a real phone or headset:
 

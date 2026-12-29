@@ -137,10 +137,13 @@ function run() {
     function closeCard() {
         if (!reading) return;
         reading = false;
-        const opener = $('map').hidden ? 'vr-open' : 'mini';
+        const opener = !$('done').hidden ? null : $('map').hidden ? 'vr-open' : 'mini';
         maps.close();
-        $('vr-info').hidden = true;
-        $(opener).focus({ preventScroll: true });
+        $('vr-info').hidden = $('done').hidden = true;
+        if (opener) $(opener).focus({ preventScroll: true });
+        const act = afterCard;
+        afterCard = null;
+        if (act) act();
     }
     $('vr-open').addEventListener('click', () => openCard(() => {
         $('vr-info').hidden = false;
@@ -342,7 +345,7 @@ function run() {
     const GOO = findPrize('hat', 'goo');
     function cellarUse(use, at) {
         if (at === 'stairs') return { ...use, name: 'Stairs', verb: 'Go back up', hint: 'Your place down here is kept', act: () => goUp() };
-        if (at === 'weapon') return { ...use, name: 'Joystick', verb: 'Take the giant joystick', done: 'It’s yours', hint: 'For whatever is through that door', isOn: () => cellar.run().armed && (cellar.run().begun || cellar.run().kit === 'joystick'), act() {
+        if (at === 'weapon') return { ...use, off: () => cellar.run().begun, name: 'Joystick', verb: 'Take the giant joystick', done: 'It’s in your hand', hint: 'For whatever is through that door', isOn: () => cellar.run().armed && cellar.run().kit === 'joystick', act() {
             if (this.isOn()) return;
             cellar.arm('joystick');
             say(howToHit());
@@ -352,10 +355,10 @@ function run() {
         const boost = findBoost('cellar', at);
         if (boost) return boostUse(use, boost);
         const { run } = cellar;
-        return { ...use, name: 'Chest', isOn: () => run().opened ? look.hat === 'goo' || !owns(GOO) : !run().canOpen(),
-            get done() { return run().opened ? 'Your little goo likes it there' : 'Shut tight, for now'; },
-            get verb() { return run().opened ? 'Put the little goo on your head' : 'Open the chest'; },
-            hint: 'At the end of the cellar', act: openChest };
+        return { ...use, name: 'Chest', off: () => !run().opened && !run().canOpen(),
+            get verb() { return run().opened ? 'Go up to the Lab' : 'Open the chest'; },
+            get hint() { return run().opened ? 'You cleared the dungeon' : 'You made it to the end'; },
+            best() { return this.hint; }, act: () => run().opened ? goUp() : openChest() };
     }
     const howToHit = () => inVR ? 'Swing your hand to hit.' : using === 'key' ? 'Space hits. Hold it to keep hitting.' : 'Hit with the round button.';
     // What you hold down there that costs tickets: at most one for your hand and one for your side.
@@ -367,8 +370,8 @@ function run() {
         const enough = () => tickets() >= price + taken().filter(b => b.place !== place).reduce((sum, b) => sum + b.price, 0);
         const about = `${boost.gives}, but ${boost.takes}. ${ticketText(price)} a run`;
         return { ...use, name, color: inHand ? '#ffd166' : '#6ff5d0', hint: about, best: () => about,
-            isOn: () => run().begun || holds() && inHand || !holds() && !enough(),
-            get done() { return holds() ? inHand && !run().begun ? 'It’s in your hand' : 'Yours for this run' : run().begun ? 'For your next run' : `${name}: not enough tickets`; },
+            off: () => run().begun, isOn: () => holds() && inHand || !holds() && !enough(),
+            get done() { return holds() ? 'It’s in your hand' : `${name}: not enough tickets`; },
             get verb() { return holds() ? 'Put it back' : `Take the ${name.toLowerCase()}`; },
             act() {
                 if (this.isOn()) return;
@@ -380,21 +383,53 @@ function run() {
             } };
     }
     function openChest() {
-        if (cellar.run().opened) {
-            if (look.hat === 'goo') return;
-            wear(equip(look, 'hat', 'goo'));
-            saveLook(look);
-            if (!inVR) keepPortrait(look);
-            return golden();
-        }
-        const seconds = cellar.run().openChest();
+        const used = taken(), seconds = cellar.run().openChest();
         if (seconds === null) return;
         endRun('cellar');
-        const { first, fastest } = keepRun(seconds);
+        const { first, fastest } = keepRun(seconds), best = cellarSave().best;
         golden();
         wonders.glitter(spot.x, 1, spot.z - 1, 40);
         found('town-cellar');
-        say(first ? `A little goo! It’s in your bag. ${clock(seconds)}` : fastest ? `Your fastest yet: ${clock(seconds)}` : `Done in ${clock(seconds)}`);
+        const time = first ? `Your time: ${clock(seconds)}.` : fastest ? `${clock(seconds)}, your fastest yet!` : `Your time: ${clock(seconds)}. Your fastest: ${clock(best)}.`;
+        if (inVR) return say(`Dungeon cleared! ${time} Go up, or walk back to the first room to play again.`);
+        // The end, on a card: what you did, what you got, and what you can do now.
+        $('done-time').textContent = time;
+        $('done-got').textContent = [first && 'A little goo was in the chest. It’s in your bag now.', used.length && `Used up: ${used.map(b => b.name.toLowerCase()).join(' and ')}.`].filter(Boolean).join(' ');
+        $('done-got').hidden = !$('done-got').textContent;
+        $('done-wear').hidden = look.hat === 'goo' || !owns(GOO);
+        showPrompt();
+        openCard(() => {
+            $('done').hidden = false;
+            $('done-again').focus({ preventScroll: true });
+        });
+    }
+    // The card closes the way every card does, and then this happens.
+    let afterCard = null;
+    const leaveCard = act => () => {
+        afterCard = act;
+        history.back();
+    };
+    $('done-close').addEventListener('click', leaveCard(null));
+    $('done').addEventListener('click', e => { if (e.target === $('done')) history.back(); });
+    $('done-again').addEventListener('click', leaveCard(() => {
+        arrive(ARRIVE);
+        startAgain();
+    }));
+    $('done-up').addEventListener('click', leaveCard(() => goUp()));
+    $('done-wear').addEventListener('click', () => {
+        wear(equip(look, 'hat', 'goo'));
+        saveLook(look);
+        keepPortrait(look);
+        golden();
+        $('done-wear').hidden = true;
+        $('done-again').focus({ preventScroll: true });
+    });
+    // After the chest, the first room is where the next run begins.
+    function startAgain() {
+        cellar.begin();
+        if (!inVR) place = placeAt(spot.x, spot.z);
+        say('A new run: the cellar has filled up again.');
+        showPrompt();
     }
     function openCellar() {
         return import('./cellar.js').then(({ buildCellar }) => {
@@ -420,7 +455,7 @@ function run() {
                 },
                 out() {
                     endRun('cellar');
-                    goUp('You wake up in the Lab. The cellar has filled up again.');
+                    goUp('Out of hearts! You wake up in the Lab, and the cellar has filled up again.');
                 }
             });
             cellar.begin();
@@ -453,8 +488,11 @@ function run() {
     function hit() {
         if (!cellar.run().armed) return;
         const facing = cellar.swing(spot, heading);
-        if (facing !== null) heading = facing;
+        if (facing === null) return;
+        hitWaits = 0;
+        heading = facing;
     }
+    let hitWaits = 0;            // a press that came too soon counts until then
     let heartsShown = -1;
     function showHearts() {
         const now = below && cellar.run().armed && !inVR && !changing ? cellar.run().hearts : -1;
@@ -484,9 +522,11 @@ function run() {
         }
         showHearts();
         if (!now) return;
+        if (cellar.run().opened && !reading && roomAt(spot.x, spot.z, 0.7) === 0) startAgain();
         const paused = Boolean(changing || reading || menuOpen || gameScreen || inVR && vr.menu.showing());
         if (!inVR && !paused) {
-            if (jumpHeld.size) hit();
+            if (jumpHeld.size || hitWaits > performance.now()) hit();
+            else hitWaits = 0;
             if (push.x || push.z) {
                 Object.assign(spot, walk(spot, push.x * dt, push.z * dt));
                 const slow = Math.exp(-dt * 9);
@@ -496,8 +536,8 @@ function run() {
         }
         // Nothing can hurt you for a moment after it did: you flicker.
         me.visible = !inVR && !(cellar.run().isSafe() && !stillPlease.matches && Math.floor(performance.now() / 90) % 2);
-        for (const { game, sign } of doors) if (game.room === 'cellar') sign.visible = cellar.shows(sign.position) && !(cellar.run().begun && !['stairs', 'chest'].includes(game.at));
-        cellar.update(dt, spot, { inVR, paused, calm: stillPlease.matches || inVR && isLowMotion(vr.moving()), hand: inVR ? vr.weapon() : null, rig });
+        for (const { game, sign } of doors) if (game.room === 'cellar') sign.visible = cellar.shows(sign.position) && !(game.off && game.off());
+        cellar.update(dt, spot, { eye: camera.position, inVR, paused, calm: stillPlease.matches || inVR && isLowMotion(vr.moving()), hand: inVR ? vr.weapon() : null, rig });
     }
     const doorAt = object => doors.find(d => d.targets.includes(object));
 
@@ -754,15 +794,24 @@ function run() {
 
     // ─── Screen ────────────────────────────────────────────────────────────
 
+    // The canvas's own size on the page. innerWidth can be the old one while a phone turns, and on
+    // an iPhone it shrinks when the page is zoomed; either stretched the picture.
+    const size = { w: innerWidth || 1, h: innerHeight || 1 };
     function resize() {
-        if (inVR || !innerWidth || !innerHeight) return;
+        const { clientWidth: w, clientHeight: h } = canvas;
+        if (inVR || !w || !h) return;
+        Object.assign(size, { w, h });
         renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-        renderer.setSize(innerWidth, innerHeight, false);
-        camera.aspect = innerWidth / innerHeight;
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
         camera.fov = camera.aspect < 1 ? 58 : 42;
+        camera.near = 0.3;          // further than in VR: tells surfaces close together apart
         camera.updateProjectionMatrix();
     }
     addEventListener('resize', resize);
+    new ResizeObserver(resize).observe(canvas);
+    // An iPhone zooms the page for two quick taps or two fingers, whatever it was told.
+    for (const kind of ['gesturestart', 'gesturechange']) document.addEventListener(kind, e => e.preventDefault(), { passive: false });
     resize();
 
     function showPlace(x, z) {
@@ -942,7 +991,7 @@ function run() {
     });
 
     function showDoor() {
-        const now = spot.up > 0.5 ? null : doorNear(doors, spot.x, spot.z)
+        const now = spot.up > 0.5 ? null : doorNear(doors.filter(d => !(d.game.off && d.game.off())), spot.x, spot.z)
             || (using && !inVR ? doorNear(little, spot.x, spot.z) : null);
         if (now === door) return;
         lightUp(door, false);
@@ -1014,7 +1063,7 @@ function run() {
     const point = new THREE.Vector3();
 
     function gameAt(x, y) {
-        ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), camera);
+        ray.setFromCamera(new THREE.Vector2(x / size.w * 2 - 1, 1 - y / size.h * 2), camera);
         const hit = ray.intersectObjects(inView(spot), false)[0];
         if (!hit) return null;
         const wonder = wonders.nameOf(hit.object);
@@ -1060,7 +1109,7 @@ function run() {
     // On a touch screen the left half walks and the right half looks round, unless you turn it off.
     const THUMB = 'arcadeTown_thumb';
     let thumbLooks = localStorage.getItem(THUMB) !== 'off';
-    const looksHere = e => thumbLooks && e.pointerType === 'touch' && !inHeadset() && entered && !inVR && !changing && e.clientX > innerWidth / 2;
+    const looksHere = e => thumbLooks && e.pointerType === 'touch' && !inHeadset() && entered && !inVR && !changing && e.clientX > size.w / 2;
     // In the arcade only so far round, or its walls would be in the way.
     const facing = () => gaze.turn + (Math.min(0.9, Math.max(-0.9, gaze.turn)) - gaze.turn) * indoors;
     function turnView(turn, tilt) {
@@ -1163,7 +1212,10 @@ function run() {
     }
     function jump() {
         if (!entered || inVR || changing || reading || playing || menuOpen) return;
-        if (below) hit();              // and goes on while you hold it: runCellar()
+        if (below) {                   // and goes on while you hold it: runCellar()
+            hitWaits = performance.now() + 700;      // too soon after the last one, it comes as soon as it can
+            hit();
+        }
         else jumpAsked = LATE;
     }
     $('jump').addEventListener('pointerdown', e => {
@@ -1653,9 +1705,9 @@ function run() {
         if (Math.abs(goal - room) < 0.004) room = goal;
         if (!room) return camera.clearViewOffset();
         const box = sheet.getBoundingClientRect();
-        if (box.width) makeRoom.last = box.width > innerWidth * 0.8 ? [0, box.height / 2] : [box.width / 2, 0];
+        if (box.width) makeRoom.last = box.width > size.w * 0.8 ? [0, box.height / 2] : [box.width / 2, 0];
         const [x, y] = makeRoom.last;
-        camera.setViewOffset(innerWidth, innerHeight, x * room, y * room, innerWidth, innerHeight);
+        camera.setViewOffset(size.w, size.h, x * room, y * room, size.w, size.h);
     }
 
     const turnTo = (goal, dt) => {
@@ -1807,8 +1859,9 @@ function run() {
             aim.x += spot.x; aim.y += lift; aim.z += spot.z;
             // Indoors the camera stays between the walls.
             const wide = hall.w / 2 - 0.6, far = hall.z - hall.d / 2 + 0.6;
-            eye.x += (Math.min(hall.x + wide, Math.max(hall.x - wide, eye.x)) - eye.x) * indoors;
-            eye.z += (Math.max(far, eye.z) - eye.z) * indoors;
+            const held = deep ? 0 : indoors;           // in the cellar the walls in the way go down instead
+            eye.x += (Math.min(hall.x + wide, Math.max(hall.x - wide, eye.x)) - eye.x) * held;
+            eye.z += (Math.max(far, eye.z) - eye.z) * held;
         }
         arriving = Math.max(0, arriving - (entered ? dt : 0));
         const ease = dt ? 1 - Math.exp(-dt * (arriving ? 2.4 : 7)) : 1;
@@ -1963,6 +2016,8 @@ function run() {
         inVR = true;
         sitNext = Boolean(straightTo);
         camera.clearViewOffset();
+        camera.near = 0.05;
+        camera.updateProjectionMatrix();
         me.visible = shade.visible = pointer.visible = false;
         fadeHouses(houses, null, null, 1);
     }
