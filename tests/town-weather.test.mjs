@@ -24,7 +24,7 @@ test('you pay when you walk out into it, and until then it can go back', () => {
   const storage = rich(), w = makeWeather(storage);
   w.toggle('snow');
   assert.deepEqual([w.now(), tickets(storage)], ['snow', 20]);
-  assert.equal(makeWeather(storage).now(), null, 'a closed page would make you pay later');
+  assert.equal(makeWeather(storage).now(), 'snow', 'picked on the Prizes page, it is lost on the way to the town');
   w.toggle('snow');
   assert.deepEqual([w.now(), w.tick(1), tickets(storage)], [null, null, 20]);
   w.toggle('snow');
@@ -42,6 +42,10 @@ test('ten minutes outside, which you can stop and go on with, also after a close
   assert.equal(w.tick(100), null);
   const again = makeWeather(storage);
   assert.deepEqual([again.now(), again.minutes('stars')], [null, 5]);
+  w.toggle('stars');
+  again.load();
+  assert.equal(again.now(), 'stars', 'what another page changed is not seen');
+  again.toggle('stars');
   again.toggle('stars');
   assert.equal(makeWeather(storage).now(), 'stars');
   let news = null, seconds = 0;
@@ -60,7 +64,7 @@ test('without the tickets there is none, and you are never left owing', () => {
 });
 
 test('a broken save is clear skies, and two devices keep the more of either', () => {
-  for (const bad of ['{', 'null', '[]', '7', '{"on":"snow"}', '{"on":"fog","left":{"fog":9}}', '{"on":"snow","left":{"snow":"x"}}']) {
+  for (const bad of ['{', 'null', '[]', '7', '{"on":"fog","left":{"fog":9}}', '{"on":"","left":{"snow":"x"}}']) {
     assert.equal(makeWeather(box({ arcadeTown_weather: bad })).now(), null, bad);
   }
   const both = combine({ arcadeTown_weather: '{"on":null,"left":{"snow":60}}' }, { arcadeTown_weather: '{"on":"rain","left":{"snow":120,"rain":30}}' });

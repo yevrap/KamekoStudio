@@ -12,7 +12,7 @@
 import { MEDALS, LEVEL_TICKETS, seasonAt, medals as seasonMedals } from './season.js';
 import { collection } from './medals.js';
 
-export const SAVE_KEY = 'prize_saves';      // { paid: { prize: price }, gift, spent, runs: { game: [boosts] } }
+export const SAVE_KEY = 'prize_saves';      // { paid: { prize: price }, gift, spent, runs: { game: [boosts] }, picks: { game: { place: boost } } }
 export const SKY_KEY = 'arcade_sky';
 
 /* ── What there is ──────────────────────────────────────────────────────────── */
@@ -97,7 +97,7 @@ function read(storage) {
   if (!isObject(saves)) saves = {};
   const paid = {};
   if (isObject(saves.paid)) for (const [id, price] of Object.entries(saves.paid)) if (price >= 0) paid[id] = Number(price);
-  return { paid, gift: saves.gift > 0 ? Number(saves.gift) : 0, spent: saves.spent > 0 ? Number(saves.spent) : 0, runs: isObject(saves.runs) ? saves.runs : {} };
+  return { paid, gift: saves.gift > 0 ? Number(saves.gift) : 0, spent: saves.spent > 0 ? Number(saves.spent) : 0, runs: isObject(saves.runs) ? saves.runs : {}, picks: isObject(saves.picks) ? saves.picks : {} };
 }
 
 function write(storage, saves) {
@@ -156,6 +156,22 @@ export function giveBack(prize, storage = localStorage) {
 
 /* ── Boosts, used up by one run ─────────────────────────────────────────────── */
 
+/** What you picked for the next run, on the Prizes page or at its stand, by place: { hand: 'hammer' }.
+ * Nothing is paid for yet. */
+export function picksOf(game, storage = localStorage) {
+  const saved = read(storage).picks[game], out = {};
+  if (isObject(saved)) for (const [place, id] of Object.entries(saved)) if (findBoost(game, id)?.place === place) out[place] = id;
+  return out;
+}
+/** Picks one, or none, for a place. */
+export function pickBoost(game, place, id = '', storage = localStorage) {
+  const saves = read(storage);
+  if ((saves.picks[game]?.[place] || '') === (id || '')) return;
+  // Empty, not gone: see endRun().
+  saves.picks = { ...saves.picks, [game]: { ...saves.picks[game], [place]: id || '' } };
+  write(storage, saves);
+}
+
 /** The boosts of a run that began and isn't over: closing the page doesn't lose them. */
 export const boostsOf = (game, storage = localStorage) => {
   const ids = read(storage).runs[game];
@@ -167,6 +183,7 @@ export function beginRun(game, boosts, storage = localStorage) {
   const saves = read(storage);
   saves.spent += sum(boosts.map(b => b.price));
   saves.runs = { ...saves.runs, [game]: boosts.map(b => b.id) };
+  saves.picks = { ...saves.picks, [game]: Object.fromEntries(Object.keys(saves.picks[game] || {}).map(place => [place, ''])) };
   write(storage, saves);
 }
 /** Uses up tickets for something that isn't a run. False when you don't have that many. */

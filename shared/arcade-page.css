@@ -47,6 +47,8 @@ body:not(.dark-mode) {
     border-bottom: 1px solid var(--edge);
     box-shadow: var(--shadow);
 }
+/* Over the 3D town, whose own bar has the name and the way back */
+.in-town .site-header, .in-town #settings-hamburger-btn { display: none; }
 .header-inner {
     max-width: 1100px;
     margin: 0 auto;

@@ -9,7 +9,7 @@ import { GAMES } from './games.js';
 import { makeMedalStand } from './medal-stand.js';
 import { makeStall } from './pieces.js';
 import { keepPortrait } from './portrait.js';
-import { WEATHERS, tickets, ticketText, shortBy, owns, isHere, get, findPrize, prizeOptions, findBoost, boostsOf, beginRun, endRun } from '../prizes.js';
+import { WEATHERS, tickets, ticketText, shortBy, owns, isHere, get, findPrize, prizeOptions, findBoost, boostsOf, picksOf, pickBoost, beginRun, endRun } from '../prizes.js';
 import { buildWorld, fadeHouses } from './world.js';
 import { makeCabinet, makeGameSign, makePointer } from './hall.js';
 import { makePerson, dress, stride, flap } from './people.js';
@@ -389,6 +389,7 @@ function run() {
         if (at === 'weapon') return { ...use, off: () => cellar.run().begun, name: 'Joystick', verb: 'Take the giant joystick', done: 'It’s in your hand', hint: 'For whatever is through that door', isOn: () => cellar.run().armed && cellar.run().kit === 'joystick', act() {
             if (this.isOn()) return;
             cellar.arm('joystick');
+            pickBoost('cellar', 'hand');
             say(howToHit());
             $('hint').hidden = true;
             showPrompt();
@@ -418,6 +419,7 @@ function run() {
                 if (this.isOn()) return;
                 if (inHand) cellar.arm(id);
                 else cellar.beside(holds() ? null : id);
+                pickBoost('cellar', place, holds() ? id : '');
                 if (holds()) say(inHand ? `${name}! ${howToHit()}` : run().armed ? `${name} at your side.` : `${name} at your side. Now something for your hand.`);
                 $('hint').hidden = true;
                 showPrompt();
@@ -485,6 +487,10 @@ function run() {
                     const had = boostsOf('cellar'), at = place => had.find(b => b.place === place)?.id;
                     return had.length ? { hand: at('hand') || 'joystick', side: at('side') || null } : null;
                 },
+                picked() {
+                    const picks = picksOf('cellar'), cost = Object.values(picks).reduce((sum, id) => sum + findBoost('cellar', id).price, 0);
+                    return tickets() < cost ? {} : picks;
+                },
                 out() {
                     endRun('cellar');
                     goUp('Out of hearts! You wake up in the Lab, and the cellar has filled up again.');
@@ -501,9 +507,10 @@ function run() {
         openCellar().then(() => {
             cellar.begin();
             arrive(ARRIVE);
-            if (cellar.run().begun && taken().length) {
+            if (taken().length) {
+                const { begun, armed } = cellar.run();
                 if (!inVR) place = placeAt(spot.x, spot.z);      // or its name would take their place
-                say(`You still have your ${taken().map(b => b.name.toLowerCase()).join(' and ')}.`);
+                say(`You ${begun ? 'still ' : ''}have your ${taken().map(b => b.name.toLowerCase()).join(' and ')}.${armed ? '' : ' Now something for your hand.'}`);
             } else if (inVR) say(cellar.run().armed ? 'Back in the cellar.' : 'Take something for your hand from a stand.');
         }, () => say('The cellar didn’t load. Check your connection and try again.')).finally(() => { waiting = false; });
     }
@@ -1008,6 +1015,7 @@ function run() {
         medalStand.draw();
         wear(loadLook());
         keepClothes(look);
+        weather.load();
         decorate(loadStyle());
         if (changing) customize.redraw();
     }
