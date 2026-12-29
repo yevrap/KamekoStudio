@@ -12,7 +12,8 @@ import { board, rounded, writeOn, pushedThrough, FONT } from '../vr/menu.js';
 import { createEffects } from '../puzzle/effects.js';
 import { paletteFor, colorOf } from '../puzzle/palette.js';
 import { keep } from '../puzzle/saving.js';
-import { drawWeek, weekWidth, listWeeks, inAll } from '../puzzle/weeks.js';
+import { listWeeks, inAll } from '../puzzle/weeks.js';
+import { drawWeek, weekWidth, lit, star } from '../puzzle/sky.js';
 import { many } from './solids.js';
 
 export const PUZZLES = {
@@ -80,11 +81,29 @@ export function createPuzzleRoom(scene, puzzle, where, { back, menu, left }) {
     wall.position.set(-wide / 2 - 0.3, 0.02, 0.1);
     wall.rotation.y = 0.45;
     stand.add(strip, wall);
+    // A star in the room's own sky for every level you finished, in front of you and above.
+    const spark = document.createElement('canvas');
+    spark.width = spark.height = 64;
+    spark.getContext('2d').fillStyle = '#ffffff';
+    star(spark.getContext('2d'), 32, 32, 31);
+    const heaven = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: palette.star, size: 0.55, map: new THREE.CanvasTexture(spark), transparent: true, alphaTest: 0.3, fog: false }));
+    group.add(heaven);
+    function lightStars() {
+        const spots = lit(game).flatMap(random => {
+            // To either side of the words over the board, never behind them.
+            const side = (random() - 0.5) * 2.4, a = side + Math.sign(side) * 0.32, up = 0.05 + random() * 0.85;
+            return [Math.sin(a) * Math.cos(up) * 16, Math.sin(up) * 16, -Math.cos(a) * Math.cos(up) * 16];
+        });
+        heaven.geometry.dispose();
+        heaven.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(spots, 3));
+    }
+
     let drawn = '';
     function drawWeeks() {
         const key = [game.week, game.doneIn(game.week)].join();
         if (key === drawn) return;
         drawn = key;
+        lightStars();
         const g = strip.userData.g, box = 50;
         g.clearRect(0, 0, 440, 60);
         g.save();
@@ -101,7 +120,7 @@ export function createPuzzleRoom(scene, puzzle, where, { back, menu, left }) {
             w.fillText(words, x, y, 380);
         };
         text('Your weeks', 20, 36, 32, '#f1edff');
-        text(inAll(game) || 'Finish a level and it stays here', 20, 74, 21, '#c4badf');
+        text(inAll(game) || 'Every level lights a star', 20, 74, 21, '#c4badf');
         listWeeks(game).slice(0, 4).forEach(({ week, name }, i) => {
             const y = 124 + i * 110;
             text(name, 20, y, 23, '#f1edff');

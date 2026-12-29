@@ -4,7 +4,6 @@
 
 import { addGoals } from '../../shared/puzzle/weeks.js';
 import { BAR } from '../../shared/puzzle/bar.js';
-import { picture } from './picture.js';
 import { goalFor, COLS, ROWS, SHAPES, ROOM, RISE, newBoard, at, turned, widthOf, heightOf, free, fitsSomewhere, nearest, rate, canRise, risen, offer, place, fullRows, without, settleBlocks } from './rules.js';
 
 export const TRAY = 3.3;            // room for the shapes on offer, in blocks
@@ -25,10 +24,9 @@ export function createGame(fx) {
         drag: null, waiting: null, keys: null,
         wide: false,                         // the shapes wait beside the board, not below it
         restartHint: 'A new board. Your rows stay counted',
-        picture,
         onChange() {}
     };
-    addGoals(g, goalFor, words => {
+    addGoals(g, 2, goalFor, words => {
         globalThis.KamekoSeason?.report('blockFall', { level: 1 });
         fx.word(words, COLS / 2, ROWS * 0.3, 0.9);
     });
@@ -239,6 +237,7 @@ export function createGame(fx) {
         return true;
     };
 
+    g.covers = () => ({ x0: 0, y0: -BAR, x1: COLS + (g.wide ? 4.2 : 0), y1: ROWS + (g.wide ? 0 : TRAY) });
     g.layout = (w, h) => {
         const below = Math.min((w - 16) / COLS, (h - 8) / (ROWS + BAR + TRAY));
         const beside = Math.min((w - 16) / (COLS + 4.2), (h - 12) / (ROWS + BAR));

@@ -3,7 +3,6 @@
 // the jar's own units (rules.js), with y going down from the rim.
 
 import { addGoals } from '../../shared/puzzle/weeks.js';
-import { picture } from './picture.js';
 import { goalFor, JAR, RADII, BIGGEST, pickPiece, newJar, addPiece, dropPiece, stepJar } from './rules.js';
 
 export const HEADROOM = 118;     // above the rim, for the piece in hand and the bar
@@ -21,10 +20,9 @@ export function createGame(fx) {
         hop: 0,                  // time left of a hop
         leaving: [],             // pieces floating out of a full jar
         restartHint: 'A fresh jar. Your count stays',
-        picture,
         onChange() {}
     };
-    addGoals(g, goalFor, words => {
+    addGoals(g, 1, goalFor, words => {
         globalThis.KamekoSeason?.report('dropMerge', { level: 1 });
         fx.word(words, JAR.w / 2, JAR.h * 0.3, 0.9);
     }, size => {
@@ -123,6 +121,7 @@ export function createGame(fx) {
         return true;
     };
 
+    g.covers = () => ({ x0: -8, y0: -HEADROOM, x1: JAR.w + 8, y1: JAR.h + 8 });
     g.layout = (w, h) => {
         const tall = JAR.h + HEADROOM + 14;
         const size = Math.min(w / (JAR.w + 32), h / tall);

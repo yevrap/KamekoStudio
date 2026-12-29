@@ -4,7 +4,6 @@
 import { COLS, ROWS, FULL, newSquares, newBoard, neighbors, swapped, findRuns, findMove, cellsToClear, lightSquares, allLit, refill } from './rules.js';
 import { addWeeks } from '../../shared/puzzle/weeks.js';
 import { BAR } from '../../shared/puzzle/bar.js';
-import { picture } from './picture.js';
 
 const SWAP = 0.16, HINT_AFTER = 5, HINT_FOR = 8;
 const POKES = 3, WAVE = 1.4;
@@ -22,10 +21,9 @@ export function createGame(fx) {
         wave: null,           // the shapes waving back: { kind, from, left }
         picked: -1, cursor: -1, tip: null, idle: 0, moves: 0,
         restartHint: 'The same level, with new shapes',
-        picture,
         onChange() {}
     };
-    addWeeks(g);
+    addWeeks(g, 0);
     let press = null, poked = { i: -1, times: 0 };
 
     const still = () => g.board.map(() => ({ dx: 0, dy: 0, v: 0, land: 0 }));
@@ -210,6 +208,7 @@ export function createGame(fx) {
         return true;
     };
 
+    g.covers = () => ({ x0: 0, y0: -BAR, x1: COLS, y1: ROWS });
     g.layout = (w, h) => {
         const size = Math.min((w - 16) / COLS, (h - 12) / (ROWS + BAR), 96);
         return { size, x: (w - size * COLS) / 2, y: (h - size * (ROWS + BAR)) / 2 + BAR * size };
