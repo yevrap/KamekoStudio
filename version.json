@@ -1,8 +1,12 @@
 {
-  "version": 155,
-  "buildDate": "2026-12-28",
-  "timestamp": 1798501750025,
+  "version": 156,
+  "buildDate": "2026-12-29",
+  "timestamp": 1798504490415,
   "news": [
+    {
+      "version": 156,
+      "text": "Esc, or a tap outside, closes whatever is open"
+    },
     {
       "version": 155,
       "text": "Move the games in Arcade Town: pick up a cabinet and swap it with another"
@@ -38,10 +42,6 @@
     {
       "version": 147,
       "text": "Seven new levels every week in Line Up, Drop & Merge and Block Fall"
-    },
-    {
-      "version": 146,
-      "text": "Play Line Up, Drop & Merge and Block Fall in VR, on a board in front of you"
     }
   ]
 }

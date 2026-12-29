@@ -171,7 +171,6 @@ export function openPuzzle({ id, title, game, fx, draw, rules }) {
     rulesEl.className = 'over';
     rulesEl.innerHTML = `<div role="dialog" aria-modal="true" aria-label="How to play"><h1>${title}</h1><ul>${rules.map(r => `<li>${r}</li>`).join('')}</ul><button class="main" type="button">Play</button></div>`;
     rulesEl.addEventListener('click', e => { if (e.target === rulesEl || e.target.closest('button')) rulesEl.remove(); });
-    window.addEventListener('keydown', e => { if (e.key === 'Escape') { rulesEl.remove(); weeksEl.remove(); } });
 
     const weeksEl = document.createElement('div');
     weeksEl.className = 'over';

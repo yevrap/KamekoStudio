@@ -102,7 +102,7 @@ function injectTysiachaSettings() {
     window.KamekoSettings.registerGame({
         lang: getLang,
         playing: inMatch,
-        back: { steps: ['#ht-close-top', '#lg-close-top'] },
+        back: { steps: ['#ht-close-top', '#lg-close-top', '#setup-close-top', '#sum-close-top'] },
         restart: restartMatch,
         restartHint: () => t('act.restartHint'),
         setup: showSetup,

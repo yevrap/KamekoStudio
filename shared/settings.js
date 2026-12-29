@@ -786,7 +786,9 @@ if (window.parent !== window) {
       game = options;
       this.registerSection('game', { tab: 'game', render: renderGameActions });
     },
-    // For a page without registerGame: { when()?, steps? }, as in registerGame's back.
+    // Closes the top open thing, as Esc does. True when there was one.
+    escape: escape,
+    // For a page without registerGame: { when()?, steps?, pages?, up()? }, as in registerGame's back.
     registerBack: function (options) { backWay = options; },
     describe: describe,
     // A game that plays itself while the music is on. It flips <gamePrefix>_autoPlay.
@@ -824,8 +826,10 @@ if (window.parent !== window) {
   // Beside ☰ on every page but Home. In a game it goes away while you play, because one stray
   // tap would end the run; ☰ has Home then. A game or page can say more:
   //   when()   is it there now?
-  //   steps    what closes first: selectors of close buttons, or functions that answer true
-  //            when they went a step back themselves. With none open, Back leaves the page.
+  //   steps    what is open over the page, the top one first: selectors of close buttons, or
+  //            functions that answer with what closes it. Back, Esc and a tap outside close them.
+  //   pages    the same for a whole screen, which has no outside to tap
+  //   up()     for Back alone, once nothing is open: true when it went somewhere itself
   let backWay = null;
   let leaving = false;
 
@@ -854,16 +858,27 @@ if (window.parent !== window) {
     return root;
   }
 
-  function goBack() {
-    const { steps = [] } = backWay || (game && game.back) || {};
-    for (const step of steps) {
+  // The top thing that is open over the page: { close(), button? }, or null.
+  function topOpen(pagesToo) {
+    const overlay = document.getElementById('settings-overlay');
+    if (overlay && overlay.classList.contains('open')) return { close: closeSettings };
+    const { steps = [], pages = [] } = backWay || (game && game.back) || {};
+    for (const step of pagesToo ? [...steps, ...pages] : steps) {
       if (typeof step === 'function') {
-        if (step()) return;
+        const close = step();
+        if (close) return { close: close };
         continue;
       }
       const button = [...document.querySelectorAll(step)].find(b => b.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
-      if (button) return button.click();
+      if (button) return { close: function () { button.click(); }, button: button };
     }
+    return null;
+  }
+
+  function goBack() {
+    const open = topOpen(true), way = backWay || (game && game.back) || {};
+    if (open) return open.close();
+    if (way.up && way.up()) return;
     // On the big screen in VR the town keeps the way back: shared/3d/game-screen.js.
     if (window.townBack) return window.townBack();
     if (!cameFromHere()) { location.href = pageAbove(); return; }
@@ -874,6 +889,114 @@ if (window.parent !== window) {
   // A step in the history that was only a card or #saves on this page: go on to the page before.
   window.addEventListener('popstate', function () { if (leaving) history.back(); });
   window.addEventListener('pagehide', function () { leaving = false; });
+
+  // ─── Closing what is open: Esc, a tap outside, the phone's back gesture ─────
+  // Each closes one thing, the top one, and none of them ends a run or leaves the page.
+
+  // Esc. True when it closed something.
+  function escape() {
+    const open = topOpen(true);
+    if (open) {
+      open.close();
+      return true;
+    }
+    // A page over the flat 3D town, with no run to lose, is itself what is open.
+    if (window.parent !== window && window.parent.townClose && !window.townFrames && !(game && game.playing && game.playing())) {
+      window.parent.townClose();
+      return true;
+    }
+    return false;
+  }
+  window.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return;
+    if (document.querySelector('dialog:modal')) return; // the browser closes those
+    if (e.repeat) return e.preventDefault(); // held down, it closes one thing, not all of them
+    const at = document.activeElement;
+    if (at && at.matches('textarea, input[type=text], input:not([type])') && at.value && !topOpen(false)) {
+      e.preventDefault();
+      return at.blur(); // keep what was typed
+    }
+    // The town: the keyboard may still be with it while a game is open over it.
+    const inner = backWay && backWay.inner && backWay.inner();
+    if (inner ? inner.KamekoSettings && inner.KamekoSettings.escape() : escape()) e.preventDefault();
+  });
+
+  // Android's back gesture, where the browser offers it to pages (Chrome does; no iPhone yet).
+  if (window.CloseWatcher) {
+    let watcher = null;
+    setInterval(function () {
+      const open = !document.querySelector('dialog:modal') && topOpen(true);
+      if (open && !watcher) {
+        const mine = watcher = new CloseWatcher();
+        mine.onclose = function () {
+          if (watcher !== mine) return;
+          watcher = null;
+          const now = topOpen(true);
+          if (now) now.close();
+        };
+      } else if (!open && watcher) {
+        const old = watcher;
+        watcher = null;
+        old.destroy();
+      }
+    }, 250);
+  }
+
+  // A tap beside a card closes it. Its edge is round everything on it, so the gaps count as inside.
+  const covers = r => r.width >= innerWidth - 2 && r.height >= innerHeight * 0.8;
+  function beside(layer, x, y) {
+    const edge = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+    (function add(parent) {
+      for (const child of parent.children) {
+        const r = child.getBoundingClientRect();
+        if (!r.width || !r.height || getComputedStyle(child).position === 'fixed') continue;
+        if (covers(r) && child.children.length) add(child);
+        else {
+          edge.left = Math.min(edge.left, r.left);
+          edge.top = Math.min(edge.top, r.top);
+          edge.right = Math.max(edge.right, r.right);
+          edge.bottom = Math.max(edge.bottom, r.bottom);
+        }
+      }
+    })(layer);
+    return x < edge.left || x > edge.right || y < edge.top || y > edge.bottom;
+  }
+  // What a tap here would close, or null.
+  function closesAt(target, x, y) {
+    const dialogs = document.querySelectorAll('dialog:modal'), dialog = dialogs[dialogs.length - 1];
+    if (dialog) {
+      const r = dialog.getBoundingClientRect();
+      const out = covers(r) ? target.closest('button, a') === null && beside(dialog, x, y) : x < r.left || x > r.right || y < r.top || y > r.bottom;
+      return out ? function () { if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close(); } : null;
+    }
+    const open = topOpen(false);
+    if (!open || !open.button) return null;
+    let layer = null;
+    for (let n = open.button.parentElement; n && n !== document.body; n = n.parentElement) {
+      if (['fixed', 'absolute'].includes(getComputedStyle(n).position) && covers(n.getBoundingClientRect())) layer = n;
+    }
+    return layer && layer.contains(target) && !target.closest('button, a') && beside(layer, x, y) ? open.close : null;
+  }
+  let down = null;
+  window.addEventListener('pointerdown', function (e) {
+    down = e.isPrimary && !e.button ? { x: e.clientX, y: e.clientY, close: closesAt(e.target, e.clientX, e.clientY) } : null;
+  }, true);
+  window.addEventListener('pointercancel', function () { down = null; }, true);
+  window.addEventListener('pointerup', function (e) {
+    const from = down;
+    down = null;
+    if (!from || !from.close || Math.hypot(e.clientX - from.x, e.clientY - from.y) > 12) return;
+    // The click that follows would press what was behind the card.
+    const swallow = function (click) {
+      if (!click.isTrusted) return;
+      click.preventDefault();
+      click.stopPropagation();
+      window.removeEventListener('click', swallow, true);
+    };
+    window.addEventListener('click', swallow, true);
+    setTimeout(function () { window.removeEventListener('click', swallow, true); }, 400);
+    from.close();
+  }, true);
 
   function injectBack() {
     // Over the flat town, the bar above the page has ← Town. The tabled studio has its own pages.
@@ -1219,7 +1342,10 @@ if (window.parent !== window) {
     // So does Escape, and a swipe back to the edge it came from.
     overlay.addEventListener('keydown', function (e) {
       e.stopPropagation(); // the game underneath doesn't get the menu's keys
-      if (e.key === 'Escape') closeSettings();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (!e.repeat) closeSettings();
+      }
       if (e.key !== 'Tab') return;
       const stops = [...panel.querySelectorAll('a, button, input, select, summary')].filter(n => !n.disabled && n.checkVisibility());
       const last = e.shiftKey ? stops[0] : stops[stops.length - 1];

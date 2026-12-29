@@ -867,7 +867,9 @@ function run() {
     canvas.addEventListener('pointerup', e => {
         const tapped = e.pointerId === stick.id && stick.tap;
         dropStick(e);
-        if (tapped && !changing) tap(e.clientX, e.clientY);
+        if (!tapped) return;
+        if (changing) history.back();                // dragging turns you round; a tap beside the choices closes them
+        else tap(e.clientX, e.clientY);
     });
     canvas.addEventListener('pointercancel', dropStick);
     // A phone follows a tap with a click, which would press whatever the tap has just opened.
@@ -905,10 +907,7 @@ function run() {
     addEventListener('keydown', e => {
         const key = e.key.toLowerCase();
         if (playing) return;
-        if (changing || reading) {
-            if (key === 'escape') history.back();
-            return;
-        }
+        if (changing || reading) return;             // settings.js has Esc
         if (key === ' ' && (e.target === document.body || e.target === canvas) && entered && !menuOpen) {
             e.preventDefault();
             if (!e.repeat) jump();
@@ -1049,18 +1048,16 @@ function run() {
     // ‹ Back closes what is open, then takes you out to the square, then leaves the town.
     window.KamekoSettings.registerBack({
         when: () => !playing,
-        steps: [() => {
-            if (!entered) {
-                if (straightTo) location.href = straightTo.game.url;
-                return Boolean(straightTo);
-            }
-            if (reading || changing) {
-                history.back();
-                return true;
-            }
-            return goOutside();
-        }]
+        steps: [() => !inVR && (reading || changing) && (() => history.back()), () => !inVR && carrying && putDown],
+        up() {
+            if (entered) return goOutside();
+            if (straightTo) location.href = straightTo.game.url;
+            return Boolean(straightTo);
+        },
+        inner: () => playing && playing.frame.contentWindow      // Esc is for the game over the town
     });
+    // Esc on a page over the town that has nothing open and no run to lose: see settings.js.
+    window.townClose = () => { if (playing) history.back(); };
 
     // Going through a door: the picture changes at once and fades in.
     function cut() {

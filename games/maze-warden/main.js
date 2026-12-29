@@ -99,7 +99,7 @@ if (window.KamekoSettings) {
     playing: function () { return state.phase !== 'gameover' && !dom.howtoOverlay.classList.contains('show'); },
     restart: function () { resumeGame(); resetGame(); },
     // The help is also the start card. Once you have played, Back only closes it.
-    back: { steps: ['#mirrorCloseBtn', function () { return begun && dom.howtoOverlay.classList.contains('show') && (closeHelp(), true); }] },
+    back: { steps: ['#mirrorCloseBtn', function () { return begun && dom.howtoOverlay.classList.contains('show') && closeHelp; }, '#resumeBtn'] },
     restartHint: 'From wave 1, with an empty board',
     help: openHelp,
     more: function () { return [state.phase !== 'gameover' && { id: 'upgrades', icon: 'list', label: 'Upgrades', hint: 'Spend essence, and keep what you buy', act: function () { openMirror(false); } }]; }
