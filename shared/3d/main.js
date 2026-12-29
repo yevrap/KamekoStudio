@@ -34,6 +34,7 @@ const JUMP = 7;                // meters a second: up 1.35, enough for one step 
 const BOUNCE = 9.6;            // off an awning, back up to the roof
 const LATE = 0.12;             // seconds a jump may come too early, or after you left the edge
 const STICK_REACH = 50;       // pixels
+const STUCK_AFTER = 1.5, STUCK_WITHIN = 0.6, STUCK_OFFER = 6;     // seconds you push without getting this many meters away, and how long help stays
 const RUNS = 1.7;             // times as fast while you run
 const RUN_FROM = 1.7, RUN_UNTIL = 1.35;      // how far past its ring you pull a stick to run, and to walk again
 const TAP = inHeadset() ? 30 : 10;       // pixels a tap may drift; a pointing hand shakes more
@@ -428,6 +429,27 @@ function run() {
         moveCamera(0);
     }
 
+    // Stuck, or lost: back where the town starts.
+    function backToSquare() {
+        if (inVR) return vr.hopTo(square);
+        route = null;
+        Object.assign(spot, { x: START.x, z: START.z });
+        heading = 0;
+        $('unstuck').hidden = true;
+        showArea();
+        cut();
+    }
+    // You push, and get nowhere: a button offers the way out for a while.
+    const pushing = { time: 0, x: 0, z: 0, offer: 0 };
+    function watchStuck(dt, pushes) {
+        if (Math.hypot(spot.x - pushing.x, spot.z - pushing.z) > STUCK_WITHIN) Object.assign(pushing, { time: 0, x: spot.x, z: spot.z, offer: 0 });
+        else if (pushes) pushing.time += dt;
+        if (pushing.time > STUCK_AFTER) Object.assign(pushing, { time: 0, offer: STUCK_OFFER });
+        pushing.offer = Math.max(0, pushing.offer - dt);
+        $('unstuck').hidden = !pushing.offer;
+    }
+    $('unstuck').addEventListener('click', backToSquare);
+
     // Your stats, over the town or on the big screen. What time counts for: shared/stats.js.
     const stats = window.KamekoStats;
     const statsPage = { slug: 'stats', name: 'Your stats', url: 'stats.html', over: true };
@@ -815,7 +837,7 @@ function run() {
         standsOn = rise === null ? under.on : null;
         // Down among the things on the ground, you slide off them.
         if (!canStand(spot.x, spot.z, spot.up)) {
-            const open = nearestOpen(spot), left = Math.hypot(open.x - spot.x, open.z - spot.z), go = Math.min(1, dt * 7 / (left || 1));
+            const open = nearestOpen(spot, spot.up), left = Math.hypot(open.x - spot.x, open.z - spot.z), go = Math.min(1, dt * 7 / (left || 1));
             Object.assign(spot, { x: spot.x + (open.x - spot.x) * go, z: spot.z + (open.z - spot.z) * go });
         }
     }
@@ -1063,7 +1085,10 @@ function run() {
             } }))), ...isUsual(spots) ? [] : [ui.group([ui.action({ label: 'Put all games back', icon: 'restart', id: 'town-games-back', onClick() {
                 closeDrawer();
                 putAllBack();
-            } })])], ui.group([ui.toggle({ id: 'town-sounds', label: 'Sound effects', checked: !isMuted(), onChange: on => setMuted(!on) })]));
+            } })])], ui.group([ui.action({ label: 'Stuck? Back to the square', icon: 'restart', id: 'town-unstuck', onClick() {
+                closeDrawer();
+                backToSquare();
+            } })]), ui.group([ui.toggle({ id: 'town-sounds', label: 'Sound effects', checked: !isMuted(), onChange: on => setMuted(!on) })]));
         }
     });
 
@@ -1202,6 +1227,7 @@ function run() {
             turnTo(Math.atan2(spot.x - door.sign.position.x, spot.z - door.sign.position.z), dt);   // look at the game
         }
         const moved = Math.hypot(spot.x - before.x, spot.z - before.z);
+        watchStuck(dt, push >= 0.15);
         if (moved && !$('hint').hidden) $('hint').hidden = true;
         const pace = Math.min(1.35, moved / dt / SPEED || 0);
         stepping += (pace - stepping) * Math.min(1, dt * 12);

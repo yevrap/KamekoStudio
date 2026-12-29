@@ -1,11 +1,15 @@
 {
-  "version": 157,
+  "version": 158,
   "buildDate": "2026-12-29",
-  "timestamp": 1798505053100,
+  "timestamp": 1798505598308,
   "news": [
     {
-      "version": 157,
+      "version": 158,
       "text": "Esc, or a tap outside, closes whatever is open"
+    },
+    {
+      "version": 157,
+      "text": "No more getting stuck behind the giant buttons in Arcade Town, and a way back to the square"
     },
     {
       "version": 156,
@@ -38,10 +42,6 @@
     {
       "version": 149,
       "text": "a Back button on every page, and a way out everywhere in VR"
-    },
-    {
-      "version": 148,
-      "text": "Your stats: time played, wins and bests, and a picture to share"
     }
   ]
 }
