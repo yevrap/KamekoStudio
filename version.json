@@ -1,8 +1,12 @@
 {
-  "version": 167,
+  "version": 168,
   "buildDate": "2026-12-29",
-  "timestamp": 1798512822132,
+  "timestamp": 1798516045000,
   "news": [
+    {
+      "version": 168,
+      "text": "Line Up shows how far along the level is"
+    },
     {
       "version": 167,
       "text": "In VR: jump with A, and look at a controller to see what its buttons do"
@@ -38,10 +42,6 @@
     {
       "version": 159,
       "text": "Your bag: see what you wear and change it, in the town or from the menu"
-    },
-    {
-      "version": 157,
-      "text": "No more getting stuck behind the giant buttons in Arcade Town, and a way back to the square"
     }
   ]
 }

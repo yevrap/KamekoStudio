@@ -60,6 +60,23 @@ test('tiles fall straight down into the gaps, and new ones fill the top', () => 
   assert.deepEqual([falls[0], falls[COLS], falls[COLS * 2], falls[COLS * 3]], [1, 1, 1, 0]);
 });
 
+test('the progress bar only goes up, and is full when the level is done', () => {
+  const g = start();
+  g.moves = 9;
+  assert.equal(g.progress(), 0);
+  assert.equal(g.hint(), g.squares.filter(s => s === 0).length + ' squares to go');
+  let before = 0;
+  for (let i = 0; i < 300 && g.phase !== 'done'; i++) {
+    const { a, b } = findMove(g.board);
+    tap(g, a); tap(g, b);
+    run(g);
+    assert.ok(g.progress() >= before - 1e-9);
+    before = g.progress();
+  }
+  for (let i = 0; i < 120; i++) g.update(1 / 60);
+  assert.ok(g.progress() > 0.99);
+});
+
 test('a swap that matches nothing slides back', () => {
   const g = start(), before = [...g.board];
   let pair = null;

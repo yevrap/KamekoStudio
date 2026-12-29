@@ -1,5 +1,5 @@
 import { COLS, ROWS, FULL } from './rules.js';
-import { CLEAR } from './gameplay.js';
+import { CLEAR, BAR } from './gameplay.js';
 import { mix, colorOf } from '../../shared/puzzle/palette.js';
 
 // The outline of each shape, within one unit of its middle. The first is a circle. VR uses it too.
@@ -36,7 +36,19 @@ export function sparkAt(s) {
     return { x: ax + (bx - ax) * t + arc * s.bend * 0.5, y: ay + (by - ay) * t - arc };
 }
 
+// The bar over the board: its ends, its middle and half its height. VR uses it too.
+export const PROGRESS = { x0: 0.04, x1: COLS - 0.04, y: -BAR / 2 - 0.02, r: 0.11 };
+
 export function draw(ctx, g, palette) {
+    const { x0, x1, y, r } = PROGRESS, got = g.progress();
+    for (const [end, color] of [[x1, palette.board], [x0 + (x1 - x0) * got, palette.tones[3]]]) {
+        if (end <= x0 + 0.001) continue;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.roundRect(x0, y - r, Math.max(r * 2, end - x0), r * 2, r);
+        ctx.fill();
+    }
+
     // Only the squares to light are drawn. They fill in with light as they are matched.
     g.squares.forEach((square, i) => {
         if (square < 0) return;
