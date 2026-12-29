@@ -2,10 +2,11 @@ import {
     ROUND_DURATION, BASE_SPEED_MULTIPLIER, SPEED_INCREMENT_PER_ROUND, INITIAL_SPEED_FACTOR,
     MIN_SPEED_AFTER_COLLISION, BLINK_INTERVAL_VISIBLE_BASE, BLINK_INTERVAL_INVISIBLE_BASE, BLINK_INTERVAL_INVISIBLE_LONG,
     allPossibleItems, numItemsToDisplay, minRelativeSize, maxRelativeSize, MIN_ROOM, MAX_ROOM,
-    TAP_REACH, REVEAL_MS, TICKLISH, SPIN_MS, FASTER_FROM, BLINK_FROM, BEST_KEY,
+    TAP_REACH, REVEAL_MS, TAKEN_MS, HINT_MS, TICKLISH, SPIN_MS, FASTER_FROM, BLINK_FROM, BEST_KEY, HOUSE_KEY,
 } from './constants.js';
 import { state, dom } from './state.js';
-import { sprite, forgetSprites, pictureUrl, paintRoom } from './art.js';
+import { sprite, forgetSprites, pictureUrl, paintRoom, PERK_ICONS } from './art.js';
+import * as houses from './house.js';
 import * as sfx from './sfx.js';
 
 const pick = list => list[Math.floor(Math.random() * list.length)];
@@ -16,7 +17,7 @@ const widthOf = obj => obj.size * clamp(Math.min(state.width, state.height), MIN
 
 // --- Screens ---
 function showCard(card) {
-    for (const each of [dom.startCard, dom.foundCard, dom.overCard]) each.classList.toggle('show', each === card);
+    for (const each of [dom.startCard, dom.foundCard, dom.doorCard, dom.houseCard, dom.overCard]) each.classList.toggle('show', each === card);
     dom.app.inert = !!card;
     if (card) card.querySelector('.panel').focus({ preventScroll: true });
 }
@@ -24,7 +25,8 @@ function showCard(card) {
 export function goToMenu() {
     state.phase = 'menu';
     cancelAnimationFrame(state.animationFrameId);
-    dom.bestLine.textContent = state.best ? `Your best: round ${state.best}` : '';
+    state.house = null;
+    dom.bestLine.textContent = [state.houseNumber > 1 && `House ${state.houseNumber} is open`, state.best && `Endless best: round ${state.best}`].filter(Boolean).join(' · ');
     showCard(dom.startCard);
 }
 
@@ -35,11 +37,144 @@ function keepBest() {
     localStorage.setItem(BEST_KEY, state.best);
 }
 
-// --- Rounds ---
 export function startNewGameSession() {
+    if (state.mode === 'house') return startHouse();
+    document.body.classList.remove('house');
+    state.house = null;
     state.currentRoundNumber = 0;
     startNextRound();
 }
+
+// --- Clearing the house (house.js holds its rules) ---
+function startHouse() {
+    document.body.classList.add('house');
+    state.house = houses.newHouse(state.houseNumber, allPossibleItems.map(item => item.name));
+    state.won = false;
+    enterRoom();
+}
+
+function enterRoom() {
+    const { house } = state, room = houses.roomOf(house), list = houses.listOf(house);
+    state.phase = 'playing';
+    state.ripples = [];
+    state.hinted = null;
+    state.targetItem = null;
+    const speed = speedOf(room.round) * houses.housePace(house.number);
+    state.rules = { speed, bounce: room.bounce, fade: room.fade, draft: room.draft ? speed * 1.5 : 0, anyWay: room.round >= FASTER_FROM };
+    dom.roomName.querySelector('b').textContent = room.name;
+    dom.roomName.querySelector('small').textContent = `Room ${house.at + 1} of ${houses.ROOMS.length}`;
+    dom.list.replaceChildren(...list.map((name, i) => {
+        const item = document.createElement('li');
+        item.style.setProperty('--i', i);
+        item.append(Object.assign(new Image(), { src: pictureUrl(name), alt: name }));
+        return item;
+    }));
+    dom.list.classList.remove('new');
+    void dom.list.offsetWidth;   // restarts the animation
+    dom.list.classList.add('new');
+    showCard(null);
+    measure();
+    paint();
+    scatterObjects(list, houses.crowdOf(house));
+    showHouse();
+    showTime();
+    sfx.start();
+    run();
+}
+
+/** Fills a bar: one part for each room, as full as its list is done. */
+function showRooms(bar) {
+    const parts = houses.progress(state.house);
+    while (bar.children.length < parts.length) bar.append(document.createElement('i'));
+    parts.forEach((full, i) => {
+        bar.children[i].style.setProperty('--full', full);
+        bar.children[i].classList.toggle('now', i === state.house.at);
+    });
+    const done = parts.filter(full => full === 1).length;
+    bar.setAttribute('aria-label', `${done} of ${parts.length} rooms done`);
+}
+
+function showHouse() {
+    const { house } = state;
+    showRooms(dom.rooms);
+    houses.listOf(house).forEach((name, i) => {
+        const found = house.found.includes(name);
+        dom.list.children[i].classList.toggle('found', found);
+        dom.list.children[i].firstChild.alt = found ? `${name}, found` : name;
+    });
+    dom.hintCount.textContent = house.hints;
+    dom.hintButton.disabled = house.hints < 1;
+    dom.hintButton.setAttribute('aria-label', `Hint, ${house.hints} left`);
+}
+
+function findThing(obj) {
+    const { house } = state, next = houses.find(house, obj.name);
+    obj.found = true;
+    obj.taken = TAKEN_MS;
+    if (state.hinted === obj) state.hinted = null;
+    showHouse();
+    sfx.found();
+    if (next === 'more') return;
+    state.won = next === 'house';
+    if (state.won && house.number === state.houseNumber) localStorage.setItem(HOUSE_KEY, ++state.houseNumber);
+    state.phase = 'reveal';
+    state.revealLeft = REVEAL_MS;
+}
+
+export function hint() {
+    if (state.phase !== 'playing' || state.paused || !state.house || state.hinted || !houses.useHint(state.house)) return;
+    const things = state.gameObjects.filter(obj => obj.isTarget && !obj.found);
+    state.hinted = pick(things);
+    state.hintLeft = HINT_MS;
+    sfx.start();
+    showHouse();
+}
+
+// Told at the end of a room, because the note it can bring up would cover the list.
+function reportRoom(over) {
+    const { house } = state, found = houses.listOf(house).length - houses.leftOf(house).length;
+    globalThis.KamekoSeason?.report('hiddenObject', { found, round: house.found.length, game: over ? 1 : 0, house: state.won ? 1 : 0 });
+}
+
+const thingsLeft = count => `${count} ${count === 1 ? 'thing' : 'things'}`;
+
+function showDoor() {
+    const { house } = state, next = houses.ROOMS[house.at + 1];
+    reportRoom(false);
+    dom.doorTitle.textContent = `${houses.roomOf(house).name} done!`;
+    showRooms(dom.doorRooms);
+    dom.doorNext.textContent = `Next, room ${house.at + 2} of ${houses.ROOMS.length}: the ${next.name}`;
+    dom.doorHint.textContent = `${next.hint} ${thingsLeft(next.things)} to find.`;
+    state.offered = houses.offer(house);
+    dom.perks.replaceChildren(...state.offered.map(id => {
+        const button = document.createElement('button');
+        button.innerHTML = PERK_ICONS[id];
+        button.append(houses.PERKS[id].name, Object.assign(document.createElement('small'), { textContent: houses.PERKS[id].hint }));
+        button.addEventListener('click', () => {
+            if (state.phase !== 'card' || !state.house) return;
+            houses.enterNext(state.house, id);
+            enterRoom();
+        });
+        return button;
+    }));
+    showCard(dom.doorCard);
+}
+
+function showHouseEnd() {
+    const { house, won } = state, left = houses.leftOf(house), pictures = won ? house.found : left;
+    reportRoom(true);
+    dom.houseTitle.textContent = won ? 'The house is clear!' : 'Time’s up';
+    showRooms(dom.houseRooms);
+    dom.houseLine.textContent = won ? `Out in the garden with ${Math.ceil(house.msLeft / 1000)} seconds to spare`
+        : `You got to the ${houses.roomOf(house).name}, room ${house.at + 1} of ${houses.ROOMS.length}`;
+    dom.houseLine.classList.toggle('new-best', won);
+    dom.houseThings.replaceChildren(...pictures.map(name => Object.assign(new Image(), { src: pictureUrl(name), alt: name })));
+    dom.houseMore.textContent = won ? `House ${house.number + 1} is a little faster.` : `Still on the list: ${thingsLeft(left.length)}`;
+    dom.houseAgain.textContent = won ? `Start House ${state.houseNumber}` : `Try House ${house.number} again`;
+    showCard(dom.houseCard);
+}
+
+// --- Rounds, in Endless ---
 
 export function startNextRound() {
     state.currentRoundNumber++;
@@ -48,7 +183,12 @@ export function startNextRound() {
     state.ripples = [];
     showCard(null);
     measure();
-    scatterObjects();
+    paint();
+    const round = state.currentRoundNumber, bounce = round >= FASTER_FROM;
+    state.rules = { speed: speedOf(round), bounce, anyWay: bounce, draft: 0,
+        fade: round < BLINK_FROM ? 0 : round >= 15 ? BLINK_INTERVAL_INVISIBLE_LONG : BLINK_INTERVAL_INVISIBLE_BASE };
+    scatterObjects([pick(allPossibleItems).name], numItemsToDisplay);
+    state.targetItem = state.gameObjects[0];
     const { name } = state.targetItem;
     dom.targetPicture.src = pictureUrl(name);
     dom.targetName.textContent = name;
@@ -68,11 +208,11 @@ export function run() {
 }
 
 function showTime() {
-    const seconds = Math.ceil(state.timeLeft / 1000), text = `${seconds}s`;
+    const seconds = Math.ceil((state.house ? state.house.msLeft : state.timeLeft) / 1000), text = `${seconds}s`;
     dom.timeFill.style.transform = `scaleX(${state.timeLeft / ROUND_DURATION})`;
     if (dom.timeText.textContent === text) return;
     dom.timeText.textContent = text;
-    dom.time.classList.toggle('low', seconds <= 5);
+    dom.time.classList.toggle('low', seconds <= (state.house ? 10 : 5));
     if (seconds <= 5 && seconds > 0 && state.phase === 'playing') sfx.tick();
 }
 
@@ -80,7 +220,7 @@ function showTime() {
 function endRound(wasFound) {
     state.phase = 'reveal';
     state.revealLeft = REVEAL_MS;
-    state.targetItem.found = wasFound;
+    if (!state.house) state.targetItem.found = wasFound;
     if (wasFound) {
         globalThis.KamekoSeason?.report('hiddenObject', { found: 1, round: state.currentRoundNumber });
         sfx.found();
@@ -96,6 +236,7 @@ const NEXT = {
 
 function showResult() {
     state.phase = 'card';
+    if (state.house) return !state.won && !houses.leftOf(state.house).length ? showDoor() : showHouseEnd();
     const { name, found } = state.targetItem;
     if (found) {
         dom.foundPicture.src = pictureUrl(name);
@@ -115,16 +256,16 @@ function showResult() {
 }
 
 export function quit() {
-    if (state.phase === 'playing' || state.phase === 'card') keepBest();
+    if (!state.house && (state.phase === 'playing' || state.phase === 'card')) keepBest();
     goToMenu();
 }
 
 // --- Objects ---
+const speedOf = round => (BASE_SPEED_MULTIPLIER + SPEED_INCREMENT_PER_ROUND * (round - 1)) * INITIAL_SPEED_FACTOR;
+
 function makeObject(item, isTarget) {
-    const round = state.currentRoundNumber;
-    const speed = (BASE_SPEED_MULTIPLIER + SPEED_INCREMENT_PER_ROUND * (round - 1)) * INITIAL_SPEED_FACTOR;
+    const { speed, anyWay, fade } = state.rules;
     const turn = Math.random() * 2 * Math.PI;
-    const faster = round >= FASTER_FROM;
     return {
         name: item.name,
         isTarget,
@@ -133,16 +274,17 @@ function makeObject(item, isTarget) {
         y: Math.random() * 0.92 + 0.04,
         size: minRelativeSize + Math.random() * (maxRelativeSize - minRelativeSize),
         angle: (Math.random() - 0.5) * Math.PI * 0.6,
-        vx: faster ? Math.cos(turn) * speed : (Math.random() - 0.5) * speed,
-        vy: faster ? Math.sin(turn) * speed : (Math.random() - 0.5) * speed,
+        vx: anyWay ? Math.cos(turn) * speed : (Math.random() - 0.5) * speed,
+        vy: anyWay ? Math.sin(turn) * speed : (Math.random() - 0.5) * speed,
         isVisible: true,
         opacity: 1,
         shake: 0,
         pokes: 0,
         spin: 0,
+        taken: 0,
         blinkTimer: BLINK_INTERVAL_VISIBLE_BASE + Math.random() * 500,
         timeVisible: BLINK_INTERVAL_VISIBLE_BASE,
-        timeInvisible: round >= 15 ? BLINK_INTERVAL_INVISIBLE_LONG : BLINK_INTERVAL_INVISIBLE_BASE,
+        timeInvisible: fade,
     };
 }
 
@@ -160,12 +302,12 @@ function place(obj) {
     state.gameObjects.push(obj);
 }
 
-function scatterObjects() {
-    const target = pick(allPossibleItems), others = allPossibleItems.filter(item => item !== target);
+/** The things to find, once each, and enough others to make `count`. */
+function scatterObjects(names, count) {
+    const others = allPossibleItems.filter(item => !names.includes(item.name));
     state.gameObjects = [];
-    state.targetItem = makeObject(target, true);
-    place(state.targetItem);
-    for (let i = 1; i < numItemsToDisplay; i++) place(makeObject(pick(others), false));
+    for (const name of names) place(makeObject({ name }, true));
+    while (state.gameObjects.length < count) place(makeObject(pick(others), false));
 }
 
 function keepInside(obj) {
@@ -179,15 +321,24 @@ function moveObjects(step) {
     for (const obj of state.gameObjects) {
         const half = widthOf(obj) / 2, x = half / state.width, y = half / state.height;
         const nextX = obj.x + obj.vx * step, nextY = obj.y + obj.vy * step;
+        if (state.rules.draft) {
+            // In at one side and out at the other.
+            obj.x += state.rules.draft * step;
+            if (obj.x > 1 + x) { obj.x = -x; obj.y = Math.random() * (1 - 2 * y) + y; }
+            obj.y = clamp(obj.y + obj.vy * step, y, 1 - y);
+            if (nextY < y || nextY > 1 - y) obj.vy *= -1;
+            continue;
+        }
         if (nextX < x || nextX > 1 - x) obj.vx *= -1;
         if (nextY < y || nextY > 1 - y) obj.vy *= -1;
         obj.x += obj.vx * step;
         obj.y += obj.vy * step;
         keepInside(obj);
     }
-    if (state.currentRoundNumber < FASTER_FROM) return;
+    if (!state.rules.bounce) return;
     const notTooSlow = v => Math.abs(v) < MIN_SPEED_AFTER_COLLISION ? (v < 0 ? -1 : 1) * MIN_SPEED_AFTER_COLLISION : v;
-    state.gameObjects.forEach((a, i) => state.gameObjects.slice(i + 1).forEach(b => {
+    const loose = state.gameObjects.filter(obj => !obj.found);
+    loose.forEach((a, i) => loose.slice(i + 1).forEach(b => {
         const dx = (b.x - a.x) * state.width, dy = (b.y - a.y) * state.height;
         const apart = Math.hypot(dx, dy), overlap = (widthOf(a) + widthOf(b)) / 2 - apart;
         if (overlap <= 0) return;
@@ -202,7 +353,7 @@ function moveObjects(step) {
 
 function blinkObjects(ms) {
     for (const obj of state.gameObjects) {
-        if (state.currentRoundNumber >= BLINK_FROM && (obj.blinkTimer -= ms) <= 0) {
+        if (state.rules.fade && (obj.blinkTimer -= ms) <= 0) {
             obj.isVisible = !obj.isVisible;
             obj.blinkTimer = (obj.isVisible ? obj.timeVisible : obj.timeInvisible) + Math.random() * 200 - 100;
         }
@@ -217,17 +368,18 @@ export function animateScene(now) {
     state.lastFrameTime = now;
 
     if (state.phase === 'playing') {
-        state.timeLeft = Math.max(0, state.timeLeft - ms);
+        const over = state.house ? houses.pass(state.house, ms) : (state.timeLeft = Math.max(0, state.timeLeft - ms)) === 0;
         showTime();
         moveObjects(ms * 60 / 1000);
         blinkObjects(ms);
-        if (state.timeLeft === 0) endRound(false);
+        if (over) endRound(false);
+        if (state.hinted && (state.hintLeft -= ms) <= 0) state.hinted = null;
     } else {
         state.revealLeft -= ms;
     }
-    for (const obj of state.gameObjects) { obj.shake = Math.max(0, obj.shake - ms); obj.spin = Math.max(0, obj.spin - ms); }
+    for (const obj of state.gameObjects) { obj.shake = Math.max(0, obj.shake - ms); obj.spin = Math.max(0, obj.spin - ms); obj.taken = Math.max(0, obj.taken - ms); }
     for (const ripple of state.ripples) ripple.age += ms;
-    state.ripples = state.ripples.filter(ripple => ripple.age < 450);
+    state.ripples = state.ripples.filter(ripple => ripple.age < (ripple.cost ? 900 : 450));
 
     drawScene();
     if (state.phase === 'reveal' && state.revealLeft <= 0) return showResult();
@@ -252,7 +404,7 @@ export function measure() {
 export function paint() {
     room = document.createElement('canvas');
     room.width = dom.canvas.width; room.height = dom.canvas.height;
-    paintRoom(room.getContext('2d'), room.width, room.height, document.body.classList.contains('dark-mode'));
+    paintRoom(room.getContext('2d'), room.width, room.height, document.body.classList.contains('dark-mode'), state.house ? houses.roomOf(state.house).id : 'attic');
 }
 
 export function drawScene() {
@@ -264,20 +416,41 @@ export function drawScene() {
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 
     const shown = state.phase === 'reveal' || state.phase === 'card' ? clamp((REVEAL_MS - state.revealLeft) / 250, 0, 1) : 0;
-    for (const obj of state.gameObjects) if (!(shown && obj.isTarget)) drawObject(obj, obj.opacity * (1 - shown * 0.75), 1);
-    if (shown) {
-        const { x, y } = state.targetItem, wide = widthOf(state.targetItem);
+    // In a house, what was found leaps out; what wasn't lights up when the time is up.
+    const lit = shown ? state.gameObjects.filter(obj => obj.isTarget && !(state.house && obj.found)) : [];
+    for (const obj of state.gameObjects) {
+        if (lit.includes(obj)) continue;
+        if (state.house && obj.found) drawObject(obj, obj.taken / TAKEN_MS, 1.7 - 0.7 * obj.taken / TAKEN_MS);
+        else drawObject(obj, obj.opacity * (1 - shown * 0.75), 1);
+    }
+    if (state.hinted) {
+        const { x, y } = state.hinted, beat = Math.sin((HINT_MS - state.hintLeft) / 110) * 4;
+        ctx.globalAlpha = Math.min(1, state.hintLeft / 300);
+        for (const [width, color] of [[13, '#3a1030'], [7, '#6ff5d0']]) {
+            ctx.lineWidth = width; ctx.strokeStyle = color;
+            ctx.beginPath(); ctx.arc(x * state.width, y * state.height, widthOf(state.hinted) * 0.8 + beat, 0, 7); ctx.stroke();
+        }
+        drawObject(state.hinted, 1, 1);
+    }
+    for (const thing of lit) {
+        const { x, y } = thing, wide = widthOf(thing);
         ctx.globalAlpha = 1;
-        ctx.fillStyle = state.targetItem.found ? '#6ff5d0' : '#ff8570';
+        ctx.fillStyle = thing.found ? '#6ff5d0' : '#ff8570';
         ctx.beginPath(); ctx.arc(x * state.width, y * state.height, wide * 0.85 * shown, 0, 7); ctx.fill();
         ctx.lineWidth = 4; ctx.strokeStyle = '#3a1030'; ctx.stroke();
-        drawObject(state.targetItem, 1, 1 + shown * 0.2);
+        drawObject(thing, 1, 1 + shown * 0.2);
     }
-    for (const { x, y, age, right } of state.ripples) {
-        ctx.globalAlpha = 1 - age / 450;
+    for (const { x, y, age, right, cost } of state.ripples) {
+        ctx.globalAlpha = Math.max(0, 1 - age / 450);
         ctx.strokeStyle = right ? '#6ff5d0' : '#ff5570';
         ctx.lineWidth = 5;
         ctx.beginPath(); ctx.arc(x, y, 12 + age / 12, 0, 7); ctx.stroke();
+        if (!cost) continue;
+        ctx.globalAlpha = 1 - age / 900;
+        ctx.font = '800 24px system-ui, sans-serif'; ctx.textAlign = 'center';
+        const at = [`−${cost / 1000}s`, clamp(x, 30, state.width - 30), Math.max(26, y - 26 - age / 30)];
+        ctx.lineWidth = 6; ctx.lineJoin = 'round'; ctx.strokeStyle = '#3a1030'; ctx.strokeText(...at);
+        ctx.fillStyle = '#ffb3bf'; ctx.fillText(...at);
     }
     ctx.globalAlpha = 1;
 }
@@ -303,12 +476,14 @@ export function handleTap(event) {
     // The nearest object within reach, so a tap between two goes to the closer one.
     let nearest = null, distance = Infinity;
     for (const obj of state.gameObjects) {
+        if (obj.found || (state.house && !obj.isTarget && obj.opacity < 0.3)) continue;   // gone, or too faint to mean it
         const away = Math.hypot(obj.x * state.width - x, obj.y * state.height - y);
         if (away < Math.max(widthOf(obj) / 2, TAP_REACH) && away < distance) { nearest = obj; distance = away; }
     }
-    const right = nearest === state.targetItem;
-    state.ripples.push({ x, y, age: 0, right });
-    if (right) return endRound(true);
+    const right = !!nearest?.isTarget;
+    const cost = state.house && nearest && !right ? houses.wrongTap(state.house) : 0;
+    state.ripples.push({ x, y, age: 0, right, cost });
+    if (right) return state.house ? findThing(nearest) : endRound(true);
     if (!nearest) return;
     if (++nearest.pokes % TICKLISH === 0) {
         nearest.spin = SPIN_MS;

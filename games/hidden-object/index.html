@@ -10,11 +10,14 @@
 <div id="app">
     <header>
         <div id="target"><img id="targetPicture" alt=""><div><small>Find the</small><b id="targetName" aria-live="polite"></b></div></div>
+        <div id="roomName"><b></b><small></small></div>
         <span id="round"></span>
+        <button class="icon-btn" id="hintButton"></button>
         <button class="icon-btn" id="soundButton"></button>
         <button class="icon-btn" id="quitButton" aria-label="Leave the game"></button>
     </header>
-    <div id="time"><div id="timeTrack"><div id="timeFill"></div></div><span id="timeText"></span></div>
+    <ul id="list" aria-label="Find these"></ul>
+    <div id="time"><div id="rooms" role="img"></div><div id="timeTrack"><div id="timeFill"></div></div><span id="timeText"></span></div>
     <canvas id="gameCanvas"></canvas>
 </div>
 
@@ -22,9 +25,10 @@
     <div class="panel" tabindex="-1">
         <img class="cover" src="../../shared/covers/hidden-object.svg" alt="">
         <h1>Hidden Object</h1>
-        <p>Look at the picture at the top, then tap the same thing in the attic. You have 20 seconds, and every round is faster.</p>
+        <p>Six rooms, from the attic to the garden. Tap everything on each room’s list before the clock runs out.</p>
         <p class="best" id="bestLine"></p>
         <button class="main" id="startGameButton">Play</button>
+        <button id="endlessButton">Endless rounds</button>
     </div>
 </div>
 
@@ -35,6 +39,29 @@
         <p class="best" id="foundTime"></p>
         <p id="foundNext"></p>
         <button class="main" id="nextRoundButton">Next round</button>
+    </div>
+</div>
+
+<div class="card" id="doorCard">
+    <div class="panel" tabindex="-1">
+        <h1 id="doorTitle"></h1>
+        <div class="rooms" id="doorRooms"></div>
+        <p class="best" id="doorNext"></p>
+        <p id="doorHint"></p>
+        <p>Pick one to take along:</p>
+        <div id="perks"></div>
+    </div>
+</div>
+
+<div class="card" id="houseCard">
+    <div class="panel" tabindex="-1">
+        <h1 id="houseTitle"></h1>
+        <div class="rooms" id="houseRooms"></div>
+        <p class="best" id="houseLine"></p>
+        <div class="shelf" id="houseThings"></div>
+        <p id="houseMore"></p>
+        <button class="main" id="houseAgain"></button>
+        <button id="houseMenu">Back to the start</button>
     </div>
 </div>
 

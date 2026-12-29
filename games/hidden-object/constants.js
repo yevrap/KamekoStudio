@@ -37,6 +37,10 @@ export const REVEAL_MS = 900;  // how long the found (or missed) object shows be
 export const FASTER_FROM = 5;  // the objects bounce off each other from this round
 export const BLINK_FROM = 10;  // and fade in and out from this one
 
+export const TAKEN_MS = 420;   // a found thing leaping out of the room
+export const HINT_MS = 2200;
+
+export const HOUSE_KEY = 'hiddenObject_house';
 export const BEST_KEY = 'hiddenObject_best';
 
 // A surprise nobody is told about: the same wrong object, poked this often, turns a somersault.

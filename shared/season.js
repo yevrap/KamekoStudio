@@ -30,8 +30,8 @@ const FIRST_DAY = Date.UTC(2026, 11, 28); // season 1 starts on this Monday, by 
 export const GOALS = {
   hiddenObject: [
     { sum: 'found', need: 12, text: 'Find 12 objects' },
-    { best: 'round', need: 6, text: 'Find 6 objects in one game' },
-    { sum: 'found', need: 20, text: 'Find 20 objects' }
+    { sum: 'house', need: 1, text: 'Clear the house' },
+    { sum: 'house', need: 3, text: 'Clear the house 3 times' }
   ],
   keypadQuest: [
     { sum: 'wave', need: 8, text: 'Clear 8 waves' },
