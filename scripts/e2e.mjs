@@ -2369,6 +2369,11 @@ await test('town: in VR the joystick is in your hand in the cellar, a swing hits
   await page.evaluate(() => { arcadeTown.cellar().arm(); arcadeTown.vr.hopTo({ x: 460, z: -5.4, aim: { x: 460, z: -12 } }); });
   await page.waitForFunction(() => arcadeTown.cellar().run().fighting, { timeout: 5000 });
   const life = () => page.evaluate(() => arcadeTown.cellar().run().foes[0].life);
+  // Nobody jumps down here, and the card says what the hand does instead.
+  await page.evaluate(() => { quest.controllers.right.updateButtonValue('a-button', 1); quest.controllers.right.position.set(0.1, 1.5, -0.4); });
+  await page.waitForFunction(() => arcadeTown.vr.labels().flat().some(line => line.join() === 'Swing,Hit'), { timeout: 5000 });
+  assert(!await page.evaluate(() => arcadeTown.vr.jumping() || arcadeTown.spot.up > 0), 'A jumps in the cellar');
+  await page.evaluate(() => quest.controllers.right.updateButtonValue('a-button', 0));
   // The creature waits right in front. The hand comes down on it, in this many steps.
   const swing = async steps => {
     await page.evaluate(() => { const { foes } = arcadeTown.cellar().run(), { x, z } = arcadeTown.spot; for (const f of foes) f.wait = 99; Object.assign(foes[0], { x: x + 0.2, z: z - 0.95, life: 2, struck: 0, push: { x: 0, z: 0 } }); });
@@ -2409,9 +2414,56 @@ await test('town: in VR you go into the Lab from the menu and open a prototype o
   await page.waitForFunction(() => arcadeTown.spot.x > 370, { timeout: 10000 });
   await page.evaluate(() => arcadeTown.openGame(arcadeTown.doors.find(d => d.game.slug === 'flow-glider').game));
   await page.waitForFunction(() => arcadeTown.screen(), { timeout: 10000 });
+  await page.waitForFunction(() => arcadeTown.screen().frame.contentDocument?.querySelector('#ks-back'), { timeout: 10000 });
   await sleep(1500);
-  await page.evaluate(() => arcadeTown.closeGame());
+  await page.evaluate(() => arcadeTown.screen().frame.contentDocument.querySelector('#ks-back').click());
   await page.waitForFunction(() => !arcadeTown.screen() && arcadeTown.spot.x > 370, { timeout: 8000 });
+});
+
+await test('town: in VR A jumps, a hand has a Jump button, and a controller you look at says what it does', async page => {
+  await wearHeadset(page);
+  await wearWings(page);
+  await noWings(page);
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#start .vr-button', { visible: true });
+  await page.evaluate(() => quest.position.set(0, 1.6, 0));
+  await page.click('#start .vr-button');
+  await page.waitForFunction(() => arcadeTown.state().inVR, { timeout: 5000 });
+  await sleep(500);
+  await page.evaluate(() => {
+    arcadeTown.vr.menu.press('close');
+    window.a = on => quest.controllers.right.updateButtonValue('a-button', on);
+    window.words = () => arcadeTown.vr.labels().map(card => card.map(line => line.join(': ')).join(', '));
+    window.choose = id => { arcadeTown.vr.menu.open(null, 'settings'); arcadeTown.vr.menu.press(id); arcadeTown.vr.menu.press('close'); };
+  });
+  const until = (test, what) => page.waitForFunction(test, { timeout: 15000 }).catch(async () => { throw new Error(what + ', at ' + await page.evaluate(() => JSON.stringify([arcadeTown.spot, words()]))); });
+  const jumped = async what => {
+    await until(() => arcadeTown.spot.up > 0.3, what);
+    await until(() => arcadeTown.spot.up === 0 && !arcadeTown.vr.jumping(), 'you did not come down');
+  };
+  await page.evaluate(() => a(1));
+  await jumped('A does not jump');
+  await sleep(500);
+  assert(await page.evaluate(() => arcadeTown.spot.up === 0), 'holding A jumped again, without wings');
+  await page.evaluate(() => a(0));
+  assert(!await page.evaluate(() => words().length), 'the cards show while you look ahead');
+  await page.evaluate(() => { quest.controllers.right.position.set(0.17, 1.32, -0.4); quest.controllers.left.position.set(-0.17, 1.32, -0.4); quest.quaternion.set(-0.2, 0, 0, 0.98); });
+  await until(() => words().length === 2 && words().some(w => /A: Jump, B: Menu/.test(w)) && words().some(w => /Walk.*X: Jump/.test(w)), 'the controllers do not say what they do');
+  // Off, and only hopping: no jump at all.
+  for (const id of ['jump off', 'lowMotion on']) {
+    await page.evaluate(id => { choose('defaults'); choose(id); }, id);
+    await until(() => words().length === 2 && !/Jump/.test(words()), 'the cards still say Jump after ' + id);
+    await page.evaluate(() => a(1));
+    await sleep(700);
+    assert(await page.evaluate(() => arcadeTown.spot.up === 0), 'you can jump after ' + id);
+    await page.evaluate(() => a(0));
+  }
+  await page.evaluate(() => { choose('defaults'); quest.primaryInputMode = 'hand'; });
+  await sleep(500);
+  assert(!await page.evaluate(() => words().length), 'bare hands have a card for buttons');
+  await page.evaluate(() => arcadeTown.vr.panel.press('jump'));
+  await jumped('the Jump button does nothing');
+  await page.evaluate(() => localStorage.removeItem('arcadeTown_moving'));
 });
 
 await test('town: in VR the wings lift you by a button, in blinks for hands and low motion, and set you down', async page => {
@@ -3105,18 +3157,6 @@ await test('back: in VR the page on the screen has one, and in a building there 
   const { areaAt } = await import('../shared/3d/town.js');
   const at = await page.evaluate(() => ({ ...arcadeTown.spot }));
   assert(areaAt(at.x, at.z) === 'town', 'still inside: ' + JSON.stringify(at));
-});
-
-await test('back: in VR a Lab game goes back to the Lab, and the Lab to the town', async page => {
-  const { press } = await playInVR(page, 'lab');
-  await press('a', 'Flow Glider');
-  await page.waitForFunction(() => gamePage().location.pathname.includes('flow-glider') && arcadeTown.screen().page(), { timeout: 8000 });
-  await sleep(500);
-  await press('#ks-back');
-  await page.waitForFunction(() => /drafts\/$/.test(gamePage().location.pathname) && arcadeTown.screen().page(), { timeout: 8000 });
-  await sleep(500);
-  await press('#ks-back');
-  await page.waitForFunction(() => !arcadeTown.screen(), { timeout: 5000 });
 });
 
 // ── Closing what is open: Esc, a tap outside, and Android's back gesture ─────────────────────

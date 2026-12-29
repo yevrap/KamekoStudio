@@ -1,6 +1,6 @@
 // What is on the town's handheld menu: places to go, settings and help. handheld.js draws it.
 import { REMINDERS, REMINDER_KEY } from '../stats.js';
-import { MOVING, DEFAULT_MOVING, isLowMotion, lowMotion } from './moving.js';
+import { MOVING, DEFAULT_MOVING, isLowMotion, lowMotion, canJump } from './moving.js';
 
 const GAMES_HELP = {
     controller: ['Games', 'Point at a game, pull the trigger, then press Play.'],
@@ -9,6 +9,11 @@ const GAMES_HELP = {
 const HOP_HELP = {
     controller: ['Hop', 'Point at the ground and pull the trigger.'],
     hand: ['Hop', 'Point at a place and pinch quickly to land on the ring.']
+};
+// With the jump on, and without.
+const UP_HELP = {
+    controller: [['Fly', 'With the golden wings on, hold A or X.'], ['Jump and fly', 'Press A or X. With the golden wings on, hold it to fly.']],
+    hand: [['Fly', 'With the golden wings on, touch Up below you.'], ['Jump and fly', 'Touch Jump below you. With the golden wings on, touch Up.']]
 };
 const TURN_HELP = {
     controller: 'Push a thumbstick left or right.',
@@ -29,7 +34,7 @@ const MOVE_HELP = {
     }
 };
 const MENU_HELP = {
-    controller: ['This menu', 'Press B or Y. Hold the grip to carry it.'],
+    controller: ['Menu and buttons', 'Press B or Y. Look at a controller to see its buttons.'],
     hand: ['This menu', 'Touch Menu below you. Pinch an empty part to carry it.']
 };
 
@@ -84,6 +89,7 @@ export function townTabs({ stats, arranged, wings, bag, places, go, moving, musi
                 [title, text.replace('{stick}', now.stick)],
                 ...walks ? [HOP_HELP[kind()]] : [],
                 ['Turn', TURN_HELP[hand && walks ? 'stick' : kind()]],
+                UP_HELP[kind()][Number(canJump(now))],
                 GAMES_HELP[kind()],
                 MENU_HELP[kind()]
             ] };

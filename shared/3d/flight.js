@@ -2,6 +2,11 @@
 // always come down where you can stand.
 import { HOUSES, TREES, FOUNTAIN, POND, BOARD, PRIZE_STALL, PLATFORMS, HALL, ROOF, canStand, floorUnder, inHall, START } from './town.js';
 
+// A jump, on a screen and in VR.
+export const GRAVITY = 18;                // softer than on Earth
+export const JUMP = 7;                    // meters a second: up 1.35, enough for one step of the climb
+export const BOUNCE = 9.6;                // off an awning, back up to the roof
+
 export const WINGS = 'skywings';          // on your back, in look.js
 export const CEILING = 13;                // meters up
 export const RISE = 4.5, SINK = 2, DRIFT = 3.5;     // meters a second: up, gliding down, and off to where you can land

@@ -22,7 +22,7 @@ import { LAB } from '../lab.js';
 import { makeWonders } from './wonders.js';
 import { isMuted, setMuted, golden, jump as jumpSound, bounce as bounceSound } from './sfx.js';
 import { found } from '../finds.js';
-import { fly, WINGS } from './flight.js';
+import { fly, WINGS, GRAVITY, JUMP, BOUNCE } from './flight.js';
 import { canMove, usual, isUsual, swapped, loadSpots, saveSpots } from './arrange.js';
 import { isLowMotion } from './moving.js';
 import { createMaps, makeBoard } from './map.js';
@@ -34,9 +34,6 @@ import { playedAt } from '../stats.js';
 import { vrSupported, inHeadset } from '../vr/actions.js';
 
 const SPEED = 4.5;             // meters a second
-const GRAVITY = 18;            // softer than on Earth
-const JUMP = 7;                // meters a second: up 1.35, enough for one step of the climb
-const BOUNCE = 9.6;            // off an awning, back up to the roof
 const LATE = 0.12;             // seconds a jump may come too early, or after you left the edge
 const STICK_REACH = 50;       // pixels
 const STUCK_AFTER = 1.5, STUCK_WITHIN = 0.6, STUCK_OFFER = 6;     // seconds you push without getting this many meters away, and how long help stays
@@ -666,6 +663,7 @@ function run() {
         },
         onPlay: () => door && openGame(door.game),
         winged: () => winged(),
+        fights: () => below && (cellar.run().armed ? 'armed' : 'unarmed'),
         wings: { has: () => hasWings, isOn: () => winged(), set: on => putWings(on) },
         onMove: () => carrying ? putDown() : door && door.cabinet ? pickUpGame() : putWings(true),
         arranged: { isUsual: () => isUsual(spots), reset: putAllBack },
