@@ -96,6 +96,8 @@ test('the cards beside the controllers say what each button does now', () => {
   assert.equal(says({ flies: true, jumps: false }).A, 'Hold to fly');
   assert.equal(says({ flying: true }).A, 'Hold to go up');
   assert.equal(says({ jumps: false }).A, undefined);
+  assert.equal(says({ fights: true }).Swing, 'Hit');
+  assert.equal(says({ side: 'left', fights: true }).Swing, undefined);
   assert.equal(says({ side: 'left', moving: lowMotion(DEFAULT_MOVING, true), jumps: false }).Stick, 'Turn');
 });
 

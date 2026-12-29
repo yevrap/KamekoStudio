@@ -34,8 +34,8 @@ const EYES = 1.55;            // how high your eyes are lifted when you play sit
 // Dark edges: how far from the middle of your view they begin and are black, in radians.
 const EDGES = { some: [0.62, 0.95], strong: [0.36, 0.62] };
 
-// inView(from): what you can point at from there. shortcuts: () => the places on the menu, and travel(id) takes you to one. standUp leaves the table. onOutside: out of the building, to the square. mayJump(): false where A does something else. onTouch(hand, tip): true when that hand has just touched something.
-export function createVR({ renderer, scene, camera, rig, music, stats, inView, places, placeOf, exact, shortcuts, travel: goThere, standUp, onPlay, onMove, winged, wings, arranged, bag, onOutside, onSign, onPlace, onTouch, mayJump = () => true }) {
+// inView(from): what you can point at from there. shortcuts: () => the places on the menu, and travel(id) takes you to one. standUp leaves the table. onOutside: out of the building, to the square. fights(): you are where you swing the giant joystick, and don't jump. onTouch(hand, tip): true when that hand has just touched something.
+export function createVR({ renderer, scene, camera, rig, music, stats, inView, places, placeOf, exact, shortcuts, travel: goThere, standUp, onPlay, onMove, winged, wings, arranged, bag, onOutside, onSign, onPlace, onTouch, fights = () => false }) {
     const xr = renderer.xr;
     xr.enabled = true;
     xr.setReferenceSpaceType('local-floor');
@@ -442,7 +442,7 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
     // ─── Jumping ────────────────────────────────────────────────────────────
     // The same jump as on a screen, but nothing bounces you unless you jump: in a headset only
     // your own button may throw you about.
-    const jumps = () => canJump(moving) && mayJump();
+    const jumps = () => canJump(moving) && !fights();
 
     function jump() {
         if (table || flying || rise !== null || blink && blink.act || !jumps()) return;
@@ -693,7 +693,7 @@ export function createVR({ renderer, scene, camera, rig, music, stats, inView, p
     function drawLabels() {
         const held = hands.map(({ input, pointer, aim }) => input && !input.hand && !table && !aim && !menu.holds(pointer) ? {
             at: pointer.position,
-            lines: labelsFor({ side: input.handedness, alone: hands.filter(h => h.input).length === 1, moving, uses: !flying && panel.canPlay(), jumps: jumps(), flies: canFly(), flying })
+            lines: labelsFor({ side: input.handedness, alone: hands.filter(h => h.input).length === 1, moving, uses: !flying && panel.canPlay(), jumps: jumps(), flies: canFly(), flying, fights: fights() })
         } : null);
         labels.update(held, head.local, head.turn);
     }

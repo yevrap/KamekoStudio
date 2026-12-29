@@ -5,12 +5,13 @@ import { board, rounded, PIXELS, FONT } from '../vr/menu.js';
 import { readSticks } from './moving.js';
 
 const LOOKING = 0.42;         // radians from the middle of your view that still count as looking at it
-const LINE = 0.034, EDGE = 0.012, WIDTH = 0.29, KEY = 0.062, LINES = 4;
+const LINE = 0.034, EDGE = 0.012, WIDTH = 0.29, KEY = 0.062, LINES = 5;
 
 // side: 'left' or 'right'. alone: the only controller. moving: the choices in moving.js.
 // uses: A works what you stand at. jumps, flies: you could now. flying: you are in the air.
+// fights: the hand that doesn't walk you swings the giant joystick.
 // Returns [[button, words]], from top to bottom.
-export function labelsFor({ side, alone, moving, uses, jumps, flies, flying }) {
+export function labelsFor({ side, alone, moving, uses, jumps, flies, flying, fights = false }) {
     const [a, b] = side === 'left' ? ['X', 'Y'] : ['A', 'B'];
     const { ahead } = readSticks([{ hand: side, x: 0, y: -1 }, ...alone ? [] : [{ hand: side === 'left' ? 'right' : 'left', x: 0, y: 0 }]], moving);
     const blinks = moving.move === 'hop';
@@ -20,7 +21,8 @@ export function labelsFor({ side, alone, moving, uses, jumps, flies, flying }) {
         ['Stick', ahead ? (alone ? 'Walk and turn' : 'Walk, press to run') : 'Turn'],
         ['Trigger', flying ? 'Land there' : moving.move === 'point' ? 'Walk there' : 'Hop there'],
         ...up ? [[a, up]] : [],
-        [b, 'Menu']
+        [b, 'Menu'],
+        ...fights && (!ahead || alone) ? [['Swing', 'Hit']] : []
     ];
 }
 
