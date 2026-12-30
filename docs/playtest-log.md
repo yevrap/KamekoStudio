@@ -8,6 +8,10 @@
 
 ## Log
 
+2026-12-30 — [Drop & Merge](games/drop-merge/README.md) (arcade) — iterate — **Yev's own read:** "there is a line that previews where the ball will drop. But it being static feels somewhat boring. What can we do to make this game more fun and interesting", then of three ideas: "I like the different jars idea. Maybe balls that not only drop but have some effects".
+
+2026-12-30 — [Line Up](games/line-up/README.md) (arcade) — iterate — **Yev's own read:** "When I play it seems to pop squares I didn't pop. Is that like a bonus or something? It seems somewhat random but does add a fun combo effect but I'd like it to make sense". Kept the combos; each extra pop now shows where it comes from.
+
 2026-12-30 — [Maze Warden](games/maze-warden/README.md) (arcade) — iterate — **Yev's own read:** "I find myself getting a lot of gold with no place to use it after upgrading all the towers and haven't gotten any of the purple star upgrade tokens when playing. I got to level 44", and "I also keep accidentally selling towers because it's in the same place as starting the next level ... I think sell should be a two click operation or something like that". Became p2-66 the same day.
 
 2026-12-29 — [Arcade Town](games/music-town/README.md), the dungeon (on an iPhone) — iterate — **Yev's own read:** "it zoomed in. Probably from me clicking the attacks button. It was hard to hit reliably ... The chest was not shown ... the walls glimmer ... Switching from vertical and horizontal it distorts the view. There is no way to know the dungeon is over and when I go back to the beginning room, it shows a bunch of dialogue that doesn't make sense". Became p1-104.

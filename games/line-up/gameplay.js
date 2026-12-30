@@ -7,7 +7,14 @@ import { BAR } from '../../shared/puzzle/bar.js';
 
 const SWAP = 0.16, HINT_AFTER = 5, HINT_FOR = 8;
 const POKES = 3, WAVE = 1.4;
-export const CLEAR = 0.2;
+export const CLEAR = 0.2, BEAM = 0.55;
+const LONGER = 0.14;                  // a line or a whole kind takes a little more time to go
+const TELL = 3;                       // how often each reason is said in words
+const REASONS = {
+    five: 'Five in a row clears every one of that shape.',
+    four: 'Four in a row clears the whole line.',
+    fly: 'Spare shapes fly to the nearest square.'
+};
 const at = i => ({ x: i % COLS + 0.5, y: Math.floor(i / COLS) + 0.5 });
 
 export function createGame(fx) {
@@ -17,7 +24,9 @@ export function createGame(fx) {
         shown: [], total: 1,  // the squares as drawn, and the pops the whole level takes
         phase: 'idle',        // idle, swap, back, clear, fall, done
         clock: 0, swap: null, clearing: [], chain: 0,
-        sparks: [],           // on its way to pop a square: { from, to, t, bend }
+        sparks: [],           // shapes on their way to pop a square: { from, to, kind, t, bend }
+        beams: [],            // what a four or a five reaches: { x0, y0, x1, y1, kind, left }
+        why: '', told: {},    // why the last swap popped more than you matched, and how often it was said
         wave: null,           // the shapes waving back: { kind, from, left }
         picked: -1, cursor: -1, tip: null, idle: 0, moves: 0,
         restartHint: 'The same level, with new shapes',
@@ -43,7 +52,7 @@ export function createGame(fx) {
         g.total = popsLeft(starts);
         g.shown = [...g.squares];
         g.phase = saved ? 'idle' : 'fall';
-        g.sparks = []; g.clearing = []; g.picked = -1; g.tip = null; g.swap = null; g.idle = 0; g.chain = 0;
+        g.sparks = []; g.beams = []; g.why = ''; g.clearing = []; g.picked = -1; g.tip = null; g.swap = null; g.idle = 0; g.chain = 0;
         press = null;
         fx.list = [];
         if (saved && allGone(g.squares)) finish();
@@ -51,7 +60,7 @@ export function createGame(fx) {
     }
 
     function trySwap(a, b) {
-        g.picked = -1; g.idle = 0; g.tip = null; g.wave = null;
+        g.picked = -1; g.idle = 0; g.tip = null; g.wave = null; g.why = '';
         poked.i = -1;
         g.swap = { a, b, good: findRuns(swapped(g.board, a, b)).length > 0 };
         g.phase = 'swap'; g.clock = 0;
@@ -66,16 +75,35 @@ export function createGame(fx) {
         const { popped, sparks } = popSquares(g.squares, g.clearing);
         for (const i of popped) fx.burst(at(i).x, at(i).y, 'bright', 2);
         for (const i of g.clearing) fx.burst(at(i).x, at(i).y, g.board[i], 3);
-        sparks.forEach((s, k) => g.sparks.push({ ...s, t: -k * 0.05, bend: (Math.random() - 0.5) * 3 }));
-        if (g.chain > 2) {
+        // They leave as the shapes go, one after the other.
+        sparks.forEach((s, k) => g.sparks.push({ ...s, kind: g.board[s.from], t: -0.2 - k * 0.09, bend: k % 2 ? 0.5 : -0.5 }));
+        reach(runs);
+        explain(runs.some(r => r.cells.length > 4) ? 'five' : runs.some(r => r.cells.length === 4) ? 'four' : sparks.length ? 'fly' : '');
+        if (g.chain > 1) {
             const { x, y } = at(g.clearing[Math.floor(g.clearing.length / 2)]);
-            fx.word(`Chain of ${g.chain}!`, x, y);
+            fx.word(`Chain ×${g.chain}`, x, y);
         }
         g.phase = 'clear'; g.clock = 0;
         // The count goes down with every match, not only at the end of a chain.
         g.onChange();
         return true;
     }
+
+    // Four in a line reach along it, five reach every one of their kind.
+    function reach(runs) {
+        for (const { kind, cells, row } of runs) {
+            const a = at(cells[0]), mid = at(cells[Math.floor(cells.length / 2)]);
+            if (cells.length === 4) g.beams.push({ x0: row ? 0 : a.x, y0: row ? a.y : 0, x1: row ? COLS : a.x, y1: row ? a.y : ROWS, kind, left: 1 });
+            else if (cells.length > 4) g.board.forEach((k, i) => { if (k === kind && !cells.includes(i)) g.beams.push({ x0: mid.x, y0: mid.y, x1: at(i).x, y1: at(i).y, kind, left: 1 }); });
+        }
+    }
+    // One reason a swap, a few times ever. After that the board says it alone.
+    function explain(reason) {
+        if (!reason || g.why || (g.told[reason] || 0) >= TELL) return;
+        g.told[reason] = (g.told[reason] || 0) + 1;
+        g.why = REASONS[reason];
+    }
+    g.clearFor = () => CLEAR + (g.beams.length ? LONGER : 0);
 
     function settle() {
         if (clearRuns()) return;
@@ -119,7 +147,7 @@ export function createGame(fx) {
                     clearRuns();
                 }
             }
-        } else if (g.phase === 'clear' && g.clock > CLEAR) {
+        } else if (g.phase === 'clear' && g.clock > g.clearFor()) {
             const { board, falls } = refill(g.board, g.clearing);
             g.board = board;
             tiles.forEach((t, i) => { t.dx = 0; t.dy = -falls[i]; t.v = 0; });
@@ -132,7 +160,8 @@ export function createGame(fx) {
                 t.v += 46 * dt; t.dy += t.v * dt;
                 if (t.dy >= 0) { t.dy = 0; t.v = 0; t.land = 0.18; } else moving = true;
             }
-            if (!moving) settle();
+            // The last shapes on their way land before the level is done.
+            if (!moving && !(g.sparks.length && allGone(g.squares))) settle();
         } else if (g.phase === 'idle') {
             g.idle += dt;
             if (g.idle > HINT_AFTER && !g.tip && g.picked < 0) g.tip = findMove(g.board);
@@ -142,16 +171,18 @@ export function createGame(fx) {
         for (const t of g.tiles) t.land = Math.max(0, t.land - dt);
         for (const s of g.sparks) {
             s.t += dt / 0.75;
-            if (s.t >= 1) fx.burst(at(s.to).x, at(s.to).y, 'bright', 3);
+            if (s.t >= 1) fx.burst(at(s.to).x, at(s.to).y, s.kind, 4);
         }
         g.sparks = g.sparks.filter(s => s.t < 1);
+        for (const b of g.beams) b.left -= dt / BEAM;
+        g.beams = g.beams.filter(b => b.left > 0);
         // A square pops once the spark sent to it has landed.
         const now = [...g.squares];
         for (const s of g.sparks) now[s.to]--;
         g.shown = g.shown.map((v, i) => Math.min(now[i], v + dt * 4.5));
     };
     // Whether anything on the board is moving.
-    g.busy = () => (g.phase === 'done' ? g.clock < 3 : g.phase !== 'idle' || Math.abs(g.idle) < 1 || !!g.tip) || g.sparks.length > 0 || g.shown.some((v, i) => v < g.squares[i]) || !!g.wave;
+    g.busy = () => (g.phase === 'done' ? g.clock < 3 : g.phase !== 'idle' || Math.abs(g.idle) < 1 || !!g.tip) || g.sparks.length > 0 || g.beams.length > 0 || g.shown.some((v, i) => v < g.squares[i]) || !!g.wave;
 
     const placeOf = p => {
         const c = Math.floor(p.x), r = Math.floor(p.y);
@@ -222,6 +253,7 @@ export function createGame(fx) {
     };
     g.load = (saved, records) => {
         g.moves = saved?.moves || 0;
+        g.told = { ...saved?.told };
         const reached = (records?.lineUp_level || 1) - 1, level = Math.max(saved?.level || 0, reached);
         const good = saved?.level === level && saved?.board?.length === COLS * ROWS && saved.squares?.length === COLS * ROWS;
         g.startWeek();
@@ -233,7 +265,7 @@ export function createGame(fx) {
         g.greet();
         g.onChange();
     };
-    g.save = () => ({ level: g.level, board: g.board, squares: g.squares, moves: g.moves, week: g.week });
+    g.save = () => ({ level: g.level, board: g.board, squares: g.squares, moves: g.moves, week: g.week, told: g.told });
     g.records = () => ({ lineUp_level: g.level + 1 });
     g.restart = () => begin(g.level);
     g.goNext = () => {
@@ -248,6 +280,7 @@ export function createGame(fx) {
     g.next = () => (g.phase === 'done' ? 'Next level' : '');
     g.hint = () => {
         if (g.greeting) return g.greeting;
+        if (g.why) return g.why;
         const left = popsLeft(g.squares);
         if (left === g.total) return g.squares.includes(DOUBLE) ? 'Pop every square. The ones with a frame take two pops.' : 'Line up three of the same to pop the squares under them.';
         return `Pop every square · ${left} to go`;

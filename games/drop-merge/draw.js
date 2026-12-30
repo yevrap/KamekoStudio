@@ -1,4 +1,4 @@
-import { JAR, RADII, BIGGEST } from './rules.js';
+import { JAR, BIGGEST, isRare, sizeOf, lowest, pegOf } from './rules.js';
 import { HEADROOM } from './gameplay.js';
 import { drawGoal } from '../../shared/puzzle/bar.js';
 import { colorOf } from '../../shared/puzzle/palette.js';
@@ -17,11 +17,55 @@ export function mark(ctx, level, r) {
     ctx.closePath();
     if (level) ctx.stroke(); else ctx.fill();
 }
+// The rare ones look like what they do: every color, a weight with an arrow down, a burst.
+const RARE_TONES = { wild: 'bright', heavy: 'quiet', pop: 'star' };
+export const toneOf = kind => RARE_TONES[kind] ?? kind;
+const rare = {
+    wild(ctx, palette, r) {
+        for (let i = 0; i < 6; i++) {
+            ctx.fillStyle = palette.tones[[0, 4, 1, 5, 2, 3][i]];
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.arc(0, 0, r - 0.8, i * Math.PI / 3, (i + 1) * Math.PI / 3 + 0.02);
+            ctx.fill();
+        }
+        ctx.fillStyle = palette.bright;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.34, 0, 7);
+        ctx.fill();
+    },
+    heavy(ctx, palette, r) {
+        ctx.fillStyle = palette.quiet;
+        ctx.beginPath();
+        ctx.arc(0, 0, r - 0.8, 0, 7);
+        ctx.fill();
+        ctx.strokeStyle = palette.bright;
+        ctx.lineWidth = r * 0.15;
+        ctx.lineJoin = ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (const y of [-0.34, 0.06]) { ctx.moveTo(-r * 0.36, y * r); ctx.lineTo(0, (y + 0.34) * r); ctx.lineTo(r * 0.36, y * r); }
+        ctx.stroke();
+    },
+    pop(ctx, palette, r) {
+        ctx.fillStyle = palette.star;
+        ctx.beginPath();
+        for (let i = 0; i < 20; i++) {
+            const a = i * Math.PI / 10, far = i % 2 ? r * 0.72 : r + 1;
+            ctx.lineTo(Math.cos(a) * far, Math.sin(a) * far);
+        }
+        ctx.fill();
+        ctx.fillStyle = palette.mark;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.3, 0, 7);
+        ctx.fill();
+    }
+};
 function piece(ctx, palette, level, x, y, r, turn = 0, alpha = 1) {
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.translate(x, y);
-    ctx.rotate(turn);
+    ctx.rotate(level === 'heavy' ? 0 : turn);
+    if (isRare(level)) { rare[level](ctx, palette, r); ctx.restore(); return; }
     ctx.fillStyle = colorOf(palette, level);
     ctx.beginPath();
     ctx.arc(0, 0, r - 0.8, 0, 7);
@@ -41,6 +85,46 @@ export const pulse = p => (p.level === BIGGEST ? 1 + Math.sin(p.fuse * 22) * 0.0
 
 export const PROGRESS = { x0: 0, x1: JAR.w, y: 12 - HEADROOM, r: 5 };
 
+// The way down in the circle's own color, running towards where it lands: a faint copy of it
+// there, and a ring around each one it would join or pop.
+function aim(ctx, g, palette) {
+    const { x, y, r, ready } = g.target();
+    ctx.save();
+    ctx.fillStyle = ctx.strokeStyle = colorOf(palette, toneOf(g.held));
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 4;
+    ctx.globalAlpha = 0.75 * ready;
+    if (y - r > 4) {
+        ctx.setLineDash([0.1, 13]);
+        ctx.lineDashOffset = -g.flow;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, y - r - 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+    }
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(x, y, r - 1.5, 0, 7);
+    ctx.stroke();
+    ctx.globalAlpha = 0.16 * ready;
+    ctx.fill();
+    ctx.restore();
+}
+function matched(ctx, g, palette) {
+    const { ready, hits } = g.target();
+    ctx.save();
+    ctx.globalAlpha = ready;
+    ctx.strokeStyle = palette.bright;
+    ctx.lineWidth = 4;
+    for (const p of hits) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * g.beat() + 1, 0, 7);
+        ctx.stroke();
+    }
+    ctx.restore();
+}
+
 export function draw(ctx, g, palette, size) {
     drawGoal(ctx, palette, PROGRESS, g.progress(), 20, size, { left: g.goalLeft(), wide: 1.1, picture: () => goalPiece(ctx, palette, g.goal.kind) });
     ctx.fillStyle = palette.board;
@@ -49,30 +133,33 @@ export function draw(ctx, g, palette, size) {
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(-5, -5);
-    ctx.lineTo(-5, JAR.h - 14);
-    ctx.arcTo(-5, JAR.h + 5, 14, JAR.h + 5, 19);
-    ctx.lineTo(JAR.w - 14, JAR.h + 5);
-    ctx.arcTo(JAR.w + 5, JAR.h + 5, JAR.w + 5, JAR.h - 14, 19);
+    // The floor, whatever its shape, with rounded corners.
+    for (let x = -5; x <= JAR.w + 5; x += x < 14 || x >= JAR.w - 14 ? 1 : 6) {
+        const side = Math.max(0, 14 - x, x - JAR.w + 14);
+        const corner = JAR.h - 14 + Math.sqrt(19 * 19 - side * side);
+        ctx.lineTo(x, Math.min(corner, lowest(g.jar, x) + 5));
+    }
     ctx.lineTo(JAR.w + 5, -5);
     ctx.fill();
     ctx.stroke();
+    const peg = pegOf(g.jar);
+    if (peg) {
+        ctx.fillStyle = palette.wall;
+        ctx.beginPath();
+        ctx.arc(peg.x, peg.y, peg.r, 0, 7);
+        ctx.fill();
+    }
 
     if (!g.leaving.length) {
         const { x, y, ready } = g.inHand();
-        ctx.strokeStyle = palette.wall;
-        ctx.lineWidth = 2;
-        ctx.setLineDash([3, 10]);
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, JAR.h);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        piece(ctx, palette, g.held, x, y, RADII[g.held] * (0.5 + ready * 0.5), 0, 0.3 + ready * 0.7);
+        aim(ctx, g, palette);
+        piece(ctx, palette, g.held, x, y, sizeOf(g.held) * (0.5 + ready * 0.5), 0, 0.3 + ready * 0.7);
     }
     // What comes next, on the side the piece in hand isn't.
     const left = g.aim > JAR.w * 0.6;
     g.queue.forEach((level, i) => piece(ctx, palette, level, left ? 14 + i * 32 : JAR.w - 14 - i * 32, 42 - HEADROOM, 13, 0, i ? 0.55 : 0.95));
 
     for (const p of g.jar.pieces) piece(ctx, palette, p.level, p.x, p.y - g.lifted(p), p.r * pulse(p), p.level === BIGGEST ? 0 : p.turn);
+    if (!g.leaving.length) matched(ctx, g, palette);
     for (const p of g.leaving) piece(ctx, palette, p.level, p.x, p.y, p.r, p.turn);
 }

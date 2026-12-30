@@ -1,9 +1,9 @@
 // Drop & Merge's jar in VR, with round pieces. shared/3d/puzzle-room.js puts it in front of you
 // and passes on your hands. Places are in the jar's own units, as in gameplay.js.
 import * as THREE from '../../shared/vendor/three-r185/three.module.min.js';
-import { JAR, RADII, BIGGEST } from './rules.js';
+import { JAR, BIGGEST, sizeOf, lowest, pegOf } from './rules.js';
 import { HEADROOM } from './gameplay.js';
-import { PROGRESS, pulse } from './draw.js';
+import { PROGRESS, pulse, toneOf } from './draw.js';
 import { colorOf } from '../../shared/puzzle/palette.js';
 import { buildBar } from '../../shared/puzzle/bar.js';
 import * as solids from '../../shared/3d/solids.js';
@@ -14,7 +14,7 @@ export const front = 0.1;                 // meters the jar stands out towards y
 export const area = { x0: -5, y0: -HEADROOM, x1: JAR.w + 5, y1: JAR.h + 5 };
 
 const { many } = solids;
-const DEEP = 90, WALL = 8;
+const DEEP = 90, WALL = 8, STEPS = 30;
 
 // The mark on the front of each piece, as on the flat page: a dot, a ring, then a shape
 // with one more corner each time. The biggest has none.
@@ -23,36 +23,61 @@ const marks = level => (level ? new THREE.TorusGeometry(0.36, 0.045, 6, level < 
 export function build(group, palette) {
     const balls = many(new THREE.SphereGeometry(1, 40, 28), 260);
     const signs = Array.from({ length: BIGGEST }, (_, level) => many(marks(level), 120, { flat: true }));
-    const dots = many(new THREE.SphereGeometry(2, 8, 6), 40, { flat: true });
+    const dots = many(new THREE.SphereGeometry(2.4, 8, 6), 40, { flat: true });
+    const rings = many(new THREE.TorusGeometry(1, 0.05, 8, 48), 16, { flat: true });
+    // What tells the rare ones apart: beads of every color, two arrows down, and spikes.
+    const beads = many(new THREE.SphereGeometry(1, 16, 12), 60, { flat: true });
+    const arrows = many(new THREE.ConeGeometry(0.4, 0.36, 3).rotateX(Math.PI).scale(1, 1, 0.3), 12, { flat: true });
+    const spikes = many(new THREE.ConeGeometry(0.2, 0.42, 8), 80);
     const box = new THREE.BoxGeometry(1, 1, 1);
-    const jar = many(box, 4), panes = many(box, 2, { flat: true, opacity: 0.55 });
-    const all = [balls, dots, jar, panes, ...signs];
+    const jar = many(box, 3), floor = many(box, STEPS), peg = many(new THREE.CylinderGeometry(1, 1, DEEP * 2, 40).rotateX(Math.PI / 2), 1), panes = many(box, 2, { flat: true, opacity: 0.55 });
+    const moving = [balls, dots, rings, beads, arrows, spikes, floor, peg, ...signs];
+    const all = [...moving, jar, panes];
     group.add(...all.map(m => m.mesh));
     const bar = buildBar(solids, group, palette, PROGRESS);
 
     // Glass behind, and an open front, so a hand can reach over the rim.
     panes.add({ x: JAR.w / 2, y: JAR.h / 2, z: -DEEP, wide: JAR.w, tall: JAR.h, deep: 2, tone: palette.board });
     for (const x of [-WALL / 2, JAR.w + WALL / 2]) jar.add({ x, y: JAR.h / 2, z: 0, wide: WALL, tall: JAR.h + WALL * 2, deep: DEEP * 2, tone: palette.wall });
-    jar.add({ x: JAR.w / 2, y: JAR.h + WALL / 2, z: 0, wide: JAR.w, tall: WALL, deep: DEEP * 2, tone: palette.wall });
     jar.done();
     panes.done();
 
     const ball = (level, x, y, r, turn = 0, z = 0) => {
-        balls.add({ x, y, z, k: r - 0.6, tone: colorOf(palette, level) });
+        const spiky = level === 'pop';
+        balls.add({ x, y, z, k: (r - 0.6) * (spiky ? 0.8 : 1), tone: colorOf(palette, toneOf(level)) });
+        if (level === 'wild') for (let i = 0; i < 6; i++) {
+            const a = turn + i * Math.PI / 3;
+            beads.add({ x: x + Math.cos(a) * r * 0.58, y: y + Math.sin(a) * r * 0.58, z: z + r * 0.72, k: r * 0.25, tone: palette.tones[[0, 4, 1, 5, 2, 3][i]] });
+        }
+        if (level === 'heavy') for (const down of [-0.24, 0.2]) arrows.add({ x, y: y + down * r, z: z + r * 0.98, k: r, tone: palette.bright });
+        if (spiky) for (let i = 0; i < 10; i++) {
+            const a = turn + i * Math.PI / 5;
+            spikes.add({ x: x + Math.sin(a) * r * 0.86, y: y - Math.cos(a) * r * 0.86, z, k: r, turn: a, tone: palette.star });
+        }
         if (level < BIGGEST) signs[level].add({ x, y, z: z + r * 0.92, k: r, turn, tone: palette.ground });
     };
     return function show(g) {
-        [balls, dots, ...signs].forEach(m => m.reset());
+        moving.forEach(m => m.reset());
+        // The floor in short planks, so it can take any shape.
+        for (let i = 0; i < STEPS; i++) {
+            const wide = JAR.w / STEPS, x = i * wide, a = lowest(g.jar, x), b = lowest(g.jar, x + wide), turn = Math.atan2(b - a, wide);
+            floor.add({ x: x + wide / 2, y: (a + b) / 2 + WALL / 2 / Math.cos(turn), wide: Math.hypot(wide, b - a) + 1, tall: WALL, deep: DEEP * 2, turn, tone: palette.wall });
+        }
+        const post = pegOf(g.jar);
+        if (post) peg.add({ ...post, z: 0, k: post.r, deep: 1, tone: palette.wall });
         bar(g.progress());
         if (!g.leaving.length) {
             const { x, y, ready } = g.inHand();
-            for (let i = 0; i < 26; i++) dots.add({ x, y: 10 + i * 19, tone: palette.wall });
-            ball(g.held, x, y, RADII[g.held] * (0.35 + ready * 0.65));
+            const to = g.target(), tone = colorOf(palette, toneOf(g.held));
+            for (let at = g.flow % 19; at < to.y - to.r; at += 19) dots.add({ x, y: at, tone });
+            rings.add({ x, y: to.y, k: to.r - 1, tone });
+            for (const p of to.hits) rings.add({ x: p.x, y: p.y, z: p.r * 0.6, k: p.r * g.beat(), tone: palette.bright });
+            ball(g.held, x, y, sizeOf(g.held) * (0.35 + ready * 0.65));
         }
         const left = g.aim > JAR.w * 0.6;
         g.queue.forEach((level, i) => ball(level, left ? 14 + i * 34 : JAR.w - 14 - i * 34, 40 - HEADROOM, i ? 10 : 14));
         for (const p of g.jar.pieces) ball(p.level, p.x, p.y - g.lifted(p), p.r * pulse(p), p.turn);
         for (const p of g.leaving) ball(p.level, p.x, p.y, p.r, p.turn);
-        [balls, dots, ...signs].forEach(m => m.done());
+        moving.forEach(m => m.done());
     };
 }

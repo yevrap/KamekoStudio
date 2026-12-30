@@ -124,9 +124,9 @@ export function cellsToClear(board, runs) {
     return [...out];
 }
 
-// Each cleared tile pops the square under it. Where there is none (any more), a spark flies off
-// and pops one somewhere else, so no match is ever wasted.
-export function popSquares(squares, cells, random = Math.random) {
+// Each cleared tile pops the square under it. Where there is none (any more), the shape flies to
+// the nearest square left and pops that, so no match is ever wasted.
+export function popSquares(squares, cells) {
     const popped = [], sparks = [];
     const spare = [];
     for (const i of cells) {
@@ -135,7 +135,8 @@ export function popSquares(squares, cells, random = Math.random) {
     for (const from of spare) {
         const open = squares.map((b, i) => i).filter(i => squares[i] >= 0 && squares[i] < FULL);
         if (!open.length) break;
-        const to = open[Math.floor(random() * open.length)];
+        const far = i => Math.hypot(i % COLS - from % COLS, Math.floor(i / COLS) - Math.floor(from / COLS));
+        const to = open.reduce((best, i) => (far(i) < far(best) ? i : best));
         squares[to]++;
         sparks.push({ from, to });
     }

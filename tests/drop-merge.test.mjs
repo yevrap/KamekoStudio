@@ -1,7 +1,7 @@
 // Drop & Merge (games/drop-merge): joining, the biggest piece, a full jar, and saving.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { JAR, RADII, BIGGEST, newJar, addPiece, stepJar, pickPiece } from '../games/drop-merge/rules.js';
+import { JAR, RADII, BIGGEST, newJar, addPiece, stepJar, pickPiece, pickNext, jarFor, lowest, dropPiece, touched, isRare, PEG } from '../games/drop-merge/rules.js';
 import { createGame } from '../games/drop-merge/gameplay.js';
 import { createEffects } from '../shared/puzzle/effects.js';
 
@@ -144,4 +144,133 @@ test('two grown into the biggest at once count as two, in one report', () => {
     play(g, 1.2);
     assert.deepEqual([g.total, reports], [2, [2]]);
   } finally { delete globalThis.KamekoSeason; }
+});
+
+test('the aim shows where a circle really lands, and the one it would join', () => {
+  const g = start();
+  g.held = 1;
+  g.press({ x: 200, y: 0 });
+  assert.deepEqual([g.target().y, g.target().hits], [JAR.h - RADII[1], []]);
+  const under = addPiece(g.jar, 1, 180, JAR.h - RADII[1]);
+  play(g, 1);
+  const to = g.target();
+  assert.deepEqual(to.hits, [under]);
+  assert.ok(Math.abs(Math.hypot(to.x - under.x, to.y - under.y) - 2 * RADII[1]) < 0.5);
+  g.held = 2;
+  assert.deepEqual(g.target().hits, []);
+  // Dropped, that is where it touches.
+  const { y } = g.target();
+  g.lift({ x: 200, y: 0 });
+  const p = g.jar.pieces[1];
+  for (let i = 0; i < 90 && Math.hypot(p.x - under.x, p.y - under.y) > p.r + under.r + 0.5; i++) g.update(1 / 60);
+  assert.ok(Math.abs(p.y - y) < 12, `${p.y} is not near ${y}`);
+});
+
+test('nothing moves in a game nobody touches', () => {
+  const g = start();
+  assert.ok(g.busy());
+  play(g, 8);
+  assert.equal(g.busy(), false);
+  g.move({ x: 100, y: 0 });
+  assert.ok(g.busy());
+});
+
+const SHAPES = ['plain', 'bowl', 'peg', 'slope'];
+test('every week has all four jars, and starts with the straight one', () => {
+  for (let week = 0; week < 9; week++) {
+    const jars = [0, 1, 2, 3, 4, 5, 6].map(n => jarFor(week, n));
+    assert.deepEqual([jars[0], jars[4]], ['plain', 'plain']);
+    assert.deepEqual(new Set(jars), new Set(SHAPES));
+  }
+});
+
+test('in every jar the pile stays inside, comes to rest, and so it does while the jar changes shape', () => {
+  for (const from of SHAPES) for (const to of SHAPES) {
+    const jar = newJar({ shape: from, want: from });
+    const inside = () => jar.pieces.forEach(p => {
+      assert.ok(p.x >= p.r - 1 && p.x <= JAR.w - p.r + 1 && p.y - lowest(jar, p.x, p.r) < 3, `${from} to ${to}`);
+    });
+    for (let i = 0; i < 24; i++) { dropPiece(jar, i % 5, 40 + i * 83 % 280); step(jar, 0.4); inside(); }
+    jar.want = to;
+    for (let i = 0; i < 240; i++) { stepJar(jar); inside(); }
+    assert.deepEqual([jar.shape, jar.amount], [to, 1]);
+    for (let i = 0; i < 1200 && jar.still < 1; i++) stepJar(jar);
+    assert.ok(jar.still >= 1, `${from} to ${to} never rests`);
+  }
+});
+
+test('a sloping floor rolls a circle down, and the peg turns it aside', () => {
+  const slope = newJar({ shape: 'slope', want: 'slope' }), peg = newJar({ shape: 'peg', want: 'peg' });
+  dropPiece(slope, 1, 60);
+  step(slope, 5);
+  assert.ok(slope.pieces[0].x > JAR.w - RADII[1] - 3);
+  dropPiece(peg, 1, PEG.x);
+  step(peg, 3);
+  assert.ok(Math.abs(peg.pieces[0].x - PEG.x) > PEG.r);
+  assert.ok(peg.pieces[0].y > JAR.h - RADII[1] - 2);
+});
+
+test('finishing a level changes the jar and keeps the pile', () => {
+  const g = createGame(createEffects(45));
+  g.today = () => 0;
+  g.load(null, {});
+  addPiece(g.jar, 3, 100, 450);
+  g.count(g.goal.kind, g.goal.need);
+  play(g, 3);
+  assert.equal(g.jar.shape, jarFor(0, 1));
+  assert.equal(g.jar.pieces.length, 1);
+  const again = createGame(createEffects(45));
+  again.today = () => 0;
+  again.weeks = g.weeks;
+  again.load(JSON.parse(JSON.stringify(g.save())), {});
+  assert.equal(again.jar.shape, jarFor(0, 1));
+});
+
+test('the one with every color joins with whatever it touches first', () => {
+  const jar = newJar(), other = addPiece(jar, 3, 180, JAR.h - RADII[3]);
+  assert.deepEqual(touched(jar, 'wild', 180), [other]);
+  dropPiece(jar, 'wild', 180);
+  assert.equal(step(jar, 2).filter(e => e.type === 'merge').length, 1);
+  assert.deepEqual(jar.pieces.map(p => p.level), [4]);
+});
+
+test('the spiky one pops exactly the small ones the aim showed', () => {
+  const jar = newJar();
+  addPiece(jar, 4, 60, JAR.h - RADII[4]);
+  addPiece(jar, 1, 180, JAR.h - RADII[1]);
+  addPiece(jar, 0, 230, JAR.h - RADII[0]);
+  addPiece(jar, 2, 320, JAR.h - RADII[2]);
+  step(jar, 1);
+  const shown = touched(jar, 'pop', 190).map(p => p.level).sort();
+  assert.deepEqual(shown, [0, 1]);
+  dropPiece(jar, 'pop', 190);
+  const popped = step(jar, 2).filter(e => e.type === 'pop').flatMap(e => e.hit.map(p => p.level)).sort();
+  assert.deepEqual(popped, shown);
+  assert.deepEqual(jar.pieces.map(p => p.level).sort(), [2, 4]);
+});
+
+test('the heavy one goes to the bottom through anything, pops small ones, and leaves', () => {
+  const jar = newJar();
+  addPiece(jar, 4, 170, JAR.h - RADII[4]);
+  addPiece(jar, 5, 180, 270);
+  addPiece(jar, 1, 175, 150);
+  dropPiece(jar, 'heavy', 180);
+  const events = step(jar, 5);
+  assert.equal(events.filter(e => e.type === 'thump').length, 1);
+  assert.deepEqual(jar.pieces.map(p => p.level).sort(), [4, 5]);
+});
+
+test('a rare one comes about once in twelve, never two in sight, and a new kind of save is read back', () => {
+  let rare = 0;
+  for (let i = 0; i < 12000; i++) rare += isRare(pickNext([0, 1]));
+  assert.ok(rare > 800 && rare < 1200, String(rare));
+  for (let i = 0; i < 300; i++) assert.ok(!isRare(pickNext(['wild', 1])));
+  const g = start();
+  g.held = 'wild';
+  assert.match(g.hint(), /joins with anything/);
+  const again = start(JSON.parse(JSON.stringify(g.save())));
+  assert.equal(again.held, 'wild');
+  again.told = { wild: 3 };
+  assert.doesNotMatch(again.hint(), /joins with anything/);
+  assert.ok(!isRare('toString') && !isRare(2));
 });
