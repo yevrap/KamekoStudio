@@ -3,11 +3,18 @@
 // the jar's own units (rules.js), with y going down from the rim.
 
 import { addGoals } from '../../shared/puzzle/weeks.js';
-import { goalFor, JAR, RADII, BIGGEST, pickPiece, newJar, addPiece, dropPiece, stepJar } from './rules.js';
+import { goalFor, jarFor, JAR, BIGGEST, pickPiece, pickNext, isRare, sizeOf, newJar, addPiece, dropPiece, landing, touched, stepJar } from './rules.js';
 
 export const HEADROOM = 123;     // above the rim, for the piece in hand and the bar
 const STEP = 1 / 60, READY = 0.4;
 const HOP = 0.7, HOP_CHAIN = 4;
+const AWAKE = 4;                 // seconds the aim line keeps moving after you did something
+const TELL = 3;                  // times each rare circle is explained
+const SAYS = {
+    wild: 'This one joins with anything.',
+    heavy: 'This one sinks and pops small ones on its way.',
+    pop: 'This one pops the small ones near it.'
+};
 
 export function createGame(fx) {
     const g = {
@@ -18,6 +25,8 @@ export function createGame(fx) {
         cooldown: 0,
         chain: 0, chainLeft: 0,
         hop: 0,                  // time left of a hop
+        flow: 0, awake: AWAKE,   // how far the aim line has run, and how long it still will
+        told: {},                // how often each rare one was explained
         leaving: [],             // pieces floating out of a full jar
         restartHint: 'A fresh jar. Your count stays',
         onChange() {}
@@ -34,6 +43,7 @@ export function createGame(fx) {
 
     function fresh() {
         g.jar = newJar();
+        g.jar.shape = g.jar.want = jarFor(g.week, g.doneIn(g.week));
         g.held = pickPiece();
         g.queue = [pickPiece(), pickPiece()];
         g.chain = g.chainLeft = 0;
@@ -64,6 +74,10 @@ export function createGame(fx) {
             g.total += grown;
             g.onChange();
             if (grown) globalThis.KamekoSeason?.report('dropMerge', { biggest: grown });
+        } else if (e.type === 'pop') {
+            for (const p of e.hit) fx.burst(p.x, p.y, p.level, 10, 4.5);
+        } else if (e.type === 'thump') {
+            fx.burst(e.x, e.y, 'quiet', 16, 5);
         } else if (e.type === 'full') empty();
         g.onChange();
     }
@@ -72,16 +86,18 @@ export function createGame(fx) {
     function empty() {
         g.leaving = g.jar.pieces.map(p => ({ ...p, up: 0, wait: (p.y / JAR.h) * 0.7 + Math.random() * 0.2 }));
         fx.word('Fresh jar!', JAR.w / 2, JAR.h * 0.4);
-        g.jar = newJar();
+        g.jar = newJar(g.jar);
         g.cooldown = 1.4;
     }
 
     function drop() {
         if (g.cooldown > 0 || g.leaving.length) return;
         dropPiece(g.jar, g.held, g.aim);
+        if (isRare(g.held)) g.told[g.held] = Math.min(TELL, (g.told[g.held] || 0) + 1);
         g.held = g.queue.shift();
-        g.queue.push(pickPiece());
+        g.queue.push(pickNext([g.held, ...g.queue]));
         g.cooldown = READY;
+        g.awake = AWAKE;
         if (owed) { owed = false; g.count(g.goal.kind); }
         g.onChange();
     }
@@ -92,7 +108,13 @@ export function createGame(fx) {
         g.chainLeft = Math.max(0, g.chainLeft - dt);
         if (!g.chainLeft) g.chain = 0;
         g.hop = Math.max(0, g.hop - dt);
+        // It slows to a stop, so an open game that nobody touches draws nothing.
+        g.awake = Math.max(0, g.awake - dt);
+        g.flow += dt * 46 * Math.min(1, g.awake);
         spare = Math.min(spare + dt, 0.1);
+        // Every level has its own jar; the next one's takes shape under the pile.
+        const want = jarFor(g.week, g.doneIn(g.week));
+        if (g.jar.want !== want) { g.jar.want = want; g.jar.still = 0; }
         while (spare >= STEP) {
             spare -= STEP;
             if (g.jar.still < 1) stepJar(g.jar).forEach(happen);
@@ -103,7 +125,7 @@ export function createGame(fx) {
         }
         if (g.leaving.length) g.leaving = g.leaving.filter(p => p.y > -HEADROOM - 150);
     };
-    g.busy = () => g.moving() || g.jar.still < 1 || g.cooldown > 0 || g.hop > 0 || g.leaving.length > 0;
+    g.busy = () => g.moving() || g.jar.still < 1 || g.cooldown > 0 || g.awake > 0 || g.hop > 0 || g.leaving.length > 0;
 
     // How far up a piece is drawn, as a wave from left to right. It is only drawn: the pile never notices.
     g.lifted = p => {
@@ -111,12 +133,19 @@ export function createGame(fx) {
         return g.hop && t > 0 && t < 1 ? Math.sin(t * Math.PI) * 26 : 0;
     };
 
-    const aimAt = x => { g.aim = Math.max(0, Math.min(JAR.w, x)); };
+    const aimAt = x => { g.aim = Math.max(0, Math.min(JAR.w, x)); g.awake = AWAKE; };
     // How ready the piece in hand is, 0 to 1, and where it hangs.
     g.inHand = () => {
-        const r = RADII[g.held];
+        const r = sizeOf(g.held);
         return { x: Math.max(r, Math.min(JAR.w - r, g.aim)), y: -r - 14, ready: 1 - Math.min(1, g.cooldown / READY) };
     };
+    // Where it would land: { x, y, r }, and the circles it would join or pop.
+    g.target = () => {
+        const { x, ready } = g.inHand();
+        return { x, y: landing(g.jar, g.held, x).y, r: sizeOf(g.held), ready, hits: touched(g.jar, g.held, x) };
+    };
+    // A slow beat for the rings around those.
+    g.beat = () => 1 + Math.sin(g.flow / 9) * 0.05;
     g.press = p => aimAt(p.x);
     g.move = p => aimAt(p.x);
     g.lift = p => { aimAt(p.x); drop(); };
@@ -135,21 +164,23 @@ export function createGame(fx) {
         return { size, x: (w - JAR.w * size) / 2, y: (h - tall * size) / 2 + HEADROOM * size };
     };
     g.load = (saved, records) => {
+        g.startWeek();
         fresh();
         g.total = Math.max(saved?.total || 0, records?.dropMerge_made || 0);
-        const level = n => Number.isInteger(n) && n >= 0 && n <= BIGGEST;
+        const level = n => Number.isInteger(n) && n >= 0 && n <= BIGGEST || isRare(n);
         for (const [n, x, y] of saved?.pieces || []) if (level(n) && Number.isFinite(x + y)) addPiece(g.jar, n, x, y).age = 2;
         if (saved && level(saved.held) && saved.queue?.length === 2 && saved.queue.every(level)) { g.held = saved.held; g.queue = saved.queue; g.jar.drops = saved.drops || 0; }
+        g.told = { ...saved?.told };
         g.startGoal(saved?.goal);
         // Levels begun before circles in the jar counted: if they are all there, the next drop finishes it.
         owed = saved?.goal?.have === g.goal.have && saved.goal.before === undefined && g.goal.before >= g.goal.need;
     };
-    g.save = () => ({ pieces: g.jar.pieces.map(p => [p.level, Math.round(p.x), Math.round(p.y)]), held: g.held, queue: g.queue, drops: g.jar.drops, total: g.total, goal: g.savedGoal() });
+    g.save = () => ({ pieces: g.jar.pieces.map(p => [p.level, Math.round(p.x), Math.round(p.y)]), held: g.held, queue: g.queue, drops: g.jar.drops, told: g.told, total: g.total, goal: g.savedGoal() });
     g.records = () => ({ dropMerge_made: g.total });
     g.restart = () => { if (g.jar.pieces.length) { empty(); g.onChange(); } };
     g.status = () => `◯ ${g.total}`;
     g.next = () => '';
     g.goNext = () => {};
-    g.hint = () => (!g.total && !g.doneIn(g.week) && g.jar.drops < 4 ? 'Tap to drop. Two of the same join into a bigger one.' : g.goalText());
+    g.hint = () => (isRare(g.held) && (g.told[g.held] || 0) < TELL ? SAYS[g.held] : !g.total && !g.doneIn(g.week) && g.jar.drops < 4 ? 'Tap to drop. Two of the same join into a bigger one.' : g.goalText());
     return g;
 }

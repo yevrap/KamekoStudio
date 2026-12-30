@@ -44,12 +44,12 @@ self.OFFLINE_FILES = {
   "games/block-fall/main.js": "3870952b94d23aa6",
   "games/block-fall/rules.js": "0f1adcd2de2b012a",
   "games/block-fall/vr.js": "bcbe44b34a99ef54",
-  "games/drop-merge/draw.js": "67c37e610a53573f",
-  "games/drop-merge/gameplay.js": "9f312458c18f09a3",
+  "games/drop-merge/draw.js": "4a93bd47f86b8b42",
+  "games/drop-merge/gameplay.js": "a33970c809153e02",
   "games/drop-merge/index.html": "f527991328d7c5e5",
-  "games/drop-merge/main.js": "ef6328f46822eab2",
-  "games/drop-merge/rules.js": "1010745039874cb5",
-  "games/drop-merge/vr.js": "1b8c076f7d49622b",
+  "games/drop-merge/main.js": "e6965cc4821c0ce4",
+  "games/drop-merge/rules.js": "cf2949eb474c7857",
+  "games/drop-merge/vr.js": "f111edc0a0aba4a8",
   "games/durak-alchemist/combatLogic.js": "48c21a12f348ca12",
   "games/durak-alchemist/constants.js": "153c21f688f50774",
   "games/durak-alchemist/gridLogic.js": "3466a0dade5c133e",
@@ -271,5 +271,5 @@ self.OFFLINE_FILES = {
   "shared/vr/handheld.js": "a3ce3f76f7110ac3",
   "shared/vr/menu.js": "44eb6da8e8dce39f",
   "stats.html": "c818d3ada567535b",
-  "version.json": "ba0384adc7cf4ff3"
+  "version.json": "276612519646a1ce"
 };

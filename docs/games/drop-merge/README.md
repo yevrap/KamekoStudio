@@ -30,11 +30,16 @@ The pieces are flat circles, told apart by size, color and one mark, on a plain 
 ## How it plays
 
 - Drag to aim and let go to drop, or just tap. On a computer, click, or use the arrow keys and space.
+- **The aim shows what will happen.** Dots in your circle's color run down to a faint copy of it where it will first touch, and a ring marks what it would join.
+- **Every level has its jar:** straight, round at the bottom, with a peg near the top, or with a sloping floor. It changes shape under the pile, which rolls along.
+- **Three rare circles,** about one drop in twelve: one with every color joins with whatever it touches first, one with arrows sinks to the bottom and pops small ones on its way, and a spiky one pops the small ones around it. "Small" is the three sizes you are given. The aim rings exactly the ones that would pop.
 - **The biggest one helps its neighbors.** Everything it touches grows one size, which often makes new pairs, and then it leaves the jar for the counter at the top.
 - **A full jar is not a loss:** everything floats out and a new jar starts.
 
 ## Decisions and why
 
+- **The aim line moves** (2026-12-30). Yevster: "there is a line that previews where the ball will drop. But it being static feels somewhat boring. What can we do to make this game more fun and interesting". It stops four seconds after you last did something, so an open game still draws nothing.
+- **Different jars and circles with effects** (2026-12-30). From three ideas Yevster picked: "Yeah I like the different jars idea. Maybe balls that not only drop but have some effects". Which jars, which effects and how often are Claude's choices. In simulation the first heavy circle, which shook the pile, made jars fill about four times as fast by burying small ones, so it digs instead; and a peg in the middle jammed the jar, so it hangs near the top. Rare circles never pop a big one, so nothing you built up is lost.
 - **Circles already in the jar count for a new level** (2026-12-29). Yevster, with two orange circles in the jar and a goal at 1 of 2: "i made two here but some before but it doesn't update". A level always leaves at least one to make, and then says "one more", so none finishes by itself.
 - **The biggest circle counts the moment it is made** (2026-12-29), not when it leaves the jar, so its medal comes at once.
 - **The goal is a picture and a number** beside the bar (2026-12-29): the circle to make and how many are left. It came with the same change in [Block Fall](../block-fall/README.md), where the words were too many. VR has only the words, right over the board.

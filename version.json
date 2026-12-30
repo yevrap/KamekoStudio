@@ -1,8 +1,16 @@
 {
-  "version": 187,
+  "version": 189,
   "buildDate": "2026-12-30",
-  "timestamp": 1798652682951,
+  "timestamp": 1798653595434,
   "news": [
+    {
+      "version": 189,
+      "text": "Drop & Merge: a lively aim line, jars of different shapes, rare balls. Line Up shows why extra squares pop"
+    },
+    {
+      "version": 188,
+      "text": "Drop & Merge: a lively aim line, jars of different shapes, and rare balls with an effect"
+    },
     {
       "version": 187,
       "text": "Line Up shows why extra squares pop: spare shapes fly to the nearest one"
@@ -34,14 +42,6 @@
     {
       "version": 180,
       "text": "the dungeon on a phone: no more zooming, steadier hits, the chest is back, and an ending"
-    },
-    {
-      "version": 179,
-      "text": "The 3D town: the bag and the Wardrobe are one now, with less to look through, and so is the Workshop"
-    },
-    {
-      "version": 178,
-      "text": "new ways to fight in the dungeon under the Lab: a hammer, a yo-yo, a goo friend and a bubble jar"
     }
   ]
 }
