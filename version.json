@@ -1,8 +1,12 @@
 {
-  "version": 186,
+  "version": 187,
   "buildDate": "2026-12-30",
-  "timestamp": 1798594997982,
+  "timestamp": 1798652682951,
   "news": [
+    {
+      "version": 187,
+      "text": "Line Up shows why extra squares pop: spare shapes fly to the nearest one"
+    },
     {
       "version": 186,
       "text": "Maze Warden: stars after every wave, tower powers for your gold, and Sell asks first"
@@ -38,10 +42,6 @@
     {
       "version": 178,
       "text": "new ways to fight in the dungeon under the Lab: a hammer, a yo-yo, a goo friend and a bubble jar"
-    },
-    {
-      "version": 177,
-      "text": "Block Fall shows that shapes turn, goals are pictures, and Drop & Merge counts the circles already in the jar"
     }
   ]
 }

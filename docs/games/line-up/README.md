@@ -34,12 +34,13 @@ After playing all three, the same day: "line up pieces look somewhat fuzzy and h
 - Swipe a tile, or tap it and then its neighbor. A swap that matches nothing slides back.
 - Four in a line clears the whole line. Five clears every tile of that kind.
 - **Squares.** A plain one takes one pop. One with a frame takes two: first the frame goes, then the square. A week's first level has only plain ones, its last only framed ones.
-- **Sparks.** A shape cleared where there is no square sends a spark that pops one somewhere else. So every shape cleared takes exactly one off the count.
+- **Spare shapes fly.** A shape cleared where there is no square flies to the nearest one and pops that. So every shape cleared takes exactly one off the count.
 - After five seconds the best swap wiggles. If no swap is left, fresh tiles fall in and the squares stay as they were.
 - **A bar over the board** fills as the squares pop, and beside it is how many pops are left. Yevster, 2026-12-29: "for line up i would also want a progress bar so i know what is going on and i'm not just waiting for the next level".
 
 ## Decisions and why
 
+- **Every extra pop shows why** (2026-12-30). Yevster: "it seems to pop squares I didn't pop. Is that like a bonus or something? It seems somewhat random but does add a fun combo effect but I'd like it to make sense". It was partly random: a third of all pops were sparks to any square, drawn as small white dots. Now the spare shape itself flies, with a tail, to the nearest square, which has a ring in its color. A four draws a line along the row or column it clears, a five draws one to every shape it takes, and a chain counts itself from the second match. The line under the board says each reason three times ever, then no more.
 - **Squares pop, they don't light up** (2026-12-29). Each square used to take three lights, shown as slightly brighter blues, and only a square with all three came off the count. Yevster: "it shows the count going down by one when 3 are cleared or 4. what is that abour?", "the goal is to pop the squares under the shapes?" and "make it more intuitive on what is going on and what the goal is". On their iPhone the blues could hardly be told apart. So the game now works the way they first read it: match, and the squares go. Framed squares keep later levels from ending too soon. The pop and the frames are Claude's proposal.
 - **What is borrowed and what is new.** Swapping to match three is a known genre (Candy Crush), and so is clearing what lies under the tiles. The sparks are ours: no match is ever wasted, so there is no hunt for the last square.
 - **Always winnable, never a trick.** No move limit, no timer, and new tiles are an even pick of five that never looks at the board. In a simulation, a week's first level took about 3 good swaps and its seventh about 15.

@@ -1,5 +1,4 @@
 import { COLS, ROWS, FULL, PLAIN, popsLeft } from './rules.js';
-import { CLEAR } from './gameplay.js';
 import { BAR, drawGoal } from '../../shared/puzzle/bar.js';
 import { colorOf } from '../../shared/puzzle/palette.js';
 
@@ -23,7 +22,7 @@ function shape(ctx, kind, r) {
 export function tileLook(g, i, clearing) {
     const t = g.tiles[i];
     let k = g.phase === 'done' ? Math.max(0, 1 - g.clock / 0.6) : 1;
-    if (clearing.has(i)) { const p = Math.min(1, g.clock / CLEAR); k *= p < 0.3 ? 1 + p * 0.6 : (1 - p) * 1.6; }
+    if (clearing.has(i)) { const p = Math.min(1, g.clock / g.clearFor()); k *= p < 0.3 ? 1 + p * 0.6 : (1 - p) * 1.6; }
     const squash = t.land ? Math.sin(t.land / 0.18 * Math.PI) * 0.12 : 0;
     const hinted = g.tip && (i === g.tip.a || i === g.tip.b);
     return {
@@ -34,8 +33,13 @@ export function tileLook(g, i, clearing) {
 export function sparkAt(s) {
     const ax = s.from % COLS + 0.5, ay = Math.floor(s.from / COLS) + 0.5, bx = s.to % COLS + 0.5, by = Math.floor(s.to / COLS) + 0.5;
     const t = s.t * s.t * (3 - 2 * s.t), arc = Math.sin(t * Math.PI);
-    return { x: ax + (bx - ax) * t + arc * s.bend * 0.5, y: ay + (by - ay) * t - arc };
+    return { x: ax + (bx - ax) * t + arc * s.bend, y: ay + (by - ay) * t - arc * 0.7 };
 }
+// A flying shape and its tail, front first: { x, y, size, fade }.
+export const flightOf = s => (s.t < 0 ? [] : [0, 1, 2, 3, 4].filter(k => !k || s.t > k * 0.05)
+    .map(k => ({ ...sparkAt({ ...s, t: s.t - k * 0.05 }), size: 0.2 - k * 0.03, fade: 1 - k * 0.2 })));
+// The squares something is flying to: { i, kind }.
+export const awaited = g => [...new Map(g.sparks.filter(s => s.t > 0).map(s => [s.to, s])).values()].map(s => ({ i: s.to, kind: s.kind }));
 
 // The two layers of a square, from 1 (there) to 0 (popped): the plate, and a double one's frame.
 // VR uses it too.
@@ -95,12 +99,33 @@ export function draw(ctx, g, palette, size) {
         ctx.roundRect(i % COLS + 0.06, Math.floor(i / COLS) + 0.06, 0.88, 0.88, 0.16);
         ctx.stroke();
     }
-    ctx.fillStyle = palette.bright;
-    for (const s of g.sparks) {
-        if (s.t < 0) continue;
-        const { x, y } = sparkAt(s);
-        ctx.beginPath();
-        ctx.arc(x, y, 0.09, 0, 7);
-        ctx.fill();
+    ctx.lineCap = 'round';
+    for (const b of g.beams) {
+        ctx.globalAlpha = Math.min(1, b.left * 1.6) * 0.85;
+        for (const [color, width] of [[colorOf(palette, b.kind), 0.26], [palette.bright, 0.09]]) {
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width * (0.35 + b.left * 0.65);
+            ctx.beginPath();
+            ctx.moveTo(b.x0, b.y0);
+            ctx.lineTo(b.x1, b.y1);
+            ctx.stroke();
+        }
+    }
+    ctx.globalAlpha = 1;
+    // A shape with no square under it flies to the nearest one, which waits for it with a ring.
+    ctx.lineWidth = 0.08;
+    for (const { i, kind } of awaited(g)) {
+        ctx.strokeStyle = colorOf(palette, kind);
+        box(i, 0.46);
+        ctx.stroke();
+    }
+    for (const s of g.sparks) for (const { x, y, size, fade } of flightOf(s).reverse()) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.globalAlpha = fade;
+        if (fade === 1) { ctx.fillStyle = palette.bright; shape(ctx, s.kind, size * 1.3); }
+        ctx.fillStyle = colorOf(palette, s.kind);
+        shape(ctx, s.kind, size);
+        ctx.restore();
     }
 }

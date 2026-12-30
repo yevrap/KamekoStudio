@@ -197,3 +197,35 @@ test('a level begun when squares took three lights goes on, and never needs more
   next.squares.forEach((s, i) => assert.ok(s >= old.squares[i] && (s < 0) === (old.squares[i] < 0)));
   assert.ok(next.progress() > 0 && next.progress() < 1);
 });
+
+test('a shape with no square under it flies to the nearest one, the same way each time', () => {
+  const fly = () => { const squares = Array(COLS * ROWS).fill(-1); squares[8] = squares[48] = PLAIN; return popSquares(squares, [0, 55]).sparks; };
+  assert.deepEqual(fly(), [{ from: 0, to: 8 }, { from: 55, to: 48 }]);
+  assert.deepEqual(fly(), fly());
+});
+
+test('what a four or a five reaches is shown, and each reason is said three times at most', () => {
+  const row = 5 * COLS;
+  // A fresh game each time, because new shapes are random and could finish the level.
+  const swap = (kinds, told) => {
+    const g = start();
+    g.told = told;
+    g.board = g.board.map((_, i) => 1 + (i % COLS + Math.floor(i / COLS) * 2) % 4);
+    kinds.forEach((k, c) => { g.board[row + c] = k; });
+    g.board[row - COLS + 2] = 0;                  // moves down into the gap
+    g.board[0] = 0;
+    tap(g, row - COLS + 2); tap(g, row + 2);
+    while (g.phase === 'swap') g.update(1 / 60);
+    return g;
+  };
+  const told = {};
+  for (let n = 0; n < 4; n++) {
+    const g = swap([0, 0, 9, 0, 1, 2, 3], told);
+    assert.deepEqual(g.beams.map(b => [b.x0, b.y0, b.x1, b.y1]).find(b => b[1] === b[3]), [0, 5.5, COLS, 5.5]);
+    assert.equal(g.hint() === 'Four in a row clears the whole line.', n < 3);
+  }
+  const g = swap([0, 0, 9, 0, 0, 2, 3], told);
+  assert.match(g.hint(), /Five in a row/);
+  assert.ok(g.beams.some(b => b.x0 === 2.5 && b.y0 === 5.5 && b.x1 === 0.5 && b.y1 === 0.5));
+  assert.deepEqual(start(JSON.parse(JSON.stringify(g.save()))).told, { four: 3, five: 1 });
+});

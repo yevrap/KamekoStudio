@@ -106,12 +106,12 @@ self.OFFLINE_FILES = {
   "games/keypad-quest/sfx.js": "84d31c8750541b13",
   "games/keypad-quest/state.js": "bd7c3ac5fc53e775",
   "games/keypad-quest/style.css": "c60933c052fedd2f",
-  "games/line-up/draw.js": "d96a7225fcd22d8f",
-  "games/line-up/gameplay.js": "4c04c078d86bb50d",
+  "games/line-up/draw.js": "62dd0c85ca555b39",
+  "games/line-up/gameplay.js": "4a1e1c6793b9e0ad",
   "games/line-up/index.html": "94a3493398a60fff",
-  "games/line-up/main.js": "e591d53856036127",
-  "games/line-up/rules.js": "ff5ffbb6387a91ba",
-  "games/line-up/vr.js": "fa006040cca73ef0",
+  "games/line-up/main.js": "8240b8d31e115afa",
+  "games/line-up/rules.js": "5ff009dc56cd748f",
+  "games/line-up/vr.js": "7979c8c0d1953534",
   "games/materials-run/art.js": "6c5f5c92664721a6",
   "games/materials-run/constants.js": "a05f26a046d08e29",
   "games/materials-run/gameplay.js": "1c189eb3689852c4",
@@ -271,5 +271,5 @@ self.OFFLINE_FILES = {
   "shared/vr/handheld.js": "a3ce3f76f7110ac3",
   "shared/vr/menu.js": "44eb6da8e8dce39f",
   "stats.html": "c818d3ada567535b",
-  "version.json": "e1114e4ce9ac6461"
+  "version.json": "ba0384adc7cf4ff3"
 };

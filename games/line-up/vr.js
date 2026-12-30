@@ -1,7 +1,7 @@
 // Line Up's board in VR: thick shapes on squares to pop. shared/3d/puzzle-room.js puts it in front
 // of you and passes on your hands. Places are in tiles, as in gameplay.js.
 import { COLS, ROWS } from './rules.js';
-import { PROGRESS, OUTLINES, layersOf, tileLook, sparkAt } from './draw.js';
+import { PROGRESS, OUTLINES, layersOf, tileLook, flightOf, awaited } from './draw.js';
 import { colorOf } from '../../shared/puzzle/palette.js';
 import { BAR, buildBar } from '../../shared/puzzle/bar.js';
 import * as solids from '../../shared/3d/solids.js';
@@ -16,10 +16,11 @@ const circle = Array.from({ length: 40 }, (_, i) => [Math.cos(i * Math.PI / 20) 
 
 export function build(group, palette) {
     const squares = many(slab(roundedBox(-0.46, -0.46, 0.46, 0.46, 0.13), 0.14), COLS * ROWS * 2);
-    const frames = many(slab(roundedBox(-0.48, -0.48, 0.48, 0.48, 0.15), 0.05, 0.02), 3, { flat: true });
-    const kinds = OUTLINES.map(points => many(slab((points || circle).map(([x, y]) => [x * R, y * R]), 0.2), COLS * ROWS));
+    const frames = many(slab(roundedBox(-0.48, -0.48, 0.48, 0.48, 0.15), 0.05, 0.02), 40, { flat: true });
+    const beams = many(slab(roundedBox(-0.5, -0.5, 0.5, 0.5, 0.1), 0.05, 0.01), 60, { flat: true });
+    const kinds = OUTLINES.map(points => many(slab((points || circle).map(([x, y]) => [x * R, y * R]), 0.2), COLS * ROWS * 2));
     const bar = buildBar(solids, group, palette, PROGRESS);
-    const all = [squares, frames, ...kinds];
+    const all = [squares, frames, beams, ...kinds];
     group.add(...all.map(m => m.mesh));
 
     // over: where a hand points, in tiles, or null.
@@ -47,7 +48,16 @@ export function build(group, palette) {
             });
         });
         for (const i of new Set([near, g.picked])) if (i >= 0) frames.add({ x: i % COLS + 0.5, y: Math.floor(i / COLS) + 0.5, z: i === g.picked ? 0.0 : -0.04, k: i === g.picked ? 1.04 : 1, tone: i === g.picked ? palette.bright : palette.wall });
-        for (const s of g.sparks) if (s.t >= 0) fx.dot({ ...sparkAt(s), z: 0.5, size: 0.09, tone: palette.bright });
+        for (const { i, kind } of awaited(g)) frames.add({ x: i % COLS + 0.5, y: Math.floor(i / COLS) + 0.5, z: -0.1, k: 1.13, tone: colorOf(palette, kind) });
+        for (const { x0, y0, x1, y1, left, kind } of g.beams) {
+            const spot = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, turn: Math.atan2(y1 - y0, x1 - x0), wide: Math.hypot(x1 - x0, y1 - y0) };
+            beams.add({ ...spot, z: 0.3, tall: 0.24 * left, deep: 1, tone: colorOf(palette, kind) });
+            beams.add({ ...spot, z: 0.36, tall: 0.09 * left, deep: 1, tone: palette.bright });
+        }
+        for (const s of g.sparks) flightOf(s).forEach(({ x, y, size }, k) => {
+            if (k) fx.dot({ x, y, z: 0.5, size: size * 0.6, tone: colorOf(palette, s.kind) });
+            else kinds[s.kind].add({ x, y, z: 0.55, k: size / R, tone: colorOf(palette, s.kind) });
+        });
         all.forEach(m => m.done());
     };
 }
