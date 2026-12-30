@@ -399,8 +399,57 @@ await test('maze-warden: towers go up where you tap, between waves and during on
   assert(await page.$eval('#towerInfo', i => i.textContent.includes('Pulse Spire')), 'tapping a tower did not open it');
   await page.tap('#sellBtn');
   await sleep(100);
+  assert(await towers() === '3,4 4,9 5,6', 'one tap on Sell already sold it');
+  await page.tap('#sellNoBtn');
+  await page.tap('#sellBtn');
+  await page.tap('#sellYesBtn');
+  await sleep(100);
   assert(await towers() === '4,9 5,6', 'after selling: ' + await towers());
-  assert(!await page.$eval('#cardsRow', r => r.hidden), 'the towers to pick from did not come back');
+  assert(!await page.$eval('#cards', r => r.hidden), 'the towers to pick from did not come back');
+});
+
+await test('maze-warden: Start stays put beside an open tower, a full tower takes a power, and stars come wave by wave (p2-66)', async page => {
+  await page.setViewport({ width: 375, height: 667, hasTouch: true, isMobile: true });
+  await page.evaluateOnNewDocument(() => {
+    localStorage.removeItem('mazeWarden_meta');
+    localStorage.setItem('mazeWarden_bestWave', '10');
+  });
+  await page.goto(base + '/games/maze-warden/', { waitUntil: 'load' });
+  await page.tap('#howtoCloseBtn');
+  const meta = () => page.evaluate(() => JSON.parse(localStorage.getItem('mazeWarden_meta')).essence);
+  const owed = await meta();
+  assert(owed > 10 && (await page.$eval('#toast', t => t.textContent)).includes(owed + ' stars'), 'missed stars: ' + owed);
+  await page.evaluate(async () => {
+    window.mw = await import('/games/maze-warden/gameplay.js');
+    window.mwState = (await import('/games/maze-warden/state.js')).state;
+    mwState.gold = 1000;
+    mw.placeTower(3, 0, 'spire');
+  });
+  const start = () => page.$eval('#startWaveBtn', b => { const r = b.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); });
+  const before = await start();
+  await page.evaluate(() => { const r = document.getElementById('board').getBoundingClientRect(), c = r.width / 8;
+    mw.boardDown(1, r.x + 3.5 * c, r.y + 0.5 * c); mw.boardUp(1, r.x + 3.5 * c, r.y + 0.5 * c); });
+  assert(await start() === before, 'Start moved when a tower opened: ' + before + ' to ' + await start());
+  await page.tap('#upgradeBtn');
+  await page.tap('#upgradeBtn');
+  await page.evaluate(() => document.getElementById('powerA').click());
+  const power = () => page.evaluate(() => mwState.towers['3,0'].power);
+  assert(!await power(), 'a quick extra tap on Upgrade bought a power');
+  const cut = await page.$$eval('#towerPanel button:not([hidden]), #towerInfo', all => all.filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.id));
+  assert(!cut.length, 'does not fit: ' + cut);
+  await sleep(600);
+  const gold = await page.evaluate(() => mwState.gold);
+  await page.tap('#powerA');
+  assert(await power() === 'twin' && await page.evaluate(() => mwState.gold) < gold, 'the power was not bought');
+  await page.tap('#startWaveBtn');
+  await page.evaluate(async () => {
+    while (mwState.phase === 'wave') {
+      await new Promise(r => setTimeout(r, 30));
+      if (mwState.enemies.length) mw.killEnemy(mwState.enemies[0]);
+      mwState.spawnTimer = 0;
+    }
+  });
+  assert(await meta() === owed + 1, 'wave 1 paid ' + (await meta() - owed) + ' stars');
 });
 
 await test('maze-warden: a wave nobody stopped is not cleared (p0-19)', async page => {

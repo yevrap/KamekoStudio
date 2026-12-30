@@ -1,9 +1,9 @@
 // Maze Warden — boot, DOM wiring, input listeners, shared-infrastructure integration.
 
-import { state, dom, initMeta, initSpeedIndex } from './state.js';
+import { state, dom, initMeta, initSpeedIndex, payMissedEssence } from './state.js';
 import {
   resetGame, resizeCanvas, updateSpeedBtn, renderTray, loop, setLook,
-  boardDown, boardMove, boardUp, boardCancel, closeTower, upgradeSelected, sellSelected,
+  boardDown, boardMove, boardUp, boardCancel, closeTower, upgradeSelected, powerSelected, askSell, sellSelected, showToast, starWord,
   handleSpeedBtnClick, pauseGame, resumeGame, openHelp, closeHelp,
   openMirror, closeMirror, tryStartWave, setBestWave
 } from './gameplay.js';
@@ -35,11 +35,12 @@ Object.entries({
   startWaveBtn: 'startWaveBtn', waveProgress: 'waveProgress', waveProgressInner: 'waveProgressInner',
   waveStatusText: 'waveStatusText', speedBtn: 'speedBtn', toastEl: 'toast', hint: 'hint',
   cards: 'cards', cardsRow: 'cardsRow', towerPanel: 'towerPanel', towerInfo: 'towerInfo',
-  upgradeBtn: 'upgradeBtn', sellBtn: 'sellBtn',
+  upgradeBtn: 'upgradeBtn', sellBtn: 'sellBtn', sellYesBtn: 'sellYesBtn', sellNoBtn: 'sellNoBtn', mirrorBtn: 'mirrorBtn',
   pauseOverlay: 'pauseOverlay', howtoOverlay: 'howtoOverlay', gameoverOverlay: 'gameoverOverlay',
   mirrorOverlay: 'mirrorOverlay', mirrorNodesEl: 'mirrorNodes', mirrorEssenceEl: 'mirrorEssence',
   goWave: 'goWave', goBest: 'goBest', goStats: 'goStats', goEssence: 'goEssence'
 }).forEach(function (pair) { dom[pair[0]] = document.getElementById(pair[1]); });
+dom.powerBtns = [document.getElementById('powerA'), document.getElementById('powerB')];
 dom.ctx = dom.canvas.getContext('2d');
 document.querySelectorAll('[data-pic]').forEach(function (el) { el.innerHTML = picture(el.dataset.pic); });
 
@@ -55,16 +56,27 @@ dom.canvas.addEventListener('pointerup', function (ev) { boardUp(ev.pointerId, e
 dom.canvas.addEventListener('pointercancel', function (ev) { boardCancel(ev.pointerId); });
 dom.startWaveBtn.addEventListener('click', tryStartWave);
 dom.upgradeBtn.addEventListener('click', upgradeSelected);
-dom.sellBtn.addEventListener('click', sellSelected);
+dom.powerBtns.forEach(function (btn, i) { btn.addEventListener('click', function () { powerSelected(i); }); });
+dom.sellBtn.addEventListener('click', function () { askSell(true); });
+dom.sellNoBtn.addEventListener('click', function () { askSell(false); });
+dom.sellYesBtn.addEventListener('click', sellSelected);
 document.getElementById('closeTowerBtn').addEventListener('click', closeTower);
 
 document.getElementById('pauseBtn').addEventListener('click', pauseGame);
 document.getElementById('resumeBtn').addEventListener('click', resumeGame);
 document.getElementById('helpBtn').addEventListener('click', openHelp);
 let begun = false;
-document.getElementById('howtoCloseBtn').addEventListener('click', function () { begun = true; closeHelp(); });
+// Stars that older runs earned but were never given, told once the start card is gone.
+let missed = 0;
+function begin() {
+  begun = true;
+  closeHelp();
+  if (missed) showToast(starWord(missed) + ' were waiting for you. Pause to spend them.', 7000);
+  missed = 0;
+}
+document.getElementById('howtoCloseBtn').addEventListener('click', begin);
 dom.howtoOverlay.addEventListener('click', function (ev) {
-  if (ev.target === dom.howtoOverlay) { begun = true; closeHelp(); }
+  if (ev.target === dom.howtoOverlay) begin();
 });
 dom.speedBtn.addEventListener('click', handleSpeedBtnClick);
 document.getElementById('mirrorBtn').addEventListener('click', function () { openMirror(false); });
@@ -107,7 +119,7 @@ if (window.KamekoSettings) {
     back: { steps: ['#mirrorCloseBtn', function () { return begun && dom.howtoOverlay.classList.contains('show') && closeHelp; }, '#resumeBtn'] },
     restartHint: 'From wave 1, with an empty board',
     help: openHelp,
-    more: function () { return [state.phase !== 'gameover' && { id: 'upgrades', icon: 'list', label: 'Upgrades', hint: 'Spend essence, and keep what you buy', act: function () { openMirror(false); } }]; }
+    more: function () { return [state.phase !== 'gameover' && { id: 'upgrades', icon: 'list', label: 'Upgrades', hint: 'Spend stars, and keep what you buy', act: function () { openMirror(false); } }]; }
   });
 
   window.KamekoSettings.registerSection('mw-sound', {
@@ -127,6 +139,7 @@ if (window.KamekoSettings) {
 // ------------------------------------------------------------------
 localStorage.setItem(LS_LAST_PLAYED, String(Date.now()));
 initMeta();
+missed = payMissedEssence(bestWave());
 initSpeedIndex();
 resetGame();
 renderTray();

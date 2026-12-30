@@ -8,6 +8,8 @@
 
 ## Log
 
+2026-12-30 — [Maze Warden](games/maze-warden/README.md) (arcade) — iterate — **Yev's own read:** "I find myself getting a lot of gold with no place to use it after upgrading all the towers and haven't gotten any of the purple star upgrade tokens when playing. I got to level 44", and "I also keep accidentally selling towers because it's in the same place as starting the next level ... I think sell should be a two click operation or something like that". Became p2-66 the same day.
+
 2026-12-29 — [Arcade Town](games/music-town/README.md), the dungeon (on an iPhone) — iterate — **Yev's own read:** "it zoomed in. Probably from me clicking the attacks button. It was hard to hit reliably ... The chest was not shown ... the walls glimmer ... Switching from vertical and horizontal it distorts the view. There is no way to know the dungeon is over and when I go back to the beginning room, it shows a bunch of dialogue that doesn't make sense". Became p1-104.
 
 2026-12-29 — [Drop & Merge](games/drop-merge/README.md) (arcade, on an iPhone) — bug — **Yev's own read:** "in drop and merge, i got the achievement for getting the biggest ball a while after getting it. is that intentional?" It wasn't: the medal reads the saved count, and the game reported before it saved, so the medal came with the next join. Now it comes as the circle is made. Block Fall, Line Up and [Maze Warden](games/maze-warden/README.md) had the same delay. Then, with two orange circles in the jar and "Make 2 orange circles · 1 of 2": "i made two here but some before but it doesn't update. am i not understanding?" One was from the level before, which didn't count. Now a new level counts what is already in the jar.

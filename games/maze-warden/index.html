@@ -27,17 +27,21 @@
   <div id="tray">
     <div id="cardsRow">
       <div id="cards"></div>
+      <div id="towerPanel" hidden>
+        <div id="towerInfo"></div>
+        <button id="sellBtn" class="btn">Sell</button>
+        <button id="closeTowerBtn" class="iconbtn" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <button id="upgradeBtn" class="btn main two"></button>
+        <button id="powerA" class="btn main two" hidden></button>
+        <button id="powerB" class="btn main two" hidden></button>
+        <button id="sellYesBtn" class="btn sell" hidden></button>
+        <button id="sellNoBtn" class="btn" hidden>Keep it</button>
+      </div>
       <button id="startWaveBtn" class="btn"></button>
       <div id="waveProgress" hidden>
         <b id="waveStatusText"></b>
         <div id="waveProgressOuter"><div id="waveProgressInner"></div></div>
       </div>
-    </div>
-    <div id="towerPanel" hidden>
-      <div id="towerInfo"></div>
-      <button id="closeTowerBtn" class="iconbtn" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      <button id="upgradeBtn" class="btn main"></button>
-      <button id="sellBtn" class="btn"></button>
     </div>
   </div>
 </div>
@@ -49,7 +53,7 @@
     <ul class="steps">
       <li><span data-pic="spire"></span><span><b>Pick a tower, tap a square.</b> Hold to see how far it reaches.</span></li>
       <li><span data-pic="grunt"></span><span><b>Towers are walls.</b> Enemies walk around them, so make the way long.</span></li>
-      <li><span data-pic="core"></span><span><b>Keep them off the heart.</b> Tap a tower to upgrade or sell it.</span></li>
+      <li><span data-pic="core"></span><span><b>Keep them off the heart.</b> Tap a tower to make it stronger.</span></li>
       <li><span data-pic="bomber"></span><span><b>Bombers come from wave 6.</b> Stop them before the ring fills.</span></li>
     </ul>
     <button class="btn main big" id="howtoCloseBtn">Play</button>
@@ -74,14 +78,14 @@
     <p id="goStats"></p>
     <p id="goEssence" class="essence"></p>
     <button class="btn main big" id="restartBtn">Play again</button>
-    <button class="btn big" id="goMirrorBtn">Spend essence on upgrades</button>
+    <button class="btn big" id="goMirrorBtn">Spend stars on upgrades</button>
   </div>
 </div>
 
 <div class="overlay" id="mirrorOverlay">
   <div class="panel">
     <h1>Upgrades</h1>
-    <p>These stay with you in every run.</p>
+    <p>Every wave you pass earns stars. What you buy stays with you in every run.</p>
     <p class="essence"><span data-pic="essence"></span><b id="mirrorEssence">0</b></p>
     <div id="mirrorNodes"></div>
     <button class="btn big" id="mirrorCloseBtn">Done</button>
