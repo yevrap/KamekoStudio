@@ -108,8 +108,7 @@ small { font-size: 0.875rem; font-weight: 500; }
 
 /* ---- Tray ---- */
 #tray { flex: 0 0 auto; padding: 8px calc(8px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(8px + env(safe-area-inset-left, 0px)); background: var(--bar); }
-#cardsRow, #towerPanel { height: 100px; max-width: 520px; margin: 0 auto; }
-#cardsRow { display: flex; gap: 6px; }
+#cardsRow { display: flex; gap: 6px; height: 100px; max-width: 520px; margin: 0 auto; }
 #cards { display: flex; gap: 6px; flex: 3; }
 .tcard {
   flex: 1;
@@ -154,10 +153,20 @@ small { font-size: 0.875rem; font-weight: 500; }
 #waveProgress { display: flex; align-items: center; justify-content: center; gap: 8px; }
 #waveProgressOuter { width: 80%; height: 10px; border-radius: 5px; background: var(--track); overflow: hidden; }
 #waveProgressInner { height: 100%; width: 0; border-radius: 5px; background: var(--go); transition: width 0.2s ease-out; }
-#towerPanel { display: grid; grid-template-columns: 1.6fr 1fr 44px; grid-template-rows: 44px 48px; gap: 8px; }
-#towerInfo { grid-column: 1 / 3; display: flex; align-items: center; gap: 10px; line-height: 1.2; }
-#towerInfo small { display: block; color: var(--muted); }
-#sellBtn { grid-column: 2 / 4; }
+/* The tower you tapped takes the place of the cards only, so Start never has another button under it. */
+#towerPanel { flex: 3; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 44px 50px; gap: 6px; }
+#towerPanel { grid-template-columns: 1fr minmax(0, 1fr); }
+#towerInfo { display: flex; flex-direction: column; justify-content: center; line-height: 1.2; white-space: nowrap; }
+#towerInfo small { display: flex; align-items: center; gap: 3px; color: var(--muted); }
+#towerInfo .pic { width: 18px; height: 18px; }
+#sellBtn { min-height: 44px; margin-right: 50px; padding: 0 4px; }
+#closeTowerBtn { grid-column: 2; grid-row: 1; justify-self: end; }
+#sellBtn { grid-column: 2; grid-row: 1; }
+#upgradeBtn { grid-column: 1 / 3; }
+.btn.two { flex-direction: column; gap: 0; padding: 0 4px; line-height: 1.2; white-space: nowrap; }
+.btn.two b { display: flex; align-items: center; gap: 4px; }
+.btn.two .pic { width: 18px; height: 18px; }
+.btn.sell { background: var(--warn); border-color: transparent; color: var(--panel); }
 
 /* ---- Overlays ---- */
 #howtoOverlay.overlay { z-index: 41; } /* it opens over the pause card */

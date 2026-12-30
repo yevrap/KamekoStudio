@@ -30,6 +30,10 @@ export const TOWER_DEFS = {
       { cost: 25, range: 2.1, rate: 2.4, dmg: 5, hp: 40 },
       { cost: 20, range: 2.3, rate: 2.5, dmg: 9, hp: 55 },
       { cost: 35, range: 2.6, rate: 2.7, dmg: 14, hp: 75 }
+    ],
+    powers: [
+      { key: 'twin', name: 'Twin shot', desc: 'Hits two at once', targets: 2 },
+      { key: 'far', name: 'Long reach', desc: 'Reaches far', range: 4.4 }
     ]
   },
   prism: {
@@ -39,6 +43,10 @@ export const TOWER_DEFS = {
       { cost: 40, range: 1.15, rate: 0.85, dmg: 4, radius: 1.25, slow: 0.55, slowDur: 1.7, hp: 55 },
       { cost: 30, range: 1.2, rate: 0.9, dmg: 6, radius: 1.4, slow: 0.6, slowDur: 1.8, hp: 70 },
       { cost: 45, range: 1.3, rate: 0.95, dmg: 9, radius: 1.55, slow: 0.65, slowDur: 2.0, hp: 90 }
+    ],
+    powers: [
+      { key: 'deep', name: 'Deep freeze', desc: 'Slows more', slow: 0.85 },
+      { key: 'sharp', name: 'Sharp ice', desc: 'Hits 3× harder', dmg: 27 }
     ]
   },
   volt: {
@@ -48,9 +56,25 @@ export const TOWER_DEFS = {
       { cost: 15, range: 1.3, rate: 4.2, dmg: 2, hp: 25 },
       { cost: 15, range: 1.4, rate: 4.6, dmg: 3, hp: 35 },
       { cost: 20, range: 1.5, rate: 5.0, dmg: 5, hp: 45 }
+    ],
+    powers: [
+      { key: 'chain', name: 'Jump spark', desc: 'Jumps to 2 more', jumps: 2 },
+      { key: 'boom', name: 'Bomb spark', desc: 'Bombs hit them', boom: 1 }
     ]
   }
 };
+
+// A tower at its top level can take one of its two powers. Each one bought in a
+// run makes the next dearer, so late gold always has somewhere to go.
+export const POWER_COST = 100, POWER_STEP = 25;
+export const JUMP_RADIUS = 1.6; // cells, from the enemy that was hit
+
+// What a tower can do right now: its level, with its power on top.
+export function towerStats(t) {
+  const def = TOWER_DEFS[t.defKey];
+  return { ...def.levels[t.level], ...powerOf(t) };
+}
+export function powerOf(t) { return t.power ? TOWER_DEFS[t.defKey].powers.find(p => p.key === t.power) : null; }
 
 // ------------------------------------------------------------------
 // Bomber enemy (iteration 5 revision) — Q5=C, the pick that answers "too easy":
@@ -76,7 +100,7 @@ export const MAX_BLASTS = 8; // Bomber flashes, and separately frost patches
 
 // ------------------------------------------------------------------
 // Meta-progression (iteration 2) — permanent upgrade tree, Q5=A / Q7=A.
-// Bank Essence on death, spend on nodes; persists across runs in localStorage.
+// Bank Essence, spend on nodes; persists across runs in localStorage.
 // ------------------------------------------------------------------
 // Iteration 6 (Q6=A): rank caps raised 3→5 and costs extended for ranks 4-5, on the
 // same growth ratio the original 3 ranks already used — ranks 1-3 keep their exact
@@ -96,6 +120,8 @@ export const META_NODES = {
   thirdTower: { name: 'Volt Coil', icon: 'volt', desc: 'A third tower: cheap and very fast', when: 'now', maxRank: 1, cost: [6] }
 };
 
+// Essence is called stars on screen. A run pays this much in all, a part after every
+// wave that counts (payStars() in gameplay.js) and the rest when it ends.
 export function essenceReward(waveReached, kills) { return Math.floor(waveReached / 2) + Math.floor(kills / 10); }
 
 // Iteration 3: player-facing simulation speed toggle (industry-standard TD pattern —
@@ -132,3 +158,10 @@ export function killReward(n) { return 3 + Math.floor(n / 4); }
 // A wave only counts when at least half of it was stopped before the core.
 export function waveHeld(leaked, total) { return leaked * 2 <= total; }
 export function waveClearBonus(n) { return 10 + n * 2; }
+
+// What a run that got to this wave should have paid.
+export function essenceOwed(bestWave) {
+  let kills = 0;
+  for (let n = 1; n < bestWave; n++) kills += waveEnemyCount(n);
+  return bestWave > 1 ? essenceReward(bestWave, kills) : 0;
+}

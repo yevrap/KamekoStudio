@@ -53,8 +53,18 @@ const EMBLEMS = {
   }
 };
 
+// What each power looks like on its tower.
+const POWERS = {
+  twin(c) { [-0.13, 0.13].forEach(x => { c.save(); c.translate(x, 0); c.scale(0.72, 0.9); EMBLEMS.spire(c); c.restore(); }); },
+  far(c) { disc(c, 0, 0, 0.27); c.strokeStyle = LINE; c.lineWidth = 0.13; c.stroke(); c.strokeStyle = CREAM; c.lineWidth = 0.05; c.stroke(); c.save(); c.scale(0.7, 0.7); EMBLEMS.spire(c); c.restore(); },
+  deep(c) { disc(c, 0, 0, 0.29); inked(c, '#58b1f0'); c.save(); c.scale(0.85, 0.85); EMBLEMS.prism(c); c.restore(); },
+  sharp(c) { for (let i = 0; i < 6; i++) { c.save(); c.rotate(i * Math.PI / 3); poly(c, [[0, -0.31], [0.075, -0.09], [0, 0], [-0.075, -0.09]]); inked(c, CREAM, 0.035); c.restore(); } },
+  chain(c) { [-0.26, 0.26].forEach(x => { disc(c, x, x * 0.5, 0.075); inked(c, CREAM, 0.035); }); c.save(); c.scale(0.9, 0.9); EMBLEMS.volt(c); c.restore(); },
+  boom(c) { disc(c, 0, 0, 0.28); inked(c, '#5b3fa8'); c.save(); c.scale(0.75, 0.75); EMBLEMS.volt(c); c.restore(); }
+};
+
 // `worn` is how damaged it is, 0 to 1.
-export function drawTower(c, key, level, worn) {
+export function drawTower(c, key, level, worn, power) {
   const def = TOWER_DEFS[key];
   const tint = color => worn ? mix(color, '#3a1030', worn * 0.55) : color;
   c.beginPath(); c.roundRect(-0.45, -0.45, 0.9, 0.9, 0.1); inked(c, tint(def.dark));
@@ -63,10 +73,11 @@ export function drawTower(c, key, level, worn) {
   c.translate(0, -0.1);
   const s = 0.95 + level * 0.09;
   c.scale(s, s);
-  EMBLEMS[key](c);
+  (power ? POWERS[power] : EMBLEMS[key])(c);
   c.restore();
-  // its level, in lights along the front
-  for (let i = 0; i <= level; i++) {
+  // its level, in lights along the front, or one gold bar once it has a power
+  if (power) { c.beginPath(); c.roundRect(-0.3, 0.29, 0.6, 0.11, 0.05); c.fillStyle = GOLD; c.fill(); }
+  for (let i = 0; !power && i <= level; i++) {
     disc(c, (i - level / 2) * 0.2, 0.345, 0.055);
     c.fillStyle = CREAM; c.fill();
   }

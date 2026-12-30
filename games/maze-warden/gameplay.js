@@ -11,13 +11,13 @@
 import {
   COLS, ROWS, SPAWN, CORE, LEAK_DAMAGE, SELL_REFUND_RATIO, TOWER_DEFS,
   bomberChance, bomberFuseSeconds, BOMBER_EXPLOSION_RADIUS, BOMBER_EXPLOSION_DMG, BOMBER_COLOR,
-  META_NODES, essenceReward, MAX_PARTICLES, MAX_BLASTS,
+  META_NODES, essenceReward, towerStats, powerOf, JUMP_RADIUS, MAX_PARTICLES, MAX_BLASTS,
   waveEnemyCount, waveEnemyHp, waveEnemySpeed, waveSpawnInterval, killReward, waveClearBonus, waveHeld,
   cellKey, inBounds, isSpecialCell
 } from './constants.js';
 import {
   state, resetState, meta, saveMeta, metaStartCoreHp,
-  effectiveCost, effectiveDmg, effectiveHp,
+  effectiveCost, effectiveDmg, effectiveHp, powerCost, canBuyUpgrade, essenceSpent,
   currentSpeed, cycleSpeedIndex, dom
 } from './state.js';
 import { audio } from './sfx.js';
@@ -298,6 +298,22 @@ export function upgradeTower(col, row) {
   return true;
 }
 
+export function givePower(col, row, key) {
+  var t = towerAt(col, row);
+  if (!t || t.power || t.level < TOWER_DEFS[t.defKey].levels.length - 1) return false;
+  if (!TOWER_DEFS[t.defKey].powers.some(function (p) { return p.key === key; })) return false;
+  var cost = powerCost();
+  if (state.gold < cost) return false;
+  state.gold -= cost;
+  state.powersThisRun += 1;
+  t.spent += cost;
+  t.power = key;
+  t.hp = t.maxHp;
+  audio.upgrade();
+  updateHud();
+  return true;
+}
+
 export function sellTower(col, row) {
   var t = towerAt(col, row);
   if (!t) return false;
@@ -332,19 +348,19 @@ export function updateTowers(dt) {
   for (var key in state.towers) {
     var t = state.towers[key];
     t.cooldown -= dt;
-    var def = TOWER_DEFS[t.defKey];
-    var lvl = def.levels[t.level];
     if (t.cooldown > 0) continue;
+    var lvl = towerStats(t);
     var center = cellCenterPx(t.col, t.row);
     var rangePx = lvl.range * cellSize;
-    var target = null, bestD = Infinity;
+    var target = null, bestD = Infinity, second = null, secondD = Infinity;
     for (var i = 0; i < state.enemies.length; i++) {
       var e = state.enemies[i];
       var dx = e.pos.x - center.x, dy = e.pos.y - center.y;
       var d2 = dx * dx + dy * dy;
       if (d2 <= rangePx * rangePx) {
         var progress = state.distField[Math.max(0, Math.min(ROWS - 1, e.targetRow))][Math.max(0, Math.min(COLS - 1, e.targetCol))];
-        if (progress < bestD) { bestD = progress; target = e; }
+        if (progress < bestD) { second = target; secondD = bestD; bestD = progress; target = e; }
+        else if (progress < secondD) { secondD = progress; second = e; }
       }
     }
     if (!target) continue;
@@ -352,6 +368,7 @@ export function updateTowers(dt) {
     t.firedAt = state.time;
     if (t.defKey === 'spire') {
       fireSpire(t, target, lvl, center);
+      if (lvl.targets > 1 && second) fireSpire(t, second, lvl, center);
     } else if (t.defKey === 'volt') {
       fireVolt(t, target, lvl, center);
     } else {
@@ -372,7 +389,7 @@ function fireVolt(t, target, lvl, center) {
   audio.shootVolt();
   state.projectiles.push({
     kind: 'volt', x: center.x, y: center.y, target: target,
-    speed: 1100, color: TOWER_DEFS.volt.color, dmg: effectiveDmg(lvl.dmg)
+    speed: 1100, color: TOWER_DEFS.volt.color, dmg: effectiveDmg(lvl.dmg), jumps: lvl.jumps, boom: lvl.boom
   });
 }
 
@@ -395,6 +412,28 @@ export function damageEnemy(e, dmg) {
   }
 }
 
+// Jump spark: the same hit on the enemies nearest to the one it struck.
+function jumpSpark(from, x, y, p) {
+  var near = state.enemies.filter(function (e) { return e !== from; })
+    .map(function (e) { return { e: e, d: Math.hypot(e.pos.x - x, e.pos.y - y) }; })
+    .filter(function (n) { return n.d <= JUMP_RADIUS * cellSize; })
+    .sort(function (a, b) { return a.d - b.d; }).slice(0, p.jumps);
+  near.forEach(function (n) {
+    var at = drawnAt(n.e);
+    spawnBurst(at.x, at.y, p.color, 2);
+    damageEnemy(n.e, p.dmg);
+  });
+}
+
+// Bomb spark: a Bomber it stops goes off among its own, and leaves the towers alone.
+function turnBomb(bomber) {
+  var x = bomber.pos.x, y = bomber.pos.y, r = BOMBER_EXPLOSION_RADIUS * cellSize;
+  audio.explosion();
+  spawnBlast(x, y, r);
+  state.enemies.filter(function (e) { return Math.hypot(e.pos.x - x, e.pos.y - y) <= r; })
+    .forEach(function (e) { damageEnemy(e, bomber.maxHp * 0.6); });
+}
+
 export function killEnemy(e) {
   var idx = state.enemies.indexOf(e);
   if (idx === -1) return;
@@ -407,6 +446,14 @@ export function killEnemy(e) {
   updateHud();
 }
 
+// A weaker frost never thaws a deeper one that is still working.
+function slowEnemy(e, p) {
+  var factor = 1 - p.slow;
+  if (state.time < e.slowUntil && e.slowFactor < factor) return;
+  e.slowUntil = state.time + p.slowDur;
+  e.slowFactor = factor;
+}
+
 export function updateProjectiles(dt) {
   for (var i = state.projectiles.length - 1; i >= 0; i--) {
     var p = state.projectiles[i];
@@ -417,8 +464,11 @@ export function updateProjectiles(dt) {
       var dist = Math.sqrt(dx * dx + dy * dy);
       var step = p.speed * dt;
       if (dist <= step) {
-        damageEnemy(p.target, p.dmg);
+        var struck = p.target, sx = struck.pos.x, sy = struck.pos.y;
         state.projectiles.splice(i, 1);
+        damageEnemy(struck, p.dmg);
+        if (p.jumps) jumpSpark(struck, sx, sy, p);
+        if (p.boom && struck.kind === 'bomber' && struck.hp <= 0) turnBomb(struck);
       } else {
         p.x += (dx / dist) * step; p.y += (dy / dist) * step;
       }
@@ -431,7 +481,7 @@ export function updateProjectiles(dt) {
           var edx = e.pos.x - p.tx, edy = e.pos.y - p.ty;
           if (edx * edx + edy * edy <= p.radius * p.radius) {
             damageEnemy(e, p.dmg);
-            if (state.enemies.indexOf(e) !== -1) { e.slowUntil = state.time + p.slowDur; e.slowFactor = 1 - p.slow; }
+            if (state.enemies.indexOf(e) !== -1) slowEnemy(e, p);
           }
         }
         state.projectiles.splice(i, 1);
@@ -536,6 +586,18 @@ export function updateSpawning(dt) {
   }
 }
 
+export function starWord(n) { return n + (n === 1 ? ' star' : ' stars'); }
+
+// Stars are kept from the moment they are earned, so leaving a run never loses them.
+function payStars(wave) {
+  var due = essenceReward(wave, state.killedThisRun) - state.starsPaid;
+  if (due <= 0) return 0;
+  state.starsPaid += due;
+  meta.essence += due;
+  saveMeta();
+  return due;
+}
+
 // Too many through and the wave doesn't count: no gold, and it comes again.
 function endWave() {
   state.phase = 'build';
@@ -547,7 +609,11 @@ function endWave() {
   }
   var bonus = waveClearBonus(state.wave);
   state.gold += bonus;
-  showToast('Wave ' + state.wave + (state.leaked ? ' passed, ' + state.leaked + ' got through. ' : ' cleared! ') + bonus + ' gold', 2600);
+  var stars = payStars(state.wave + 1);
+  // Until something has been bought, say where the stars go.
+  var tell = canBuyUpgrade() && !essenceSpent();
+  showToast('Wave ' + state.wave + (state.leaked ? ' passed, ' + state.leaked + ' got through. ' : ' cleared! ') + bonus + ' gold' +
+    (stars ? ', ' + starWord(stars) : '') + (tell ? '. Pause to spend your stars.' : ''), tell ? 5000 : 2600);
   audio.waveClear();
   globalThis.KamekoSeason?.report('mazeWarden', { wave: 1, cleared: state.wave });
   state.wave += 1;
@@ -658,11 +724,11 @@ function drawPath() {
   }
 }
 
-function drawRange(cell, key, level, color) {
+function drawRange(cell, range, color) {
   var ctx = dom.ctx, p = cellCenterPx(cell.col, cell.row);
   ctx.save();
   ctx.beginPath();
-  ctx.arc(p.x, p.y, TOWER_DEFS[key].levels[level].range * cellSize, 0, Math.PI * 2);
+  ctx.arc(p.x, p.y, range * cellSize, 0, Math.PI * 2);
   ctx.globalAlpha = 0.14;
   ctx.fillStyle = color;
   ctx.fill();
@@ -677,7 +743,7 @@ function drawRange(cell, key, level, color) {
 function drawSelected() {
   var cell = state.selectedCell, t = cell && towerAt(cell.col, cell.row);
   if (!t) return;
-  drawRange(cell, t.defKey, t.level, look.ring);
+  drawRange(cell, towerStats(t).range, look.ring);
   dom.ctx.strokeStyle = '#ff9a4d';
   dom.ctx.lineWidth = 3;
   dom.ctx.strokeRect(cell.col * cellSize + 1.5, cell.row * cellSize + 1.5, cellSize - 3, cellSize - 3);
@@ -688,7 +754,7 @@ function drawGhost() {
   var g = state.ghost;
   if (!g) return;
   var p = cellCenterPx(g.col, g.row), ctx = dom.ctx;
-  drawRange(g, state.pick, 0, g.ok ? look.ring : look.bad);
+  drawRange(g, TOWER_DEFS[state.pick].levels[0].range, g.ok ? look.ring : look.bad);
   ctx.save();
   ctx.globalAlpha = g.ok ? 0.8 : 0.45;
   stamp(state.pick + '0-0', p.x, p.y, 1.1, 1, function (c) { paintTower(c, state.pick, 0, 0); });
@@ -722,7 +788,7 @@ function drawTower(t) {
   // Damage shows in four steps, darker and cracked, with a bar.
   var hurt = t.maxHp ? 1 - Math.max(0, t.hp) / t.maxHp : 0;
   var worn = Math.ceil(hurt * 4) / 4;
-  stamp(t.defKey + t.level + '-' + worn, p.x, p.y, 1.1, towerKick(t), function (c) { paintTower(c, t.defKey, t.level, worn); });
+  stamp(t.defKey + t.level + (t.power || '') + '-' + worn, p.x, p.y, 1.1, towerKick(t), function (c) { paintTower(c, t.defKey, t.level, worn, t.power); });
   if (hurt > 0) drawBar(p.x, p.y - cellSize * 0.42, cellSize * 0.7, 1 - hurt);
 }
 
@@ -881,29 +947,50 @@ function updateTray() {
   });
   var cell = state.selectedCell, t = cell && towerAt(cell.col, cell.row);
   dom.towerPanel.hidden = !t;
-  dom.cardsRow.hidden = !!t;
+  dom.cards.hidden = !!t;
   if (!t) return;
-  var def = TOWER_DEFS[t.defKey], now = def.levels[t.level], next = def.levels[t.level + 1];
+  var def = TOWER_DEFS[t.defKey], next = def.levels[t.level + 1], power = powerOf(t);
+  var choosing = !next && !power && !selling;
   var hit = function (lvl) { return Math.round(effectiveDmg(lvl.dmg) * 10) / 10; };
-  put(dom.towerInfo, picture(t.defKey) + '<span><b>' + def.name + '</b><small>Level ' + (t.level + 1) +
-    ' · hits for ' + hit(now) + (next ? ' → ' + hit(next) : '') + '</small></span>');
+  put(dom.towerInfo, choosing ? '<b>Pick a power</b><small>' + picture('coin') + powerCost() + '</small>' :
+    '<b>' + def.name + '</b><small>' + (power ? power.name : 'Level ' + (t.level + 1)) + '</small>');
+  dom.sellBtn.hidden = selling;
+  dom.sellYesBtn.hidden = dom.sellNoBtn.hidden = !selling;
+  dom.upgradeBtn.hidden = selling || choosing;
+  dom.powerBtns.forEach(function (btn, i) {
+    var p = def.powers[i];
+    btn.hidden = !choosing;
+    btn.disabled = state.gold < powerCost();
+    put(btn, '<b>' + p.name + '</b><small>' + p.desc + '</small>');
+  });
+  if (selling) put(dom.sellYesBtn, 'Sell ' + picture('coin') + '+' + Math.round(t.spent * SELL_REFUND_RATIO));
   dom.upgradeBtn.disabled = !next || state.gold < effectiveCost(next.cost);
-  put(dom.upgradeBtn, next ? 'Upgrade ' + picture('coin') + effectiveCost(next.cost) : 'Top level');
-  put(dom.sellBtn, 'Sell ' + picture('coin') + Math.round(t.spent * SELL_REFUND_RATIO));
+  put(dom.upgradeBtn, next ? '<b>Upgrade ' + picture('coin') + effectiveCost(next.cost) + '</b><small>Hits for ' + hit(def.levels[t.level]) + ' → ' + hit(next) + '</small>' :
+    power ? '<b>Top level</b><small>' + power.desc + '</small>' : '');
 }
+
+// Selling takes two taps, the second in another place: Yev kept selling by accident.
+var selling = false;
+export function askSell(on) { selling = on; updateTray(); }
 
 export function closeTower() {
   state.selectedCell = null;
-  updateTray();
+  askSell(false);
 }
+// The powers appear where Upgrade was, so a quick second tap must not buy one.
+var upgradedAt = -Infinity;
 export function upgradeSelected() {
   var cell = state.selectedCell;
-  if (cell) upgradeTower(cell.col, cell.row);
+  if (cell && upgradeTower(cell.col, cell.row)) upgradedAt = performance.now();
+}
+export function powerSelected(i) {
+  var cell = state.selectedCell, t = cell && towerAt(cell.col, cell.row);
+  if (t && performance.now() - upgradedAt > 500) givePower(cell.col, cell.row, TOWER_DEFS[t.defKey].powers[i].key);
 }
 export function sellSelected() {
   var cell = state.selectedCell;
-  if (!cell) return;
-  state.selectedCell = null;
+  if (!cell || !selling) return;
+  closeTower();
   sellTower(cell.col, cell.row);
 }
 
@@ -956,7 +1043,7 @@ export function boardUp(id, x, y) {
   var cell = cellAt(x, y);
   if (cell && cell.col === CORE.col && cell.row === CORE.row && state.phase === 'build') humBack();
   if (!cell || isSpecialCell(cell.col, cell.row)) { closeTower(); return; }
-  if (towerAt(cell.col, cell.row)) { state.selectedCell = cell; updateTray(); return; }
+  if (towerAt(cell.col, cell.row)) { state.selectedCell = cell; askSell(false); return; }
   // With a tower open, a tap on the floor only puts it away.
   if (state.selectedCell) { closeTower(); return; }
   var ghost = ghostAt(cell); // the wave moves on while you hold, so look again
@@ -978,8 +1065,10 @@ var mirrorOpenedFromGameOver = false, mirrorWasPaused = false;
 export function pauseGame() {
   if (state.phase === 'gameover' || state.paused) return;
   state.paused = true;
+  showStarsToSpend();
   dom.pauseOverlay.classList.add('show');
 }
+function showStarsToSpend() { put(dom.mirrorBtn, 'Upgrades' + (meta.essence ? ' ' + picture('essence') + meta.essence : '')); }
 export function resumeGame() {
   state.paused = false;
   dom.pauseOverlay.classList.remove('show');
@@ -1050,6 +1139,7 @@ export function openMirror(fromGameOver) {
 }
 export function closeMirror() {
   dom.mirrorOverlay.classList.remove('show');
+  showStarsToSpend();
   if (mirrorOpenedFromGameOver) { dom.gameoverOverlay.classList.add('show'); } else { state.paused = mirrorWasPaused; }
 }
 
@@ -1063,14 +1153,12 @@ export function triggerGameOver() {
   state.phase = 'gameover';
   globalThis.KamekoSeason?.report('mazeWarden', { run: 1 });
   audio.gameover();
-  var earned = essenceReward(state.wave, state.killedThisRun);
-  meta.essence += earned;
-  saveMeta();
+  payStars(state.wave);
   dom.goWave.textContent = state.wave;
   var record = bestBeforeRun > 0 && state.wave > bestBeforeRun;
   dom.goBest.textContent = record ? 'New best! It was wave ' + bestBeforeRun : 'Your best: wave ' + bestWave();
   dom.goStats.textContent = 'You stopped ' + state.killedThisRun + (state.killedThisRun === 1 ? ' enemy' : ' enemies');
-  dom.goEssence.innerHTML = picture('essence') + '<span>+' + earned + ' essence, ' + meta.essence + ' in all</span>';
+  dom.goEssence.innerHTML = picture('essence') + '<span>' + starWord(state.starsPaid) + ' this run, ' + meta.essence + ' to spend</span>';
   dom.gameoverOverlay.classList.add('show');
 }
 
@@ -1099,6 +1187,7 @@ export function loop(ts) {
 
 export function resetGame() {
   resetState();
+  selling = false;
   bestBeforeRun = bestWave();
   rebuildDistField();
   updateHud();

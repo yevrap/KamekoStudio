@@ -4,7 +4,7 @@
 // loadSpeedIndex — never called at module load, only from main.js's boot sequence,
 // so this module stays import-safe under `node --test` (no DOM/localStorage there).
 
-import { BASE_START_GOLD, BASE_START_CORE_HP, META_KEY, SPEED_LEVELS, SPEED_KEY } from './constants.js';
+import { BASE_START_GOLD, BASE_START_CORE_HP, META_KEY, META_NODES, SPEED_LEVELS, SPEED_KEY, POWER_COST, POWER_STEP, essenceOwed } from './constants.js';
 
 export let state = null;
 
@@ -31,7 +31,9 @@ export function freshState() {
     pick: 'spire', // the tower a tap builds
     ghost: null, // where it would go, while a finger is down
     time: 0,
-    towersBuiltThisRun: 0
+    towersBuiltThisRun: 0,
+    powersThisRun: 0,
+    starsPaid: 0 // essence this run has already paid out
   };
 }
 
@@ -63,6 +65,23 @@ export function saveMeta() { localStorage.setItem(META_KEY, JSON.stringify(meta)
 // Called once from main.js at boot — keeps localStorage reads out of module load.
 export function initMeta() { meta = loadMeta(); }
 
+export function essenceSpent() {
+  var spent = 0;
+  for (var k in META_NODES) for (var i = 0; i < meta[k]; i++) spent += META_NODES[k].cost[i];
+  return spent;
+}
+// Until 2026-12-30 essence was only paid when a run was lost, so a run that was left
+// or restarted paid nothing. Make up the difference for the best wave ever reached.
+// Safe to repeat: what was earned before counts, spent or not.
+export function payMissedEssence(bestWave) {
+  var missed = Math.max(0, essenceOwed(bestWave) - meta.essence - essenceSpent());
+  if (missed) { meta.essence += missed; saveMeta(); }
+  return missed;
+}
+export function canBuyUpgrade() {
+  return Object.keys(META_NODES).some(function (k) { return meta[k] < META_NODES[k].maxRank && meta.essence >= META_NODES[k].cost[meta[k]]; });
+}
+
 export function metaStartGold() { return BASE_START_GOLD + meta.deepPockets * 10; }
 export function metaStartCoreHp() { return BASE_START_CORE_HP + meta.fortifiedCore * 3; }
 
@@ -79,6 +98,7 @@ export function effectiveCost(baseCost, isInitialBuild) {
   if (isInitialBuild) cost *= towerInflationMultiplier();
   return Math.max(1, Math.round(cost));
 }
+export function powerCost() { return effectiveCost(POWER_COST + POWER_STEP * state.powersThisRun); }
 export function effectiveDmg(baseDmg) { return baseDmg * (1 + meta.overcharge * 0.15); }
 export function effectiveHp(baseHp) { return Math.round(baseHp * (1 + meta.reinforcedWalls * 0.12)); }
 

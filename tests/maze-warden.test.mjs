@@ -4,9 +4,9 @@ import {
   COLS, ROWS, SPAWN, CORE, cellKey, LATE_WAVE_START,
   waveEnemyCount, waveEnemyHp, waveEnemySpeed,
   killReward, waveClearBonus, essenceReward,
-  bomberChance, bomberFuseSeconds, MAX_PARTICLES, waveHeld
+  bomberChance, bomberFuseSeconds, MAX_PARTICLES, waveHeld, essenceOwed, towerStats, TOWER_DEFS, META_NODES
 } from '../games/maze-warden/constants.js';
-import { state, resetState, meta, defaultMeta, effectiveCost, effectiveDmg, effectiveHp } from '../games/maze-warden/state.js';
+import { state, resetState, meta, defaultMeta, effectiveCost, effectiveDmg, effectiveHp, powerCost, payMissedEssence, essenceSpent } from '../games/maze-warden/state.js';
 import {
   computeDistField, pathFrom, wouldSeal, cellCenterPx, rebuildDistField, spawnEnemy, spawnBurst, spawnFrost, updateFrost,
   rescaleBoard, updateTowers
@@ -241,4 +241,54 @@ test('waveHeld: a wave counts when at least half of it was stopped', () => {
   assert.equal(waveHeld(4, 7), false);
   assert.equal(waveHeld(7, 7), false);
   assert.equal(waveHeld(4, 8), true);
+});
+
+// ─── Stars and powers (p2-66) ───────────────────────────────────────────────
+
+test('payMissedEssence: a best wave that never paid is made up for once, and spent stars count', () => {
+  const kept = globalThis.localStorage;
+  globalThis.localStorage = { setItem() {}, getItem: () => null };
+  try {
+    resetMeta();
+    assert.equal(payMissedEssence(0), 0);
+    assert.equal(payMissedEssence(44), essenceOwed(44));
+    assert.equal(payMissedEssence(44), 0);
+    meta.essence -= META_NODES.overcharge.cost[0];
+    meta.overcharge = 1;
+    assert.equal(essenceSpent(), META_NODES.overcharge.cost[0]);
+    assert.equal(payMissedEssence(44), 0, 'spending stars earned them again');
+  } finally { globalThis.localStorage = kept; resetMeta(); }
+});
+
+test('towerStats: a power changes what it says and leaves the rest of the level alone', () => {
+  for (const [defKey, def] of Object.entries(TOWER_DEFS)) {
+    const plain = towerStats({ defKey, level: 2 });
+    assert.deepEqual(plain, def.levels[2]);
+    assert.equal(def.powers.length, 2);
+    for (const { key } of def.powers) {
+      const strong = towerStats({ defKey, level: 2, power: key });
+      assert.equal(strong.rate, plain.rate);
+      assert.ok(['range', 'dmg', 'slow', 'targets', 'jumps', 'boom'].some(k => strong[k] > (plain[k] || 0)), key + ' does nothing');
+    }
+  }
+});
+
+test('powerCost: each power bought makes the next one dearer', () => {
+  resetMeta();
+  resetState();
+  const first = powerCost();
+  state.powersThisRun = 4;
+  assert.ok(powerCost() > first);
+});
+
+test('twin shot aims at two enemies, and at one when only one is there', () => {
+  resetState();
+  rebuildDistField();
+  state.towers[cellKey(SPAWN.col - 1, 0)] = { defKey: 'spire', level: 2, power: 'twin', col: SPAWN.col - 1, row: 0, cooldown: 0 };
+  spawnEnemy();
+  updateTowers(0.01);
+  assert.equal(state.projectiles.length, 1);
+  spawnEnemy();
+  updateTowers(1);
+  assert.equal(new Set(state.projectiles.slice(1).map(p => p.target)).size, 2);
 });

@@ -1,8 +1,12 @@
 {
-  "version": 185,
-  "buildDate": "2026-12-29",
-  "timestamp": 1798581182612,
+  "version": 186,
+  "buildDate": "2026-12-30",
+  "timestamp": 1798594997982,
   "news": [
+    {
+      "version": 186,
+      "text": "Maze Warden: stars after every wave, tower powers for your gold, and Sell asks first"
+    },
     {
       "version": 185,
       "text": "Prizes: tap weather and dungeon items to pick them"
@@ -38,10 +42,6 @@
     {
       "version": 177,
       "text": "Block Fall shows that shapes turn, goals are pictures, and Drop & Merge counts the circles already in the jar"
-    },
-    {
-      "version": 176,
-      "text": "The 3D town: something new behind the arcade, and five more spots to decorate"
     }
   ]
 }
