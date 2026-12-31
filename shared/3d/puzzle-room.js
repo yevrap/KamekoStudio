@@ -69,7 +69,7 @@ export function createPuzzleRoom(scene, puzzle, where, { back, menu, left }) {
     // The words to read are above the board, where your eyes are; the ways out are below it.
     const hint = label(0.52, 0.075, 0, tall / 2 + 0.06, 27);
     const status = label(0.24, 0.06, 0, tall / 2 + 0.135, 40);
-    const next = label(0.3, 0.085, 0, -tall * 0.2, 42);
+    const next = label(0.3, 0.085, 0, tall / 2 + 0.01, 42);    // over the middle, which a finished level fills
     next.position.z += 0.08;
     const out = label(0.32, 0.06, -0.1, -tall / 2 - 0.06 - front / 3, 28);
     const more = label(0.13, 0.06, 0.15, -tall / 2 - 0.06 - front / 3, 28);

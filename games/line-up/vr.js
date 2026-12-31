@@ -1,7 +1,7 @@
 // Line Up's board in VR: thick shapes on squares to pop. shared/3d/puzzle-room.js puts it in front
 // of you and passes on your hands. Places are in tiles, as in gameplay.js.
 import { COLS, ROWS } from './rules.js';
-import { PROGRESS, OUTLINES, layersOf, tileLook, flightOf, awaited } from './draw.js';
+import { PROGRESS, OUTLINES, layersOf, tileLook, flightOf, awaited, bloomLook, STAR } from './draw.js';
 import { colorOf } from '../../shared/puzzle/palette.js';
 import { BAR, buildBar } from '../../shared/puzzle/bar.js';
 import * as solids from '../../shared/3d/solids.js';
@@ -19,8 +19,10 @@ export function build(group, palette) {
     const frames = many(slab(roundedBox(-0.48, -0.48, 0.48, 0.48, 0.15), 0.05, 0.02), 40, { flat: true });
     const beams = many(slab(roundedBox(-0.5, -0.5, 0.5, 0.5, 0.1), 0.05, 0.01), 60, { flat: true });
     const kinds = OUTLINES.map(points => many(slab((points || circle).map(([x, y]) => [x * R, y * R]), 0.2), COLS * ROWS * 2));
+    const points = Array.from({ length: 8 }, (_, i) => { const r = i % 2 ? 0.42 : 1; return [Math.sin(i * Math.PI / 4) * r, -Math.cos(i * Math.PI / 4) * r]; });
+    const gold = many(slab(points, 0.3), 1);
     const bar = buildBar(solids, group, palette, PROGRESS);
-    const all = [squares, frames, beams, ...kinds];
+    const all = [squares, frames, beams, gold, ...kinds];
     group.add(...all.map(m => m.mesh));
 
     // over: where a hand points, in tiles, or null.
@@ -35,7 +37,8 @@ export function build(group, palette) {
             if (plate) squares.add({ ...place, z: -0.06 + frame * 0.03, wide: k, tall: k, deep: 1, tone: palette.plate });
             if (frame) squares.add({ ...place, z: -0.06, wide: frame, tall: frame, deep: 1, tone: palette.frame });
         });
-        bar(g.progress());
+        if (g.phase !== 'done' || g.clock < 1) bar(g.progress());
+        else bar(-1);
         const clearing = new Set(g.clearing);
         g.tiles.forEach((_, i) => {
             const { x, y, k, squash, turn } = tileLook(g, i, clearing);
@@ -47,6 +50,9 @@ export function build(group, palette) {
                 z: 0.24 + (i === g.picked ? 0.35 : i === near ? 0.12 : 0), tone: colorOf(palette, g.board[i])
             });
         });
+        const bloom = bloomLook(g);
+        for (const { x, y, k, turn, kind } of bloom.shapes) kinds[kind].add({ x, y, z: 0.24, k: k / R, turn, tone: colorOf(palette, kind) });
+        if (bloom.star) gold.add({ x: COLS / 2, y: ROWS / 2, z: 0.3, k: STAR * bloom.star, tone: palette.star });
         for (const i of new Set([near, g.picked])) if (i >= 0) frames.add({ x: i % COLS + 0.5, y: Math.floor(i / COLS) + 0.5, z: i === g.picked ? 0.0 : -0.04, k: i === g.picked ? 1.04 : 1, tone: i === g.picked ? palette.bright : palette.wall });
         for (const { i, kind } of awaited(g)) frames.add({ x: i % COLS + 0.5, y: Math.floor(i / COLS) + 0.5, z: -0.1, k: 1.13, tone: colorOf(palette, kind) });
         for (const { x0, y0, x1, y1, left, kind } of g.beams) {

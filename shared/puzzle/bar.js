@@ -39,14 +39,14 @@ export function drawGoal(ctx, palette, place, got, tall, size, { left, wide = 1,
     ctx.restore();
 }
 
-/** For VR. solids is shared/3d/solids.js, which the flat page never loads. Call the result each frame. */
+/** For VR. solids is shared/3d/solids.js, which the flat page never loads. Call the result each frame, with -1 to hide it. */
 export function buildBar({ many, slab, roundedBox }, group, palette, { x0, x1, y, r }) {
     // One unit long from its left end, so filling it is only a stretch.
     const bar = many(slab(roundedBox(0, -r, 1, r, 0), r * 0.7, 0), 2, { flat: true });
     group.add(bar.mesh);
     return got => {
         bar.reset();
-        bar.add({ x: x0, y, wide: x1 - x0, tall: 1, deep: 1, tone: `rgb(${palette.square})` });
+        if (got >= 0) bar.add({ x: x0, y, wide: x1 - x0, tall: 1, deep: 1, tone: `rgb(${palette.square})` });
         if (got > 0) bar.add({ x: x0, y, z: r * 0.3, wide: (x1 - x0) * got, tall: 1, deep: 1, tone: palette.tones[3] });
         bar.done();
     };
