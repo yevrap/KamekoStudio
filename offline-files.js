@@ -48,7 +48,7 @@ self.OFFLINE_FILES = {
   "games/drop-merge/gameplay.js": "a33970c809153e02",
   "games/drop-merge/index.html": "f527991328d7c5e5",
   "games/drop-merge/main.js": "e6965cc4821c0ce4",
-  "games/drop-merge/rules.js": "cf2949eb474c7857",
+  "games/drop-merge/rules.js": "66677ad14edd1372",
   "games/drop-merge/vr.js": "f111edc0a0aba4a8",
   "games/durak-alchemist/combatLogic.js": "48c21a12f348ca12",
   "games/durak-alchemist/constants.js": "153c21f688f50774",
@@ -271,5 +271,5 @@ self.OFFLINE_FILES = {
   "shared/vr/handheld.js": "a3ce3f76f7110ac3",
   "shared/vr/menu.js": "44eb6da8e8dce39f",
   "stats.html": "c818d3ada567535b",
-  "version.json": "8a052a0ec8900efd"
+  "version.json": "401aa0e6c4cbaf58"
 };

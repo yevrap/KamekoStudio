@@ -8,6 +8,8 @@
 
 ## Log
 
+2026-12-31 — [Drop & Merge](games/drop-merge/README.md) (arcade) — bug — **Yev's own read:** "Why is the left ball not falling? I thought this was somewhat a gravity game". Circles at rest on a slope now roll down.
+
 2026-12-31 — [Arcade Town](games/music-town/README.md), on Home — iterate — **Yev's own read:** "I don't like this new to try messaging for the town ... I want it as a real entry point to the arcade". Became p1-108.
 
 2026-12-31 — [Line Up](games/line-up/README.md) (arcade) — iterate — **Yev's own read:** "This in between level screen in line up feels somewhat empty". The last shapes now make a bloom there, a different one per level.

@@ -274,3 +274,27 @@ test('a rare one comes about once in twelve, never two in sight, and a new kind 
   assert.doesNotMatch(again.hint(), /joins with anything/);
   assert.ok(!isRare('toString') && !isRare(2));
 });
+
+test('a circle at rest on a slope or the side of a bowl rolls down', () => {
+  for (const shape of ['slope', 'bowl']) for (const level of [0, 1, 3]) for (const x of [90, 130, 250]) {
+    const jar = newJar({ shape, want: shape });
+    const p = addPiece(jar, level, x, lowest(jar, x, RADII[level]));
+    for (let i = 0; i < 600 && jar.still < 1; i++) stepJar(jar);
+    const low = shape === 'bowl' ? JAR.w / 2 : JAR.w - RADII[level];
+    assert.ok(Math.abs(p.x - low) < 12, `${shape}: size ${level} from ${x} stopped at ${Math.round(p.x)}`);
+  }
+});
+
+test('a circle held up on a slope rolls on once what held it is gone', () => {
+  const jar = newJar({ shape: 'slope', want: 'slope' });
+  const put = (level, x) => addPiece(jar, level, x, lowest(jar, x, RADII[level]));
+  const red = put(1, 43), blue = put(0, 92);
+  put(3, 151); put(4, 250);
+  step(jar, 6);
+  const before = red.x;
+  jar.pieces = jar.pieces.filter(p => p !== blue);
+  jar.still = 0;
+  step(jar, 4);
+  const next = jar.pieces.find(p => p.level === 3);
+  assert.ok(red.x > before + 20 && Math.hypot(next.x - red.x, next.y - red.y) < next.r + red.r + 2);
+});

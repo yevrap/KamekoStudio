@@ -170,7 +170,7 @@ function move(jar, h) {
         p.vy = (p.y - p.py) / h;
         const speed = Math.hypot(p.vx, p.vy);
         if (speed > 1100) { p.vx *= 1100 / speed; p.vy *= 1100 / speed; }
-        if (speed < 5) { p.vx *= 0.5; p.vy *= 0.5; }
+        // No brake for slow ones: on a slope it would hold them there.
         p.turn += (p.x - p.px) / p.r;
         fastest = Math.max(fastest, speed);
     }
