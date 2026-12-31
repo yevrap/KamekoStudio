@@ -1,8 +1,12 @@
 {
-  "version": 195,
+  "version": 196,
   "buildDate": "2026-12-31",
-  "timestamp": 1798748952528,
+  "timestamp": 1798750581308,
   "news": [
+    {
+      "version": 196,
+      "text": "six new jars in Drop & Merge, and two of them move"
+    },
     {
       "version": 195,
       "text": "Puzzle games: one star for every level you finish, and a simpler page for them"
@@ -38,10 +42,6 @@
     {
       "version": 187,
       "text": "Line Up shows why extra squares pop: spare shapes fly to the nearest one"
-    },
-    {
-      "version": 186,
-      "text": "Maze Warden: stars after every wave, tower powers for your gold, and Sell asks first"
     }
   ]
 }

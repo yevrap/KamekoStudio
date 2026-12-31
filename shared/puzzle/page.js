@@ -7,7 +7,7 @@
 //   key(name)         true when it used the key
 //   update(dt), busy()   nothing is drawn while busy is false
 //   save(), load(data), restart()
-//   status(), hint(), next()   the words around the board; next is a button's words, or ''
+//   status(), hint(), next()   the words around the board, '' for none; next is a button's words, or ''
 //   records()         { key: value } kept in localStorage besides the save
 //
 // A game calls its onChange() after anything worth saving or saying.
@@ -76,6 +76,7 @@ export function openPuzzle({ id, title, game, fx, draw, rules }) {
 
     function show() {
         statusEl.textContent = game.status();
+        statusEl.hidden = !game.status();
         nextEl.textContent = game.next();
         nextEl.hidden = !game.next();
         hintEl.textContent = game.next() ? '' : game.hint();

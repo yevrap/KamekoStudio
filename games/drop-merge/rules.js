@@ -1,8 +1,10 @@
 // Drop & Merge's rules and physics, with nothing about the screen in them.
 
 import { dice } from '../../shared/puzzle/weeks.js';
+import { JAR, lowest, firstTouch, contain, partsOf, moveJar } from './jar.js';
 
-export const JAR = { w: 360, h: 500, line: 0 };
+export { JAR, SHAPES, jarFor, lowest, partsOf } from './jar.js';
+
 export const RADII = [20, 28, 37, 47, 58, 70, 85];
 export const BIGGEST = RADII.length - 1;
 const GRAVITY = 1500;
@@ -24,63 +26,8 @@ export function pickNext(others, random = Math.random) {
     return Object.keys(RARE)[Math.floor(random() * 3)];
 }
 
-// ─── Jars ──────────────────────────────────────────────────────────────────
-// Every level has a jar: straight, round at the bottom, with a peg in the middle, or with a
-// floor that slopes to one side. It changes shape under the pile, which rolls along.
-const BOWL = 95, SLOPE = 60, MORPH = 1.3;
-export const PEG = { x: JAR.w / 2, y: 170, r: 16 };
-const SHAPES = ['bowl', 'peg', 'slope'];
-/** The first level of a week and the fifth are straight; between them come the others. */
-export const jarFor = (week, n) => (n % 4 ? SHAPES[(week + n) % 3] : 'plain');
-export const pegOf = jar => (jar.shape === 'peg' ? { ...PEG, r: PEG.r * jar.amount } : null);
-
-// The bottom of a bowl is part of a big circle that ends BOWL higher at the walls.
-function bowl(jar) {
-    const d = Math.max(0.5, BOWL * jar.amount), r = (JAR.w * JAR.w / 4 + d * d) / (2 * d);
-    return { x: JAR.w / 2, y: JAR.h - r, r };
-}
-/** How low the middle of a circle of size r can be at x. With r = 0, the floor itself. */
-export function lowest(jar, x, r = 0) {
-    if (jar.shape === 'bowl') {
-        const b = bowl(jar), dx = x - b.x, reach = b.r - r;
-        return Math.min(JAR.h - r, b.y + Math.sqrt(Math.max(0, reach * reach - dx * dx)));
-    }
-    if (jar.shape === 'slope') {
-        const rise = SLOPE * jar.amount / JAR.w;
-        return Math.min(JAR.h - r, JAR.h - (JAR.w - x) * rise - r * Math.hypot(1, rise));
-    }
-    return JAR.h - r;
-}
-// Keeps a piece inside the jar, pushing it straight away from what it touches.
-function contain(jar, p) {
-    const peg = pegOf(jar);
-    if (peg) {
-        // A circle never balances on the peg, and is eased aside while the peg grows.
-        let dx = p.x - peg.x, dy = p.y - peg.y;
-        if (Math.abs(dx) < 1) dx = p.id % 2 ? 1 : -1;
-        const d = Math.hypot(dx, dy), reach = (p.r + PEG.r) * jar.amount;
-        if (d < reach) { p.x = peg.x + dx / d * reach; p.y = peg.y + dy / d * reach; }
-    } else if (jar.shape === 'bowl') {
-        const b = bowl(jar), dx = p.x - b.x, dy = p.y - b.y, d = Math.hypot(dx, dy), reach = b.r - p.r;
-        if (dy > 0 && d > reach) { p.x = b.x + dx / d * reach; p.y = b.y + dy / d * reach; }
-    } else if (jar.shape === 'slope') {
-        const over = p.y - lowest(jar, p.x, p.r), rise = SLOPE * jar.amount / JAR.w;
-        if (over > 0) { const n = over / (1 + rise * rise); p.y -= n; p.x += n * rise; }
-    }
-    p.x = Math.max(p.r, Math.min(JAR.w - p.r, p.x));
-    p.y = Math.min(JAR.h - p.r, p.y);
-}
-function reshape(jar, dt) {
-    if (jar.shape !== jar.want) {
-        jar.amount = Math.max(0, jar.amount - dt / MORPH * 2);
-        if (!jar.amount) jar.shape = jar.want;
-    } else if (jar.amount < 1) jar.amount = Math.min(1, jar.amount + dt / MORPH);
-    else return false;
-    return true;
-}
-
 export function newJar(like) {
-    return { shape: like?.shape || 'plain', want: like?.want || 'plain', amount: like?.amount ?? 1, pieces: [], made: 0, drops: 0, full: 0, still: 0, nextId: 1 };
+    return { shape: like?.shape || 'plain', want: like?.want || 'plain', amount: like?.amount ?? 1, sway: like?.sway || 0, landed: like?.landed || 0, pieces: [], made: 0, drops: 0, full: 0, still: 0, nextId: 1 };
 }
 
 export function addPiece(jar, level, x, y, from) {
@@ -97,15 +44,14 @@ export function dropPiece(jar, level, x) {
     const r = sizeOf(level);
     jar.drops++;
     const p = addPiece(jar, level, Math.max(r, Math.min(JAR.w - r, x)), -r - 14);
-    p.free = true;                                    // until it touches something
+    p.free = p.fell = true;                           // free until it touches something
     return p;
 }
 
 // Where a circle dropped at x first touches: { y } of its middle, and what it lands on, or null for the jar itself.
 export function landing(jar, level, x) {
-    const r = sizeOf(level), peg = pegOf(jar);
-    let y = lowest(jar, x, r), on = null;
-    if (peg && Math.abs(x - peg.x) < r + peg.r) y = Math.min(y, peg.y - Math.sqrt((r + peg.r) ** 2 - (x - peg.x) ** 2));
+    const r = sizeOf(level);
+    let y = firstTouch(jar, x, r), on = null;
     if (level !== 'heavy') for (const p of jar.pieces) {
         if (p.free) continue;                         // still on its way down
         const reach = r + p.r, dx = p.x - x;
@@ -132,7 +78,7 @@ function grow(p) {
 }
 
 function move(jar, h) {
-    const all = jar.pieces;
+    const all = jar.pieces, parts = partsOf(jar);
     for (const p of all) {
         p.vy += GRAVITY * h;
         if (p.level === 'heavy' && p.hit) p.vy = Math.min(p.vy, 330);
@@ -167,7 +113,7 @@ function move(jar, h) {
         }
         for (const p of all) {
             const { y } = p;
-            contain(jar, p);
+            contain(jar, p, parts);
             if (p.y !== y) p.free = false;
         }
     }
@@ -188,11 +134,14 @@ function move(jar, h) {
 export function stepJar(jar) {
     const events = [];
     const dt = 1 / 60;
-    const changing = reshape(jar, dt);
+    const changing = moveJar(jar, dt);
     let fastest = 0;
     for (let i = 0; i < 4; i++) fastest = Math.max(fastest, move(jar, dt / 4));
 
-    for (const p of jar.pieces) { p.age += dt; p.wait -= dt; }
+    for (const p of jar.pieces) {
+        p.age += dt; p.wait -= dt;
+        if (p.fell && !p.free) { p.fell = false; jar.landed++; }
+    }
 
     const gone = new Set();
     const born = [];
@@ -220,7 +169,7 @@ export function stepJar(jar) {
             gone.add(p); gone.add(to);
             born.push({ level: to.level + 1, x: to.x, y: to.y, r: to.r, wild: true });
         } else if (p.level === 'pop') {
-            if (!down && !near.length && !(pegOf(jar) && p.vy < 100 && p.age > 0.5)) continue;
+            if (p.free && !down && !near.length) continue;
             const hit = smallNear(jar, p).filter(o => !gone.has(o));
             gone.add(p);
             hit.forEach(o => gone.add(o));
@@ -250,7 +199,9 @@ export function stepJar(jar) {
 
     if (gone.size) jar.pieces = all.filter(p => !gone.has(p));
     for (const b of born) {
-        addPiece(jar, b.level, b.x, b.y, b.r);
+        const p = addPiece(jar, b.level, b.x, b.y, b.r);
+        contain(jar, p, partsOf(jar));                // the middle of two can be inside a hill or a post
+        p.px = p.x; p.py = p.y;
         events.push({ type: 'merge', ...b });
     }
 
