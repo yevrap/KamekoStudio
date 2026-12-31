@@ -1,5 +1,5 @@
 import { state, dom } from './state.js';
-import { handlePointerDown, handleResize, fitBoard, goToStartScreen, startGame, gameLoop, showTopScores, hideTopScores, drawGround } from './gameplay.js';
+import { handlePointerDown, handleResize, fitBoard, goToStartScreen, startGame, gameLoop, showTopScores, hideTopScores, askToLeave, keepPlaying, unpause, drawGround } from './gameplay.js';
 import { PLAYER, ICONS } from './art.js';
 import { isMuted, setMuted } from './sfx.js';
 
@@ -12,6 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
     for (const [name, id] of Object.entries({
         trailText: 'trailText', trailParts: 'trailParts', spares: 'spares', spareCount: 'spareCount', trailNumber: 'trail-number', trailsCrossed: 'trails-crossed',
         boardOverlay: 'board-overlay', boardTitle: 'board-title', boardParts: 'boardParts', boardNext: 'board-next', boardHint: 'board-hint', perks: 'perks', endParts: 'endParts',
+        leaveOverlay: 'leave-overlay', leaveNote: 'leave-note', keepPlayingButton: 'keep-playing-button',
     })) dom[name] = document.getElementById(id);
     document.getElementById('spareIcon').innerHTML = PLAYER;
     dom.bodyElement = document.body;
@@ -58,7 +59,9 @@ document.addEventListener('DOMContentLoaded', () => {
         localStorage.setItem('lastPlayed_materialsRun', Date.now());
         startGame('survival');
     });
-    dom.menuButton.addEventListener('click', goToStartScreen);
+    dom.menuButton.addEventListener('click', askToLeave);
+    dom.keepPlayingButton.addEventListener('click', keepPlaying);
+    document.getElementById('leave-button').addEventListener('click', goToStartScreen);
     dom.topScoresButton.addEventListener('click', showTopScores);
     dom.closeTopScoresButton.addEventListener('click', hideTopScores);
 
@@ -70,7 +73,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('howto-button').addEventListener('click', openHowto);
     document.getElementById('close-howto-button').addEventListener('click', () => {
         howto.style.display = 'none';
-        state.paused = state.choosing;
+        unpause();
     });
 
     new MutationObserver(drawGround).observe(document.body, { attributes: true, attributeFilter: ['class'] });
@@ -81,7 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
     window.KamekoSettings?.registerGame({
         playing: () => state.gameState === 'playing',
         restart: () => startGame(state.currentGameMode),
-        back: { steps: ['#close-howto-button', '#close-top-scores-button'] },
+        back: { steps: ['#close-howto-button', '#close-top-scores-button', '#keep-playing-button'] },
         setup: goToStartScreen,
         help: openHowto,
         more: () => [{ id: 'scores', icon: 'list', label: 'Best scores', act: showTopScores }]

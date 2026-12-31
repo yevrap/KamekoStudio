@@ -569,6 +569,45 @@ for (const [width, height] of [[390, 664], [844, 390], [1280, 720]]) {
   });
 }
 
+await test('materials-run: the X asks before it ends a run, and no button shows that a tap cannot reach (p1-109)', async page => {
+  await page.setViewport({ width: 390, height: 844 });
+  await page.goto(MR, { waitUntil: 'load' });
+  const run = () => page.evaluate(async () => {
+    const { state } = await import('/games/materials-run/state.js');
+    return { id: state.runId, clock: state.clock, paused: state.paused, phase: state.gameState };
+  });
+  // Buttons of the top bar that show, and whether a tap would reach each.
+  const dead = () => page.$$eval('header .icon-btn', all => all.filter(b => b.checkVisibility({ visibilityProperty: true })).filter(b => {
+    const r = b.getBoundingClientRect();
+    return !b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+  }).map(b => b.id));
+  assert(!(await dead()).length, 'dead buttons before a run: ' + await dead());
+  for (const mode of ['trail', 'score', 'survival']) {
+    await page.click(`#start-${mode}-button`);
+    await sleep(150);
+    const { id } = await run();
+    assert(!(await dead()).length, 'dead buttons while playing: ' + await dead());
+    await page.click('#menu-button');
+    const asked = await run();
+    await sleep(300);
+    const later = await run();
+    assert(later.phase === 'playing' && later.id === id && later.clock === asked.clock, mode + ': the X did not just stop the clock');
+    assert(!(await dead()).length, 'dead buttons behind the question: ' + await dead());
+    // Help from the menu, over the question: closing it must not set the run going.
+    await page.evaluate(() => KamekoSettings.describe().actions.find(a => a.id === 'help').act());
+    await page.click('#close-howto-button');
+    assert((await run()).paused, 'the run went on behind the question');
+    await page.keyboard.press('Escape');
+    await sleep(200);
+    const on = await run();
+    assert(on.id === id && !on.paused && on.clock > later.clock, mode + ': Esc did not carry on with the run');
+    await page.click('#menu-button');
+    await page.click('#leave-button');
+    assert((await run()).phase === 'menu' && await page.$eval('#start-screen-overlay', o => o.checkVisibility()), mode + ': no start screen');
+    assert(!(await dead()).length, 'dead buttons after leaving: ' + await dead());
+  }
+});
+
 await test('materials-run: the menu and the scores stop the clock, and the sound switch works (p1-72)', async page => {
   await page.evaluateOnNewDocument(() => {
     window.sounds = 0;

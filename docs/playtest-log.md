@@ -8,6 +8,8 @@
 
 ## Log
 
+2026-12-31 — [Materials Run](games/materials-run/README.md) (arcade) — iterate — **Yev's own read:** "clicking on the x ends the game in an unexpected way ... it also shows the trophy icon that isn't clickable and clicking back brings you to the arcade home page which also isn't expected. It all feels somewhat random and unintuitive". The X now asks first (p1-109).
+
 2026-12-31 — [Drop & Merge](games/drop-merge/README.md) (arcade) — iterate — **Yev's own read:** on the count of biggest circles, "No that's not useful. I'd also want more shapes or things going on with the container to make the game more interesting". The count is gone, and there are six more jars, two with parts that move after each drop.
 
 2026-12-31 — [The three calm puzzles](games/drop-merge/README.md) (arcade) — iterate — **Yev's own read:** "This +11 on the top of the stars doesn't look nice and I don't really understand what it means and when I click on it it has more numbers that don't add up to anything i understand. The copy also seems cluttered and not useful". Now one star is one finished level, and "Your stars" shows them all with one line of words.

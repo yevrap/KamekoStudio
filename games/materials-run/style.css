@@ -81,6 +81,9 @@ body.trail .space { flex: 0; margin-left: -12px; }
 .icon-btn { display: grid; place-items: center; flex: 0 0 44px; height: 44px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
 .icon-btn svg { width: 24px; height: 24px; }
 
+/* Nothing shows up here that a tap can't reach: no bar before a run, no buttons behind a card. */
+body:not(.in-run) header, body:has(.overlay[style*="flex"]) .icon-btn { visibility: hidden; }
+
 /* ── the board. fitBoard() in gameplay.js scales it to this box ── */
 #game-container { position: absolute; inset: calc(60px + env(safe-area-inset-top, 0px)) 6px calc(8px + env(safe-area-inset-bottom, 0px)); }
 #game-grid {
@@ -147,7 +150,7 @@ body.trail .space { flex: 0; margin-left: -12px; }
     background: var(--shade);
     text-align: center;
 }
-#howto-overlay, #game-over-overlay, #top-scores-overlay, #board-overlay { display: none; }
+#howto-overlay, #game-over-overlay, #top-scores-overlay, #board-overlay, #leave-overlay { display: none; }
 #howto-overlay, #top-scores-overlay { z-index: 201; }
 .panel { width: 100%; max-width: 380px; margin: auto; padding: 18px; border: 3px solid var(--line); border-radius: 20px; background: var(--panel); }
 .panel > * + * { margin-top: 10px; }
