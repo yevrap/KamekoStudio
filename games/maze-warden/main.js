@@ -9,6 +9,7 @@ import {
 } from './gameplay.js';
 import { picture } from './art.js';
 import { isMuted, setMuted } from './sfx.js';
+import { cards as howToCards } from './how.js';
 
 var LS_LAST_PLAYED = 'lastPlayed_mazeWarden';
 var LS_BEST_WAVE = 'mazeWarden_bestWave';
@@ -42,6 +43,7 @@ Object.entries({
 }).forEach(function (pair) { dom[pair[0]] = document.getElementById(pair[1]); });
 dom.powerBtns = [document.getElementById('powerA'), document.getElementById('powerB')];
 dom.ctx = dom.canvas.getContext('2d');
+document.querySelector('#howtoOverlay .steps').innerHTML = howToCards();
 document.querySelectorAll('[data-pic]').forEach(function (el) { el.innerHTML = picture(el.dataset.pic); });
 
 // ------------------------------------------------------------------

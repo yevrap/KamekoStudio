@@ -18,6 +18,7 @@ import { stepBody } from './physics.js';
 import * as explore from './explore.js';
 import * as editor from './editor.js';
 import { setMuted, isMuted, sfx } from './sfx.js';
+import { cards as howToCards } from './how.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -1004,9 +1005,9 @@ function renderHowtoSettingsPanel() {
 function glossaryRow(entry) {
     const seen = !!S.glossarySeen[entry.key];
     return `
-        <div class="row${seen ? '' : ' unseen'}">
+        <div class="${seen ? '' : 'unseen'}">
             ${picture(entry.key)}
-            <span class="row-text">${entry.label}${seen ? '' : ' <span class="new">Not met yet</span>'}<small>${entry.desc}</small></span>
+            <b>${entry.label}</b><small>${entry.short || entry.desc}</small>
         </div>`;
 }
 
@@ -1014,9 +1015,10 @@ function renderHowtoGlossaryPanel() {
     const panel = document.getElementById('howtoPanelGlossary');
     const all = [...GLOSSARY_OBJECTS, ...GLOSSARY_MECHANICS, ...ITEMS];
     const seen = all.filter(e => S.glossarySeen[e.key]).length;
-    const group = (title, entries) => `<h2>${title}</h2><div class="card">${entries.map(glossaryRow).join('')}</div>`;
+    const group = (title, entries) => `<h3>${title}</h3><div class="met">${entries.map(glossaryRow).join('')}</div>`;
     panel.innerHTML = `
-        <p>You've met ${seen} of ${all.length}. The rest fill in as you play.</p>
+        ${howToCards()}
+        <h2>You've met ${seen} of ${all.length}</h2>
         ${group('Out there', GLOSSARY_OBJECTS)}
         ${group('How things work', GLOSSARY_MECHANICS)}
         ${group('Gear', ITEMS)}`;

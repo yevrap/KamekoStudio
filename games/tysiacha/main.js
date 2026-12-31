@@ -4,13 +4,15 @@ import { render, renderLog, localizeStatic, banner, fidget } from './ui.js';
 import { t, getLang, setLang, playerName, customName, setCustomName, suitHTML } from './i18n.js';
 import { isMuted, setMuted } from './sfx.js';
 import { wireHandTap } from '../../shared/hand-tap.js';
+import { cards as howToCards } from './how.js';
 
 const $ = id => document.getElementById(id);
 
 // ── App wiring ──────────────────────────────────────────────────────────────
 
 function showHowto() {
-    const content = t('howto').map(([title, body]) => `<h3>${title}</h3>${body}`).join('<br>');
+    const content = howToCards(t('howto.cards'), t('howto.faces'), state.settings.targetScore)
+        + `<details class="setup-more"><summary>${t('howto.all')}</summary>${t('howto').map(([title, body]) => `<h3>${title}</h3>${body}`).join('')}</details>`;
     $('ht-body').innerHTML = content;
     $('howto').classList.remove('hidden');
 }

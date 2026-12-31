@@ -1,11 +1,19 @@
 {
-  "version": 198,
+  "version": 200,
   "buildDate": "2026-12-31",
-  "timestamp": 1798753502951,
+  "timestamp": 1798753691877,
   "news": [
     {
-      "version": 198,
+      "version": 200,
+      "text": "--help"
+    },
+    {
+      "version": 199,
       "text": "Block Fall: ten colors, same colors join, and the blocks have faces"
+    },
+    {
+      "version": 198,
+      "text": "Every game shows how to play in pictures"
     },
     {
       "version": 197,
@@ -34,14 +42,6 @@
     {
       "version": 191,
       "text": "Choose where the arcade opens: in the town or with the games"
-    },
-    {
-      "version": 190,
-      "text": "Line Up: every finished level ends in a bloom of its own"
-    },
-    {
-      "version": 189,
-      "text": "Drop & Merge: a lively aim line, jars of different shapes, rare balls. Line Up shows why extra squares pop"
     }
   ]
 }

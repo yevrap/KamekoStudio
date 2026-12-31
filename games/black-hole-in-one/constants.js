@@ -273,11 +273,11 @@ export function worldToOverview(wx, wy, t) { return { x: t.ox + wx * t.scale, y:
 // Adding item N+1 is one entry here plus one hook at its usage site.
 export const ITEMS = [
     { key: 'endlessFlight', icon: '♾️', label: 'Endless Flight',
-      desc: 'Fuel never runs down until you switch this off.' },
+      short: 'Fuel never runs out', desc: 'Fuel never runs down until you switch this off.' },
     { key: 'thruster', icon: '🚀', label: 'Thruster',
-      desc: 'Fly with a stick instead of flicking. Hold to burn; fuel drains while you do.' },
+      short: 'Fly with a stick', desc: 'Fly with a stick instead of flicking. Hold to burn; fuel drains while you do.' },
     { key: 'orbitMagnet', icon: '🧲', label: 'Orbit Magnet',
-      desc: 'Planets catch you as you pass. Tap one to land on it, tap again to go back into orbit.',
+      short: 'Planets catch you as you pass', desc: 'Planets catch you as you pass. Tap one to land on it, tap again to go back into orbit.',
       defaultOn: true },
 ];
 
@@ -300,31 +300,31 @@ export const LS_KEYS = {
 // model (BH-4/ORB-1), not the old auto-capture one.
 export const GLOSSARY_OBJECTS = [
     { key: 'tee', icon: '🪨', label: 'Tee Rock',
-      desc: 'Where each hole starts, and where a lost shot comes back to.' },
+      desc: 'You start here' },
     { key: 'hole', icon: '⚫', label: 'Black Hole',
-      desc: 'Sink your comet here. Its own pull helps close shots in. One flick is a black hole in one!' },
+      desc: 'Get your comet in here' },
     { key: 'planet', icon: '🪐', label: 'Planet',
-      desc: 'Bends your shot. Hit one slowly and you land, then flick again from there.' },
+      desc: 'Bends your shot. Land on it slowly' },
     { key: 'pulsar', icon: '🌟', label: 'Pulsar',
-      desc: 'Pushes the comet away. Use it to bend a shot around something. From hole 6.' },
+      desc: 'Pushes you away' },
     { key: 'refuelStation', icon: '⛽', label: 'Refuel Station',
-      desc: 'A planet with a mint ring, in Explore. Land on it to fill the tank.' },
+      desc: 'Land here to fill the tank' },
     { key: 'stardust', icon: '✨', label: 'Stardust',
-      desc: 'Buys upgrades in Town. Fly through it or sweep it up in orbit.' },
+      desc: 'Buys upgrades in Town' },
     { key: 'stardustRing', icon: '💫', label: 'Stardust Ring',
-      desc: 'Stardust circling a planet. Go into orbit there and one lap collects it all.' },
+      desc: 'One lap in orbit collects it all' },
     { key: 'fuel', icon: '🟢', label: 'Fuel Pickup',
-      desc: 'Fly through it to top up your tank.' },
+      desc: 'Fly through it for fuel' },
     { key: 'fuelRing', icon: '🟢', label: 'Fuel Ring',
-      desc: 'Fuel circling a planet. Go into orbit there and one lap collects it all.' },
+      desc: 'One lap in orbit collects it all' },
     { key: 'mine', icon: '💥', label: 'Space Mine',
-      desc: 'It has no pull, but touching it empties your tank. Golf only, from hole 3.' },
+      desc: 'Touch it and your tank is empty' },
     { key: 'trap', icon: '🌀', label: 'Gravity Trap',
-      desc: 'Pulls hard and never lets you land. Touching it empties your tank. Golf only, from hole 2.' },
+      desc: 'Pulls hard and empties your tank' },
     { key: 'asteroid', icon: '☄️', label: 'Asteroid',
-      desc: 'A loose rock at the edge of the course. Golf only, from hole 4.' },
+      desc: 'A loose rock at the edge' },
     { key: 'moonRing', icon: '🌙', label: 'Moons and Rings',
-      desc: 'Some giant planets have a moon or a ring. They are only for show: fly right through.' },
+      desc: 'Just for show: fly right through' },
 ];
 
 // One entry per core action/mechanic that isn't a placeable object but still
@@ -332,17 +332,17 @@ export const GLOSSARY_OBJECTS = [
 // warping, and Town actually work.
 export const GLOSSARY_MECHANICS = [
     { key: 'flick', icon: '🎯', label: 'Flicking',
-      desc: 'Drag anywhere and let go. A longer pull is a stronger shot. Aim where the planets will carry it, not straight at the hole.' },
+      desc: 'Pull further for a stronger shot' },
     { key: 'landing', icon: '🪂', label: 'Landing',
-      desc: 'Touch down slowly and you stay. A long hole becomes two short ones.' },
+      desc: 'Touch down slowly and you stay' },
     { key: 'orbitCapture', icon: '🛰', label: 'Orbits',
-      desc: 'Swing round a planet at the right speed and it holds you in orbit. Flick to break away and keep the speed.' },
+      desc: 'Circle a planet, flick to leave' },
     { key: 'refueling', icon: '⛽', label: 'Refueling',
-      desc: 'Every flick uses fuel. Pickups and fuel stops fill the tank. At zero you are stuck, so tap restart.' },
+      desc: 'Every flick uses fuel. Empty? Restart' },
     { key: 'warp', icon: '🌀', label: 'Wild Black Holes',
-      desc: 'Wild black holes in Explore. Dive in and you come out in Town, with a portal back.' },
+      desc: 'Dive in and come out in Town' },
     { key: 'town', icon: '🏪', label: 'Town',
-      desc: 'Your home in Explore. Land there to spend stardust on upgrades that last.' },
+      desc: 'Spend stardust on upgrades here' },
 ];
 
 export const PALETTES = [

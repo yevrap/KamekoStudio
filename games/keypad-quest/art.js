@@ -31,7 +31,7 @@ export function drawTowerKey(ctx, type, x, y) {
   ctx.restore();
 }
 
-// The tower as it stands on the island, for the strip and the help.
+// The tower as it stands on the island, for the strip.
 export function towerPicture(type) {
   const pic = document.createElement('canvas'), ctx = pic.getContext('2d');
   pic.className = 'tower-pic'; pic.width = pic.height = 108;

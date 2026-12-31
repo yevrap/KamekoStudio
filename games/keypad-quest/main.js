@@ -1,14 +1,14 @@
 // ─── Main — startGame, event wiring, settings integration, init ───────────────
 
 import { state } from './state.js';
-import { TR, TTYPES } from './constants.js';
+import { TR } from './constants.js';
 import { unpackDeck } from './deck-link.js';
 import { loadDecks, buildActiveDeck, showDeckSelector, hideDeckSelector, showDeckManager, hideDeckManager, showNewDeckForm, showImportTextarea, doImport, showImportPrompt, hideImportPrompt } from './deck-manager.js';
 import { resizeCanvas, startLoop } from './rendering.js';
 import { startWave, showMenu, clearCP, loadCP, makeTower, getBT } from './gameplay.js';
-import { towerPicture } from './art.js';
 import { isMuted, setMuted } from './sfx.js';
 import { buildT9Pad, buildTowerStrip, setInputMode, updateInputDisplay, updateStreakDisplay, showNextPrompt, handleT9, submitAnswer, buildKeyboardAnswer, showHint } from './input.js';
+import { cards as howToCards } from './how.js';
 
 // ─── Start / continue game ────────────────────────────────────────────────────
 
@@ -200,11 +200,7 @@ function closeHelp() {
   if (state.inputMode === 'keyboard' && state.gameState === 'playing') document.getElementById('keyboard-input').focus();
 }
 
-for (const type of TTYPES) {
-  const li = document.createElement('li');
-  li.append(towerPicture(type), type.name + (type.streak ? ': ' + type.streak + ' in a row' : ': from the start'));
-  document.getElementById('help-towers').appendChild(li);
-}
+document.getElementById('help-cards').innerHTML = howToCards();
 document.getElementById('btn-help').addEventListener('click', openHelp);
 document.getElementById('btn-menu-help').addEventListener('click', openHelp);
 document.getElementById('btn-help-close').addEventListener('click', closeHelp);

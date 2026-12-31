@@ -1071,3 +1071,13 @@ body:not(.dark-mode) .mbtn.outline:active {
   .seat-tile .seat-card { width: 27px; height: 38px; }
   .seat-tile .seat-role { font-size: 0.65rem; }
 }
+
+/* --- The rules: pictures first, every word of them underneath --- */
+#rules-overlay { padding-top: calc(60px + env(safe-area-inset-top, 0px)); }
+#rules-body { width: 100%; max-width: 420px; color: var(--text); font-size: 0.95rem; line-height: 1.45; text-align: left; }
+.all-rules { margin-top: 12px; }
+.all-rules summary { min-height: 44px; padding: 10px 0; font-weight: 700; cursor: pointer; }
+.all-rules h3 { margin: 14px 0 4px; }
+.all-rules p { margin: 0 0 8px; }
+/* A phone on its side: the how-to-play cards stand in one row, so they get the width. */
+@media (min-width: 700px) and (max-height: 480px) { #rules-overlay > div { max-width: 760px !important; } }
