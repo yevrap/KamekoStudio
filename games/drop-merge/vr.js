@@ -1,7 +1,7 @@
 // Drop & Merge's jar in VR, with round pieces. shared/3d/puzzle-room.js puts it in front of you
 // and passes on your hands. Places are in the jar's own units, as in gameplay.js.
 import * as THREE from '../../shared/vendor/three-r185/three.module.min.js';
-import { JAR, BIGGEST, sizeOf, lowest, pegOf } from './rules.js';
+import { JAR, BIGGEST, lowest, pegOf } from './rules.js';
 import { HEADROOM } from './gameplay.js';
 import { PROGRESS, pulse, toneOf } from './draw.js';
 import { colorOf } from '../../shared/puzzle/palette.js';
@@ -67,15 +67,15 @@ export function build(group, palette) {
         if (post) peg.add({ ...post, z: 0, k: post.r, deep: 1, tone: palette.wall });
         bar(g.progress());
         if (!g.leaving.length) {
-            const { x, y, ready } = g.inHand();
+            const { x, y, r } = g.inHand();
             const to = g.target(), tone = colorOf(palette, toneOf(g.held));
-            for (let at = g.flow % 19; at < to.y - to.r; at += 19) dots.add({ x, y: at, tone });
-            rings.add({ x, y: to.y, k: to.r - 1, tone });
-            for (const p of to.hits) rings.add({ x: p.x, y: p.y, z: p.r * 0.6, k: p.r * g.beat(), tone: palette.bright });
-            ball(g.held, x, y, sizeOf(g.held) * (0.35 + ready * 0.65));
+            for (let at = g.flow % 19; at < to.y - to.r; at += 19) dots.add({ x: to.x, y: at, k: to.ready, tone });
+            if (to.ready) rings.add({ x: to.x, y: to.y, k: (to.r - 1) * to.ready, tone });
+            if (to.ready === 1) for (const p of to.hits) rings.add({ x: p.x, y: p.y, z: p.r * 0.6, k: p.r * g.beat(), tone: palette.bright });
+            ball(g.held, x, y, r);
         }
-        const left = g.aim > JAR.w * 0.6;
-        g.queue.forEach((level, i) => ball(level, left ? 14 + i * 34 : JAR.w - 14 - i * 34, 40 - HEADROOM, i ? 10 : 14));
+        // Shown by size, because they can't be see-through here.
+        for (const { level, x, y, r, seen } of g.waiting()) if (seen > 0.02) ball(level, x, y, r * (0.5 + seen * 0.55) * Math.min(1, seen * 3));
         for (const p of g.jar.pieces) ball(p.level, p.x, p.y - g.lifted(p), p.r * pulse(p), p.turn);
         for (const p of g.leaving) ball(p.level, p.x, p.y, p.r, p.turn);
         moving.forEach(m => m.done());

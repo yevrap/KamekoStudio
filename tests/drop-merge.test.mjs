@@ -298,3 +298,28 @@ test('a circle held up on a slope rolls on once what held it is gone', () => {
   const next = jar.pieces.find(p => p.level === 3);
   assert.ok(red.x > before + 20 && Math.hypot(next.x - red.x, next.y - red.y) < next.r + red.r + 2);
 });
+
+test('after a drop nothing in the preview jumps: not the outline, the next one or those waiting', () => {
+  for (const x of [60, 180, 300]) {
+    const g = start();
+    g.held = 0; g.queue = [1, 2];
+    for (const [level, at] of [[3, 60], [4, 180], [2, 290]]) addPiece(g.jar, level, at, JAR.h - RADII[level]);
+    play(g, 2);
+    g.press({ x, y: 0 });
+    play(g, 1);
+    g.lift({ x, y: 0 });
+    let last = null;
+    for (let i = 0; i < 180; i++) {
+      g.update(1 / 60);
+      const now = { to: g.target(), hand: g.inHand(), wait: g.waiting() };
+      if (i < 5) assert.equal(now.to.ready, 0);
+      if (last) {
+        if (now.to.ready) assert.ok(Math.abs(now.to.y - last.to.y) < 16, `outline ${last.to.y} to ${now.to.y} at ${i}`);
+        assert.ok(Math.hypot(now.hand.x - last.hand.x, now.hand.y - last.hand.y) < 30);
+        now.wait.forEach((p, k) => assert.ok(!p.seen || Math.abs(p.x - last.wait[k].x) < 5 || p.seen < 0.2));
+      }
+      last = now;
+    }
+    assert.deepEqual([last.to.ready, last.hand.x, last.hand.r], [1, x, RADII[1]]);
+  }
+});

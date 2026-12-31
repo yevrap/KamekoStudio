@@ -1,8 +1,12 @@
 {
-  "version": 193,
+  "version": 194,
   "buildDate": "2026-12-31",
-  "timestamp": 1798743085144,
+  "timestamp": 1798748290637,
   "news": [
+    {
+      "version": 194,
+      "text": "Drop & Merge: the next ball slides in smoothly after a drop"
+    },
     {
       "version": 193,
       "text": "Astro Salon: lessons from zero, your own chart, and a horoscope from the real sky"
@@ -38,10 +42,6 @@
     {
       "version": 185,
       "text": "Prizes: tap weather and dungeon items to pick them"
-    },
-    {
-      "version": 184,
-      "text": "Holding Jump on an iPhone no longer brings up the magnifier"
     }
   ]
 }

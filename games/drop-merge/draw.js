@@ -1,4 +1,4 @@
-import { JAR, BIGGEST, isRare, sizeOf, lowest, pegOf } from './rules.js';
+import { JAR, BIGGEST, isRare, lowest, pegOf } from './rules.js';
 import { HEADROOM } from './gameplay.js';
 import { drawGoal } from '../../shared/puzzle/bar.js';
 import { colorOf } from '../../shared/puzzle/palette.js';
@@ -151,13 +151,12 @@ export function draw(ctx, g, palette, size) {
     }
 
     if (!g.leaving.length) {
-        const { x, y, ready } = g.inHand();
+        const { x, y, r } = g.inHand();
         aim(ctx, g, palette);
-        piece(ctx, palette, g.held, x, y, sizeOf(g.held) * (0.5 + ready * 0.5), 0, 0.3 + ready * 0.7);
+        piece(ctx, palette, g.held, x, y, r);
     }
     // What comes next, on the side the piece in hand isn't.
-    const left = g.aim > JAR.w * 0.6;
-    g.queue.forEach((level, i) => piece(ctx, palette, level, left ? 14 + i * 32 : JAR.w - 14 - i * 32, 42 - HEADROOM, 13, 0, i ? 0.55 : 0.95));
+    for (const { level, x, y, r, seen } of g.waiting()) piece(ctx, palette, level, x, y, r, 0, seen);
 
     for (const p of g.jar.pieces) piece(ctx, palette, p.level, p.x, p.y - g.lifted(p), p.r * pulse(p), p.level === BIGGEST ? 0 : p.turn);
     if (!g.leaving.length) matched(ctx, g, palette);
