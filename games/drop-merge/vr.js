@@ -24,17 +24,17 @@ export function build(group, palette) {
     const balls = many(new THREE.SphereGeometry(1, 40, 28), 260);
     const signs = Array.from({ length: BIGGEST }, (_, level) => many(marks(level), 120, { flat: true }));
     const dots = many(new THREE.SphereGeometry(2.4, 8, 6), 40, { flat: true });
-    const rings = many(new THREE.TorusGeometry(1, 0.05, 8, 48), 16, { flat: true });
+    const rings = many(new THREE.TorusGeometry(1, 0.05, 8, 48), 40, { flat: true });
     // What tells the rare ones apart: beads of every color, two arrows down, and spikes.
     const beads = many(new THREE.SphereGeometry(1, 16, 12), 60, { flat: true });
     const arrows = many(new THREE.ConeGeometry(0.4, 0.36, 3).rotateX(Math.PI).scale(1, 1, 0.3), 12, { flat: true });
     const spikes = many(new THREE.ConeGeometry(0.2, 0.42, 8), 80);
     const box = new THREE.BoxGeometry(1, 1, 1);
-    const jar = many(box, 3), floor = many(box, STEPS), bars = many(box, 2), panes = many(box, 2, { flat: true, opacity: 0.55 });
+    const jar = many(box, 3), floor = many(box, STEPS), bars = many(box, 2), beams = many(box, 20, { flat: true }), panes = many(box, 2, { flat: true, opacity: 0.55 });
     // Posts and the round ends of bars, and bumps that come out of a wall.
     const posts = many(new THREE.CylinderGeometry(1, 1, DEEP * 2, 40).rotateX(Math.PI / 2), 4);
     const bumps = many(new THREE.CylinderGeometry(1, 1, DEEP * 2, 24, 1, false, 0, Math.PI).rotateX(Math.PI / 2), 2);
-    const moving = [balls, dots, rings, beads, arrows, spikes, floor, bars, posts, bumps, ...signs];
+    const moving = [balls, dots, rings, beads, arrows, spikes, floor, bars, beams, posts, bumps, ...signs];
     const all = [...moving, jar, panes];
     group.add(...all.map(m => m.mesh));
     const bar = buildBar(solids, group, palette, PROGRESS);
@@ -88,6 +88,11 @@ export function build(group, palette) {
         }
         // Shown by size, because they can't be see-through here.
         for (const { level, x, y, r, seen } of g.waiting()) if (seen > 0.02) ball(level, x, y, r * (0.5 + seen * 0.55) * Math.min(1, seen * 3));
+        for (const p of g.doomed()) rings.add({ x: p.x, y: p.y, z: p.r * 0.6, k: p.r * g.beat(), tone: palette.bright });
+        for (const b of g.beams) {
+            const dx = b.x1 - b.x0, dy = b.y1 - b.y0;
+            beams.add({ x: b.x0 + dx / 2, y: b.y0 + dy / 2, z: 30, wide: Math.hypot(dx, dy), tall: 7 * b.left, deep: 5, turn: Math.atan2(dy, dx), tone: palette.star });
+        }
         for (const p of g.jar.pieces) ball(p.level, p.x, p.y - g.lifted(p), p.r * pulse(p), p.turn);
         for (const p of g.leaving) ball(p.level, p.x, p.y, p.r, p.turn);
         moving.forEach(m => m.done());

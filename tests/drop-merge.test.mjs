@@ -366,3 +366,24 @@ test('no circle gets stuck above the floor of an empty jar', () => {
     assert.ok(p.y > 300, `${shape}: a circle of size ${level} from ${x} stopped at ${p.y}`);
   }
 });
+
+test('a rare circle pops only what was ringed when you let go, however the pile moves', () => {
+  let popped = 0;
+  for (const kind of ['pop', 'heavy']) for (const shape of SHAPES) for (let n = 0; n < 6; n++) {
+    const jar = newJar({ shape, want: shape });
+    for (let i = 0; i < 12; i++) { dropPiece(jar, (i * 5 + n) % 3, 30 + (i * 97 + n * 41) % 300); step(jar, 0.45); }
+    const x = 40 + n * 55, ringed = touched(jar, kind, x), was = new Set(ringed);
+    const p = dropPiece(jar, kind, x);
+    for (let i = 0; i < 300 && jar.pieces.includes(p); i++) {
+      const before = jar.pieces;
+      for (const e of stepJar(jar)) if (e.type === 'pop') for (const h of e.hit) {
+        const o = before.find(q => q.level === h.level && Math.hypot(q.x - h.x, q.y - h.y) < 0.01);
+        assert.ok(was.has(o), `${kind} in ${shape} popped one with no ring`);
+        popped++;
+      }
+    }
+    assert.ok(!jar.pieces.includes(p), 'it leaves');
+    assert.ok(!ringed.some(o => o.level <= 2 && jar.pieces.includes(o)), 'none with a ring stays');
+  }
+  assert.ok(popped > 100);
+});

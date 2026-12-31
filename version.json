@@ -1,11 +1,15 @@
 {
-  "version": 197,
+  "version": 198,
   "buildDate": "2026-12-31",
-  "timestamp": 1798752534624,
+  "timestamp": 1798752853999,
   "news": [
     {
-      "version": 197,
+      "version": 198,
       "text": "Every game shows how to play in pictures"
+    },
+    {
+      "version": 197,
+      "text": "Drop & Merge: the star pops only the ringed balls. How to play is now pictures in the puzzle games"
     },
     {
       "version": 196,
@@ -38,10 +42,6 @@
     {
       "version": 189,
       "text": "Drop & Merge: a lively aim line, jars of different shapes, rare balls. Line Up shows why extra squares pop"
-    },
-    {
-      "version": 188,
-      "text": "Drop & Merge: a lively aim line, jars of different shapes, and rare balls with an effect"
     }
   ]
 }
