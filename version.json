@@ -1,8 +1,12 @@
 {
-  "version": 197,
+  "version": 198,
   "buildDate": "2026-12-31",
-  "timestamp": 1798752264293,
+  "timestamp": 1798753502951,
   "news": [
+    {
+      "version": 198,
+      "text": "Block Fall: ten colors, same colors join, and the blocks have faces"
+    },
     {
       "version": 197,
       "text": "Drop & Merge: the star pops only the ringed balls. How to play is now pictures in the puzzle games"
@@ -38,10 +42,6 @@
     {
       "version": 189,
       "text": "Drop & Merge: a lively aim line, jars of different shapes, rare balls. Line Up shows why extra squares pop"
-    },
-    {
-      "version": 188,
-      "text": "Drop & Merge: a lively aim line, jars of different shapes, and rare balls with an effect"
     }
   ]
 }

@@ -1,8 +1,10 @@
 // Block Fall (games/block-fall): where shapes go, rows, chains, what is offered, and the game as played.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COLS, ROWS, SHAPES, GOOD, newBoard, at, turned, widthOf, heightOf, free, spots, fitsSomewhere, nearest, rate, bestSpot, offer, place, fullRows, without, settleBlocks, canRise, risen } from '../games/block-fall/rules.js';
+import { COLS, ROWS, SHAPES, GOOD, newBoard, at, turned, widthOf, heightOf, free, spots, fitsSomewhere, nearest, rate, bestSpot, offer, place, fullRows, without, settleBlocks, canRise, risen, join, goesWith, toneOf } from '../games/block-fall/rules.js';
 import { createGame } from '../games/block-fall/gameplay.js';
+import { faces, faceAt } from '../games/block-fall/faces.js';
+import { paletteFor } from '../shared/puzzle/palette.js';
 import { createEffects } from '../shared/puzzle/effects.js';
 
 const start = (saved = null, records) => { const g = createGame(createEffects()); g.load(saved, records); run(g); return g; };
@@ -40,7 +42,7 @@ test('a full row goes and what is above it falls as whole shapes', () => {
   let board = fill(newBoard(), ROWS - 1, 0, COLS);
   board = place(board, turned(4, 0), 2, ROWS - 3, 7, 1);
   assert.deepEqual(fullRows(board), [ROWS - 1]);
-  const { board: next, falls } = settleBlocks(without(board, [ROWS - 1]), 900, ROWS - 1);
+  const { board: next, falls } = settleBlocks(without(board, goesWith(board, [ROWS - 1])), 900, ROWS - 1);
   assert.ok(next[at(2, ROWS - 1)] && next[at(3, ROWS - 2)] && !next[at(2, ROWS - 3)]);
   assert.equal(falls[at(2, ROWS - 1)], 1);
 });
@@ -116,17 +118,80 @@ test('a saved board comes back, and the count is the higher of the save and the 
   assert.ok(start({ board: [1, 2], lines: 5 }).tray.every(Boolean));
 });
 
-test('a turn sign beside every shape but the square, and a word about it until you turned one', () => {
+const empty = tray => ({ board: Array(COLS * ROWS).fill(null), tray, drops: 40, lines: 90 });
+
+test('every shape stands on a turntable that turns with it, the square too, and one arrow at a time until you turned one', () => {
   const g = createGame(createEffects());
-  g.load({ board: Array(COLS * ROWS).fill(null), tray: [{ shape: 4, turns: 0 }, { shape: 0, turns: 0 }, { shape: 6, turns: 0 }], drops: 40, lines: 90 }, {});
-  for (let i = 0; i < 300; i++) g.update(1 / 60);
-  assert.equal(g.sign(0), null);
-  assert.ok(g.sign(1) && g.sign(2));
-  g.greeting = '';
+  g.load(empty([{ shape: 4, turns: 0 }, { shape: 0, turns: 0 }, { shape: 6, turns: 0 }]), {});
+  const arrows = new Set();
+  for (let i = 0; i < 400; i++) {
+    g.update(1 / 60);
+    const on = [0, 1, 2].filter(n => g.dial(n).arrow);
+    assert.equal(on.length, 1);
+    arrows.add(on[0]);
+  }
+  assert.equal(arrows.size, 3);
   assert.match(g.hint(), /Tap a shape to turn it/);
-  const at = g.slot(1);
-  g.press(at); g.lift(at);
-  assert.equal(g.tray[1].turns, 1);
-  assert.equal(g.hint(), g.goalText());
+  const spot = g.slot(0);
+  g.press(spot); g.lift(spot);
+  run(g, 2); for (let i = 0; i < 120; i++) g.update(1 / 60);
+  assert.ok(Math.abs(g.dial(0).turn - Math.PI / 2) < 0.02, 'the square turned');
+  assert.ok([0, 1, 2].every(n => !g.dial(n).arrow));
   assert.equal(g.save().hasTurned, true);
+});
+
+test('every shape has its own color', () => {
+  for (const dark of [true, false]) assert.equal(new Set(SHAPES.map((_, s) => paletteFor(dark).tones[toneOf(s)])).size, SHAPES.length);
+});
+
+test('two of a color that touch become one, and a row takes all of it; gray ones stay apart', () => {
+  let board = place(newBoard(), [[0, 0], [0, 1]], 0, 7, 1, 3);
+  board = place(board, [[0, 0], [1, 0]], 1, 8, 2, 3);
+  board = place(board, [[0, 0]], 3, 8, 3, 4);
+  board = place(place(board, [[0, 0]], 6, 0, 4, 'quiet'), [[0, 0]], 7, 0, 5, 'quiet');
+  const { board: next, met } = join(board);
+  assert.equal(met.length, 1);
+  assert.equal(met[0].parts.length, 2);
+  assert.ok(next[at(0, 7)] === next[at(2, 8)] && next[at(0, 7)].joined);
+  assert.ok(next[at(6, 0)].id !== next[at(7, 0)].id);
+  assert.deepEqual(join(next).met, [], 'only once');
+  // Row 8 takes the block over it, and nothing else outside the row.
+  assert.deepEqual(goesWith(next, [8]).sort((a, b) => a - b), [at(0, 7), at(0, 8), at(1, 8), at(2, 8), at(3, 8)]);
+  assert.deepEqual(goesWith(board, [8]).length, 4, 'not joined, so only the row');
+});
+
+test('what lights up before you let go is what goes, joined ones whole, and friends smile', () => {
+  const g = createGame(createEffects());
+  const board = newBoard(), put = (cells, col, row, id, color) => place(board, cells, col, row, id, color).forEach((b, i) => { board[i] = b; });
+  put(turned(3, 0), 0, 9, 1, 'quiet');
+  put([[0, 0], [0, 1], [0, 2]], 4, 6, 2, toneOf(0));
+  put([[0, 0]], 7, 9, 3, 'quiet');
+  put([[0, 0]], 4, 9, 6, 'quiet');
+  put([[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0]], 0, 2, 4, 'quiet');
+  put([[0, 0], [0, 1]], 5, 7, 5, toneOf(0));
+  g.load({ ...empty([{ shape: 0, turns: 0 }, { shape: 4, turns: 0 }, { shape: 6, turns: 0 }]), board }, {});
+  run(g);
+  // The bar fills the last two places of the bottom row, under the joined one of its color.
+  const to = { x: 6, y: 9.5 };
+  g.press(g.slot(0)); g.move(to);
+  assert.deepEqual([g.inHand().target.col, g.inHand().target.row], [5, 9]);
+  const shown = [...g.preview().cells].sort((a, b) => a - b);
+  assert.equal(shown.length, COLS + 5);
+  assert.equal(g.preview().friends.size, 1);
+  assert.ok(faces(g).filter(f => f.mood === 'happy').length >= 2);
+  g.lift(to);
+  while (g.phase !== 'clear') g.update(1 / 60);
+  assert.deepEqual([...g.clearing].sort((a, b) => a - b), shown);
+  run(g);
+  assert.equal(g.lines, 91);
+});
+
+test('every piece has one face, on one of its blocks', () => {
+  SHAPES.forEach((_, shape) => { for (let t = 0; t < 4; t++) {
+    const cells = turned(shape, t), { x, y } = faceAt(cells);
+    for (const dx of [-0.23, 0.23]) assert.ok(cells.some(([a, b]) => Math.floor(x + dx) === a && Math.floor(y) === b), `${shape} ${t}`);
+  } });
+  const g = start(), ids = new Set(g.board.filter(Boolean).map(b => b.id));
+  assert.equal(faces(g).length, ids.size + 3);
+  assert.ok(faces(g).filter(f => f.slot === undefined).every(f => f.mood === 'asleep'), 'the gray ones sleep');
 });
