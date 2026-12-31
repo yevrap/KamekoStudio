@@ -2,6 +2,7 @@ import { state, dom } from './state.js';
 import { handlePointerDown, handleResize, fitBoard, goToStartScreen, startGame, gameLoop, showTopScores, hideTopScores, drawGround } from './gameplay.js';
 import { PLAYER, ICONS } from './art.js';
 import { isMuted, setMuted } from './sfx.js';
+import { cards as howToCards } from './how.js';
 
 // --- Initialization ---
 document.addEventListener('DOMContentLoaded', () => {
@@ -63,6 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
     dom.closeTopScoresButton.addEventListener('click', hideTopScores);
 
     const howto = document.getElementById('howto-overlay');
+    document.getElementById('howto-cards').innerHTML = howToCards();
     const openHowto = () => {
         howto.style.display = 'flex';
         state.paused = state.gameState === 'playing';

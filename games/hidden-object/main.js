@@ -4,6 +4,7 @@ import { goToMenu, startNewGameSession, startNextRound, quit, hint, handleTap, m
 import { ICONS, picturesReady } from './art.js';
 import { readHouse } from './house.js';
 import { isMuted, setMuted } from './sfx.js';
+import { cards as howToCards } from './how.js';
 
 for (const [key, id] of Object.entries({
     app: 'app', canvas: 'gameCanvas', target: 'target', targetPicture: 'targetPicture', targetName: 'targetName',
@@ -21,6 +22,8 @@ state.best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0;
 state.houseNumber = readHouse(localStorage.getItem(HOUSE_KEY));
 dom.hintButton.innerHTML = ICONS.hint;
 dom.hintButton.append(dom.hintCount = document.createElement('span'));
+
+document.getElementById('how').innerHTML = howToCards();
 
 const start = async () => {
     localStorage.setItem('lastPlayed_hiddenObject', Date.now());

@@ -207,9 +207,6 @@ canvas { display: block; }
 .big-btn:active { filter: brightness(0.92); }
 .big-btn.secondary { background: transparent; border: 1px solid var(--border); color: var(--text); }
 
-.legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
-.legend span { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 12px; background: #2b1a59; color: #f1edff; font-size: 0.88rem; font-weight: 650; line-height: 1.2; }
-.legend canvas { width: 24px; height: 24px; flex: none; }
 
 .shop-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
 .shop-head h2 { margin: 0; }
@@ -261,7 +258,7 @@ canvas { display: block; }
 
 /* The start card fits without scrolling: the picture gives up its height
    first, and a wide window puts it beside the words. */
-#howto .cover { aspect-ratio: auto; height: clamp(0px, calc(100dvh - 450px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)), 228px); }
+#howto .cover { aspect-ratio: auto; height: clamp(0px, calc(100dvh - 560px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)), 228px); }
 @media (min-width: 700px) and (orientation: landscape) and (max-height: 760px) {
     #howto .panel { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; max-width: 700px; }
     #howto .panel > * { grid-column: 2; }
@@ -272,3 +269,5 @@ canvas { display: block; }
     #howto .panel { padding: 14px; }
     #howto .muted { display: none; }
 }
+/* A phone on its side: the how-to-play cards stand in one row, so they get the width. */
+@media (min-width: 700px) and (max-height: 480px) { #howto .panel { grid-template-columns: 1fr 2fr; max-width: 800px; } }

@@ -9,6 +9,7 @@
   <meta name="theme-color" content="#120c30" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#6fbdf3" media="(prefers-color-scheme: light)">
   <title>Durak</title>
+  <link rel="stylesheet" href="../../shared/how.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="dark-mode">
@@ -143,19 +144,12 @@
   </div>
 
   <!-- Rules screen -->
-  <div id="rules-overlay" class="overlay hidden scrollable-modal" style="justify-content: flex-start; padding-top: 40px; ">
-    <div style="display:flex; justify-content:space-between; width:100%; max-width:400px; margin-bottom:16px;">
-      <div class="g-title" id="rules-title" style="font-size: 1.5rem;">❓ Rules of Durak</div>
+  <div id="rules-overlay" class="overlay hidden scrollable-modal">
+    <div style="display:flex; align-items:center; justify-content:space-between; width:100%; max-width:420px; margin-bottom:8px;">
+      <div class="g-title" id="rules-title" style="font-size: 1.4rem;">Rules of Durak</div>
       <button id="btn-close-rules" style="background:transparent; border:none; min-width:44px; min-height:44px; color:var(--text); font-size:1.5rem; cursor:pointer;">✕</button>
     </div>
-    <div id="rules-body" style="width:100%; max-width:400px; display:flex; flex-direction:column; gap:12px; font-size:0.9rem; color:var(--text); text-align:left; line-height:1.4;">
-      <p><strong>Objective:</strong> Get rid of all your cards. The last player with cards is the Durak (Fool).</p>
-      <p><strong>Trump Suit:</strong> The bottom card of the deck sets the trump suit, which beats all non-trump suits.</p>
-      <p><strong>Attacking:</strong> Play a card to attack the player to your left. Other players can "pile on" by playing cards of the same rank as those already in the bout — up to 6 attacks, and never more unbeaten cards than the defender holds, even after they take.</p>
-      <p><strong>Defending:</strong> Beat attacks with a higher card of the same suit, or any trump card.</p>
-      <p><strong>Transfer (Perevodnoy):</strong> If enabled, you can transfer an attack to the next player by playing a card of the same rank (provided you haven't defended yet and they have enough cards).</p>
-      <p><strong>Resolution:</strong> If you beat all attacks, the bout is discarded. If you can't or won't defend, you take all cards on the table. The attacker draws first, then others, to refill their hands to 6 cards.</p>
-    </div>
+    <div id="rules-body"></div>
   </div>
 
   <script type="module" src="main.js"></script>
