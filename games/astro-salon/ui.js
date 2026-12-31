@@ -14,6 +14,7 @@ import { G, TOTAL_GUESTS, getBestStars } from './state.js';
 import { chipLabel, ruleText, hintText } from './content.js';
 import { lessonLine } from './school.js';
 import { glyph, glyphPath, guest, icon, iconInner, planetIcon, dress } from './art.js';
+import { cards as howToCards } from './how.js';
 
 export const $ = id => document.getElementById(id);
 const put = (id, html) => { $(id).innerHTML = dress(html); };
@@ -324,10 +325,7 @@ export function renderStatic() {
     $('btn-learn').setAttribute('aria-label', t('learnBtn'));
     $('btn-leave').setAttribute('aria-label', t('leave'));
     $('learn-title').textContent = t('learnTitle');
-    put('rule-year', t('ruleYear'));
-    put('rule-elements', t('ruleElements'));
-    put('rule-mods', t('ruleMods'));
-    put('rule-opps', t('ruleOpps'));
+    $('learn-cards').innerHTML = howToCards({ words: t('learnCards'), date: t('learnStart'), el: Object.fromEntries(Object.entries(ELEMENTS).map(([id, e]) => [id, e.label[getLang()]])) });
     $('btn-learn-close').textContent = t('learnClose');
     $('btn-continue').textContent = t('continueBtn');
     $('btn-end-home').textContent = t('leave');

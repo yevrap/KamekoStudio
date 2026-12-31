@@ -15,6 +15,7 @@ import { logEvent, leadText, yourTurnText } from './log.js';
 import { t, cardText } from './i18n.js';
 import { fieldLayout } from './layout.js';
 import { fitHand } from '../../shared/hand-fit.js';
+import { cards as howToCards } from './how.js';
 
 var $app, $opponents, $field, $humanHand, $humanOptions,
     $statusDisplay, $trumpDisplay, $deckCount, $discardZone, $discardStack, $discardCount,
@@ -782,7 +783,7 @@ export function localizeStatic() {
 
   setText('log-title', t('act.log'));
   setText('rules-title', t('act.rules'));
-  setHTML('rules-body', t('howto').map(([title, body]) => `<h3>${title}</h3>${body}`).join(''));
+  setHTML('rules-body', howToCards(t('howto.cards'), t('howto.faces')) + `<details class="all-rules"><summary>${t('howto.all')}</summary>${t('howto').map(([title, body]) => `<h3>${title}</h3>${body}`).join('')}</details>`);
 
   setText('deck-label', t('hud.deck'));
   setText('discard-label', t('hud.discard'));

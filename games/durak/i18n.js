@@ -127,7 +127,7 @@ const EN = {
   'names.seat': n => `Seat ${n}`,
   'names.subtitle': (mode, n) => `${modeStr(mode)} — ${n} players`,
 
-  'act.rules': '❓ Rules of Durak', 'act.log': 'Game log', 'act.rulesShort': 'Rules',
+  'act.rules': 'Rules of Durak', 'act.log': 'Game log', 'act.rulesShort': 'Rules',
   'act.setup': 'Change players and rules',
   'act.restartHint': 'Same players and rules, new cards',
 
@@ -141,7 +141,9 @@ const EN = {
   'set.handSort': 'Sort my hand',
   'set.sortOff': 'Off', 'set.sortSuit': 'Suit', 'set.sortStrength': 'Strength',
 
-  'howto': () => HOWTO_EN,
+  'howto': () => HOWTO_EN, 'howto.all': 'All the rules',
+  'howto.faces': () => ({ jack: 'J', queen: 'Q', king: 'K', ace: 'A' }),
+  'howto.cards': () => ['Get rid of all your cards', 'Beat it: same suit, higher', 'A trump beats any other suit', 'Add cards that match', 'Can’t beat them? Take them all', 'Transfers on: match it, pass it on'],
 };
 
 // ── Russian ──────────────────────────────────────────────────────────────
@@ -222,7 +224,7 @@ const RU = {
   'names.seat': n => `Место ${n}`,
   'names.subtitle': (mode, n) => `${modeStr(mode)} — ${n} ${ruPlayerWord(n)}`,
 
-  'act.rules': '❓ Правила Дурака', 'act.log': 'Журнал игры', 'act.rulesShort': 'Правила',
+  'act.rules': 'Правила Дурака', 'act.log': 'Журнал игры', 'act.rulesShort': 'Правила',
   'act.setup': 'Сменить игроков и правила',
   'act.restartHint': 'Те же игроки и правила, новые карты',
 
@@ -236,7 +238,9 @@ const RU = {
   'set.handSort': 'Сортировка руки',
   'set.sortOff': 'Выкл.', 'set.sortSuit': 'Масть', 'set.sortStrength': 'Сила',
 
-  'howto': () => HOWTO_RU,
+  'howto': () => HOWTO_RU, 'howto.all': 'Все правила',
+  'howto.faces': () => ({ jack: 'В', queen: 'Д', king: 'К', ace: 'Т' }),
+  'howto.cards': () => ['Избавьтесь от всех карт', 'Бейте старшей той же масти', 'Козырь бьёт любую масть', 'Подкидывайте такие же', 'Не отбились? Берите всё', 'Переводной: переведите такой же'],
 };
 
 const TABLE = { en: EN, ru: RU };

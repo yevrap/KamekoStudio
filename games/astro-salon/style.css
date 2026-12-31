@@ -224,7 +224,7 @@ svg.wheel.dimmed { opacity: 0.5; }
 .panel h1 { font-size: 1.5rem; line-height: 1.2; }
 .cover { width: 100%; max-height: 24vh; object-fit: cover; border-radius: 16px; border: 3px solid var(--line); }
 #best-line:empty { display: none; }
-.rows, .rulebox, .learn-table, .daily-read { width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 14px; }
+.rows, .learn-table, .daily-read { width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 14px; }
 .rows { overflow: hidden; }
 .rows button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 6px 14px; background: none; border: 0; text-align: left; font-weight: 700; line-height: 1.25; }
 .rows button + button { border-top: 1px solid var(--border); }
@@ -234,8 +234,7 @@ svg.wheel.dimmed { opacity: 0.5; }
 .lang button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: none; font-weight: 700; }
 .lang .on { background: var(--pick); color: var(--on-pick); }
 
-.rulebox { text-align: left; padding: 10px 14px; }
-.rulebox .gl { width: 1.35em; height: 1.35em; }
+#learn-cards { width: 100%; }
 .learn-table { border-collapse: separate; border-spacing: 0; padding: 4px 10px; font-size: 0.9rem; text-align: left; }
 .learn-table td { padding: 7px 3px; border-bottom: 1px solid var(--border); }
 .learn-table tr:last-child td { border-bottom: 0; }
@@ -338,3 +337,6 @@ svg.wheel.dimmed { opacity: 0.5; }
     #ov-start .cover { height: auto; max-height: 40vh; }
 }
 @media (max-height: 400px) { #ov-start .do { gap: 6px; } #ov-start .rows button { min-height: 54px; } }
+
+/* A phone on its side: the how-to-play cards stand in one row, so they get the width. */
+@media (min-width: 700px) and (max-height: 480px) { #ov-learn .panel { max-width: 760px; } }

@@ -355,8 +355,10 @@ body.dark-mode .fuel-fill { background: #6ff5d0; }
 .row { min-height: 60px; padding: 10px 14px; }
 .row + .row { border-top: 1px solid var(--border); }
 label.row { cursor: pointer; }
-.row.unseen .pic { filter: grayscale(1); opacity: 0.5; }
-.row .new { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
+.met { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.met > div { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 6px; border-radius: 14px; background: var(--card); text-align: center; line-height: 1.2; }
+.met b { font-size: 0.9rem; }
+.met .unseen .pic { filter: grayscale(1); opacity: 0.5; }
 .badge { flex: 0 0 auto; font-size: 0.875rem; font-weight: 600; color: var(--muted); }
 .level { font-size: 0.875rem; font-weight: 600; color: var(--go); }
 .switch {
@@ -432,11 +434,13 @@ label.row { cursor: pointer; }
 
 /* The Play tab fits without scrolling: the picture gives up its height first,
    and a wide window puts it beside the buttons. */
-#howtoPanelPlay .cover { height: calc(100dvh - 540px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); max-height: 27vh; }
-@media (max-height: 610px) { #howtoPanelPlay .cover { display: none; } }
+#howtoPanelPlay .cover { height: calc(100dvh - 625px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); max-height: 27vh; }
+@media (max-height: 700px) { #howtoPanelPlay .cover { display: none; } }
+@media (max-height: 610px) and (orientation: portrait) { #how { display: none; } }
 @media (min-width: 700px) and (orientation: landscape) {
     #howtoPanelPlay:not(.hidden) { display: grid; grid-template-columns: 1fr 1fr; align-content: center; gap: 8px 32px; max-width: 800px; padding-bottom: 8px; }
     #howtoPanelPlay .cover { display: block; height: auto; max-height: 40vh; }
-    #howtoPanelPlay > div { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+    #howtoPanelPlay > div:not(#how) { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
 }
-@media (max-height: 400px) { #modeBtns { gap: 6px; } #modeBtns .mode { min-height: 58px; padding: 4px 14px; } #howtoPanelPlay .cover { max-height: 30vh; } }
+@media (min-width: 700px) and (max-height: 480px) { #howtoPanelPlay .cover { display: none; } }
+@media (max-height: 400px) { #modeBtns { gap: 6px; } #modeBtns .mode { min-height: 58px; padding: 4px 14px; } }

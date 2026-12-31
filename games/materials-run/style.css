@@ -166,15 +166,7 @@ h1 { font-size: 26px; font-weight: 800; line-height: 1.2; }
 .mode small:last-child { grid-area: 1 / 2 / 3 / 3; font-weight: 700; }
 .mode:not(.main) small { color: var(--muted); }
 .pair { display: flex; gap: 10px; }
-#howto-panel { text-align: left; }
-#howto-panel h1 { text-align: center; }
-#howto-panel ul { list-style: none; }
-#howto-panel li { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
-#howto-panel i { flex: 0 0 24px; height: 24px; border: 2px solid var(--line); border-radius: 7px; }
-i.grass { background: #58b36c; }
-i.ice { background: #d4f0fc; }
-i.sand { background: #f2c077; }
-i.water { background: #4a9de0; }
+#howto-panel { max-width: 420px; }
 #perks { display: grid; gap: 10px; }
 #perks b { display: block; font-size: 19px; font-weight: 800; }
 #perks small { display: block; font-size: 15px; font-weight: 550; }
@@ -188,3 +180,5 @@ dd { font-weight: 800; font-variant-numeric: tabular-nums; }
     .cover { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .blinking-target::after, .danger-zone-blinking, .pin, .exit { animation: none; } }
+/* A phone on its side: the how-to-play cards stand in one row, so they get the width. */
+@media (min-width: 700px) and (max-height: 480px) { #howto-panel { max-width: 780px; } }

@@ -34,7 +34,7 @@ A trivia-typing tower defense hybrid: answer flashcard-style Q&A pairs (World Ca
 - **Chill/Practice mode** halves enemy speed, otherwise identical.
 - **Progress persists**: high wave, best-clear-time per wave, and a checkpoint (every 5th wave, resumable from the menu) all save to `localStorage`.
 - **Sound** (p2-48): right and wrong answers, tower shots, enemies going down, a cleared wave and a new best time. The right-answer sound climbs with the streak. A switch in the drawer turns it off.
-- **Help** (p1-52): the ? in the header or *How to play* on the start screen. It pauses the run.
+- **Help** (p1-52): six picture cards. Not in them, to keep it simple: every tenth right answer makes one tower stronger, every fifth wave is saved, and a hint or a skip also ends the row. the ? in the header or *How to play* on the start screen. It pauses the run.
 
 ## Design decisions and why
 

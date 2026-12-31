@@ -851,7 +851,7 @@ await test('river-run: the controls are in one place, from the start card and th
   await page.setViewport({ width: 390, height: 664, hasTouch: true, isMobile: true });
   await page.goto(RR, { waitUntil: 'load' });
   await page.waitForSelector('#start-controls', { visible: true });
-  assert(await page.$eval('#how-to', h => /Tap Fire/.test(h.textContent)), 'the card should say how to shoot');
+  assert(await page.$eval('#how-to', h => /Tap to shoot/.test(h.textContent)), 'the card should say how to shoot');
   await page.tap('#start-controls');
   const section = '#game-settings-riverrun-settings-section';
   await page.waitForSelector(section, { visible: true });
@@ -6339,6 +6339,30 @@ await test('pachinko-bazaar: a drop by keyboard, a bought item in the bag, and s
   const fresh = await read();
   assert(fresh.round === 1 && fresh.owned.length === 0, 'starting over should reset the run: ' + JSON.stringify(fresh));
 });
+
+
+// ── How to play, in pictures ────────────────────────────────────────────────────────────
+
+const helpOf = page => page.evaluate(() => { const help = KamekoSettings.describe().actions.find(a => a.id === 'help'); if (help) help.act(); });
+for (const [slug, cards, next] of [['durak', 6, '.all-rules summary'], ['tysiacha', 6, '#ht-body summary'], ['keypad-quest', 6, '#btn-help-close'], ['materials-run', 6, '#close-howto-button'],
+  ['maze-warden', 4, '#howtoCloseBtn'], ['pachinko-bazaar', 4, '#btn-start'], ['river-run', 4, '#start-button'], ['hidden-object', 2, '#startGameButton'], ['black-hole-in-one', 4], ['astro-salon', 6]]) {
+  await test(`how to play: ${slug} shows it in ${cards} pictures, and they fit a small phone`, async page => {
+    for (const [width, height] of [[375, 667], [375, 553], [844, 390]]) {
+      await page.setViewport({ width, height });
+      await page.goto(base + `/games/${slug}/`, { waitUntil: 'load' });
+      await sleep(400);
+      await helpOf(page);
+      await sleep(400);
+      const shown = await page.evaluate(next => {
+        const list = [...document.querySelectorAll('.how')].find(l => l.checkVisibility({ visibilityProperty: true, opacityProperty: true }));
+        const inView = el => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; };
+        return list && { cards: list.children.length, inView: inView(list) && (!next || inView(document.querySelector(next))),
+          whole: [...list.querySelectorAll('b')].every(b => b.scrollWidth <= b.clientWidth + 1), words: Math.max(...[...list.querySelectorAll('b')].map(b => b.textContent.split(' ').length)) };
+      }, next);
+      assert(shown && shown.cards === cards && shown.inView && shown.whole && shown.words <= 8, `at ${width} × ${height}: ` + JSON.stringify(shown));
+    }
+  });
+}
 
 await browser.close();
 server.close();

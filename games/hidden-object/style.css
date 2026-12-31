@@ -148,7 +148,7 @@ body.house #timeText { min-width: 58px; padding: 1px 8px; border-radius: 10px; b
 }
 .panel > * + * { margin-top: 10px; }
 .panel p:empty { display: none; }
-.cover { display: block; width: 100%; height: min(230px, 30vh); object-fit: cover; border: 3px solid var(--line); border-radius: 14px; }
+.cover { display: block; width: 100%; height: min(230px, 30vh, calc(100dvh - 455px)); object-fit: cover; border: 3px solid var(--line); border-radius: 14px; }
 .big { display: block; width: 128px; height: 128px; margin: 0 auto; border-radius: 50%; background: var(--plate); animation: arrive 0.45s ease-out; }
 h1 { font-size: 26px; font-weight: 800; line-height: 1.2; }
 p { color: var(--muted); }
@@ -166,3 +166,4 @@ p { color: var(--muted); }
 }
 @media (max-height: 480px) { .shelf img { width: 32px; height: 32px; } }
 @media (prefers-reduced-motion: reduce) { #target.new img, #list.new li, .big { animation: none; } }
+@media (max-height: 480px) { #startCard .cover { display: none; } #how { max-width: 400px; margin-inline: auto; } }
