@@ -16,9 +16,10 @@ import { paletteFor, colorOf } from './palette.js';
 import { keep } from './saving.js';
 import { PER_WEEK, allStars, starWords, starRows, rowNow } from './weeks.js';
 import { drawStars, drawSky, starAt } from './sky.js';
+import { how } from '../how.js';
 import { inHeadset, vrSupported } from '../vr/actions.js';
 
-export function openPuzzle({ id, title, game, fx, draw, rules }) {
+export function openPuzzle({ id, title, game, fx, draw, pictures, keys }) {
     const canvas = document.getElementById('board');
     const ctx = canvas.getContext('2d');
     const statusEl = document.getElementById('status');
@@ -214,7 +215,12 @@ export function openPuzzle({ id, title, game, fx, draw, rules }) {
 
     const rulesEl = document.createElement('div');
     rulesEl.className = 'over';
-    rulesEl.innerHTML = `<div role="dialog" aria-modal="true" aria-label="How to play"><h1>${title}</h1><ul>${rules.map(r => `<li>${r}</li>`).join('')}</ul><button class="main" type="button">Play</button></div>`;
+    // Painted when it opens, in the colors of the day.
+    const showRules = () => {
+        rulesEl.innerHTML = `<div role="dialog" aria-modal="true" aria-label="How to play"><h1>${title}</h1>${how(pictures(palette))}${keys ? `<p class="keys">Keys: ${keys}</p>` : ''}<button class="main" type="button">Play</button></div>`;
+        document.body.append(rulesEl);
+        rulesEl.querySelector('button').focus();
+    };
     rulesEl.addEventListener('click', e => { if (e.target === rulesEl || e.target.closest('button')) rulesEl.remove(); });
 
     const weeksEl = document.createElement('div');
@@ -236,7 +242,7 @@ export function openPuzzle({ id, title, game, fx, draw, rules }) {
 
     window.addEventListener('settingsOpened', () => { paused = true; if (finger !== null) { finger = null; game.cancel(); } });
     window.addEventListener('settingsClosed', () => { paused = false; dirty = true; });
-    new MutationObserver(() => { palette = paletteFor(isDark()); weeksEl.remove(); show(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(() => { palette = paletteFor(isDark()); weeksEl.remove(); if (rulesEl.isConnected) showRules(); show(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     new ResizeObserver(resize).observe(canvas);
 
     window.KamekoSettings?.registerGame({
@@ -245,7 +251,7 @@ export function openPuzzle({ id, title, game, fx, draw, rules }) {
         back: { when: () => true, steps: ['.over button'] },
         restart: () => { finger = null; game.restart(); },
         restartHint: game.restartHint,
-        help: () => { document.body.append(rulesEl); rulesEl.querySelector('button').focus(); }
+        help: showRules
     });
 
     saves.load();

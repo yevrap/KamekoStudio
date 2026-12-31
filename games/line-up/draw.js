@@ -12,7 +12,7 @@ export const OUTLINES = [
     [[0, -1.12], [0.86, 0], [0, 1.12], [-0.86, 0]],
     [[-0.52, -0.9], [0.52, -0.9], [1.04, 0], [0.52, 0.9], [-0.52, 0.9], [-1.04, 0]]
 ];
-function shape(ctx, kind, r) {
+export function shape(ctx, kind, r) {
     ctx.beginPath();
     if (OUTLINES[kind]) OUTLINES[kind].forEach(([x, y]) => ctx.lineTo(x * r, y * r));
     else ctx.arc(0, 0, r * 0.92, 0, 7);

@@ -6,7 +6,7 @@ import { colorOf } from '../../shared/puzzle/palette.js';
 const GAP = 0.045;
 
 // One flat, solid shape: its blocks run together, and a thin gap shows where it ends.
-function blocks(ctx, list, color, edge) {
+export function blocks(ctx, list, color, edge) {
     const has = new Set(list.map(([x, y]) => `${x},${y}`)), far = 1 - GAP;
     ctx.beginPath();
     for (const [x, y] of list) {
