@@ -1,8 +1,12 @@
 {
-  "version": 190,
+  "version": 191,
   "buildDate": "2026-12-31",
-  "timestamp": 1798739899370,
+  "timestamp": 1798740847773,
   "news": [
+    {
+      "version": 191,
+      "text": "Choose where the arcade opens: in the town or with the games"
+    },
     {
       "version": 190,
       "text": "Line Up: every finished level ends in a bloom of its own"
@@ -38,10 +42,6 @@
     {
       "version": 182,
       "text": "Special weather for the town: snow, a rainbow or falling stars, in the Workshop"
-    },
-    {
-      "version": 181,
-      "text": "The 3D town is tidier: you get dressed in the Wardrobe house, and then go out"
     }
   ]
 }

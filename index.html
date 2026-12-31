@@ -5,6 +5,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>Vibe Arcade</title>
+    <script>
+        // Opening the arcade goes to the town for whoever chose that. Only opening it: coming
+        // here from another of its pages, or by a link such as #saves, stays here.
+        // ?start tells Back in the town that there is no page of the arcade before it.
+        (() => {
+            const opened = sessionStorage.getItem('arcade_opened');
+            sessionStorage.setItem('arcade_opened', 'yes');
+            const inside = document.referrer.startsWith(new URL('./', location.href).href);
+            if (localStorage.getItem('arcade_start') === 'town' && !opened && !inside && !location.hash && window.parent === window) location.replace('3d.html?start');
+        })();
+    </script>
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="shared/icons/icon-192.png">
     <link rel="apple-touch-icon" href="shared/icons/icon-180.png">
@@ -187,9 +198,27 @@
             clip-path: polygon(0 0, 100% 50%, 0 100%);
         }
         .tile[hidden] { display: none; }
+        /* Asked once: does the arcade open in the town or here? */
+        .start-card { display: flex; flex-direction: column; }
+        .start-card img { flex: none; height: clamp(120px, 36vw, 170px); object-position: center 72%; }
+        .start-body { padding: 0.8rem 1rem 1rem; }
+        .start-body h2 { font-size: 1.2rem; line-height: 1.25; }
+        .start-body p { margin-top: 0.15rem; font-size: 0.84rem; line-height: 1.4; color: var(--text-muted); }
+        .start-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-top: 0.75rem; }
+        .start-ways > * {
+            display: flex; align-items: center; justify-content: center;
+            min-height: 48px; padding: 0 0.6rem;
+            border: 1px solid color-mix(in srgb, var(--text-muted) 45%, transparent); border-radius: 12px;
+            background: none; color: var(--text); font: inherit; font-size: 0.95rem; font-weight: 700; text-decoration: none; cursor: pointer;
+        }
+        .start-ways > a { background: var(--pick); border-color: var(--pick); color: var(--on-pick); }
+        .start-ways > :focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+        body:not(.in-headset) .vr-label.vr-label { display: none; }
+        .start-body .vr-label { display: block; font-size: 0.78rem; font-weight: 650; color: var(--go); }
         /* On a phone only the first one is big; the rest are rows, so the games stay close. */
         @media (max-width: 699px) {
             .big-tile ~ .big-tile { display: flex; height: auto; min-height: 92px; }
+            .big-tile.start-card { height: auto; }
             .big-tile ~ .big-tile[hidden] { display: none; }
             .big-tile ~ .big-tile img { width: 116px; height: auto; flex-shrink: 0; }
             .big-tile ~ .big-tile .big-text { position: static; flex: 1; min-width: 0; background: none; border: none; }
@@ -199,6 +228,7 @@
         @media (min-width: 700px) {
             .big-row { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
             .big-tile img { object-position: center 70%; }
+            .start-card img { flex: 1; min-height: 0; object-position: center 62%; }
         }
 
         /* ── The season (shared/season.js, season.html) and the medals (shared/medals.js, medals.html), prizes and stats ── */
@@ -279,12 +309,25 @@
 
     <main class="main">
 
-        <!-- The last game played (Durak on a first visit) goes first here, added by the script below -->
+        <!-- The way the player likes to start goes first here: the town, or the last game played
+             (Durak on a first visit), which the script below adds. Until they say, it asks. -->
         <section id="bigRow" class="big-row">
-            <a href="3d.html" class="tile big-tile">
+            <div class="tile big-tile start-card" id="startCard" hidden>
+                <img src="shared/covers/town.svg" alt="">
+                <div class="start-body">
+                    <small class="vr-label">Play in VR</small>
+                    <h2>Where do you want to start?</h2>
+                    <p>The arcade will open there from now on. You can change it in the ☰ menu.</p>
+                    <div class="start-ways">
+                        <a href="3d.html" id="startTown">The town</a>
+                        <button type="button" id="startGames">The games</button>
+                    </div>
+                </div>
+            </div>
+            <a href="3d.html" class="tile big-tile" id="townTile">
                 <img src="shared/covers/town.svg" alt="">
                 <span class="big-text">
-                    <span><small id="townLabel">New to try</small><strong>Arcade Town</strong><em>Walk into the arcade and pick a game</em></span>
+                    <span><small class="vr-label">Play in VR</small><strong>Arcade Town</strong><em>Walk into the arcade and pick a game</em></span>
                     <span class="go"></span>
                 </span>
             </a>
@@ -535,7 +578,29 @@
                 '<span class="r-time">' + timeAgo(g.ts) + '</span></a>'
             ).join('');
             document.getElementById('recentSection').hidden = played.length < 2;
+            showStart();
         }
+
+        // Where the arcade opens: 'town', 'games', or not chosen yet. The ☰ menu has the same choice.
+        function showStart() {
+            const start = localStorage.getItem('arcade_start');
+            const row = document.getElementById('bigRow'), town = document.getElementById('townTile');
+            const chosen = start === 'town' || start === 'games';
+            document.getElementById('startCard').hidden = chosen;
+            town.hidden = !chosen;
+            if (start === 'town') row.prepend(town);
+            else if (chosen) document.getElementById('lastPlayed').after(town);
+            // A hidden first tile would still count as the big one.
+            if (chosen) row.append(document.getElementById('startCard'));
+            else row.prepend(document.getElementById('startCard'));
+        }
+        document.getElementById('startTown').addEventListener('click', () => localStorage.setItem('arcade_start', 'town'));
+        document.getElementById('startGames').addEventListener('click', () => {
+            localStorage.setItem('arcade_start', 'games');
+            showStart();
+            document.getElementById('lastPlayed').focus({ preventScroll: true });
+        });
+        window.addEventListener('arcadeStart', showStart);
 
         // Arrow keys step from tile to tile, to the nearest one that way; Enter opens it.
         const STEP = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -571,7 +636,7 @@
         if (navigator.xr && /OculusBrowser|PicoBrowser|Wolvic|\bQuest\b/.test(navigator.userAgent)) {
             navigator.xr.isSessionSupported('immersive-vr').then(yes => {
                 if (!yes) return;
-                document.getElementById('townLabel').textContent = 'Play in VR';
+                document.body.classList.add('in-headset');
                 document.getElementById('vrRiverRun').hidden = false;
             }, () => { /* no VR here */ });
         }

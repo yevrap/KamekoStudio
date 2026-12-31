@@ -29,6 +29,7 @@ test('every key a page saves is listed in shared/saves.js, so it is exported and
   add(/['"`](lastPlayed_[A-Za-z]+)['"`]/g);
 
   const elsewhere = [
+    'arcade_opened',                      // sessionStorage: the arcade is open, so Home stays Home
     'arcadeTown_spot',                    // sessionStorage: where you stood, for one visit
     'durak_name_', 'lastPlayed_'          // the start of keys that are listed in full
   ];
