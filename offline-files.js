@@ -49,11 +49,11 @@ self.OFFLINE_FILES = {
   "games/blob-zapper/style.css": "e49cace9917c9f38",
   "games/block-fall/draw.js": "0c047d15275578ad",
   "games/block-fall/faces.js": "f24b66c06c188bba",
-  "games/block-fall/gameplay.js": "e035eadad3ed87b0",
+  "games/block-fall/gameplay.js": "d8c829267e14256f",
   "games/block-fall/help.js": "011084f4047fbfea",
   "games/block-fall/index.html": "08c1e7ff8500f6bf",
   "games/block-fall/main.js": "cc11deea17286caf",
-  "games/block-fall/rules.js": "2e08929326e9c8d6",
+  "games/block-fall/rules.js": "f9f5c11bf6a676d7",
   "games/block-fall/vr.js": "e3d3a55e16ba6338",
   "games/drop-merge/draw.js": "b18ed6bf2a77dcf6",
   "games/drop-merge/gameplay.js": "e3653e500004eb19",
@@ -298,5 +298,5 @@ self.OFFLINE_FILES = {
   "shared/vr/handheld.js": "a3ce3f76f7110ac3",
   "shared/vr/menu.js": "44eb6da8e8dce39f",
   "stats.html": "c818d3ada567535b",
-  "version.json": "326f31d9b518ad69"
+  "version.json": "ec75cef5813e66b2"
 };

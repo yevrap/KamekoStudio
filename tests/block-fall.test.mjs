@@ -42,7 +42,7 @@ test('a full row goes and what is above it falls as whole shapes', () => {
   let board = fill(newBoard(), ROWS - 1, 0, COLS);
   board = place(board, turned(4, 0), 2, ROWS - 3, 7, 1);
   assert.deepEqual(fullRows(board), [ROWS - 1]);
-  const { board: next, falls } = settleBlocks(without(board, goesWith(board, [ROWS - 1])), 900, ROWS - 1);
+  const { board: next, falls } = settleBlocks(without(board, goesWith(board, [ROWS - 1])), 900);
   assert.ok(next[at(2, ROWS - 1)] && next[at(3, ROWS - 2)] && !next[at(2, ROWS - 3)]);
   assert.equal(falls[at(2, ROWS - 1)], 1);
 });
@@ -212,4 +212,19 @@ test('the waiting shapes look at the dot on their turntable, and follow it as it
     for (const n of [0, 1, 2]) { g.press(g.slot(n)); g.lift(g.slot(n)); }
     for (let i = 0; i < 30; i++) { g.update(1 / 60); check(); }
   }
+});
+
+test('when a row clears, loose pieces below it fall too, and a shape you put in the air hangs until then', () => {
+  const g = createGame(createEffects());
+  let board = fill(newBoard(), 5, 0, COLS - 2).map(b => b && { ...b, color: 'quiet' });
+  board = place(board, [[0, 0], [1, 0]], 0, 6, 1, 'quiet');           // over nothing, below the row
+  for (let c = 3; c < COLS; c++) board = place(board, [[0, 0]], c, 9, 20 + c, 'quiet');
+  for (let c = 3; c < COLS; c++) board = place(board, [[0, 0]], c, 8, 40 + c, 'quiet');
+  for (let c = 0; c < COLS; c += 2) board = place(board, [[0, 0]], c, 1, 60 + c, 'quiet');
+  g.load({ ...empty([{ shape: 0, turns: 0 }, { shape: 4, turns: 0 }, { shape: 0, turns: 0 }]), board }, {});
+  run(g);
+  assert.ok(g.board[at(0, 6)], 'it hangs while no row clears');
+  drag(g, 0, { cells: turned(0, 0), col: COLS - 2, row: 5 });
+  while (g.phase !== 'fall') g.update(1 / 60);
+  assert.ok(g.board[at(0, 9)] && !g.board[at(0, 6)], 'it fell to the bottom');
 });

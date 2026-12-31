@@ -27,13 +27,14 @@ Then, after playing it the same day: "the block game is a good start, i do want 
 
 - Three shapes wait below the board, or beside it on a wide screen. Drag one into any open space and it stays where you put it. While you hold it, it slides into the nearest open space, solid with a white edge, and everything that would go lights up.
 - Every shape stands on a small turntable. Tap it to turn it. On a computer, drag with the mouse, or use 1, 2 and 3 to choose, the arrow keys to move, R to turn and space to place.
-- A full row clears. Everything above it comes loose and falls, and can fill another row and start a chain. Shapes below the row stay put.
+- A full row clears. Then everything loose falls, above the row and below it, and can fill another row and start a chain. Until a row clears, a shape hangs where you put it.
 - Two of the same color that touch join into one. When a row takes any part of a joined one, all of it goes.
 - When the board gets empty, three gray rows with gaps come up from below.
 - If none of the three shapes fits any way round, the bottom three rows clear and play goes on.
 
 ## Decisions and why
 
+- **Everything loose falls when a row clears** (2026-12-31). Yevster, of three pieces hanging over nothing: "On the left middle, why didn't the blocks fall down?". They were below the row that had cleared, and only what was above it used to fall. Now all of it does. In simulation rows clear as fast as before, and careless placing sets off a chain in about 21 clears of 100 instead of 12. Shapes still hang until a row clears, because Yevster asked "to be able to place the blocks anywhere, not just on top".
 - **Colors that join, faces, and turntables** (2026-12-31). Yevster: "I think there shapes should be different colors. It would also be interesting if there was more to the game. I know in the game three's they have faces that move when two come together. Not sure what we can do", and "I also don't like how the square doesn't have a rotate option, it feels off. But having three rotate options seems nice from a click perspective but also looks repetitive".
   - **Ten shapes, ten colors.** The mirrored pairs are far apart. Old saves keep their colors.
   - **Same colors join** (Claude's design). It gives a second thing to look for beside filling rows, and bigger clears, with nothing new to press. New shapes come a little more often in colors that are on the board. In simulation a player who ignores color sees a join about every fifth drop, one who looks for them about every third, and rows clear about as often as before.
@@ -41,7 +42,7 @@ Then, after playing it the same day: "the block game is a good start, i do want 
   - **Turntables.** All three look and work the same, the square too: a dot on the rim goes round with every tap. The three arrows are gone. Until you turned one, a single arrow goes from one to the next.
 - **A turn sign under every shape** (2026-12-29). Yevster: "it's also not obvious that the blocks can be rotated". Every shape but the square had a round arrow beside it, until the turntables above. Until you have turned one, the line under the board says how.
 - **The goal is a picture and a number** beside the bar (2026-12-29): one full row or two together, and how many are left. Yevster on "Clear two rows at once, 4 times · 3 of 4": "the bottom text is wordy and i don't get what it's trying to tell me". The line below has a few words at most. VR has only the words, right over the board.
-- **What is borrowed and what is new.** Shapes that fill rows is a known genre (Tetris), and so is placing one of three (Block Blast). Here shapes can hang anywhere, and clearing a row brings down everything above it.
+- **What is borrowed and what is new.** Shapes that fill rows is a known genre (Tetris), and so is placing one of three (Block Blast). Here shapes can hang anywhere, and clearing a row brings down everything loose.
 - **The game looks at the board, only to help.** Iteration 1 promised plain random shapes. Yevster asked for shapes that fit, so now, when neither of the two waiting shapes has a snug spot or fills a row, the new one is picked from those with the best spot. Otherwise it is any shape that fits. It never picks to make things harder. In a simulation, about 98 turns in 100 had at least one such choice, and usually about two of the three were.
 - **Right and wrong choices without losing.** A good spot fills rows or fits snugly; a poor one leaves gaps. Careless random placing cleared well under half as many rows as a player who looked for good spots.
 - **The rising rows** are Claude's addition. With shapes that fit so well the board stayed nearly empty, and there was little to fit into and almost no chains. With them, about one clear in eight sets off a chain. They only come when the board is nearly empty.

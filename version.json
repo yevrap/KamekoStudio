@@ -1,11 +1,11 @@
 {
   "version": 202,
   "buildDate": "2026-12-31",
-  "timestamp": 1798757753885,
+  "timestamp": 1798757987132,
   "news": [
     {
       "version": 202,
-      "text": "Block Fall: the waiting shapes look at the dot that shows which way they are turned"
+      "text": "Block Fall: everything loose falls when a row clears, and the waiting shapes look at their dot"
     },
     {
       "version": 201,
