@@ -27,6 +27,7 @@ import { found, finds } from '../finds.js';
 import { fly, GRAVITY, JUMP, BOUNCE } from './flight.js';
 import { canMove, usual, isUsual, swapped, loadSpots, saveSpots } from './arrange.js';
 import { isLowMotion } from './moving.js';
+import { pullOf, STICK_REACH, RUN_FROM, RUN_UNTIL } from './thumb.js';
 import { createMaps, makeBoard } from './map.js';
 import { createVR } from './vr.js';
 import { createDurakTable } from './durak-table.js';
@@ -37,11 +38,11 @@ import { vrSupported, inHeadset } from '../vr/actions.js';
 
 const SPEED = 4.5;             // meters a second
 const LATE = 0.12;             // seconds a jump may come too early, or after you left the edge
-const STICK_REACH = 50;       // pixels
+const LEAPS = 450;             // milliseconds after a thumb lets go in which Jump still leaps the way you walked
 const STUCK_AFTER = 1.5, STUCK_WITHIN = 0.6, STUCK_OFFER = 6;     // seconds you push without getting this many meters away, and how long help stays
 const RUNS = 1.7;             // times as fast while you run
-const RUN_FROM = 1.7, RUN_UNTIL = 1.35;      // how far past its ring you pull a stick to run, and to walk again
 const TAP = inHeadset() ? 30 : 10;       // pixels a tap may drift; a pointing hand shakes more
+const SLIDE = 14;              // pixels from a button, which a thumb may lean on
 const PAD_REACH = 70;         // pixels, on the stick a headset's window has
 const SCROLL_WALKS = 200;     // milliseconds a step from a headset's thumbstick lasts, until the next one
 const SAVED_SPOT = 'arcadeTown_spot';
@@ -1138,15 +1139,17 @@ function run() {
         route = points && { points, door: at };
     }
 
-    // ─── Looking round: the right thumb, a second finger, the right mouse button, a trackpad's scroll, Q and R,
+    // ─── Looking round: a second finger, the other thumb, the right mouse button, a trackpad's scroll, Q and R,
     //     or a controller's right stick. Never needed: the view starts right for walking. ──
 
     // tap: the finger hasn't moved yet, so it may still be a tap.
     const gaze = { turn: 0, tilt: 0, id: null, x: 0, y: 0, tap: false };
-    // On a touch screen the left half walks and the right half looks round, unless you turn it off.
-    const THUMB = 'arcadeTown_thumb';
-    let thumbLooks = localStorage.getItem(THUMB) !== 'off';
-    const looksHere = e => thumbLooks && e.pointerType === 'touch' && !inHeadset() && entered && !inVR && !changing && e.clientX > size.w / 2;
+    // On a touch screen one thumb does it all, anywhere. With two, one half walks and the half with Jump looks round.
+    const THUMB = 'arcadeTown_thumb', SIDE = 'arcadeTown_jumpSide';
+    let thumbLooks = localStorage.getItem(THUMB) === 'on', jumpsLeft = localStorage.getItem(SIDE) === 'left';
+    const placeJump = () => $('jump').classList.toggle('left', jumpsLeft && !inHeadset());
+    placeJump();
+    const looksHere = e => thumbLooks && e.pointerType === 'touch' && !inHeadset() && entered && !inVR && !changing && e.clientX > size.w / 2 !== jumpsLeft;
     // In the arcade only so far round, or its walls would be in the way.
     const facing = () => gaze.turn + (Math.min(0.9, Math.max(-0.9, gaze.turn)) - gaze.turn) * indoors;
     function turnView(turn, tilt) {
@@ -1175,7 +1178,7 @@ function run() {
     };
     for (const at of [canvas, $('pad')]) at.addEventListener('wheel', onWheel, { passive: false });
     canvas.addEventListener('pointerdown', e => {
-        const second = e.pointerType !== 'mouse' && stick.id !== null && stick.id !== e.pointerId;
+        const second = e.pointerType !== 'mouse' && stick.id !== null && stick.id !== e.pointerId && !resting();
         if (gaze.id !== null || !(second || e.button === 2 || looksHere(e))) return;
         canvas.setPointerCapture(e.pointerId);
         Object.assign(gaze, { id: e.pointerId, x: e.clientX, y: e.clientY, tap: !second && looksHere(e) });
@@ -1201,7 +1204,12 @@ function run() {
 
     // ─── Walking: drag anywhere, or arrow keys / WASD ──────────────────────
 
-    const stick = { id: null, x0: 0, y0: 0, x: 0, y: 0, tap: false, run: false };
+    const stick = { id: null, x0: 0, y0: 0, x: 0, y: 0, tap: false, run: false, button: false };
+    // A thumb that only presses a button leaves walking to the next one.
+    const resting = () => stick.button && stick.tap;
+    // The way you walked when your thumb let go, and the way a jump takes you until you land or steer.
+    const letGo = { x: 0, y: 0, run: false, at: -Infinity };
+    let leap = null;
     // A thumb pulled well past the ring runs. pull: 1 is on the ring.
     function pullStick(ring, pull) {
         stick.run = pull > (stick.run ? RUN_UNTIL : RUN_FROM);
@@ -1244,8 +1252,12 @@ function run() {
         e.preventDefault();
         jumpHeld.add('button');
         jump();
+        if (!thumbLooks && !below && performance.now() - letGo.at < LEAPS) leap = { ...letGo };
+        letGo.at = -Infinity;
     });
-    for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) $('jump').addEventListener(end, () => jumpHeld.delete('button'));
+    for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) $('jump').addEventListener(end, e => {
+        if (stick.id !== e.pointerId || resting()) jumpHeld.delete('button');       // still held by the thumb that steers
+    });
     $('jump').addEventListener('click', e => { if (!e.detail) jump(); });        // from a keyboard or a screen reader
     // Up and down: what is under you, and how you got off it.
     function fall(dt) {
@@ -1320,36 +1332,64 @@ function run() {
     const TURNS = { q: 1, r: -1 };
 
     canvas.addEventListener('pointerdown', e => {
-        if (!entered || inVR || stick.id !== null || e.button || looksHere(e)) return;
+        if (!entered || inVR || stick.id !== null && !resting() || e.button || looksHere(e)) return;
         if (changing) route = null;
         canvas.setPointerCapture(e.pointerId);
-        Object.assign(stick, { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0, tap: true });
-        $('stick').style.left = e.clientX + 'px';
-        $('stick').style.top = e.clientY + 'px';
+        startStick(e, false);
     });
+    function startStick(e, button) {
+        Object.assign(stick, { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0, tap: true, button });
+    }
+    // With one thumb the buttons it reaches are no walls: slide off one and you walk, or steer a jump.
+    for (const id of ['jump', 'play', 'shift']) {
+        let slid = false;
+        $(id).addEventListener('pointerdown', e => {
+            slid = false;
+            if (!entered || inVR || changing || thumbLooks || e.pointerType !== 'touch' || inHeadset() || stick.id !== null) return;
+            startStick(e, true);
+        });
+        $(id).addEventListener('pointermove', e => {
+            if (e.pointerId !== stick.id || !stick.tap || Math.hypot(e.clientX - stick.x0, e.clientY - stick.y0) <= SLIDE) return;
+            slid = true;
+            moveStick(e);
+            canvas.setPointerCapture(e.pointerId);       // the button may go away under your thumb
+        });
+        for (const end of ['pointerup', 'pointercancel']) $(id).addEventListener(end, e => { if (resting()) dropStick(e); });
+        $(id).addEventListener('click', e => {
+            if (!slid || !e.detail) return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+        }, true);
+    }
     canvas.addEventListener('pointermove', e => {
         if (e.pointerId !== stick.id) {
             if (e.pointerType === 'mouse' && gaze.id === null && entered && !inVR && !changing) canvas.style.cursor = gameAt(e.clientX, e.clientY) ? 'pointer' : '';
             return;
         }
+        moveStick(e);
+    });
+    function moveStick(e) {
         const dx = e.clientX - stick.x0, dy = e.clientY - stick.y0;
         if (Math.hypot(dx, dy) > TAP) stick.tap = false;
-        const far = Math.hypot(dx, dy) / STICK_REACH, pull = Math.max(1, far);
         if (stick.tap) return;
         if (changing) {
             changing.turn += e.movementX * 0.012;     // turn round to see your back
             return;
         }
         route = null;
+        const pull = pullOf({ x: stick.x0, y: stick.y0 }, { x: e.clientX, y: e.clientY }, size);
+        Object.assign(stick, { x: pull.x, y: pull.y, x0: pull.from.x, y0: pull.from.y });
+        $('stick').style.left = stick.x0 + 'px';
+        $('stick').style.top = stick.y0 + 'px';
         $('stick').hidden = false;
-        pullStick($('stick'), far);
-        stick.x = dx / pull / STICK_REACH;
-        stick.y = dy / pull / STICK_REACH;
+        pullStick($('stick'), pull.far);
         $('stick-knob').style.transform = `translate(${stick.x * STICK_REACH}px, ${stick.y * STICK_REACH}px)`;
-    });
+    }
     function dropStick(e) {
         if (e && e.pointerId !== stick.id) return;
-        Object.assign(stick, { id: null, x: 0, y: 0 });
+        if (e && e.type === 'pointerup' && Math.hypot(stick.x, stick.y) > 0.3) Object.assign(letGo, { x: stick.x, y: stick.y, run: stick.run, at: performance.now() });
+        if (stick.button) jumpHeld.delete('button');
+        Object.assign(stick, { id: null, x: 0, y: 0, button: false });
         pullStick($('stick'), 0);
         $('stick').hidden = true;
         if (!e) dropPad();
@@ -1612,10 +1652,19 @@ function run() {
             container.append(ui.group([
                 row('unstuck', 'Stuck? Back to the square', 'restart', backToSquare),
                 ...isUsual(spots) ? [] : [row('games-back', 'Put all games back', 'restart', putAllBack)],
-                ...onPhone ? [ui.toggle({ id: 'town-thumb', label: 'Right thumb looks around', checked: thumbLooks, onChange(on) {
-                    thumbLooks = on;
-                    localStorage.setItem(THUMB, on ? 'on' : 'off');
-                } })] : [],
+                ...onPhone ? [
+                    ui.segmented({ label: 'Play with', hint: 'One walks from anywhere. With two, the thumb by Jump looks around.', value: thumbLooks ? 'on' : 'off',
+                        options: [{ value: 'off', label: 'One thumb' }, { value: 'on', label: 'Two thumbs' }], onChange(value) {
+                            thumbLooks = value === 'on';
+                            localStorage.setItem(THUMB, value);
+                        } }),
+                    ui.segmented({ label: 'Jump button', value: jumpsLeft ? 'left' : 'right',
+                        options: [{ value: 'left', label: 'Left' }, { value: 'right', label: 'Right' }], onChange(value) {
+                            jumpsLeft = value === 'left';
+                            localStorage.setItem(SIDE, value);
+                            placeJump();
+                        } })
+                ] : [],
                 ui.toggle({ id: 'town-sounds', label: 'Sound effects', checked: !isMuted(), onChange: on => setMuted(!on) })
             ]));
         }
@@ -1749,6 +1798,11 @@ function run() {
     function step(dt) {
         const pad = readPad();
         let x = stick.x + pad.x, y = stick.y + pad.y;
+        if (leap && (x || y || flying || rise === null && !jumpAsked)) leap = null;
+        if (leap) {
+            x = leap.x;
+            y = leap.y;
+        }
         if (performance.now() < scrolled.until) {
             x += scrolled.x;
             y += scrolled.y;
@@ -1766,7 +1820,7 @@ function run() {
         const push = Math.hypot(x, y);
         if (push < 0.15) through = null;
         const before = { ...spot };
-        const run = stick.run || pad.run || keys.has('shift');
+        const run = stick.run || leap && leap.run || pad.run || keys.has('shift');
         gait += ((run ? RUNS : 1) - gait) * Math.min(1, dt * 8);
         if (push >= 0.15) {
             route = null;
@@ -2085,7 +2139,7 @@ function run() {
 
     $('hint-close').addEventListener('click', () => { $('hint').hidden = true; });
     $('hint-text').textContent = inHeadset() ? 'Point where you want to go and pull the trigger or pinch. Or hold the stick, or use a thumbstick.'
-        : touch ? thumbLooks ? 'Left thumb walks, and further runs. Right thumb looks around. Or tap where to go.' : 'Drag to walk, and further to run. Or tap where to go. A second finger turns the view.'
+        : touch ? thumbLooks ? `${jumpsLeft ? 'Right thumb walks, and further runs. Left' : 'Left thumb walks, and further runs. Right'} thumb looks around. Or tap where to go.` : 'Drag anywhere to walk, and further to run. Or tap where to go. A second finger turns the view.'
         : 'Walk with the arrow keys or WASD. Shift runs, Space jumps, Q and R turn the view.';
     // In a headset you choose between VR and the flat page. Anywhere else you are in the town
     // at once, and VR is a small button that says how.

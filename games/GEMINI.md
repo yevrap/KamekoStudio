@@ -117,7 +117,8 @@ A new key gets a row here and an entry in `SAVES` (`shared/saves.js`), under the
 | `arcadeTown_cellar` | 3D town | JSON `{won, best}` | When you first opened the chest at the end of the cellar, and your fastest time in seconds |
 | `arcadeTown_weather` | 3D town | JSON `{on, left: {[weather]: seconds}}` | The special weather that is on, and the seconds outside left of each (`shared/3d/weather.js`) |
 | `arcadeTown_muted` | 3D town | `'true'`\|`'false'` | Sound effects off (on until the player turns them off) |
-| `arcadeTown_thumb` | 3D town | `on` / `off` | Whether the right thumb looks around on a touch screen; on until switched off |
+| `arcadeTown_thumb` | 3D town | `on` / `off` | On a touch screen: `on` plays with two thumbs, one walking and one looking around; anything else, one thumb walks from anywhere |
+| `arcadeTown_jumpSide` | 3D town | `left` / `right` | The side Jump is on; with two thumbs, that side looks around too |
 | `arcadeTown_minimap` | 3D town | `on` / `off` | Whether the mini map shows; on until switched off |
 | `music_song` | music.js | string | File name of the chosen song |
 | `music_on` | music.js | `'true'`\|`'false'` | Whether music plays; the next page resumes it |

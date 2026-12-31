@@ -1980,8 +1980,84 @@ await test('town: a second finger, Q, and the trackpad turn the view, and up sti
   assert(await page.evaluate(() => Math.abs(arcadeTown.camera.getWorldDirection(arcadeTown.camera.position.clone()).x) < 0.05), 'Reset view did not turn it back');
 });
 
-await test('town: the right thumb looks around while the left one walks, a tap still goes there, and it can be off', async page => {
+const inMenu = async (page, group, choice) => {
+  await page.click('#settings-hamburger-btn');
+  await page.waitForSelector(`[aria-label="${group}"]`);
+  await sleep(400);
+  await page.evaluate((g, c) => [...document.querySelectorAll(`[aria-label="${g}"] button`)].find(b => b.textContent === c).click(), group, choice);
+};
+
+await test('town: one thumb walks from either side, off a button too, and jumps and steers', async page => {
   await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#hud:not([hidden])');
+  await sleep(1500);
+  const at = () => page.evaluate(() => ({ ...arcadeTown.spot }));
+  const put = (x, z) => page.evaluate(s => Object.assign(arcadeTown.spot, s, { up: 0 }), { x, z });
+  const until = (what, words, ...args) => page.waitForFunction(what, { timeout: 5000 }, ...args).catch(() => { throw new Error(words); });
+  for (const x of [60, 330]) {
+    await put(0, 6);
+    const thumb = await page.touchscreen.touchStart(x, 560);
+    await thumb.move(x, 510);
+    await until(() => arcadeTown.spot.z < 5, `a thumb at ${x} does not walk`);
+    await thumb.end();
+  }
+  await sleep(600);
+  // Jump: straight up where you stand, and sliding off it steers you, still in the air.
+  const [jx, jy] = await page.$eval('#jump', e => { const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; });
+  await put(0, 6);
+  let thumb = await page.touchscreen.touchStart(jx, jy);
+  await until(() => arcadeTown.spot.up > 0.1, 'a press does not jump at once');
+  assert((await at()).z === 6, 'a press alone walks');
+  await thumb.move(jx, jy - 60);
+  await until(() => arcadeTown.spot.z < 5, 'sliding off Jump does not steer');
+  await thumb.end();
+  await until(() => arcadeTown.spot.up === 0, 'you do not land');
+  const landed = await at();
+  await sleep(400);
+  assert((await at()).z === landed.z, 'you go on after the thumb is gone');
+  // Let go of the stick, press Jump: a leap the way you went, and you stand where you land.
+  await put(0, 6);
+  thumb = await page.touchscreen.touchStart(330, 560);
+  await thumb.move(330, 510);
+  await sleep(300);
+  await thumb.end();
+  const left = await at();
+  await page.touchscreen.tap(jx, jy);
+  await until(z => arcadeTown.spot.up === 0 && arcadeTown.spot.z < z - 1, 'the jump does not leap on', left.z);
+  await sleep(200);
+  const stood = await at();
+  await sleep(300);
+  assert((await at()).z === stood.z, 'the leap never ends');
+  // Jump held and another thumb on the ground: that one walks.
+  await put(0, 6);
+  thumb = await page.touchscreen.touchStart(jx, jy);
+  const other = await page.touchscreen.touchStart(90, 560);
+  await other.move(90, 510);
+  await until(() => arcadeTown.spot.z < 5, 'with Jump held, the other thumb does not walk');
+  await other.end();
+  await thumb.end();
+  // At a game: sliding off Play walks away and opens nothing, a tap still plays.
+  await page.evaluate(() => { const d = arcadeTown.doors.find(d => d.game.slug === 'line-up') || arcadeTown.doors[0]; Object.assign(arcadeTown.spot, d.stand, { up: 0 }); });
+  await page.waitForSelector('#play:not([hidden])');
+  const url = page.url(), before = await at();
+  const [px, py] = await page.$eval('#play', e => { const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; });
+  thumb = await page.touchscreen.touchStart(px, py);
+  await thumb.move(px, py - 20);
+  await thumb.move(px, py + 40);
+  await until(b => Math.hypot(arcadeTown.spot.x - b.x, arcadeTown.spot.z - b.z) > 0.5, 'sliding off Play does not walk', before);
+  await thumb.end();
+  await sleep(300);
+  assert(page.url() === url, 'sliding off Play opened the game');
+  // Jump on the other side.
+  await inMenu(page, 'Jump button', 'Left');
+  assert(await page.$eval('#jump', b => b.className) === 'left' && await page.evaluate(() => localStorage.getItem('arcadeTown_jumpSide')) === 'left', 'Jump does not change sides');
+  await page.evaluate(() => localStorage.removeItem('arcadeTown_jumpSide'));
+});
+
+await test('town: with two thumbs the right one looks around while the left one walks, and a tap still goes there', async page => {
+  await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
+  await page.evaluateOnNewDocument(() => { if (!localStorage.getItem('arcadeTown_thumb')) localStorage.setItem('arcadeTown_thumb', 'on'); });
   await page.goto(TOWN, { waitUntil: 'load' });
   await page.waitForSelector('#hud:not([hidden])');
   await sleep(2500);
@@ -2008,10 +2084,7 @@ await test('town: the right thumb looks around while the left one walks, a tap s
   await page.touchscreen.tap(270, 560);
   await page.waitForFunction(b => Math.hypot(arcadeTown.spot.x - b.x, arcadeTown.spot.z - b.z) > 0.5, { timeout: 5000 }, before).catch(() => { throw new Error('a tap on the right goes nowhere'); });
   // Switched off, a drag on the right walks.
-  await page.click('#settings-hamburger-btn');
-  await sleep(400);
-  await page.waitForSelector('#town-thumb');
-  await page.evaluate(() => document.getElementById('town-thumb').click());
+  await inMenu(page, 'Play with', 'One thumb');
   assert(await page.evaluate(() => localStorage.getItem('arcadeTown_thumb')) === 'off', 'the switch does nothing');
   await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('#hud:not([hidden])');

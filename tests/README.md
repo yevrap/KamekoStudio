@@ -36,7 +36,7 @@ Requires Node.js 18+. The browser tests also need `npm install` once, and Chrome
 | `river-run-vr.test.mjs` | `games/river-run/vr-input.js`: steering, aiming and touch for VR. The headset flows run in `npm run e2e`, in Meta's WebXR emulator (`iwer`) |
 | `arcade-town.test.mjs` | `shared/3d/`: the town's plan, doors and walking |
 | `durak-table.test.mjs` | `shared/3d/durak-game.js`: the VR table's Durak, played to the end many times. Sitting down and moving cards run in `npm run e2e` |
-| `town-look.test.mjs`, `town-style.test.mjs`, `town-moving.test.mjs` | `shared/3d/`: what the Wardrobe and the Workshop offer, ways of moving in VR, damaged saves |
+| `town-look.test.mjs`, `town-style.test.mjs`, `town-moving.test.mjs`, `town-thumb.test.mjs` | `shared/3d/`: what the Wardrobe and the Workshop offer, ways of moving in VR, the stick under a thumb, damaged saves |
 | `town-cellar.test.mjs` | `shared/3d/cellar-plan.js`, `cellar-rules.js`: the dungeon's rooms and doors, hitting and being hit, a simple player who gets through |
 | `town-weather.test.mjs` | `shared/3d/weather.js`: when special weather is paid for, its ten minutes outside, stopping it and going on, broken saves |
 | `town-own.test.mjs` | `shared/3d/own.js`: what you chose yourself is still there after trying others |
