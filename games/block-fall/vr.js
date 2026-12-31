@@ -2,9 +2,10 @@
 // shared/3d/puzzle-room.js puts it in front of you and passes on your hands. Places are in
 // blocks, as in gameplay.js.
 import * as THREE from '../../shared/vendor/three-r185/three.module.min.js';
-import { COLS, ROWS, at, turned, widthOf, heightOf, place, fullRows } from './rules.js';
-import { SMALL, toneOf } from './gameplay.js';
-import { PROGRESS, TURN } from './draw.js';
+import { COLS, ROWS, turned, widthOf, heightOf, toneOf } from './rules.js';
+import { SMALL, DIAL } from './gameplay.js';
+import { faces } from './faces.js';
+import { PROGRESS, TURN, DOT } from './draw.js';
 import { BAR, buildBar } from '../../shared/puzzle/bar.js';
 import { colorOf } from '../../shared/puzzle/palette.js';
 import * as solids from '../../shared/3d/solids.js';
@@ -27,11 +28,15 @@ function blockShape(joined) {
 export function build(group, palette) {
     const kinds = Array.from({ length: 16 }, (_, joined) => many(blockShape(joined), COLS * ROWS + 24));
     const edges = many(slab(roundedBox(-0.56, -0.56, 0.56, 0.56, 0.14), 0.1, 0.01), 8, { flat: true });
-    const rows = many(new THREE.PlaneGeometry(COLS, 1), ROWS, { flat: true, opacity: 0.28 });
+    const lit = many(new THREE.PlaneGeometry(1, 1), COLS * ROWS, { flat: true, opacity: 0.28 });
     const cells = many(slab(roundedBox(0.03, 0.03, 0.97, 0.97, 0.1), 0.06, 0.01), COLS * ROWS);
     const back = many(slab(roundedBox(-0.12, -0.12, COLS + 0.12, ROWS + 0.12, 0.2), 0.2), 1);
     const signs = many(slab(TURN, 0.06, 0.005), 3, { flat: true });
-    const moving = [...kinds, edges, rows, signs];
+    const dials = many(new THREE.CylinderGeometry(DIAL, DIAL, 0.08, 48).rotateX(Math.PI / 2), 3);
+    // Round eyes, and one arc for closed eyes and smiles.
+    const dots = many(new THREE.CircleGeometry(1, 16), COLS * ROWS * 2, { flat: true });
+    const arcs = many(new THREE.TorusGeometry(1, 0.32, 5, 12, Math.PI * 0.84).rotateZ(Math.PI * 0.08), COLS * ROWS * 3, { flat: true });
+    const moving = [...kinds, edges, lit, signs, dials, dots, arcs];
     group.add(...[...moving, cells, back].map(m => m.mesh));
     back.add({ x: 0, y: 0, z: -0.09, tone: palette.ground });
     for (let i = 0; i < COLS * ROWS; i++) cells.add({ x: i % COLS, y: Math.floor(i / COLS), z: -0.04, tone: palette.board });
@@ -56,34 +61,47 @@ export function build(group, palette) {
     return function show(g, fx, over) {
         moving.forEach(m => m.reset());
         bar(g.progress());
-        const hand = g.inHand(), target = hand && hand.target;
-        if (target) for (const r of fullRows(place(g.board, target.cells, target.col, target.row, 0, 0))) rows.add({ x: COLS / 2, y: r + 0.5, z: DEEP + 0.02, tone: palette.bright });
+        const hand = g.inHand(), target = hand && hand.target, going = g.preview().cells;
         const pieces = new Map();
         g.board.forEach((block, i) => {
             if (!block) return;
             const c = i % COLS, r = Math.floor(i / COLS);
-            if (g.clearing.includes(r)) {
+            if (g.clearing.includes(i)) {
                 const k = g.goingAt(c);
                 if (k) shape([[0, 0]], c + 0.5, r + 0.5, k, k < 1 ? palette.bright : colorOf(palette, block.color), DEEP);
                 return;
             }
-            if (!pieces.has(block.id)) pieces.set(block.id, { tone: block.color, fall: g.offset[at(c, r)], list: [] });
+            if (!pieces.has(block.id)) pieces.set(block.id, { tone: block.color, fall: g.offset[i], list: [] });
             pieces.get(block.id).list.push([c, r]);
         });
         for (const [key, p] of pieces) {
-            const set = g.phase === 'set' && g.justSet?.id === key && g.justSet;
-            blocks(p.list, colorOf(palette, p.tone), DEEP, set ? { x: set.x, y: set.y, midX: set.x, midY: set.y, k: g.bounce() } : { y: p.fall });
+            const big = g.swell(key);
+            blocks(p.list, colorOf(palette, p.tone), DEEP, big ? { x: big.x, y: big.y, midX: big.x, midY: big.y, k: big.k } : { y: p.fall });
         }
         const n = over && over.x > COLS + 0.1 ? Math.floor(over.y / ROWS * 3) : -1;
+        for (const i of going) lit.add({ x: i % COLS + 0.5, y: Math.floor(i / COLS) + 0.5, z: DEEP + 0.02, tone: palette.bright });
+        for (const i of [0, 1, 2]) {
+            const { x, y, turn, arrow } = g.dial(i);
+            dials.add({ x, y, z: 0, tone: palette.board });
+            dots.add({ x: x + Math.sin(turn) * DOT.far, y: y - Math.cos(turn) * DOT.far, z: 0.05, k: DOT.r, tone: palette.frame });
+            if (arrow) signs.add({ x, y, z: 0.12, tone: palette.frame });
+        }
         g.tray.forEach((t, i) => {
             if (!t || (g.drag?.moved && g.drag.slot === i)) return;
             const { x, y, turn, alpha } = g.waitingLook(i);
             shape(turned(t.shape, t.turns), x, y, SMALL * (n === i ? 1.12 : 1) * (0.5 + alpha / 2), colorOf(palette, toneOf(t.shape)), DEEP, { turn });
-            const sign = g.sign(i);
-            if (sign) signs.add({ ...sign, z: DEEP, k: n === i ? 1.3 : 1, tone: palette.frame });
         });
         // In its place with a white edge means it will go here; otherwise it floats in front.
         if (hand) shape(hand.cells, hand.x, hand.y, hand.size, colorOf(palette, hand.tone), target ? DEEP + 0.08 : DEEP + 0.7, { edge: Boolean(target) });
+        for (const f of faces(g)) {
+            const z = (f.hand ? (target ? DEEP + 0.08 : DEEP + 0.7) : DEEP) + 0.025, cos = Math.cos(f.turn), sin = Math.sin(f.turn);
+            const put = (kind, dx, dy, more) => kind.add({ x: f.x + (dx * cos - dy * sin) * f.k, y: f.y + (dx * sin + dy * cos) * f.k, z, turn: f.turn, tone: palette.ground, ...more });
+            for (const side of [-0.17, 0.17]) {
+                if (f.mood === 'awake') put(dots, side + f.look[0], f.look[1] - 0.02, { wide: 0.066 * f.k, tall: (0.012 + 0.066 * f.open) * f.k, deep: 1 });
+                else put(arcs, side, f.mood === 'happy' ? 0.03 : -0.04, { k: 0.08 * f.k, turn: f.turn + (f.mood === 'happy' ? 0 : Math.PI) });
+            }
+            if (f.mood === 'happy') put(arcs, 0, 0.07, { k: 0.085 * f.k, turn: f.turn + Math.PI });
+        }
         moving.forEach(m => m.done());
     };
 }

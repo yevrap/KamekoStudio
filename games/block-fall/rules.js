@@ -10,6 +10,9 @@ export const SHAPES = [
     [[0, 0], [0, 1], [1, 1], [2, 1]], [[2, 0], [0, 1], [1, 1], [2, 1]],
     [[1, 0], [0, 1], [1, 1], [2, 1]], [[1, 0], [2, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [1, 1], [2, 1]]
 ];
+// The color of each, no two alike. The mirrored pairs are far apart.
+const TONES = [0, 10, 9, 5, 2, 3, 8, 4, 1, 7];
+export const toneOf = shape => TONES[shape];
 const RISING = 'quiet'; // one calm color, so your own shapes stand out
 export const ROOM = 3; // rows cleared when nothing fits
 
@@ -26,8 +29,6 @@ export function turned(shape, turns) {
     }
     return cells;
 }
-/** Whether a turn changes a shape: true for all but the square. */
-export const turns = shape => JSON.stringify(turned(shape, 1).sort()) !== JSON.stringify([...SHAPES[shape]].sort());
 export const widthOf = cells => Math.max(...cells.map(([x]) => x)) + 1;
 export const heightOf = cells => Math.max(...cells.map(([, y]) => y)) + 1;
 
@@ -114,8 +115,14 @@ export function risen(board, nextId, random = Math.random) {
 // A new shape is chosen by looking at the board, and only ever to help: one of the three always
 // has the best kind of place to go, and the others are any shapes that fit.
 export const GOOD = .75;
+const FOND = 4;
 export function offer(board, others, random = Math.random) {
-    const pick = list => list[Math.floor(random() * list.length)];
+    // Colors already on the board come more often, so there is something to join.
+    const here = new Set(board.map(b => b?.color));
+    const pick = list => {
+        const odds = list.flatMap(x => (here.has(toneOf(x.shape)) ? Array(FOND).fill(x) : [x]));
+        return odds[Math.floor(random() * odds.length)];
+    };
     const all = SHAPES.map((_, shape) => ({ shape, best: bestSpot(board, shape) })).filter(x => x.best);
     if (!all.length) return { shape: Math.floor(random() * SHAPES.length), turns: 0 };
     if (others.some(o => all.some(x => x.shape === o && x.best.score >= GOOD))) {
@@ -135,7 +142,37 @@ export function fullRows(board) {
     for (let r = 0; r < ROWS; r++) if (board.slice(at(0, r), at(0, r + 1)).every(Boolean)) rows.push(r);
     return rows;
 }
-export const without = (board, rows) => board.map((b, i) => (rows.includes(Math.floor(i / COLS)) ? null : b));
+const SIDES = i => [i % COLS ? i - 1 : -1, i % COLS < COLS - 1 ? i + 1 : -1, i - COLS, i + COLS];
+/**
+ * Pieces of one color that touch become one: { board, met }, met with the id of each new one and
+ * the pieces it is made of, as [column, row] blocks. The gray ones never join.
+ */
+export function join(board) {
+    const seen = new Set(), met = [], next = [...board];
+    board.forEach((block, start) => {
+        if (!block || block.color === RISING || seen.has(start)) return;
+        const group = [start], parts = new Map();
+        seen.add(start);
+        for (const i of group) {
+            const { id } = board[i];
+            if (!parts.has(id)) parts.set(id, []);
+            parts.get(id).push([i % COLS, Math.floor(i / COLS)]);
+            for (const j of SIDES(i)) if (board[j]?.color === block.color && !seen.has(j)) { seen.add(j); group.push(j); }
+        }
+        if (parts.size < 2) return;
+        const one = { id: Math.max(...parts.keys()), color: block.color, joined: true };
+        for (const i of group) next[i] = one;
+        met.push({ id: one.id, parts: [...parts.values()] });
+    });
+    return { board: next, met };
+}
+/** What goes with these rows: every block in them, and all of any joined piece they touch. */
+export function goesWith(board, rows) {
+    const inRow = i => rows.includes(Math.floor(i / COLS));
+    const whole = new Set(board.filter((b, i) => b?.joined && inRow(i)).map(b => b.id));
+    return board.flatMap((b, i) => (b && (inRow(i) || whole.has(b.id)) ? [i] : []));
+}
+export const without = (board, cells) => { const gone = new Set(cells); return board.map((b, i) => (gone.has(i) ? null : b)); };
 
 // Everything above a cleared row comes loose. What's left of each shape falls in one piece until
 // something holds it up. Shapes below the row stay where they were put.
@@ -148,12 +185,12 @@ export function settleBlocks(board, nextId, clearedRow = ROWS) {
         while (look.length) {
             const i = look.pop();
             chunk.push(i);
-            for (const j of [i % COLS ? i - 1 : -1, i % COLS < COLS - 1 ? i + 1 : -1, i - COLS, i + COLS]) {
+            for (const j of SIDES(i)) {
                 if (board[j]?.id === block.id && chunkOf[j] < 0) { chunkOf[j] = chunks.length; look.push(j); }
             }
         }
         // A shape cut in two becomes two shapes.
-        chunks.push({ cells: chunk, fall: 0, block: { id: nextId++, color: block.color } });
+        chunks.push({ cells: chunk, fall: 0, block: { ...block, id: nextId++ } });
     });
     for (;;) {
         const held = new Set();
