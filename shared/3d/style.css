@@ -185,6 +185,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
     user-select: none;
     -webkit-user-select: none;
 }
+#jump.left { right: auto; left: calc(env(safe-area-inset-left) + 16px); }
+/* Sliding off a button walks, so the browser must not scroll or drag it. */
+#play, #shift, #shift button { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 /* A thumb that lands beside it still hits, and doesn't turn the view. */
 .below #jump::after { content: ''; position: absolute; inset: -26px; border-radius: 50%; }
 #jump:is(:active, [data-hold="down"]) { background: var(--main); color: var(--on-main); }

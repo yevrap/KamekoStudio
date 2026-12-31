@@ -8,6 +8,8 @@
 
 ## Log
 
+2026-12-31 — [Arcade Town](games/music-town/README.md), walking on a phone — iterate — **Yev’s own read:** "In the town I someone expect to be able to play one handed but the jump button is there and I can only walk on the left side. This could use more settings since there are so many different play styles and platforms but I think we can make it nicer and intuitive and responsive". Became p3-65.
+
 2026-12-31 — every game — iterate — **Yev’s own read:** "The about page is also very wordy. I’d rather it be more visual", then "In general I want the about sections to be more clear and visual and easy to understand". Every game now explains itself in four to six picture cards ([p1-109](archive/roadmap-history.md)).
 
 2026-12-31 — [The three calm puzzles](games/drop-merge/README.md) (arcade) — iterate — **Yev's own read:** "The stars that pop the balls seem a bit off. Sometimes it pops a ball I wasn't expecting. The about page is also very wordy. I'd rather it be more visual". Only ringed balls pop now, and How to play is four pictures in all three.
