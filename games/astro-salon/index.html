@@ -48,14 +48,17 @@
             <img class="cover" src="../../shared/covers/astro-salon.svg" alt="">
             <h1 id="start-title"></h1>
             <p id="start-p1"></p>
-            <p id="start-p2"></p>
             <div class="do">
             <button class="big-btn main" id="btn-resume" hidden></button>
-            <button class="big-btn" id="btn-start"></button>
-            <div class="rows">
-                <button id="btn-start-chart"></button>
+            <button class="big-btn" id="btn-lessons"></button>
+            <div class="tiles">
                 <button id="btn-start-daily"></button>
-                <button id="btn-start-learn"></button>
+                <button id="btn-chart"></button>
+                <button id="btn-match"></button>
+            </div>
+            <div class="rows">
+                <button id="btn-start"></button>
+                <button id="btn-start-chart"></button>
             </div>
             <div class="lang"><button data-lang="en">English</button><button data-lang="ru">Русский</button></div>
             <p id="best-line"></p>
@@ -66,9 +69,47 @@
     <div class="overlay" id="ov-daily">
         <div class="panel">
             <h1 id="daily-title"></h1>
-            <div id="daily-body"></div>
+            <div class="reading" id="daily-body"></div>
             <button class="big-btn main" id="btn-daily-close"></button>
             <button class="big-btn" id="btn-daily-change"></button>
+        </div>
+    </div>
+
+    <div class="overlay" id="ov-chart">
+        <div class="panel">
+            <h1 id="chart-title"></h1>
+            <div class="reading" id="chart-body"></div>
+            <button class="big-btn main" id="btn-chart-main"></button>
+            <button class="big-btn" id="btn-chart-edit"></button>
+            <button class="big-btn" id="btn-chart-close"></button>
+        </div>
+    </div>
+
+    <div class="overlay" id="ov-match">
+        <div class="panel">
+            <h1 id="match-title"></h1>
+            <div class="reading" id="match-body"></div>
+            <button class="big-btn main" id="btn-match-again"></button>
+            <button class="big-btn" id="btn-match-first"></button>
+            <button class="big-btn" id="btn-match-close"></button>
+        </div>
+    </div>
+
+    <div class="overlay" id="ov-lessons">
+        <div class="panel">
+            <h1 id="lessons-title"></h1>
+            <div class="rows lessons" id="lessons-list"></div>
+            <button class="big-btn" id="btn-lessons-close"></button>
+        </div>
+    </div>
+
+    <div class="overlay" id="ov-lesson">
+        <div class="panel lesson">
+            <h1 id="lesson-title"></h1>
+            <div class="lesson-track"><div id="lesson-bar"></div></div>
+            <div id="lesson-body"></div>
+            <button class="big-btn main" id="btn-lesson-next"></button>
+            <button class="big-btn" id="btn-lesson-close"></button>
         </div>
     </div>
 

@@ -132,7 +132,7 @@ const SAVES = [
   [lowest, 'blackHoleInOne_bestRound keypadQuestBestTime_*'], // golf, and seconds
   [each, 'play_stats'],     // every device has its own part, so its time is never counted twice
   [each, 'lineUp_weeks dropMerge_weeks blockFall_weeks mazeWarden_meta blackHoleInOne_upgrades blackHoleInOne_glossarySeen'],
-  [union, 'riverRun_routes blackHoleInOne_myMaps blackHoleInOne_discoveredChunks'],
+  [union, 'astroSalon_lessons riverRun_routes blackHoleInOne_myMaps blackHoleInOne_discoveredChunks'],
   [decks, 'keypadQuest_decks'],
   [items, 'blackHoleInOne_inventory'],
   [higherWave, 'keypadQuestCheckpoint'],
@@ -157,7 +157,7 @@ const SAVES = [
     astroSalon_lang astroSalon_mySign astroSalon_muted
     blackHoleInOne_mode blackHoleInOne_muted blackHoleInOne_freezeAim mazeWarden_speed mazeWarden_muted`],
   [ours, 'studio_*'], // Shadow Studio's games. Clear all game data leaves them.
-  [here, `arcade_portrait play_device play_reminded arcade_seenVersion arcade_closedUpdate arcade_undoImport devMode music_on music_position riverRun_autoPlay
+  [here, `astroSalon_birth arcade_portrait play_device play_reminded arcade_seenVersion arcade_closedUpdate arcade_undoImport devMode music_on music_position riverRun_autoPlay
     tokens tokenHistory riverRun_autoShoot riverRun_autoAvoid riverRun_invertControls riverRun_autoPlaySpeed
     riverRun_autoRestart blobZapper_autoPlay blobZapper_autoRestart durak_autoPlay durak_autoPlaySpeed
     durak_revealHands durak_autoRestart keypadQuest_autoPlay keypadQuest_autoPlaySpeed keypadQuest_autoRestart

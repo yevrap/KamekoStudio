@@ -23,7 +23,7 @@ Requires Node.js 18+. The browser tests also need `npm install` once, and Chrome
 | `durak-tactics.test.mjs` | `constants.js` (`getDisplayVal`). Combat/map logic lives in `gameplay.js`, which reads DOM elements at module load and can't be unit-tested without a DOM shim. |
 | `durak-i18n.test.mjs` | `games/durak/`: English and Russian text |
 | `tysiacha.test.mjs` | `games/tysiacha/`: constants, state, scoring, log text, AI bidding |
-| `astro-salon.test.mjs` | `games/astro-salon/`: sign data, scoring, charts, text |
+| `astro-salon.test.mjs` | `games/astro-salon/`: sign data, scoring, charts, text, the real sky, lessons |
 | `black-hole-in-one.test.mjs`, `explore.test.mjs` | `games/black-hole-in-one/`: physics, holes, rounds, Explore mode |
 | `maze-warden.test.mjs` | `games/maze-warden/`: pathfinding, wave scaling, costs, effect limits |
 | `puzzle-medals.test.mjs` | The puzzles' medals come the moment they are earned |

@@ -4987,6 +4987,46 @@ await test('astro-salon: a whole evening by tapping, leaving keeps the table, an
   assert(await page.evaluate(() => localStorage.getItem('astroSalon_muted')) === 'true', 'the switch was not saved');
 });
 
+await test('astro-salon: a lesson from start to finish, my chart, the horoscope that follows it, and two signs (p2-67)', async page => {
+  await page.setViewport({ width: 402, height: 760, hasTouch: true, isMobile: true });
+  await page.goto(base + '/games/astro-salon/', { waitUntil: 'load' });
+  const text = id => page.$eval('#' + id, el => el.innerText);
+  await page.tap('#btn-lessons');
+  await page.tap('[data-lesson="year"]');
+  for (let i = 0; i < 3; i++) await page.tap('#btn-lesson-next');
+  // miss the first question once: it comes back, so the lesson takes six
+  await page.tap('[data-pick="1"]');
+  let asked = 1;
+  await page.tap('#btn-lesson-next');
+  for (; asked < 12 && await page.$('[data-pick="0"]'); asked++) { await page.tap('[data-pick="0"]'); await page.tap('#btn-lesson-next'); }
+  assert(asked === 6 && /4 of 5/.test(await text('lesson-body')), `${asked} questions, ${await text('lesson-body')}`);
+  await page.tap('#btn-lesson-close');
+  await page.tap('#btn-lessons-close');
+  assert(/Lesson 2 of 10/.test(await text('btn-lessons')), 'the start screen did not move on: ' + await text('btn-lessons'));
+
+  await page.tap('#btn-chart');
+  await page.select('#b-city', '');
+  await page.tap('#btn-chart-main');
+  assert(/Pick the day/.test(await text('birth-problem')), 'an empty form was accepted');
+  for (const [id, value] of [['b-day', '31'], ['b-month', '2'], ['b-year', '1990'], ['b-city', 'Moscow'], ['b-hour', '14']]) await page.select('#' + id, value);
+  await page.tap('#btn-chart-main');
+  assert(/Check the date/.test(await text('birth-problem')), 'February 31 was accepted');
+  await page.select('#b-day', '15');
+  await page.select('#b-month', '7');
+  await page.tap('#btn-chart-main');
+  assert(/Sun in Cancer[^]*Moon in Aries[^]*Rising in Libra/.test(await text('chart-body')), await text('chart-body'));
+  await page.$eval('#btn-chart-main', b => b.click());
+  assert(/Cancer[^]*Skip:[^]*Mercury[^]*Jupiter/.test(await text('daily-body')), 'the horoscope: ' + await text('daily-body'));
+  await page.$eval('#btn-daily-close', b => b.click());
+  await page.tap('#btn-match');
+  await page.tap('#match-body [data-sign="9"]');
+  assert(/Opposition/.test(await text('match-body')), await text('match-body'));
+  await page.tap('#btn-match-close');
+  await page.tap('#btn-chart');
+  for (let i = 0; i < 2; i++) await page.$eval('#btn-chart-edit', b => b.click());
+  assert(await page.evaluate(() => localStorage.getItem('astroSalon_birth')) === null, 'the birthday was not forgotten');
+});
+
 await test('black-hole-in-one: ✕ on the first menu and a lost focus never leave a dead screen (p1-77)', async page => {
   await page.setViewport({ width: 402, height: 760, hasTouch: true, isMobile: true });
   await page.goto(BH, { waitUntil: 'load' });

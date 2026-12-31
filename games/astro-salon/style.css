@@ -216,7 +216,9 @@ svg.wheel.dimmed { opacity: 0.5; }
     padding: calc(64px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
 }
 .overlay.show { display: flex; animation: fade 0.16s ease-out; }
-#ov-learn, #ov-daily { z-index: 11; }
+#ov-lessons { z-index: 11; }
+#ov-lesson { z-index: 12; }
+#ov-learn, #ov-daily, #ov-chart, #ov-match { z-index: 13; }
 @keyframes fade { from { opacity: 0; } }
 .panel { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-width: 420px; margin: auto; text-align: center; }
 .panel h1 { font-size: 1.5rem; line-height: 1.2; }
@@ -250,13 +252,60 @@ svg.wheel.dimmed { opacity: 0.5; }
 .sign-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin-top: 10px; }
 .sign-grid .chip { padding: 4px 8px 4px 4px; gap: 8px; }
 .sign-grid .guest { width: 52px; height: 52px; flex: 0 0 auto; }
-#daily-body { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; }
-#daily-body > .guest { width: 120px; height: 120px; }
+.reading { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+.reading h2 { margin-top: 6px; font-size: 1.1rem; }
+.daily-who { display: flex; align-items: center; gap: 14px; text-align: left; }
+.daily-who .guest { width: 84px; height: 84px; }
 .daily-head { font-size: 1.25rem; font-weight: 800; }
 .daily-date { color: var(--muted); }
-.daily-year { font-weight: 700; }
-.daily-read { text-align: left; padding: 6px 14px; margin-top: 6px; }
+.daily-read { text-align: left; padding: 4px 14px; }
 .daily-read p { margin: 8px 0; }
+.sky-row { display: flex; gap: 12px; padding: 10px 0; }
+.sky-row + .sky-row { border-top: 1px solid var(--border); }
+.sky-row > .ic { width: 36px; height: 36px; }
+.sky-row small { display: block; }
+.fine { font-size: 0.875rem; color: var(--muted); }
+
+/* ---------- my chart, two signs ---------- */
+.birth { display: grid; gap: 6px; width: 100%; text-align: left; }
+.birth div { display: flex; gap: 8px; margin-bottom: 6px; }
+.birth select { flex: 1; min-width: 0; min-height: 48px; padding: 0 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--text); font: inherit; font-size: 16px; }
+.problem { color: var(--fire); font-weight: 700; }
+.problem:empty { display: none; }
+.mini-wheel { width: min(300px, 82vw); height: auto; }
+.mini-wheel .house-n { font-size: 13px; font-weight: 700; fill: var(--muted); }
+.mini-wheel .one { fill: var(--go); font-weight: 850; font-size: 17px; }
+.mini-wheel .ray { stroke: var(--text); stroke-width: 3; }
+.mini-wheel .aspect { fill: none; stroke: var(--go); stroke-width: 5; stroke-linejoin: round; }
+.pair { display: flex; gap: 18px; }
+.pair > div { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.pair .guest { width: 104px; height: 104px; }
+
+/* ---------- lessons ---------- */
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+.tiles button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 84px; padding: 8px 4px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); font-weight: 700; line-height: 1.2; }
+.tiles .ic { width: 38px; height: 38px; }
+#btn-lessons { min-height: 60px; }
+#btn-lessons small { display: block; }
+#btn-lessons.main small { color: inherit; }
+.lessons button { min-height: 50px; padding: 4px 14px; }
+.lessons .ic { width: 30px; height: 30px; }
+.lessons span { flex: 1; }
+.lessons .next { background: var(--pick); color: var(--on-pick); }
+.tick { width: 9px; height: 16px; margin: -4px 6px 0 0; border: solid var(--go); border-width: 0 4px 4px 0; transform: rotate(45deg); }
+.lesson { min-height: 100%; }
+.lesson h1 { font-size: 1.05rem; color: var(--muted); }
+.lesson-track { width: 100%; height: 10px; border-radius: 5px; background: var(--card); overflow: hidden; }
+#lesson-bar { height: 100%; width: 0; border-radius: 5px; background: var(--pick); transition: width 0.25s ease-out; }
+#lesson-body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; width: 100%; font-size: 1.1rem; }
+#lesson-body h2 { font-size: 1.35rem; line-height: 1.25; }
+#lesson-body .feedback { margin: 0; text-align: left; font-size: 1rem; }
+#lesson-body .chip .guest { width: 48px; height: 48px; flex: 0 0 auto; }
+#lesson-body .chip small { font-weight: 500; }
+.lesson-pic { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.lesson-pic .ic { width: 64px; height: 64px; }
+#lesson-body .mini-wheel { width: min(300px, 82vw, 34vh); }
+.lesson-pic .guest { width: 130px; height: 130px; }
 
 @media (max-width: 390px) { header { gap: 5px; } #app-title { font-size: 0.95rem; } .stars, .streak { font-size: 1rem; } }
 @media (max-height: 680px) and (max-aspect-ratio: 1/1) {
@@ -279,7 +328,8 @@ svg.wheel.dimmed { opacity: 0.5; }
    first, and a wide window puts it beside the buttons. */
 .do { display: contents; }
 #ov-start .cover { height: calc(100dvh - 620px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); max-height: 24vh; }
-@media (max-height: 779px) { #start-p2 { display: none; } #ov-start .cover { height: calc(100dvh - 560px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); } }
+@media (max-height: 779px) { #ov-start .cover { height: calc(100dvh - 560px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); } }
+@media (max-height: 700px) { .lessons button { min-height: 44px; } }
 @media (max-height: 640px) and (max-aspect-ratio: 1/1) { #ov-start .cover { display: none; } #ov-start .panel { gap: 8px; } }
 @media (min-width: 700px) and (min-aspect-ratio: 1/1) {
     #ov-start { padding-top: 12px; padding-bottom: 12px; }
