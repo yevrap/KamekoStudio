@@ -57,7 +57,7 @@ Yev wanted a better loop than an endless scene, and said "Stages and an ending i
 - **The player is the cube from the cover**, not the three spinning arcs. What must not be touched is violet with a scowl; the target is the only bullseye; danger zones are red stripes.
 - **Drawings are a little bigger than what can be hit.** The sizes in `constants.js` didn't change.
 - **A dotted line runs from the player to the middle of the pins.** That is where they pull, and nothing showed it before.
-- **The two modes are the two big buttons on the start card**, each with its best. How to play moved to its own card, and one end card replaces two.
+- **The two modes are the two big buttons on the start card**, each with its best. How to play moved to its own card, in pictures since 2026-12-31 (not in them: a pin pulls for 5 seconds, several pins pull to their middle), and one end card replaces two.
 
 ## Auto Play Visualizer
 The game features a "Pathfinder Bot" auto-play mode (added July 2026). When enabled, a bot evaluates the grid and automatically drops movement pins to navigate towards the target tile (Score Attack) or maximize distance from enemies (Survival) while staying out of the danger zone.

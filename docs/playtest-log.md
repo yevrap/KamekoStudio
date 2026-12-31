@@ -10,6 +10,8 @@
 
 2026-12-31 — [Materials Run](games/materials-run/README.md) (arcade) — iterate — **Yev's own read:** "clicking on the x ends the game in an unexpected way ... it also shows the trophy icon that isn't clickable and clicking back brings you to the arcade home page which also isn't expected. It all feels somewhat random and unintuitive". The X now asks first (p1-109).
 
+2026-12-31 — every game — iterate — **Yev’s own read:** "The about page is also very wordy. I’d rather it be more visual", then "In general I want the about sections to be more clear and visual and easy to understand". Every game now explains itself in four to six picture cards ([p1-109](archive/roadmap-history.md)).
+
 2026-12-31 — [The three calm puzzles](games/drop-merge/README.md) (arcade) — iterate — **Yev's own read:** "The stars that pop the balls seem a bit off. Sometimes it pops a ball I wasn't expecting. The about page is also very wordy. I'd rather it be more visual". Only ringed balls pop now, and How to play is four pictures in all three.
 
 2026-12-31 — [Drop & Merge](games/drop-merge/README.md) (arcade) — iterate — **Yev's own read:** on the count of biggest circles, "No that's not useful. I'd also want more shapes or things going on with the container to make the game more interesting". The count is gone, and there are six more jars, two with parts that move after each drop.

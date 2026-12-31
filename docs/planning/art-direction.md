@@ -49,3 +49,12 @@ They are inspiration only. No characters, creatures, logos, names, fonts, music,
 - Changes take about a fifth of a second. Nothing moves or glows by itself unless it tells you something.
 - One prompt, one press, then two to four big choices with the first already chosen. Back always closes it.
 - Everything works by thumb, mouse, arrow keys and Enter, and a headset pointer.
+
+## How to play
+
+Yev, 2026-12-31: "In general I want the about sections to be more clear and visual and easy to understand".
+
+- Picture cards, two across on a phone, made with `shared/how.js`. Four is enough, six at most. No paragraphs.
+- A card is one still scene from the game's own art that shows what you do and what it causes, with about six words under it.
+- A white hand is a tap or a drag, a mint arrow is "this happens", a mint tick is good, a rose cross is bad.
+- Leave out what a player finds out by playing. Only the card games keep their full rules, folded away under the pictures.

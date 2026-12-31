@@ -53,5 +53,6 @@ VR isn't scored, because a flat game can be published without it. A headset rele
 - A piece counts when Yev made it and it is in the game on the live site. Mark it ✓ in its row, and update the game's count and the total, in the pull request that puts it in.
 - A new AI-made version of a piece gets ◐ in its row. When Yev's version replaces it, ◐ becomes ✓.
 - New code that adds a stand-in picture or sound adds a piece to that game's list.
+- The how-to-play cards (`games/<slug>/how.js`) are put together from a game's other pieces, so they aren't pieces of their own. When Yev replaces a piece that a card copies, redraw the card too.
 - The first list came from the code and the files in the repo on 2026-12-27. Only Yev knows for certain what they made, so their word changes it.
 - Code owed was read from the code, the tests and screenshots at 390 × 844 and 1280 × 720.

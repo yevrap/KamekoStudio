@@ -1,11 +1,15 @@
 {
-  "version": 198,
+  "version": 199,
   "buildDate": "2026-12-31",
-  "timestamp": 1798752866591,
+  "timestamp": 1798753468473,
   "news": [
     {
-      "version": 198,
+      "version": 199,
       "text": "In Materials Run, the X asks before you leave a run"
+    },
+    {
+      "version": 198,
+      "text": "Every game shows how to play in pictures"
     },
     {
       "version": 197,
@@ -38,10 +42,6 @@
     {
       "version": 190,
       "text": "Line Up: every finished level ends in a bloom of its own"
-    },
-    {
-      "version": 189,
-      "text": "Drop & Merge: a lively aim line, jars of different shapes, rare balls. Line Up shows why extra squares pop"
     }
   ]
 }

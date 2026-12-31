@@ -200,7 +200,9 @@ const EN = {
     'setup.playCost': '▶ Play',
 
     // how-to overlay (title/body pairs)
-    'howto': () => HOWTO_EN,
+    'howto': () => HOWTO_EN, 'howto.all': 'All the rules',
+    'howto.faces': () => ({ jack: 'J', queen: 'Q', king: 'K', ace: 'A' }),
+    'howto.cards': () => ['Reach the score first', 'The ten beats the king', 'Promise points, then make them', 'Same suit, if you have it', 'No such suit? Play a trump', 'King and queen: bonus and trump'],
 };
 
 // English third-person -s: "You bid" / "Vera bids".
@@ -341,7 +343,9 @@ const RU = {
     'setup.play': '▶ Играть',
     'setup.playCost': '▶ Играть',
 
-    'howto': () => HOWTO_RU,
+    'howto': () => HOWTO_RU, 'howto.all': 'Все правила',
+    'howto.faces': () => ({ jack: 'В', queen: 'Д', king: 'К', ace: 'Т' }),
+    'howto.cards': () => ['Наберите очки первым', 'Десятка старше короля', 'Обещайте очки и наберите их', 'Ходите в масть, если она есть', 'Нет масти? Кладите козырь', 'Король и дама: очки и козырь'],
 };
 
 // Russian second-person plural for the default "Вы" seat, third person otherwise.

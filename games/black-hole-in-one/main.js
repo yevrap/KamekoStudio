@@ -9,6 +9,7 @@ import * as editor from './editor.js';
 import * as ui from './ui.js';
 import { picture } from './art.js';
 import { sfx, audio, isMuted, setMuted } from './sfx.js';
+import { startCards } from './how.js';
 
 const canvas = document.getElementById('game');
 const restartBtn = document.getElementById('restartBtn');
@@ -574,6 +575,7 @@ function bootBackground() {
     S.phase = 'menu';
 }
 
+document.getElementById('how').innerHTML = startCards();
 for (const el of document.querySelectorAll('[data-pic]')) el.innerHTML = picture(el.dataset.pic);
 window.addEventListener('resize', ui.resize);
 ui.resize();

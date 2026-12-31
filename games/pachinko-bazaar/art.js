@@ -183,12 +183,3 @@ const PICTURES = {
 };
 
 export const picture = id => `<svg viewBox="0 0 48 48" aria-hidden="true">${PICTURES[id]}</svg>`;
-
-// A peg as it looks on the board, for the rules.
-export function pegPicture(type) {
-    const pic = document.createElement('canvas'), ctx = pic.getContext('2d');
-    pic.width = pic.height = 66;
-    ctx.scale(3, 3);
-    drawPeg(ctx, { x: 11, y: 11, type, flash: 0 }, false);
-    return pic;
-}

@@ -1,7 +1,8 @@
 import { state } from './state.js';
 import { BW, BH, ORB_R, PEG_R, WALL, BASE_DROPS, START_COINS, quotaFor, ITEMS, STEP } from './constants.js';
 import { buildPegs, assignSpecials, stepPhysics, stepEffects, setSoundCallback } from './gameplay.js';
-import { paintStall, drawTrays, drawPeg, drawOrb, drawClaw, picture, pegPicture } from './art.js';
+import { paintStall, drawTrays, drawPeg, drawOrb, drawClaw, picture } from './art.js';
+import { cards as howToCards } from './how.js';
 
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 const MUTED = 'pachinkoBazaar_muted';
@@ -433,10 +434,7 @@ function init() {
         requestAnimationFrame(init);
         return;
     }
-    for (const [type, text] of [['blue', '10 points'], ['gold', '40 points'], ['mult', '+1 to the multiplier'], ['coin', 'a coin to spend']]) {
-        const item = $('legend').appendChild(document.createElement('span'));
-        item.append(pegPicture(type), text);
-    }
+    $('how').innerHTML = howToCards();
     buildPegs();
     assignSpecials();
     fitCanvas();
