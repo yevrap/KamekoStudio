@@ -8,6 +8,10 @@
 
 ## Log
 
+2026-12-31 — [Block Fall](games/block-fall/README.md) (arcade) — iterate — **Yev's own read:** "On the left middle, why didn't the blocks fall down?". Pieces below a cleared row used to stay put. Now everything loose falls.
+
+2026-12-31 — [Block Fall](games/block-fall/README.md) (arcade) — iterate — **Yev's own read:** "I think the eyes when in the bottom menu can look at the dot that shows the orientation". They do now, and every eye has a pupil so the look shows.
+
 2026-12-31 — [Arcade Town](games/music-town/README.md), walking on a phone — iterate — **Yev’s own read:** "In the town I someone expect to be able to play one handed but the jump button is there and I can only walk on the left side. This could use more settings since there are so many different play styles and platforms but I think we can make it nicer and intuitive and responsive". Became p3-65.
 
 2026-12-31 — [Block Fall](games/block-fall/README.md) (arcade) — iterate — **Yev's own read:** "I think this game needs some more work to make it more interesting", with a color for every shape, a square that turns too, and turn arrows that look less repetitive. Same colors now join, the pieces have small faces, and all three shapes stand on turntables.

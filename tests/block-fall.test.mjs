@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { COLS, ROWS, SHAPES, GOOD, newBoard, at, turned, widthOf, heightOf, free, spots, fitsSomewhere, nearest, rate, bestSpot, offer, place, fullRows, without, settleBlocks, canRise, risen, join, goesWith, toneOf } from '../games/block-fall/rules.js';
-import { createGame } from '../games/block-fall/gameplay.js';
+import { createGame, DOT } from '../games/block-fall/gameplay.js';
 import { faces, faceAt } from '../games/block-fall/faces.js';
 import { paletteFor } from '../shared/puzzle/palette.js';
 import { createEffects } from '../shared/puzzle/effects.js';
@@ -42,7 +42,7 @@ test('a full row goes and what is above it falls as whole shapes', () => {
   let board = fill(newBoard(), ROWS - 1, 0, COLS);
   board = place(board, turned(4, 0), 2, ROWS - 3, 7, 1);
   assert.deepEqual(fullRows(board), [ROWS - 1]);
-  const { board: next, falls } = settleBlocks(without(board, goesWith(board, [ROWS - 1])), 900, ROWS - 1);
+  const { board: next, falls } = settleBlocks(without(board, goesWith(board, [ROWS - 1])), 900);
   assert.ok(next[at(2, ROWS - 1)] && next[at(3, ROWS - 2)] && !next[at(2, ROWS - 3)]);
   assert.equal(falls[at(2, ROWS - 1)], 1);
 });
@@ -194,4 +194,37 @@ test('every piece has one face, on one of its blocks', () => {
   const g = start(), ids = new Set(g.board.filter(Boolean).map(b => b.id));
   assert.equal(faces(g).length, ids.size + 3);
   assert.ok(faces(g).filter(f => f.slot === undefined).every(f => f.mood === 'asleep'), 'the gray ones sleep');
+});
+
+test('the waiting shapes look at the dot on their turntable, and follow it as it turns', () => {
+  const g = createGame(createEffects());
+  g.load(empty([{ shape: 4, turns: 0 }, { shape: 7, turns: 1 }, { shape: 2, turns: 3 }]), {});
+  for (let i = 0; i < 120; i++) g.update(1 / 60);
+  const check = () => [0, 1, 2].forEach(n => {
+    const f = faces(g).find(o => o.slot === n), { x, y, turn } = g.dial(n);
+    const dot = [x + Math.sin(turn) * DOT.far - f.x, y - Math.cos(turn) * DOT.far - f.y];
+    const seen = [f.look[0] * Math.cos(f.turn) - f.look[1] * Math.sin(f.turn), f.look[0] * Math.sin(f.turn) + f.look[1] * Math.cos(f.turn)];
+    const same = (dot[0] * seen[0] + dot[1] * seen[1]) / Math.hypot(...dot) / Math.hypot(...seen);
+    assert.ok(same > 0.999, `shape ${n} looks elsewhere`);
+  });
+  check();
+  for (let tap = 0; tap < 4; tap++) {
+    for (const n of [0, 1, 2]) { g.press(g.slot(n)); g.lift(g.slot(n)); }
+    for (let i = 0; i < 30; i++) { g.update(1 / 60); check(); }
+  }
+});
+
+test('when a row clears, loose pieces below it fall too, and a shape you put in the air hangs until then', () => {
+  const g = createGame(createEffects());
+  let board = fill(newBoard(), 5, 0, COLS - 2).map(b => b && { ...b, color: 'quiet' });
+  board = place(board, [[0, 0], [1, 0]], 0, 6, 1, 'quiet');           // over nothing, below the row
+  for (let c = 3; c < COLS; c++) board = place(board, [[0, 0]], c, 9, 20 + c, 'quiet');
+  for (let c = 3; c < COLS; c++) board = place(board, [[0, 0]], c, 8, 40 + c, 'quiet');
+  for (let c = 0; c < COLS; c += 2) board = place(board, [[0, 0]], c, 1, 60 + c, 'quiet');
+  g.load({ ...empty([{ shape: 0, turns: 0 }, { shape: 4, turns: 0 }, { shape: 0, turns: 0 }]), board }, {});
+  run(g);
+  assert.ok(g.board[at(0, 6)], 'it hangs while no row clears');
+  drag(g, 0, { cells: turned(0, 0), col: COLS - 2, row: 5 });
+  while (g.phase !== 'fall') g.update(1 / 60);
+  assert.ok(g.board[at(0, 9)] && !g.board[at(0, 6)], 'it fell to the bottom');
 });

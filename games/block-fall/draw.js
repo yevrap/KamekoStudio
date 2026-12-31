@@ -1,6 +1,6 @@
 import { COLS, ROWS, turned, widthOf, heightOf, toneOf } from './rules.js';
-import { SMALL, DIAL } from './gameplay.js';
-import { faces } from './faces.js';
+import { SMALL, DIAL, DOT } from './gameplay.js';
+import { faces, EYE } from './faces.js';
 import { BAR, drawGoal } from '../../shared/puzzle/bar.js';
 import { colorOf } from '../../shared/puzzle/palette.js';
 
@@ -55,11 +55,9 @@ export const TURN = (() => {
     const spoke = (r, a) => [Math.cos(a) * r, Math.sin(a) * r];
     return [...ring(r + 0.05), spoke(r + 0.2, to), spoke(r, to + 0.26), spoke(r - 0.2, to), ...ring(r - 0.05).reverse()];
 })();
-// The dot on a turntable's rim, that shows which way it stands.
-export const DOT = { far: DIAL - 0.16, r: 0.065 };
 
 /** Two eyes, and a smile for those that joined. Sizes are in blocks. */
-export function drawFace(ctx, palette, { x, y, k = 1, turn = 0, look = [0, 0], open = 1, mood = 'awake', alpha = 1 }) {
+export function drawFace(ctx, palette, { x, y, k = 1, turn = 0, look = [0, 0], open = 1, mood = 'awake', big = 1, alpha = 1 }) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(turn);
@@ -68,11 +66,24 @@ export function drawFace(ctx, palette, { x, y, k = 1, turn = 0, look = [0, 0], o
     ctx.fillStyle = ctx.strokeStyle = palette.face;
     ctx.lineWidth = 0.055;
     ctx.lineCap = 'round';
-    for (const side of [-0.17, 0.17]) {
+    for (const side of [-EYE.apart, EYE.apart]) {
         ctx.beginPath();
         if (mood === 'happy') { ctx.arc(side, 0.03, 0.08, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke(); }
         else if (mood === 'asleep') { ctx.arc(side, -0.04, 0.08, Math.PI * 0.12, Math.PI * 0.88); ctx.stroke(); }
-        else { ctx.ellipse(side + look[0], look[1] - 0.02, 0.066, 0.012 + 0.066 * open, 0, 0, 7); ctx.fill(); }
+        else {
+            // The white with the pupil in it, both flat when it blinks.
+            ctx.save();
+            ctx.translate(side * big, -0.02);
+            ctx.scale(big, big * (0.14 + 0.86 * open));
+            ctx.fillStyle = palette.eye;
+            ctx.arc(0, 0, EYE.r, 0, 7);
+            ctx.fill();
+            ctx.fillStyle = palette.pupil;
+            ctx.beginPath();
+            ctx.arc(look[0], look[1], EYE.pupil, 0, 7);
+            ctx.fill();
+            ctx.restore();
+        }
     }
     if (mood === 'happy') { ctx.beginPath(); ctx.arc(0, 0.07, 0.085, 0.25, Math.PI - 0.25); ctx.stroke(); }
     ctx.restore();

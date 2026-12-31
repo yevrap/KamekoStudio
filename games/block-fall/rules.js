@@ -174,9 +174,9 @@ export function goesWith(board, rows) {
 }
 export const without = (board, cells) => { const gone = new Set(cells); return board.map((b, i) => (gone.has(i) ? null : b)); };
 
-// Everything above a cleared row comes loose. What's left of each shape falls in one piece until
-// something holds it up. Shapes below the row stay where they were put.
-export function settleBlocks(board, nextId, clearedRow = ROWS) {
+// Once a row has cleared, everything comes loose. What's left of each shape falls in one piece
+// until something holds it up.
+export function settleBlocks(board, nextId) {
     const chunkOf = Array(board.length).fill(-1), chunks = [];
     board.forEach((block, start) => {
         if (!block || chunkOf[start] >= 0) return;
@@ -194,7 +194,6 @@ export function settleBlocks(board, nextId, clearedRow = ROWS) {
     });
     for (;;) {
         const held = new Set();
-        chunks.forEach((k, n) => { if (Math.floor(k.cells[0] / COLS) > clearedRow) held.add(n); });
         const taken = new Map();
         chunks.forEach((k, n) => k.cells.forEach(i => taken.set(i + k.fall * COLS, n)));
         for (let grew = true; grew;) {

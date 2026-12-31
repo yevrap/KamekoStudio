@@ -9,6 +9,7 @@ import { goalFor, COLS, ROWS, SHAPES, ROOM, RISE, toneOf, join, goesWith, newBoa
 export const TRAY = 3.1;           // room for the shapes on offer, in blocks
 export const SMALL = 0.6;           // how big they are while they wait
 export const DIAL = 1.26;           // the turntable under each
+export const DOT = { far: DIAL - 0.16, r: 0.065 }; // on its rim, showing which way it stands
 export const MEET = 0.42;           // seconds two of a color take to join
 const SET = 0.2, SWEEP = 0.028, CLEAR = SWEEP * COLS + 0.2;
 
@@ -22,7 +23,7 @@ export function createGame(fx) {
         offset: Array(COLS * ROWS).fill(0),  // how far each block is drawn from home
         speed: Array(COLS * ROWS).fill(0),
         phase: 'idle',                       // idle, set, meet, fall, clear, rise
-        clock: 0, chain: 0, clearing: [], lowest: 0, quiet: 0,
+        clock: 0, chain: 0, clearing: [], quiet: 0,
         justSet: null,                       // the shape put down last, while it bounces into place
         drag: null, waiting: null, keys: null,
         wide: false,                         // the shapes wait beside the board, not below it
@@ -136,7 +137,7 @@ export function createGame(fx) {
         }
         g.onChange();
     }
-    function clearRows(rows) { g.clearing = goesWith(g.board, rows); g.lowest = Math.max(...rows); g.phase = 'clear'; g.clock = 0; }
+    function clearRows(rows) { g.clearing = goesWith(g.board, rows); g.phase = 'clear'; g.clock = 0; }
 
     // How a block in a row that is going looks: 1 is whole, 0 is gone.
     g.goingAt = col => { const t = (g.clock - col * SWEEP) / 0.2; return t <= 0 ? 1 : t >= 1 ? 0 : (1 - t) * (1 + t * 0.8); };
@@ -189,7 +190,7 @@ export function createGame(fx) {
                 for (const i of g.clearing) if (i % COLS === c) fx.burst(c + 0.5, Math.floor(i / COLS) + 0.5, g.board[i].color, 3, 2.5);
             }
             if (g.clock > CLEAR) {
-                const result = settleBlocks(without(g.board, g.clearing), g.nextId, g.lowest);
+                const result = settleBlocks(without(g.board, g.clearing), g.nextId);
                 g.clearing = [];
                 g.board = result.board; g.nextId = result.nextId;
                 result.falls.forEach((f, i) => { offset[i] = -f; speed[i] = 0; });

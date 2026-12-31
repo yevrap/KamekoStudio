@@ -3,9 +3,9 @@
 // blocks, as in gameplay.js.
 import * as THREE from '../../shared/vendor/three-r185/three.module.min.js';
 import { COLS, ROWS, turned, widthOf, heightOf, toneOf } from './rules.js';
-import { SMALL, DIAL } from './gameplay.js';
-import { faces } from './faces.js';
-import { PROGRESS, TURN, DOT } from './draw.js';
+import { SMALL, DIAL, DOT } from './gameplay.js';
+import { faces, EYE } from './faces.js';
+import { PROGRESS, TURN } from './draw.js';
 import { BAR, buildBar } from '../../shared/puzzle/bar.js';
 import { colorOf } from '../../shared/puzzle/palette.js';
 import * as solids from '../../shared/3d/solids.js';
@@ -34,7 +34,7 @@ export function build(group, palette) {
     const signs = many(slab(TURN, 0.06, 0.005), 3, { flat: true });
     const dials = many(new THREE.CylinderGeometry(DIAL, DIAL, 0.08, 48).rotateX(Math.PI / 2), 3);
     // Round eyes, and one arc for closed eyes and smiles.
-    const dots = many(new THREE.CircleGeometry(1, 16), COLS * ROWS * 2, { flat: true });
+    const dots = many(new THREE.CircleGeometry(1, 16), COLS * ROWS * 4, { flat: true });
     const arcs = many(new THREE.TorusGeometry(1, 0.32, 5, 12, Math.PI * 0.84).rotateZ(Math.PI * 0.08), COLS * ROWS * 3, { flat: true });
     const moving = [...kinds, edges, lit, signs, dials, dots, arcs];
     group.add(...[...moving, cells, back].map(m => m.mesh));
@@ -96,8 +96,12 @@ export function build(group, palette) {
         for (const f of faces(g)) {
             const z = (f.hand ? (target ? DEEP + 0.08 : DEEP + 0.7) : DEEP) + 0.025, cos = Math.cos(f.turn), sin = Math.sin(f.turn);
             const put = (kind, dx, dy, more) => kind.add({ x: f.x + (dx * cos - dy * sin) * f.k, y: f.y + (dx * sin + dy * cos) * f.k, z, turn: f.turn, tone: palette.ground, ...more });
-            for (const side of [-0.17, 0.17]) {
-                if (f.mood === 'awake') put(dots, side + f.look[0], f.look[1] - 0.02, { wide: 0.066 * f.k, tall: (0.012 + 0.066 * f.open) * f.k, deep: 1 });
+            const big = f.big || 1, tall = 0.14 + 0.86 * f.open;
+            for (const side of [-EYE.apart, EYE.apart]) {
+                if (f.mood === 'awake') {
+                    put(dots, side * big, -0.02, { wide: EYE.r * big * f.k, tall: EYE.r * big * tall * f.k, deep: 1, tone: palette.eye });
+                    put(dots, side * big + f.look[0] * big, -0.02 + f.look[1] * big * tall, { z: z + 0.008, wide: EYE.pupil * big * f.k, tall: EYE.pupil * big * tall * f.k, deep: 1, tone: palette.pupil });
+                }
                 else put(arcs, side, f.mood === 'happy' ? 0.03 : -0.04, { k: 0.08 * f.k, turn: f.turn + (f.mood === 'happy' ? 0 : Math.PI) });
             }
             if (f.mood === 'happy') put(arcs, 0, 0.07, { k: 0.085 * f.k, turn: f.turn + Math.PI });
