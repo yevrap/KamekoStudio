@@ -3,7 +3,7 @@
 // the jar's own units (rules.js), with y going down from the rim.
 
 import { addGoals } from '../../shared/puzzle/weeks.js';
-import { goalFor, jarFor, JAR, BIGGEST, pickPiece, pickNext, isRare, sizeOf, newJar, addPiece, dropPiece, landing, touched, stepJar } from './rules.js';
+import { goalFor, jarFor, JAR, BIGGEST, pickPiece, pickNext, isRare, sizeOf, newJar, addPiece, dropPiece, landing, touched, marked, stepJar } from './rules.js';
 
 export const HEADROOM = 123;     // above the rim, for the piece in hand and the bar
 const STEP = 1 / 60, READY = 0.4;
@@ -13,8 +13,8 @@ const AWAKE = 4;                 // seconds the aim line keeps moving after you 
 const TELL = 3;                  // times each rare circle is explained
 const SAYS = {
     wild: 'This one joins with anything.',
-    heavy: 'This one sinks and pops small ones on its way.',
-    pop: 'This one pops the small ones near it.'
+    heavy: 'This one sinks and pops the ringed ones.',
+    pop: 'This one pops the ringed ones.'
 };
 
 export function createGame(fx) {
@@ -28,6 +28,7 @@ export function createGame(fx) {
         hop: 0,                  // time left of a hop
         since: 9,                // seconds since the last drop
         side: 0,                 // where what comes next is shown: 0 at the right, 1 at the left
+        beams: [],               // from a rare circle to each one it just popped
         flow: 0, awake: AWAKE,   // how far the aim line has run, and how long it still will
         told: {},                // how often each rare one was explained
         leaving: [],             // pieces floating out of a full jar
@@ -80,7 +81,10 @@ export function createGame(fx) {
             g.onChange();
             if (grown) globalThis.KamekoSeason?.report('dropMerge', { biggest: grown });
         } else if (e.type === 'pop') {
-            for (const p of e.hit) fx.burst(p.x, p.y, p.level, 10, 4.5);
+            for (const p of e.hit) {
+                fx.burst(p.x, p.y, p.level, 10, 4.5);
+                g.beams.push({ x0: e.x, y0: e.y, x1: p.x, y1: p.y, left: 1 });
+            }
         } else if (e.type === 'thump') {
             fx.burst(e.x, e.y, 'quiet', 16, 5);
         } else if (e.type === 'full') empty();
@@ -128,6 +132,8 @@ export function createGame(fx) {
             if (g.jar.still < 1) stepJar(g.jar).forEach(happen);
         }
         g.since += dt;
+        for (const b of g.beams) b.left -= dt / 0.45;
+        g.beams = g.beams.filter(b => b.left > 0);
         const y = landing(g.jar, g.held, g.over()).y;
         if (landed?.aim === g.aim && landed.held === g.held) slip += landed.y - y;
         slip *= Math.exp(-dt * 14);
@@ -142,7 +148,7 @@ export function createGame(fx) {
         }
         if (g.leaving.length) g.leaving = g.leaving.filter(p => p.y > -HEADROOM - 150);
     };
-    g.busy = () => g.moving() || g.jar.still < 1 || g.cooldown > 0 || g.awake > 0 || g.hop > 0 || g.leaving.length > 0;
+    g.busy = () => g.moving() || g.jar.still < 1 || g.cooldown > 0 || g.awake > 0 || g.hop > 0 || g.beams.length > 0 || g.leaving.length > 0;
 
     // How far up a piece is drawn, as a wave from left to right. It is only drawn: the pile never notices.
     g.lifted = p => {
@@ -167,6 +173,8 @@ export function createGame(fx) {
         const x = g.over(), ready = Math.max(0, Math.min(1, (g.since - AIM_AFTER) / AIM_IN));
         return { x, y: landing(g.jar, g.held, x).y + slip, r: sizeOf(g.held), ready, hits: touched(g.jar, g.held, x) };
     };
+    // The ones a rare circle on its way down is going to pop.
+    g.doomed = () => g.jar.pieces.flatMap(p => marked(g.jar, p));
     // A slow beat for the rings around those.
     g.beat = () => 1 + Math.sin(g.flow / 9) * 0.05;
     g.press = p => aimAt(p.x);

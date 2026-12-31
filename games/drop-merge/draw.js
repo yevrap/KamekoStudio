@@ -1,4 +1,4 @@
-import { JAR, BIGGEST, isRare, lowest, partsOf } from './rules.js';
+import { JAR, BIGGEST, POP_REACH, isRare, lowest, partsOf } from './rules.js';
 import { HEADROOM } from './gameplay.js';
 import { drawGoal } from '../../shared/puzzle/bar.js';
 import { colorOf } from '../../shared/puzzle/palette.js';
@@ -60,7 +60,7 @@ const rare = {
         ctx.fill();
     }
 };
-function piece(ctx, palette, level, x, y, r, turn = 0, alpha = 1) {
+export function piece(ctx, palette, level, x, y, r, turn = 0, alpha = 1) {
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.translate(x, y);
@@ -109,17 +109,33 @@ function aim(ctx, g, palette) {
     ctx.stroke();
     ctx.globalAlpha = 0.16 * ready;
     ctx.fill();
+    if (g.held === 'pop') {
+        // How far it reaches: the small ones this touches go.
+        ctx.beginPath();
+        ctx.arc(x, y, r + POP_REACH, 0, 7);
+        ctx.fill();
+    }
     ctx.restore();
 }
 function matched(ctx, g, palette) {
     const { ready, hits } = g.target();
     ctx.save();
-    ctx.globalAlpha = ready;
     ctx.strokeStyle = palette.bright;
     ctx.lineWidth = 4;
-    for (const p of hits) {
+    for (const [list, alpha] of [[hits, ready], [g.doomed(), 1]]) for (const p of list) {
+        ctx.globalAlpha = alpha;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r * g.beat() + 1, 0, 7);
+        ctx.stroke();
+    }
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = palette.star;
+    for (const b of g.beams) {
+        ctx.globalAlpha = b.left;
+        ctx.lineWidth = 7 * b.left;
+        ctx.beginPath();
+        ctx.moveTo(b.x0, b.y0);
+        ctx.lineTo(b.x1, b.y1);
         ctx.stroke();
     }
     ctx.restore();
