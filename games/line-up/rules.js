@@ -55,6 +55,26 @@ function shapeOf(week, n) {
     return squares;
 }
 
+// What the shapes left on the board make of themselves when a level is done: three rings around
+// a star, different for every level. from is the place a shape comes from, or -1 if there was none left.
+export function bloomFor(level, board) {
+    const random = dice(level, 900), pick = n => Math.floor(random() * n);
+    const petals = 6 + pick(3), kinds = [0, 1, 2, 3, 4], rings = [];
+    // The outer ring is even, or every other one is small and tucked in between the petals.
+    const tucked = pick(3) > 0;
+    const used = new Set();
+    for (const [ring, r, count, size] of [[0, 1.13, petals, 0.33], [1, 2, petals, 0.5], [2, 2.88, petals * 2, 0.36]]) {
+        const kind = kinds.splice(pick(kinds.length), 1)[0];
+        for (let k = 0; k < count; k++) {
+            const from = board.findIndex((b, i) => b === kind && !used.has(i));
+            used.add(from);
+            const small = ring === 2 && tucked && k % 2 === 0;
+            rings.push({ from, kind, ring, a: (k + (ring === 1 || (ring === 2 && !tucked) ? 0.5 : 0)) / count * 2 * Math.PI, r: small ? r - 0.2 : r, size: small ? size * 0.7 : size });
+        }
+    }
+    return rings;
+}
+
 // Every new tile is an even pick of the five. It never looks at the board.
 const pickKind = (random = Math.random) => Math.floor(random() * KINDS);
 

@@ -1,12 +1,13 @@
 // Line Up as it is played: swaps, falling tiles, chains and levels. No drawing and no page
 // here, so the tests, the flat page and VR all run the same game. Places are in tiles.
 
-import { COLS, ROWS, FULL, DOUBLE, popsLeft, newSquares, newBoard, neighbors, swapped, findRuns, findMove, cellsToClear, popSquares, allGone, refill } from './rules.js';
+import { COLS, ROWS, FULL, DOUBLE, popsLeft, newSquares, newBoard, neighbors, swapped, findRuns, findMove, cellsToClear, popSquares, allGone, refill, bloomFor } from './rules.js';
 import { addWeeks } from '../../shared/puzzle/weeks.js';
 import { BAR } from '../../shared/puzzle/bar.js';
 
 const SWAP = 0.16, HINT_AFTER = 5, HINT_FOR = 8;
 const POKES = 3, WAVE = 1.4;
+export const BLOOM = 10;              // seconds until the bloom of a finished level has come to rest
 export const CLEAR = 0.2, BEAM = 0.55;
 const LONGER = 0.14;                  // a line or a whole kind takes a little more time to go
 const TELL = 3;                       // how often each reason is said in words
@@ -28,6 +29,7 @@ export function createGame(fx) {
         beams: [],            // what a four or a five reaches: { x0, y0, x1, y1, kind, left }
         why: '', told: {},    // why the last swap popped more than you matched, and how often it was said
         wave: null,           // the shapes waving back: { kind, from, left }
+        bloom: [],            // what the last shapes make when the level is done: bloomFor() in rules.js
         picked: -1, cursor: -1, tip: null, idle: 0, moves: 0,
         restartHint: 'The same level, with new shapes',
         onChange() {}
@@ -124,7 +126,8 @@ export function createGame(fx) {
     }
     function finish() {
         g.phase = 'done'; g.clock = 0; g.picked = -1; g.tip = null;
-        fx.word('All popped!', COLS / 2, ROWS / 2, 0.9);
+        g.bloom = bloomFor(g.level, g.board);
+        fx.word('All popped!', COLS / 2, 0.6, 0.9);
     }
 
     g.update = dt => {
@@ -182,7 +185,7 @@ export function createGame(fx) {
         g.shown = g.shown.map((v, i) => Math.min(now[i], v + dt * 4.5));
     };
     // Whether anything on the board is moving.
-    g.busy = () => (g.phase === 'done' ? g.clock < 3 : g.phase !== 'idle' || Math.abs(g.idle) < 1 || !!g.tip) || g.sparks.length > 0 || g.beams.length > 0 || g.shown.some((v, i) => v < g.squares[i]) || !!g.wave;
+    g.busy = () => (g.phase === 'done' ? g.clock < BLOOM : g.phase !== 'idle' || Math.abs(g.idle) < 1 || !!g.tip) || g.sparks.length > 0 || g.beams.length > 0 || g.shown.some((v, i) => v < g.squares[i]) || !!g.wave;
 
     const placeOf = p => {
         const c = Math.floor(p.x), r = Math.floor(p.y);

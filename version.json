@@ -1,8 +1,12 @@
 {
-  "version": 189,
-  "buildDate": "2026-12-30",
-  "timestamp": 1798653595434,
+  "version": 190,
+  "buildDate": "2026-12-31",
+  "timestamp": 1798739899370,
   "news": [
+    {
+      "version": 190,
+      "text": "Line Up: every finished level ends in a bloom of its own"
+    },
     {
       "version": 189,
       "text": "Drop & Merge: a lively aim line, jars of different shapes, rare balls. Line Up shows why extra squares pop"
@@ -38,10 +42,6 @@
     {
       "version": 181,
       "text": "The 3D town is tidier: you get dressed in the Wardrobe house, and then go out"
-    },
-    {
-      "version": 180,
-      "text": "the dungeon on a phone: no more zooming, steadier hits, the chest is back, and an ending"
     }
   ]
 }

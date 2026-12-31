@@ -1,8 +1,9 @@
 // Line Up (games/line-up): matches, lights, falling tiles, and the game as played.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COLS, ROWS, FULL, PLAIN, DOUBLE, popsLeft, LEVELS, newBoard, newSquares, findRuns, findMove, swapped, neighbors, cellsToClear, popSquares, allGone, refill } from '../games/line-up/rules.js';
+import { COLS, ROWS, FULL, PLAIN, DOUBLE, popsLeft, LEVELS, newBoard, newSquares, findRuns, findMove, swapped, neighbors, cellsToClear, popSquares, allGone, refill, bloomFor } from '../games/line-up/rules.js';
 import { createGame } from '../games/line-up/gameplay.js';
+import { bloomLook } from '../games/line-up/draw.js';
 import { createEffects } from '../shared/puzzle/effects.js';
 
 const start = (saved = null, records) => { const g = createGame(createEffects()); g.load(saved, records); run(g); return g; };
@@ -228,4 +229,27 @@ test('what a four or a five reaches is shown, and each reason is said three time
   assert.match(g.hint(), /Five in a row/);
   assert.ok(g.beams.some(b => b.x0 === 2.5 && b.y0 === 5.5 && b.x1 === 0.5 && b.y1 === 0.5));
   assert.deepEqual(start(JSON.parse(JSON.stringify(g.save()))).told, { four: 3, five: 1 });
+});
+
+test('a finished level gathers the last shapes into a bloom of its own, inside the board, and then rests', () => {
+  const g = start();
+  g.squares = g.squares.map(s => (s < 0 ? s : FULL));
+  const done = start(JSON.parse(JSON.stringify(g.save())));
+  assert.equal(done.phase, 'done');
+  assert.deepEqual(bloomFor(3, g.board), bloomFor(3, g.board));
+  assert.ok(new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => JSON.stringify(bloomFor(n, []).map(p => [p.kind, p.r])))).size > 6);
+  for (let level = 0; level < 60; level++) {
+    const own = bloomFor(level, done.board).filter(p => p.from >= 0);
+    assert.equal(new Set(own.map(p => p.from)).size, own.length);
+    assert.ok(own.every(p => done.board[p.from] === p.kind));
+  }
+  const first = bloomLook(done).shapes;
+  done.bloom.forEach((p, n) => { if (p.from >= 0) assert.deepEqual([first[n].x, first[n].y], [p.from % COLS + 0.5, Math.floor(p.from / COLS) + 0.5]); });
+  for (let i = 0; i < 660; i++) {
+    done.update(1 / 60);
+    for (const { x, y, k } of bloomLook(done).shapes) assert.ok(x - k > -0.1 && x + k < COLS + 0.1 && y - k > 0 && y + k < ROWS);
+  }
+  assert.equal(done.busy(), false);
+  done.goNext();
+  assert.deepEqual(bloomLook(done), { shapes: [], star: 0 });
 });
