@@ -33,6 +33,7 @@ export const state = {
     trail: null, // The Trail being played (trail.js)
     exit: null, // The way out: {x, y, element} in cells, once a board's targets are hit
     choosing: false, // The card between two boards is up
+    leaving: false, // The card that asks before a run is left is up
     safeUntil: 0, // Until then on the clock, a crash does nothing
     dangerZone: { x: null, y: null, size: DANGER_ZONE_SIZE },
     dangerZoneCells: [],

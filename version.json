@@ -1,11 +1,15 @@
 {
-  "version": 199,
+  "version": 200,
   "buildDate": "2026-12-31",
-  "timestamp": 1798753659146,
+  "timestamp": 1798754331891,
   "news": [
     {
-      "version": 199,
+      "version": 200,
       "text": "Play in the town with one thumb: walk from anywhere, slide from Jump to steer"
+    },
+    {
+      "version": 199,
+      "text": "In Materials Run, the X asks before you leave a run"
     },
     {
       "version": 198,
@@ -38,10 +42,6 @@
     {
       "version": 191,
       "text": "Choose where the arcade opens: in the town or with the games"
-    },
-    {
-      "version": 190,
-      "text": "Line Up: every finished level ends in a bloom of its own"
     }
   ]
 }

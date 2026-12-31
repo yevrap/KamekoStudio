@@ -45,6 +45,12 @@ Yev wanted a better loop than an endless scene, and said "Stages and an ending i
 - **Help** is on the start screen.
 - **Ice is slippery, water and sand slow you down.** With no pins down, ice used to stop the player fastest while water and sand sped them up. Yev chose to swap them (2026-12-27). To undo it, revert the commit that added `glide` to `PHYSICS_MODIFIERS`.
 
+## Leaving a run (2026-12-31: p1-109)
+- **The X stops the run and asks.** Yev: "clicking on the x ends the game in an unexpected way". Keep playing, Esc or a tap beside the card carries on from the same spot; Leave the run goes to the start screen. A question fits better than a pause button, because leaving is what an X means.
+- **No button shows that can't be pressed.** The top bar is gone before a run, and its buttons are gone while a card is up.
+- **On the start screen, Back goes to the arcade**, as in every other game.
+- **A run you leave isn't counted** toward your best. It never was; now the card says so.
+
 ## The look (2026-12-27: p1-79, p1-45)
 - **All of it is AI-made for now**, drawn in `games/materials-run/art.js`, and waits for Yev's own pieces: four grounds, the player, the drifter, the target, the pin.
 - **The grounds are one painted canvas** under the cells, with marks in every zone and a line where two grounds meet, so they read without relying on color. It is painted again when the theme changes.
