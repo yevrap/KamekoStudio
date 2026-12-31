@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { starAt, lit } from '../shared/puzzle/sky.js';
-import { PER_WEEK, listWeeks, inAll } from '../shared/puzzle/weeks.js';
+import { PER_WEEK, listWeeks, starWords, starRows, rowNow, allStars } from '../shared/puzzle/weeks.js';
 import { weekAt, startOfWeek, startOf, weekName } from '../shared/season.js';
 import { createEffects } from '../shared/puzzle/effects.js';
 import * as drop from '../games/drop-merge/rules.js';
@@ -69,9 +69,9 @@ for (const [name, createGame, { goalFor }] of [['Drop & Merge', createDrop, drop
     assert.equal(open(3, { 3: 2 }, saved).goal.have, 0, 'the other device was further');
     const later = open(4, { 1: 2, 3: 1 }, saved);
     assert.equal(later.goal.have, 0);
-    assert.match(later.greeting, /Last week you finished 1/);
+    assert.equal(later.greeting, 'New week, new levels.');
     assert.deepEqual(listWeeks(later).map(w => [w.week, w.done]), [[4, 0], [3, 1], [1, 2]]);
-    assert.match(inAll(later), /^3 levels finished since/);
+    assert.match(starWords(later), /^3 stars, one for every level/);
   });
 
   test(`${name}: a level begun on Sunday still counts for that week on Monday`, () => {
@@ -95,4 +95,18 @@ test('every finished level has a star, always in the same place, and each game i
   assert.notDeepEqual(starAt(g, 1, 0), starAt(other, 1, 0));
   assert.equal(lit(g).length, 16);
   assert.deepEqual(lit(g, 5).map(random => random()), lit(g).slice(-5).map(random => random()));
+});
+
+test('the stars you see are the levels you finished, never a number for the rest', () => {
+  const g = createDrop(createEffects());
+  const rows = weeks => { g.weeks = weeks; g.week = 3; return starRows(g); };
+  assert.deepEqual(rows({}), []);
+  for (const weeks of [{ 3: 18 }, { 1: 2, 3: 7 }, { 0: 9, 2: 14, 3: 1 }]) {
+    assert.equal(rows(weeks).reduce((sum, r) => sum + r.lit, 0), allStars(g));
+    assert.match(starWords(g), new RegExp(`^${allStars(g)} star`));
+    assert.deepEqual(rowNow(g), rows(weeks)[0]);
+  }
+  // After the seventh star the constellation stays whole until the next one is lit.
+  assert.deepEqual([0, 1, 7, 8, 18].map(n => { rows({ 3: n }); const r = rowNow(g); return [r.from, r.lit]; }), [[0, 0], [0, 1], [0, 7], [7, 1], [14, 4]]);
+  assert.ok(starAt(g, 3, 15).x > 1 && starAt(g, 3, 15).x < 2);
 });

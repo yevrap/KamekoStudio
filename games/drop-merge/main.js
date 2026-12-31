@@ -15,6 +15,6 @@ openPuzzle({
         'The jar changes shape from level to level, and the pile rolls along.',
         'The biggest one makes everything it touches grow, then leaves the jar. The number at the top counts them.',
         'A full jar is not a loss. It empties itself and you go on.',
-        'Every level you finish lights a star. Seven new levels come every Monday: tap the stars at the top to see all your weeks.'
+        'Every level you finish lights a star. Tap the stars at the top to see them all. New levels come every Monday.'
     ]
 });

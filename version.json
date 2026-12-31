@@ -1,8 +1,12 @@
 {
-  "version": 194,
+  "version": 195,
   "buildDate": "2026-12-31",
-  "timestamp": 1798748290637,
+  "timestamp": 1798748952528,
   "news": [
+    {
+      "version": 195,
+      "text": "Puzzle games: one star for every level you finish, and a simpler page for them"
+    },
     {
       "version": 194,
       "text": "Drop & Merge: the next ball slides in smoothly after a drop"
@@ -38,10 +42,6 @@
     {
       "version": 186,
       "text": "Maze Warden: stars after every wave, tower powers for your gold, and Sell asks first"
-    },
-    {
-      "version": 185,
-      "text": "Prizes: tap weather and dungeon items to pick them"
     }
   ]
 }

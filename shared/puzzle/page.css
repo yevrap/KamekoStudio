@@ -53,9 +53,6 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .over li { margin: 0 0 10px 20px; }
 .over .main { width: 100%; margin-top: 8px; }
 .over p { color: var(--soft); }
-.over ol { margin: 14px 0; list-style: none; }
-.over ol li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; margin: 0; padding: 10px 0; border-top: 1px solid var(--edge); }
-.over ol span { font-weight: 700; }
-.over ol small { color: var(--soft); white-space: nowrap; font-size: 14px; }
-.over ol canvas { grid-column: 1 / -1; margin: 6px 0 0 -4px; }
-.over a { display: block; margin-top: 6px; color: inherit; line-height: 44px; text-align: center; }
+.stars { text-align: center; }
+.stars canvas { display: block; margin: 6px auto; }
+.stars p { margin: 12px 0 14px; }

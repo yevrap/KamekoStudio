@@ -8,6 +8,8 @@
 
 ## Log
 
+2026-12-31 — [The three calm puzzles](games/drop-merge/README.md) (arcade) — iterate — **Yev's own read:** "This +11 on the top of the stars doesn't look nice and I don't really understand what it means and when I click on it it has more numbers that don't add up to anything i understand. The copy also seems cluttered and not useful". Now one star is one finished level, and "Your stars" shows them all with one line of words.
+
 2026-12-31 — [Drop & Merge](games/drop-merge/README.md) (arcade) — bug — **Yev's own read:** "it feels glitchy when you drop a ball and the preview for the next one comes up". The preview now slides and fades in.
 
 2026-12-31 — [Astro Salon](games/astro-salon/README.md) (arcade) — iterate — **Yev's own read:** "I don't know much about astrology but want to make the game better as a learning look and horoscope and whatever else people like about this sort of thing". Became p2-67.

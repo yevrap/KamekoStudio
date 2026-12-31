@@ -14,6 +14,6 @@ openPuzzle({
         'A full row clears. Everything above it falls and can clear more.',
         'When the board is nearly empty, gray rows with gaps come up from below.',
         'If nothing fits, the bottom rows clear and you go on. On a computer: 1, 2 and 3 choose, R turns, arrows move, space places.',
-        'Every level you finish lights a star. Seven new levels come every Monday: tap the stars at the top to see all your weeks.'
+        'Every level you finish lights a star. Tap the stars at the top to see them all. New levels come every Monday.'
     ]
 });

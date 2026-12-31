@@ -12,8 +12,8 @@ import { board, rounded, writeOn, pushedThrough, FONT } from '../vr/menu.js';
 import { createEffects } from '../puzzle/effects.js';
 import { paletteFor, colorOf } from '../puzzle/palette.js';
 import { keep } from '../puzzle/saving.js';
-import { listWeeks, inAll } from '../puzzle/weeks.js';
-import { drawWeek, weekWidth, lit, star } from '../puzzle/sky.js';
+import { starRows, starWords, rowNow, PER_WEEK } from '../puzzle/weeks.js';
+import { drawStars, lit, star } from '../puzzle/sky.js';
 import { many } from './solids.js';
 
 export const PUZZLES = {
@@ -107,8 +107,8 @@ export function createPuzzleRoom(scene, puzzle, where, { back, menu, left }) {
         const g = strip.userData.g, box = 50;
         g.clearRect(0, 0, 440, 60);
         g.save();
-        g.translate((440 - weekWidth(game, game.week, box)) / 2, 5);
-        drawWeek(g, game, palette, game.week, box);
+        g.translate((440 - PER_WEEK * box) / 2, 5);
+        drawStars(g, game, palette, rowNow(game), box, true);
         g.restore();
         strip.userData.texture.needsUpdate = true;
 
@@ -119,14 +119,13 @@ export function createPuzzleRoom(scene, puzzle, where, { back, menu, left }) {
             Object.assign(w, { font: `600 ${size}px ${FONT}`, textAlign: 'left', textBaseline: 'middle', fillStyle: color });
             w.fillText(words, x, y, 380);
         };
-        text('Your weeks', 20, 36, 32, '#f1edff');
-        text(inAll(game) || 'Every level lights a star', 20, 74, 21, '#c4badf');
-        listWeeks(game).slice(0, 4).forEach(({ week, name }, i) => {
-            const y = 124 + i * 110;
-            text(name, 20, y, 23, '#f1edff');
+        text('Your stars', 20, 40, 32, '#f1edff');
+        text(starWords(game), 20, 82, 21, '#c4badf');
+        // The newest seven rows; the sky has them all.
+        starRows(game).slice(0, 7).forEach((row, i) => {
             w.save();
-            w.translate(16, y + 20);
-            drawWeek(w, game, palette, week, 48);
+            w.translate(42, 116 + i * 61);
+            drawStars(w, game, palette, row, 48);
             w.restore();
         });
         wall.userData.texture.needsUpdate = true;

@@ -32,7 +32,7 @@ export function addWeeks(g, sky) {
         greet() {
             const before = Object.keys(g.weeks).map(Number).filter(w => w < g.week).sort((a, b) => b - a)[0];
             const n = g.doneIn(before);
-            g.greeting = n && !g.doneIn(g.week) ? `Seven new levels. ${before === g.week - 1 ? 'Last week' : 'Last time'} you finished ${n}.` : '';
+            g.greeting = n && !g.doneIn(g.week) ? 'New week, new levels.' : '';
         },
         finishLevel() {
             g.weeks[g.week] = g.doneIn(g.week) + 1;
@@ -77,7 +77,7 @@ export function addGoals(g, sky, goalFor, done, near = () => 0, there = () => 0)
         g.finishLevel();
         full = 0.9;
         const n = g.doneIn(g.week);
-        done(n === PER_WEEK ? 'All seven done!' : `Level ${n} done!`);
+        done(n % PER_WEEK ? `Level ${n} done!` : 'All seven stars!');
         g.startWeek();
         start(0);
     };
@@ -86,17 +86,24 @@ export function addGoals(g, sky, goalFor, done, near = () => 0, there = () => 0)
     g.goalLeft = () => g.goal.need - g.goal.have;
 }
 
-/* ── For Your weeks ───────────────────────────────────────────────────────────── */
+/* ── For Your stars ───────────────────────────────────────────────────────────── */
 
 /** Every week with a finished level, and this one: [{ week, name, done }], newest first. */
 export const listWeeks = g => [...new Set([g.week, ...Object.keys(g.weeks).map(Number)])]
     .sort((a, b) => b - a).map(week => ({ week, name: weekName(week), done: g.doneIn(week) }));
 
-/** "23 levels finished since December 28", or '' before the first. */
-export function inAll(g) {
-    const weeks = Object.keys(g.weeks).map(Number).filter(g.doneIn);
-    const n = weeks.reduce((sum, week) => sum + g.doneIn(week), 0);
-    if (!n) return '';
-    const day = startOfWeek(Math.min(...weeks)).toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
-    return `${n} level${n === 1 ? '' : 's'} finished since ${day}`;
+/** Every star is one finished level. */
+export const allStars = g => listWeeks(g).reduce((sum, w) => sum + w.done, 0);
+export function starWords(g) {
+    const n = allStars(g);
+    return n ? `${n} star${n === 1 ? '' : 's'}, one for every level you finished` : 'Every level you finish lights a star';
 }
+
+/** The constellation you are on: seven stars, and after the seventh a new one. { week, from, lit }, from being its first level. */
+export function rowNow(g) {
+    const done = g.doneIn(g.week), from = Math.floor(Math.max(0, done - 1) / PER_WEEK) * PER_WEEK;
+    return { week: g.week, from, lit: done - from };
+}
+/** Every constellation with a star in it, newest first. */
+export const starRows = g => listWeeks(g).flatMap(({ week, done }) => Array.from({ length: Math.ceil(done / PER_WEEK) },
+    (_, k) => ({ week, from: k * PER_WEEK, lit: Math.min(PER_WEEK, done - k * PER_WEEK) })).reverse());
