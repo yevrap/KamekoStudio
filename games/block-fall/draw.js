@@ -1,5 +1,6 @@
-import { COLS, ROWS, at, turned, widthOf, heightOf, place, fullRows } from './rules.js';
-import { SMALL, toneOf } from './gameplay.js';
+import { COLS, ROWS, turned, widthOf, heightOf, toneOf } from './rules.js';
+import { SMALL, DIAL } from './gameplay.js';
+import { faces } from './faces.js';
 import { BAR, drawGoal } from '../../shared/puzzle/bar.js';
 import { colorOf } from '../../shared/puzzle/palette.js';
 
@@ -48,12 +49,34 @@ function rowsToClear(ctx, palette, count) {
     }
 }
 
-// An arrow going round, the way a tap turns a shape. VR uses it too.
+// An arrow round a turntable, the way a tap turns it. VR uses it too.
 export const TURN = (() => {
-    const from = -0.5, to = 4.1, ring = r => Array.from({ length: 25 }, (_, i) => { const a = from + (to - from) * i / 24; return [Math.cos(a) * r, Math.sin(a) * r]; });
+    const from = -2.3, to = -0.75, r = DIAL, ring = r => Array.from({ length: 17 }, (_, i) => { const a = from + (to - from) * i / 16; return [Math.cos(a) * r, Math.sin(a) * r]; });
     const spoke = (r, a) => [Math.cos(a) * r, Math.sin(a) * r];
-    return [...ring(0.25), spoke(0.35, to), spoke(0.23, to + 0.85), spoke(0.06, to), ...ring(0.17).reverse()];
+    return [...ring(r + 0.05), spoke(r + 0.2, to), spoke(r, to + 0.26), spoke(r - 0.2, to), ...ring(r - 0.05).reverse()];
 })();
+// The dot on a turntable's rim, that shows which way it stands.
+export const DOT = { far: DIAL - 0.16, r: 0.065 };
+
+/** Two eyes, and a smile for those that joined. Sizes are in blocks. */
+export function drawFace(ctx, palette, { x, y, k = 1, turn = 0, look = [0, 0], open = 1, mood = 'awake', alpha = 1 }) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(turn);
+    ctx.scale(k, k);
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = ctx.strokeStyle = palette.face;
+    ctx.lineWidth = 0.055;
+    ctx.lineCap = 'round';
+    for (const side of [-0.17, 0.17]) {
+        ctx.beginPath();
+        if (mood === 'happy') { ctx.arc(side, 0.03, 0.08, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke(); }
+        else if (mood === 'asleep') { ctx.arc(side, -0.04, 0.08, Math.PI * 0.12, Math.PI * 0.88); ctx.stroke(); }
+        else { ctx.ellipse(side + look[0], look[1] - 0.02, 0.066, 0.012 + 0.066 * open, 0, 0, 7); ctx.fill(); }
+    }
+    if (mood === 'happy') { ctx.beginPath(); ctx.arc(0, 0.07, 0.085, 0.25, Math.PI - 0.25); ctx.stroke(); }
+    ctx.restore();
+}
 
 export const PROGRESS = { x0: 0, x1: COLS, y: -BAR / 2 - 0.08, r: 0.12 };
 
@@ -69,58 +92,68 @@ export function draw(ctx, g, palette, size) {
     ctx.beginPath();
     ctx.rect(-0.07, -0.07, COLS + 0.14, ROWS + 0.14);
     ctx.clip();
-    if (target) {
-        // Rows this would fill light up before you let go.
-        ctx.fillStyle = palette.row;
-        for (const r of fullRows(place(g.board, target.cells, target.col, target.row, 0, 0))) ctx.fillRect(0, r, COLS, 1);
-    }
     const pieces = new Map();
     g.board.forEach((block, i) => {
         if (!block) return;
         const c = i % COLS, r = Math.floor(i / COLS);
-        if (g.clearing.includes(r)) {
+        if (g.clearing.includes(i)) {
             const k = g.goingAt(c);
             if (k) shape(ctx, [[0, 0]], c + 0.5, r + 0.5, k, k < 1 ? palette.bright : colorOf(palette, block.color));
             return;
         }
-        if (!pieces.has(block.id)) pieces.set(block.id, { tone: block.color, fall: g.offset[at(c, r)], list: [] });
+        if (!pieces.has(block.id)) pieces.set(block.id, { tone: block.color, fall: g.offset[i], list: [] });
         pieces.get(block.id).list.push([c, r]);
     });
     for (const [id, p] of pieces) {
         ctx.save();
-        if (g.phase === 'set' && g.justSet?.id === id) {
-            const k = g.bounce();
-            ctx.translate(g.justSet.x, g.justSet.y); ctx.scale(k, k); ctx.translate(-g.justSet.x, -g.justSet.y);
-        }
+        const big = g.swell(id);
+        if (big) { ctx.translate(big.x, big.y); ctx.scale(big.k, big.k); ctx.translate(-big.x, -big.y); }
         ctx.translate(0, p.fall);
         blocks(ctx, p.list, colorOf(palette, p.tone));
         ctx.restore();
     }
+    // Everything that would go lights up before you let go.
+    ctx.fillStyle = palette.lit;
+    for (const i of g.preview().cells) ctx.fillRect(i % COLS, Math.floor(i / COLS), 1, 1);
     ctx.restore();
 
+    const looks = faces(g);
+    for (const f of looks) if (f.slot === undefined && !f.hand) drawFace(ctx, palette, f);
     g.tray.forEach((t, n) => {
-        if (!t || (g.drag?.moved && g.drag.slot === n)) return;
-        const { x, y, turn, alpha } = g.waitingLook(n);
-        shape(ctx, turned(t.shape, t.turns), x, y, SMALL, colorOf(palette, toneOf(t.shape)), { alpha, turn });
-        const sign = g.sign(n);
-        if (sign) {
-            ctx.save();
-            ctx.translate(sign.x, sign.y);
-            ctx.rotate(sign.turn);
-            ctx.fillStyle = palette.frame;
+        const dial = g.dial(n);
+        ctx.save();
+        ctx.translate(dial.x, dial.y);
+        ctx.fillStyle = palette.board;
+        ctx.beginPath();
+        ctx.arc(0, 0, DIAL, 0, 7);
+        ctx.fill();
+        ctx.fillStyle = palette.frame;
+        ctx.save();
+        ctx.rotate(dial.turn);
+        ctx.beginPath();
+        ctx.arc(0, -DOT.far, DOT.r, 0, 7);
+        ctx.fill();
+        ctx.restore();
+        if (dial.arrow) {
             ctx.beginPath();
             for (const [a, b] of TURN) ctx.lineTo(a, b);
             ctx.fill();
-            ctx.restore();
         }
+        ctx.restore();
+        if (!t || (g.drag?.moved && g.drag.slot === n)) return;
+        const { x, y, turn, alpha } = g.waitingLook(n);
+        shape(ctx, turned(t.shape, t.turns), x, y, SMALL, colorOf(palette, toneOf(t.shape)), { alpha, turn });
+        drawFace(ctx, palette, looks.find(f => f.slot === n));
         if (g.keys?.slot === n) {
             const home = g.slot(n);
-            ctx.fillStyle = palette.bright;
             ctx.beginPath();
-            ctx.arc(home.x, home.y + (g.wide ? 1.55 : -1.5), 0.08, 0, 7);
-            ctx.fill();
+            ctx.arc(home.x, home.y, DIAL, 0, 7);
+            ctx.strokeStyle = palette.bright;
+            ctx.lineWidth = 0.06;
+            ctx.stroke();
         }
     });
     // Solid with a white edge means it will go here.
     if (hand) shape(ctx, hand.cells, hand.x, hand.y, hand.size, colorOf(palette, hand.tone), { alpha: target ? 1 : 0.65, edge: target ? palette.bright : null });
+    for (const f of looks) if (f.hand) drawFace(ctx, palette, f);
 }

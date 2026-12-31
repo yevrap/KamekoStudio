@@ -4,23 +4,25 @@
 
 import { addGoals } from '../../shared/puzzle/weeks.js';
 import { BAR } from '../../shared/puzzle/bar.js';
-import { goalFor, COLS, ROWS, SHAPES, ROOM, RISE, newBoard, at, turned, widthOf, heightOf, turns, free, fitsSomewhere, nearest, rate, canRise, risen, offer, place, fullRows, without, settleBlocks } from './rules.js';
+import { goalFor, COLS, ROWS, SHAPES, ROOM, RISE, toneOf, join, goesWith, newBoard, at, turned, widthOf, heightOf, free, fitsSomewhere, nearest, rate, canRise, risen, offer, place, fullRows, without, settleBlocks } from './rules.js';
 
-export const TRAY = 3.75;           // room for the shapes on offer, in blocks
-export const SMALL = 0.66;          // how big they are while they wait
+export const TRAY = 3.1;           // room for the shapes on offer, in blocks
+export const SMALL = 0.6;           // how big they are while they wait
+export const DIAL = 1.26;           // the turntable under each
+export const MEET = 0.42;           // seconds two of a color take to join
 const SET = 0.2, SWEEP = 0.028, CLEAR = SWEEP * COLS + 0.2;
-const TONES = [0, 0, 3, 0, 2, 3, 3, 4, 1, 1];
-export const toneOf = shape => TONES[shape];
 
 export function createGame(fx) {
     const g = {
         board: [], tray: [null, null, null], // { shape, turns, pop, spin }
         lines: 0, drops: 0, nextId: 1,
         hasTurned: false, here: 0,           // whether you ever turned a shape, and drops since the page opened
+        joined: 0, met: [],                  // how often colors joined, and the ones doing it now
+        time: 0,
         offset: Array(COLS * ROWS).fill(0),  // how far each block is drawn from home
         speed: Array(COLS * ROWS).fill(0),
-        phase: 'idle',                       // idle, set, fall, clear, rise
-        clock: 0, chain: 0, clearing: [], quiet: 0,
+        phase: 'idle',                       // idle, set, meet, fall, clear, rise
+        clock: 0, chain: 0, clearing: [], lowest: 0, quiet: 0,
         justSet: null,                       // the shape put down last, while it bounces into place
         drag: null, waiting: null, keys: null,
         wide: false,                         // the shapes wait beside the board, not below it
@@ -32,11 +34,12 @@ export function createGame(fx) {
         fx.word(words, COLS / 2, ROWS * 0.3, 0.9);
     });
 
-    g.slot = n => (g.wide ? { x: COLS + 2.1, y: ROWS * (n + 0.5) / 3 } : { x: COLS * (n + 0.5) / 3, y: ROWS + 1.75 });
-    // The turn sign beside each shape, for those that look different turned.
-    g.sign = n => {
-        const t = g.tray[n], { x, y } = g.slot(n);
-        return t && turns(t.shape) && !(g.drag?.moved && g.drag.slot === n) ? { x: x + (g.wide ? 1.7 : 0), y: y + (g.wide ? 0 : 1.65), turn: t.spin } : null;
+    g.slot = n => (g.wide ? { x: COLS + 2.1, y: ROWS * (n + 0.5) / 3 } : { x: COLS * (n + 0.5) / 3, y: ROWS + 1.55 });
+    // The turntable each shape stands on: how far it is turned, and whether an arrow round it
+    // shows what a tap does. Until you turned one, that arrow goes from one to the next.
+    g.dial = n => {
+        const t = g.tray[n];
+        return { ...g.slot(n), turn: t ? t.turns * Math.PI / 2 + t.spin : 0, arrow: Boolean(t) && !g.hasTurned && Math.floor(g.time / 1.6) % 3 === n && !g.drag?.moved };
     };
     const cellsOf = t => turned(t.shape, t.turns);
 
@@ -64,6 +67,22 @@ export function createGame(fx) {
         return spot && { slot, cells, ...spot };
     };
 
+    const middle = cells => ({ x: cells.reduce((s, [x]) => s + x + 0.5, 0) / cells.length, y: cells.reduce((s, [, y]) => s + y + 0.5, 0) / cells.length });
+    // What letting go now would do: the blocks that would go, and the pieces that would join in.
+    let seen = '', ahead = { cells: [], friends: new Set() };
+    g.preview = () => {
+        const target = g.aimed(), key = target ? `${target.slot} ${g.tray[target.slot].turns} ${target.col} ${target.row} ${g.nextId} ${g.phase}` : '';
+        if (key === seen) return ahead;
+        seen = key;
+        ahead = { cells: [], friends: new Set() };
+        if (!target) return ahead;
+        const next = place(g.board, target.cells, target.col, target.row, g.nextId, toneOf(g.tray[target.slot].shape)), { board } = join(next);
+        const mine = board[at(target.col + target.cells[0][0], target.row + target.cells[0][1])];
+        if (mine.joined) next.forEach((b, i) => { if (b && b.id !== g.nextId && board[i] === mine) ahead.friends.add(b.id); });
+        ahead.cells = goesWith(board, fullRows(board));
+        return ahead;
+    };
+
     function put({ slot, col, row, cells }) {
         if (!free(g.board, cells, col, row)) return;
         const tone = toneOf(g.tray[slot].shape), id = g.nextId++;
@@ -79,6 +98,14 @@ export function createGame(fx) {
     }
 
     function settle() {
+        const { board, met } = join(g.board);
+        if (met.length) {
+            // Two of a color found each other. They join first, so a full row takes all of both.
+            Object.assign(g, { board, met, joined: g.joined + met.length, phase: 'meet', clock: 0 });
+            for (const m of met) { const c = middle(m.parts.flat()); fx.burst(c.x, c.y, 'bright', 9, 4); }
+            g.onChange();
+            return;
+        }
         const rows = fullRows(g.board);
         if (rows.length) {
             g.chain++;
@@ -109,12 +136,18 @@ export function createGame(fx) {
         }
         g.onChange();
     }
-    function clearRows(rows) { g.clearing = rows; g.phase = 'clear'; g.clock = 0; }
+    function clearRows(rows) { g.clearing = goesWith(g.board, rows); g.lowest = Math.max(...rows); g.phase = 'clear'; g.clock = 0; }
 
     // How a block in a row that is going looks: 1 is whole, 0 is gone.
     g.goingAt = col => { const t = (g.clock - col * SWEEP) / 0.2; return t <= 0 ? 1 : t >= 1 ? 0 : (1 - t) * (1 + t * 0.8); };
-    // How much bigger the shape put down last is, for a moment.
-    g.bounce = () => 1 + Math.sin(Math.min(1, g.clock / SET) * Math.PI) * 0.09;
+    
+    const bounce = (time, much) => 1 + Math.sin(Math.min(1, g.clock / time) * Math.PI) * much;
+    // A piece that was just put down, or just joined, swells for a moment: { x, y, k } around its middle.
+    g.swell = id => {
+        if (g.phase === 'set' && g.justSet?.id === id) return { x: g.justSet.x, y: g.justSet.y, k: bounce(SET, 0.09) };
+        const met = g.phase === 'meet' && g.met.find(m => m.id === id);
+        return met ? { ...middle(met.parts.flat()), k: bounce(MEET, 0.07) } : null;
+    };
 
     // The shape in hand slides into the space it would take, so what you see is what you get.
     function glide(dt) {
@@ -129,6 +162,7 @@ export function createGame(fx) {
 
     g.update = dt => {
         g.clock += dt;
+        g.time += dt;
         g.tick(dt);
         const { offset, speed } = g;
         if (g.phase === 'rise') {
@@ -137,6 +171,8 @@ export function createGame(fx) {
             if (!offset[0]) settle();
         } else if (g.phase === 'set') {
             if (g.clock > SET) settle();
+        } else if (g.phase === 'meet') {
+            if (g.clock > MEET) settle();
         } else if (g.phase === 'fall') {
             let moving = false;
             for (let i = 0; i < offset.length; i++) {
@@ -150,10 +186,10 @@ export function createGame(fx) {
             // The row goes from left to right, a block at a time.
             const from = Math.floor((g.clock - dt) / SWEEP), to = Math.floor(g.clock / SWEEP);
             for (let c = Math.max(0, from + 1); c <= Math.min(COLS - 1, to); c++) {
-                for (const r of g.clearing) if (g.board[at(c, r)]) fx.burst(c + 0.5, r + 0.5, g.board[at(c, r)].color, 3, 2.5);
+                for (const i of g.clearing) if (i % COLS === c) fx.burst(c + 0.5, Math.floor(i / COLS) + 0.5, g.board[i].color, 3, 2.5);
             }
             if (g.clock > CLEAR) {
-                const result = settleBlocks(without(g.board, g.clearing), g.nextId, Math.max(...g.clearing));
+                const result = settleBlocks(without(g.board, g.clearing), g.nextId, g.lowest);
                 g.clearing = [];
                 g.board = result.board; g.nextId = result.nextId;
                 result.falls.forEach((f, i) => { offset[i] = -f; speed[i] = 0; });
@@ -168,7 +204,7 @@ export function createGame(fx) {
         }
         if (g.drag?.moved) glide(dt);
     };
-    // The shapes rock for a while after a move, then rest.
+    // The shapes rock and blink for a while after a move, then rest.
     g.busy = () => g.moving() || g.phase !== 'idle' || !!g.drag?.moved || g.quiet < 12 || g.tray.some(t => t && (t.pop < 1 || t.spin));
 
     // Where each shape on offer is drawn right now.
@@ -177,7 +213,7 @@ export function createGame(fx) {
         // It comes in a little too far and settles back.
         const up = 1 + 2.7 * (t.pop - 1) ** 3 + 1.7 * (t.pop - 1) ** 2;
         const sway = Math.max(0, Math.min(1, g.quiet - 1, 12 - g.quiet)) * Math.sin(g.quiet * 1.6 + n * 1.3);
-        return { x: x + (g.wide ? (1 - up) * 1.5 : 0), y: y + (g.wide ? 0 : (1 - up) * 1.5), turn: t.spin + (turns(t.shape) ? sway * 0.09 : 0), alpha: (g.waiting?.slot === n ? 0.4 : 1) * Math.min(1, t.pop * 2) };
+        return { x: x + (g.wide ? (1 - up) * 1.5 : 0), y: y + (g.wide ? 0 : (1 - up) * 1.5), turn: t.spin + sway * 0.07, alpha: (g.waiting?.slot === n ? 0.4 : 1) * Math.min(1, t.pop * 2) };
     };
     // Where the shape in hand is drawn, and whether it would go there.
     g.inHand = () => {
@@ -264,8 +300,8 @@ export function createGame(fx) {
         fx.list = [];
         settle();
     }
-    g.load = (saved, records) => { g.lines = Math.max(saved?.lines || 0, records?.blockFall_rows || 0); g.drops = saved?.drops || 0; g.hasTurned = Boolean(saved?.hasTurned); g.startGoal(saved?.goal); begin(saved); };
-    g.save = () => ({ board: g.board, tray: g.tray.map(t => t && { shape: t.shape, turns: t.turns }), lines: g.lines, drops: g.drops, nextId: g.nextId, hasTurned: g.hasTurned, goal: g.savedGoal() });
+    g.load = (saved, records) => { g.lines = Math.max(saved?.lines || 0, records?.blockFall_rows || 0); g.drops = saved?.drops || 0; g.hasTurned = Boolean(saved?.hasTurned); g.joined = saved?.joined || 0; g.startGoal(saved?.goal); begin(saved); };
+    g.save = () => ({ board: g.board, tray: g.tray.map(t => t && { shape: t.shape, turns: t.turns }), lines: g.lines, drops: g.drops, nextId: g.nextId, hasTurned: g.hasTurned, joined: g.joined, goal: g.savedGoal() });
     g.records = () => ({ blockFall_rows: g.lines });
     g.restart = () => { begin(null); g.onChange(); };
     g.status = () => `Rows ${g.lines}`;
@@ -273,6 +309,7 @@ export function createGame(fx) {
     g.goNext = () => {};
     g.hint = () => (g.drops < 2 ? 'Drag a shape into any open space.'
         : !g.hasTurned && g.here < 12 ? 'Tap a shape to turn it.'
-        : g.lines < 2 ? 'Fill a row to clear it.' : g.goalText());
+        : g.lines < 2 ? 'Fill a row to clear it.'
+        : !g.joined && g.here < 12 ? 'Two of the same color join.' : g.goalText());
     return g;
 }

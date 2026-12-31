@@ -45,7 +45,7 @@ test('Block Fall: the row that reaches fifty brings the medal', () => {
   open('blockFall', createBlock, { blockFall_rows: '49' }, (g, got, run) => {
     run(3);
     g.board = Array(COLS * ROWS).fill(null);
-    for (let c = 2; c < COLS; c++) g.board[at(c, ROWS - 1)] = { id: 900 + c, color: 1 };
+    for (let c = 2; c < COLS; c++) g.board[at(c, ROWS - 1)] = { id: 900 + c, color: 'quiet' };
     g.tray[0] = { shape: 0, turns: 0, pop: 1, spin: 0 };
     g.phase = 'idle';
     g.keys = { slot: 0, col: 0, row: ROWS - 1 };

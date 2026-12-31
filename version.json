@@ -1,11 +1,15 @@
 {
-  "version": 200,
+  "version": 201,
   "buildDate": "2026-12-31",
-  "timestamp": 1798754331891,
+  "timestamp": 1798754376724,
   "news": [
     {
-      "version": 200,
+      "version": 201,
       "text": "Play in the town with one thumb: walk from anywhere, slide from Jump to steer"
+    },
+    {
+      "version": 200,
+      "text": "Block Fall: ten colors, same colors join, and the blocks have faces"
     },
     {
       "version": 199,
@@ -38,10 +42,6 @@
     {
       "version": 192,
       "text": "Drop & Merge: balls on a slope now roll down"
-    },
-    {
-      "version": 191,
-      "text": "Choose where the arcade opens: in the town or with the games"
     }
   ]
 }

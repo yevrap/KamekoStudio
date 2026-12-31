@@ -1,7 +1,7 @@
-// "How to play" in pictures: placing, turning, clearing, and what happens when nothing fits.
+// "How to play" in pictures: placing, turning, clearing, and joining colors.
 import { arrow, hand } from '../../shared/how.js';
 import { scene } from '../../shared/puzzle/scene.js';
-import { blocks } from './draw.js';
+import { blocks, drawFace } from './draw.js';
 
 export function pictures(palette) {
     const put = (ctx, x, y, size, cells, tone, edge) => {
@@ -42,14 +42,16 @@ export function pictures(palette) {
             bits(ctx, 94, 37, 4);
         }, arrow(71, 52, 88, 52)), 'A full row clears'],
         [scene(ctx => {
-            for (const x of [6, 94]) board(ctx, x, 14, 15, 4, 5);
-            put(ctx, 6, 14, 15, [[0, 0], [1, 0], [0, 1]], 5);
-            put(ctx, 6, 14, 15, [[3, 0], [3, 1], [2, 1], [3, 2]], 0);
-            put(ctx, 6, 14, 15, [[0, 2], [1, 2], [0, 3]], 3);
-            put(ctx, 6, 14, 15, [[2, 3], [3, 3], [0, 4], [1, 4], [2, 4]], 1);
-            put(ctx, 94, 14, 15, [[0, 2], [1, 2], [0, 3]], 5);
-            put(ctx, 94, 14, 15, [[3, 2], [3, 3], [2, 3], [3, 4]], 0);
-            put(ctx, 94, 14, 15, [[0, 4], [1, 4]], 3);
-        }, arrow(71, 52, 88, 52)), 'No room? The bottom clears']
+            const face = (x, y, mood) => drawFace(ctx, palette, { x, y, k: 17, mood });
+            for (const x of [6, 94]) board(ctx, x, 20, 15, 4, 4);
+            put(ctx, 6, 20, 15, [[0, 1], [0, 2], [1, 2], [1, 1], [2, 2], [2, 1], [3, 1], [2, 3]], 2);
+            put(ctx, 6, 20, 15, [[0, 3], [1, 3]], 4);
+            put(ctx, 6, 20, 15, [[3, 2], [3, 3]], 0);
+            face(29, 58, 'happy');
+            put(ctx, 94, 20, 15, [[0, 3], [1, 3]], 4);
+            put(ctx, 94, 20, 15, [[3, 3]], 0);
+            ctx.fillStyle = palette.tones[2];
+            for (const [x, y] of [[0, 1], [1, 1], [2, 1], [3, 1], [0, 2], [1, 2], [2, 2], [2, 3]]) { ctx.beginPath(); ctx.roundRect(94 + x * 15 + 5, 20 + y * 15 + 5, 5, 5, 1); ctx.fill(); }
+        }, arrow(71, 52, 88, 52)), 'Same colors clear together']
     ];
 }
