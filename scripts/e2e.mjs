@@ -851,7 +851,7 @@ await test('river-run: the controls are in one place, from the start card and th
   await page.setViewport({ width: 390, height: 664, hasTouch: true, isMobile: true });
   await page.goto(RR, { waitUntil: 'load' });
   await page.waitForSelector('#start-controls', { visible: true });
-  assert(await page.$eval('#how-to', h => /Tap Fire/.test(h.textContent)), 'the card should say how to shoot');
+  assert(await page.$eval('#how-to', h => /Tap to shoot/.test(h.textContent)), 'the card should say how to shoot');
   await page.tap('#start-controls');
   const section = '#game-settings-riverrun-settings-section';
   await page.waitForSelector(section, { visible: true });
