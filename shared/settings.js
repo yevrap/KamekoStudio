@@ -443,6 +443,7 @@ if (window.parent !== window) {
       overlay.classList.add('open');
       disarm();
       renderLookRow();
+      renderStartRow();
       updateDevModeUI();
       renderAllGameSections();
       renderStats();
@@ -511,6 +512,25 @@ if (window.parent !== window) {
     row.id = 'settings-look-row';
     row.classList.add('ks-row-inline');
     row.prepend(icon('look'));
+    old.replaceWith(row);
+  }
+
+  // Where the arcade opens. Home asks once; index.html goes to the town when it is chosen.
+  function renderStartRow() {
+    const old = document.getElementById('settings-start-row');
+    if (!old) return;
+    const row = ui.segmented({
+      label: 'Open in',
+      options: [{ value: 'town', label: 'Town' }, { value: 'games', label: 'Games' }],
+      value: localStorage.getItem('arcade_start'),
+      onChange: function (start) {
+        localStorage.setItem('arcade_start', start);
+        window.dispatchEvent(new CustomEvent('arcadeStart'));
+      }
+    });
+    row.id = 'settings-start-row';
+    row.classList.add('ks-row-inline');
+    row.prepend(icon('town'));
     old.replaceWith(row);
   }
 
@@ -864,6 +884,7 @@ if (window.parent !== window) {
   // game to the next, or from a game to the town or the Lab, Back goes up instead of round.
   function cameFromHere() {
     if (!document.referrer || history.length < 2) return false;
+    if (location.search === '?start') return false; // the arcade opened in the town: index.html
     const from = new URL(document.referrer), root = rootURL();
     if (from.origin !== root.origin || !from.pathname.startsWith(root.pathname)) return false;
     const isInfo = /(^|\/)(medals|season|stats)(\.html)?$/.test(location.pathname);
@@ -1293,6 +1314,8 @@ if (window.parent !== window) {
 
     const lookRow = el('div');
     lookRow.id = 'settings-look-row';
+    const startRow = el('div');
+    startRow.id = 'settings-start-row';
     const about = ui.action({ id: 'settings-about-btn', icon: 'info', label: 'About', onClick: function () {
       appDetails.hidden = !appDetails.hidden;
       about.setAttribute('aria-expanded', String(!appDetails.hidden));
@@ -1312,6 +1335,7 @@ if (window.parent !== window) {
 
     section('settings', 'Arcade').appendChild(ui.group([
       lookRow,
+      !inGame && startRow,
       !inGame && !document.getElementById('stats-page') && ui.action({ id: 'settings-stats-btn', icon: 'stats', label: 'Your stats', onClick: openStats }),
       ui.action({ id: 'settings-install-btn', icon: 'install', label: 'Install the arcade', onClick: openInstall }),
       ui.action({ id: 'settings-saves-btn', icon: 'saves', label: 'Export and import', hint: 'Move your saves to another device', onClick: function () { openSaves(); } }),

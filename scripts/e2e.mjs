@@ -6018,7 +6018,7 @@ await test('gallery: tiles hold still under the pointer, and a shaky press anywh
 await test('gallery: every game has a cover, the last game leads, and arrow keys walk the tiles (p1-78)', async page => {
   await page.setViewport({ width: 1100, height: 800 });
   await page.goto(base + '/', { waitUntil: 'load' });
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('arcade_start', 'games'); });
   await page.reload({ waitUntil: 'load' });
   const lead = () => page.$eval('#lastPlayed', a => a.getAttribute('href'));
   assert(await lead() === 'games/durak/', 'a first visit should start with Durak');
@@ -6048,6 +6048,53 @@ await test('gallery: every game has a cover, the last game leads, and arrow keys
   assert(await walk('ArrowRight') === 'games/keypad-quest/', 'right should reach the next game');
   await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
   assert(new URL(page.url()).pathname === '/games/keypad-quest/', 'Enter should open the chosen game');
+});
+
+await test('gallery: the arcade opens where you like to start, the town or the games (p1-108)', async page => {
+  await page.setViewport({ width: 390, height: 844 });
+  const at = () => new URL(page.url()).pathname;
+  // Opening it again: a new visit has nothing in sessionStorage and comes from nowhere.
+  const open = async (hash = '') => {
+    await page.evaluate(() => sessionStorage.clear());
+    await page.goto('about:blank');
+    await page.goto(base + '/' + hash, { waitUntil: 'load' });
+    await sleep(500);
+  };
+  const tiles = () => page.$$eval('#bigRow > .tile', all => all.filter(t => t.offsetParent).map(t => t.id).join());
+  await page.goto(base + '/', { waitUntil: 'load' });
+  await page.evaluate(() => localStorage.clear());
+  await open();
+  assert(at() === '/' && await tiles() === 'startCard,lastPlayed', 'a first visit should ask: ' + at() + ' ' + await tiles());
+
+  await page.click('#startGames');
+  assert(await tiles() === 'lastPlayed,townTile', 'the games should lead: ' + await tiles());
+  await open();
+  assert(at() === '/' && await tiles() === 'lastPlayed,townTile', 'it asked again, or left Home');
+
+  await page.evaluate(() => localStorage.removeItem('arcade_start'));
+  await open();
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#startTown')]);
+  assert(at() === '/3d.html', 'the town did not open');
+  await open();
+  assert(at() === '/3d.html', 'the arcade should open in the town');
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#ks-back')]);
+  await sleep(500);
+  assert(at() === '/' && await tiles() === 'townTile,lastPlayed', 'Back from the town should reach Home and stay: ' + at());
+  await page.reload({ waitUntil: 'load' });
+  await sleep(300);
+  assert(at() === '/', 'a reload left Home');
+  await open('#saves');
+  assert(at() === '/', 'a link to Export and import went to the town');
+
+  await page.keyboard.press('Escape');
+  await sleep(300);
+  await page.click('#settings-hamburger-btn');
+  await sleep(400);
+  await page.evaluate(() => [...document.querySelectorAll('#settings-start-row button')].find(b => b.textContent === 'Games').click());
+  assert(await tiles() === 'lastPlayed,townTile', 'the menu should change it at once: ' + await tiles());
+  await open();
+  assert(at() === '/', 'the menu did not change where it opens');
+  await page.evaluate(() => localStorage.clear());
 });
 
 await test('durak: hot-seat skips the pass-device cover for a forced pass', async page => {

@@ -146,7 +146,7 @@ const SAVES = [
   [playedLast('dropMerge'), 'dropMerge_save'],
   [playedLast('blockFall'), 'blockFall_save'],
   [playedLast('blackHoleInOne'), 'blackHoleInOne_exploreHome'],
-  [setting, `theme player_name play_reminder arcade_sky music_song music_volume medal_muted
+  [setting, `theme arcade_start player_name play_reminder arcade_sky music_song music_volume medal_muted
     arcadeTown_look arcadeTown_style arcadeTown_own arcadeTown_games arcadeTown_moving arcadeTown_muted arcadeTown_thumb arcadeTown_minimap arcadeTown_tableHeight
     hiddenObject_muted materialsRun_muted pachinkoBazaar_muted muted
     riverRun_invertDrag riverRun_autoFire riverRun_fireSide riverRun_aimCross riverRun_sawAim

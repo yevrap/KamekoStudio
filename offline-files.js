@@ -156,7 +156,7 @@ self.OFFLINE_FILES = {
   "games/tysiacha/state.js": "79318b6de1aff7df",
   "games/tysiacha/style.css": "e0e762ce550036f5",
   "games/tysiacha/ui.js": "759c1b070bc6e793",
-  "index.html": "d5fba7a13023e46e",
+  "index.html": "5faa1d7d11a84256",
   "manifest.webmanifest": "74aa77e084df67f0",
   "medals.html": "e5fccb7c3ba8bd02",
   "prizes.html": "b7065742f95776d2",
@@ -253,10 +253,10 @@ self.OFFLINE_FILES = {
   "shared/puzzle/sky.js": "b29e938aaf517c56",
   "shared/puzzle/weeks.js": "74c2155dd547fbe8",
   "shared/saves-panel.js": "3176e4b892c5c993",
-  "shared/saves.js": "1a26eb9a8433720d",
+  "shared/saves.js": "534328b726ff922b",
   "shared/season.js": "32e17214b67302cc",
   "shared/settings.css": "11aa345a864d6ae9",
-  "shared/settings.js": "273141cabddc170a",
+  "shared/settings.js": "34a8f756a1188c40",
   "shared/stats-card.js": "e9057499c860cff7",
   "shared/stats.js": "2540d708c7ef6c5a",
   "shared/synth.js": "be4bd52ac075c7f3",
@@ -271,5 +271,5 @@ self.OFFLINE_FILES = {
   "shared/vr/handheld.js": "a3ce3f76f7110ac3",
   "shared/vr/menu.js": "44eb6da8e8dce39f",
   "stats.html": "c818d3ada567535b",
-  "version.json": "97d935baa7cfe51f"
+  "version.json": "8a052a0ec8900efd"
 };

@@ -129,6 +129,7 @@ A new key gets a row here and an entry in `SAVES` (`shared/saves.js`), under the
 | `season_saves` | season.js | JSON `{[season]: {counts, cleared}}` | Season progress and medals; past seasons stay |
 | `medal_saves` | medals.js | JSON `{totals: {[game]: {[stat]: [sum, best]}}, got: {[medal]: {bronze: time, …}}, seen: {[medal]: grade}}` | The medals that stay. Several medals also read a game's own best score or wins |
 | `prize_saves` | prizes.js | JSON `{paid: {[prize]: price}, gift, spent, runs, picks}` | The prizes you have, tickets used up, the boosts of a run that began, and those picked for the next one. Tickets are worked out from season_saves and medal_saves |
+| `arcade_start` | index.html, settings.js | `'town'`\|`'games'` | Where the arcade opens; absent until the player says |
 | `arcade_sky` | prizes.js | string | The sky on the arcade's pages; absent for the usual one |
 | `arcade_portrait` | 3d/portrait.js | JSON `{look, picture}` | Your character's picture for Home and Your stats. Redrawn on each device, never exported |
 | `small_finds` | finds.js | JSON `{[surprise]: time}` | The small surprises you have come across, with when each was first seen |

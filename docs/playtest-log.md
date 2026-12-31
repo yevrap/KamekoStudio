@@ -8,6 +8,8 @@
 
 ## Log
 
+2026-12-31 — [Arcade Town](games/music-town/README.md), on Home — iterate — **Yev's own read:** "I don't like this new to try messaging for the town ... I want it as a real entry point to the arcade". Became p1-108.
+
 2026-12-31 — [Line Up](games/line-up/README.md) (arcade) — iterate — **Yev's own read:** "This in between level screen in line up feels somewhat empty". The last shapes now make a bloom there, a different one per level.
 
 2026-12-30 — [Drop & Merge](games/drop-merge/README.md) (arcade) — iterate — **Yev's own read:** "there is a line that previews where the ball will drop. But it being static feels somewhat boring. What can we do to make this game more fun and interesting", then of three ideas: "I like the different jars idea. Maybe balls that not only drop but have some effects".
