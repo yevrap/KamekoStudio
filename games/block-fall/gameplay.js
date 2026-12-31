@@ -9,6 +9,7 @@ import { goalFor, COLS, ROWS, SHAPES, ROOM, RISE, toneOf, join, goesWith, newBoa
 export const TRAY = 3.1;           // room for the shapes on offer, in blocks
 export const SMALL = 0.6;           // how big they are while they wait
 export const DIAL = 1.26;           // the turntable under each
+export const DOT = { far: DIAL - 0.16, r: 0.065 }; // on its rim, showing which way it stands
 export const MEET = 0.42;           // seconds two of a color take to join
 const SET = 0.2, SWEEP = 0.028, CLEAR = SWEEP * COLS + 0.2;
 

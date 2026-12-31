@@ -1,8 +1,12 @@
 {
-  "version": 201,
+  "version": 202,
   "buildDate": "2026-12-31",
-  "timestamp": 1798754376724,
+  "timestamp": 1798757753885,
   "news": [
+    {
+      "version": 202,
+      "text": "Block Fall: the waiting shapes look at the dot that shows which way they are turned"
+    },
     {
       "version": 201,
       "text": "Play in the town with one thumb: walk from anywhere, slide from Jump to steer"
@@ -38,10 +42,6 @@
     {
       "version": 193,
       "text": "Astro Salon: lessons from zero, your own chart, and a horoscope from the real sky"
-    },
-    {
-      "version": 192,
-      "text": "Drop & Merge: balls on a slope now roll down"
     }
   ]
 }

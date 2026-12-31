@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { COLS, ROWS, SHAPES, GOOD, newBoard, at, turned, widthOf, heightOf, free, spots, fitsSomewhere, nearest, rate, bestSpot, offer, place, fullRows, without, settleBlocks, canRise, risen, join, goesWith, toneOf } from '../games/block-fall/rules.js';
-import { createGame } from '../games/block-fall/gameplay.js';
+import { createGame, DOT } from '../games/block-fall/gameplay.js';
 import { faces, faceAt } from '../games/block-fall/faces.js';
 import { paletteFor } from '../shared/puzzle/palette.js';
 import { createEffects } from '../shared/puzzle/effects.js';
@@ -194,4 +194,22 @@ test('every piece has one face, on one of its blocks', () => {
   const g = start(), ids = new Set(g.board.filter(Boolean).map(b => b.id));
   assert.equal(faces(g).length, ids.size + 3);
   assert.ok(faces(g).filter(f => f.slot === undefined).every(f => f.mood === 'asleep'), 'the gray ones sleep');
+});
+
+test('the waiting shapes look at the dot on their turntable, and follow it as it turns', () => {
+  const g = createGame(createEffects());
+  g.load(empty([{ shape: 4, turns: 0 }, { shape: 7, turns: 1 }, { shape: 2, turns: 3 }]), {});
+  for (let i = 0; i < 120; i++) g.update(1 / 60);
+  const check = () => [0, 1, 2].forEach(n => {
+    const f = faces(g).find(o => o.slot === n), { x, y, turn } = g.dial(n);
+    const dot = [x + Math.sin(turn) * DOT.far - f.x, y - Math.cos(turn) * DOT.far - f.y];
+    const seen = [f.look[0] * Math.cos(f.turn) - f.look[1] * Math.sin(f.turn), f.look[0] * Math.sin(f.turn) + f.look[1] * Math.cos(f.turn)];
+    const same = (dot[0] * seen[0] + dot[1] * seen[1]) / Math.hypot(...dot) / Math.hypot(...seen);
+    assert.ok(same > 0.999, `shape ${n} looks elsewhere`);
+  });
+  check();
+  for (let tap = 0; tap < 4; tap++) {
+    for (const n of [0, 1, 2]) { g.press(g.slot(n)); g.lift(g.slot(n)); }
+    for (let i = 0; i < 30; i++) { g.update(1 / 60); check(); }
+  }
 });
