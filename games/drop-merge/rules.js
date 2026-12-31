@@ -15,8 +15,9 @@ export const pickPiece = (random = Math.random) => Math.floor(random() * 3);
 
 // Now and then one with an effect comes instead: 'wild' joins with whatever it touches first,
 // 'heavy' sinks to the bottom and pops the small ones on its way, 'pop' clears the small ones around it.
+export const POP_REACH = 60;
 export const RARE = { wild: 25, heavy: 27, pop: 24 };
-const ODDS = 1 / 12, POP_REACH = 60, SMALL = 2;
+const ODDS = 1 / 12, SMALL = 2;
 export const isRare = kind => typeof kind === 'string' && Object.hasOwn(RARE, kind);
 export const sizeOf = kind => (isRare(kind) ? RARE[kind] : RADII[kind]);
 const joins = p => typeof p.level === 'number' && p.level < BIGGEST;
@@ -41,9 +42,12 @@ export function addPiece(jar, level, x, y, from) {
 }
 
 export function dropPiece(jar, level, x) {
-    const r = sizeOf(level);
+    const r = sizeOf(level), at = Math.max(r, Math.min(JAR.w - r, x));
+    // What the aim ringed is what it will pop, however the pile moves while it falls.
+    const marks = level === 'pop' || level === 'heavy' ? touched(jar, level, at) : null, stop = landing(jar, level, at).y;
     jar.drops++;
-    const p = addPiece(jar, level, Math.max(r, Math.min(JAR.w - r, x)), -r - 14);
+    const p = addPiece(jar, level, at, -r - 14);
+    if (marks) { p.marks = marks; p.stop = stop; }
     p.free = p.fell = true;                           // free until it touches something
     return p;
 }
@@ -65,10 +69,12 @@ export function landing(jar, level, x) {
 export function touched(jar, level, x) {
     const { y, on } = landing(jar, level, x);
     if (level === 'pop') return smallNear(jar, { x, y, r: sizeOf(level) }).filter(p => !p.free);
-    if (level === 'heavy') return jar.pieces.filter(p => !p.free && p.level <= SMALL && Math.abs(p.x - x) < p.r + sizeOf(level) - 4);
+    if (level === 'heavy') return jar.pieces.filter(p => !p.free && p.level <= SMALL && p.y < y + p.r && Math.abs(p.x - x) < p.r + sizeOf(level) - 4);
     if (!on) return [];
     return level === 'wild' ? (joins(on) ? [on] : []) : on.level === 'wild' || (on.level === level && level !== BIGGEST) ? [on] : [];
 }
+/** The ones a circle on its way down will pop, of those still there and still small. */
+export const marked = (jar, p) => (p.marks || []).filter(o => o.level <= SMALL && jar.pieces.includes(o));
 const smallNear = (jar, at) => jar.pieces.filter(p => p.level <= SMALL && Math.hypot(p.x - at.x, p.y - at.y) < p.r + at.r + POP_REACH);
 
 function grow(p) {
@@ -168,17 +174,24 @@ export function stepJar(jar) {
             if (!to) continue;
             gone.add(p); gone.add(to);
             born.push({ level: to.level + 1, x: to.x, y: to.y, r: to.r, wild: true });
-        } else if (p.level === 'pop') {
+            continue;
+        }
+        if (p.level === 'pop') {
             if (p.free && !down && !near.length) continue;
-            const hit = smallNear(jar, p).filter(o => !gone.has(o));
+            const hit = (p.marks ? marked(jar, p) : smallNear(jar, p)).filter(o => !gone.has(o));
             gone.add(p);
             hit.forEach(o => gone.add(o));
             events.push({ type: 'pop', x: p.x, y: p.y, hit: hit.map(o => ({ x: o.x, y: o.y, level: o.level })) });
-        } else if (near.some(o => o.level <= SMALL)) {
-            const hit = near.filter(o => o.level <= SMALL);
+            continue;
+        }
+        // The heavy one: it pops each as it gets there, and the last ones when it stops.
+        const end = down || p.y > p.stop - 3 || p.age > 4;
+        const hit = p.marks ? marked(jar, p).filter(o => !gone.has(o) && (end || near.includes(o) || o.y < p.y)) : near.filter(o => o.level <= SMALL);
+        if (hit.length) {
             hit.forEach(o => gone.add(o));
             events.push({ type: 'pop', x: p.x, y: p.y, hit: hit.map(o => ({ x: o.x, y: o.y, level: o.level })) });
-        } else if (down || p.age > 4) {
+        }
+        if (end) {
             gone.add(p);
             events.push({ type: 'thump', x: p.x, y: p.y });
         }
