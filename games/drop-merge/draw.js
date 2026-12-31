@@ -1,4 +1,4 @@
-import { JAR, BIGGEST, isRare, lowest, pegOf } from './rules.js';
+import { JAR, BIGGEST, isRare, lowest, partsOf } from './rules.js';
 import { HEADROOM } from './gameplay.js';
 import { drawGoal } from '../../shared/puzzle/bar.js';
 import { colorOf } from '../../shared/puzzle/palette.js';
@@ -142,13 +142,25 @@ export function draw(ctx, g, palette, size) {
     ctx.lineTo(JAR.w + 5, -5);
     ctx.fill();
     ctx.stroke();
-    const peg = pegOf(g.jar);
-    if (peg) {
-        ctx.fillStyle = palette.wall;
+    const { circles, bars } = partsOf(g.jar);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(-5, 0, JAR.w + 10, JAR.h);                 // the half of a bump that is in the wall stays there
+    ctx.clip();
+    ctx.fillStyle = palette.wall;
+    for (const c of circles) {
         ctx.beginPath();
-        ctx.arc(peg.x, peg.y, peg.r, 0, 7);
+        ctx.arc(c.x, c.y, c.r, 0, 7);
         ctx.fill();
     }
+    for (const b of bars) {
+        ctx.lineWidth = b.r * 2;
+        ctx.beginPath();
+        ctx.moveTo(b.x0, b.y0);
+        ctx.lineTo(b.x1, b.y1);
+        ctx.stroke();
+    }
+    ctx.restore();
 
     if (!g.leaving.length) {
         const { x, y, r } = g.inHand();

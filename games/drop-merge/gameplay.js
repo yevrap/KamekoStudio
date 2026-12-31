@@ -192,7 +192,7 @@ export function createGame(fx) {
         g.total = Math.max(saved?.total || 0, records?.dropMerge_made || 0);
         const level = n => Number.isInteger(n) && n >= 0 && n <= BIGGEST || isRare(n);
         for (const [n, x, y] of saved?.pieces || []) if (level(n) && Number.isFinite(x + y)) addPiece(g.jar, n, x, y).age = 2;
-        if (saved && level(saved.held) && saved.queue?.length === 2 && saved.queue.every(level)) { g.held = saved.held; g.queue = saved.queue; g.jar.drops = saved.drops || 0; }
+        if (saved && level(saved.held) && saved.queue?.length === 2 && saved.queue.every(level)) { g.held = saved.held; g.queue = saved.queue; g.jar.drops = saved.drops || 0; g.jar.sway = (g.jar.landed = g.jar.drops) % 2; }
         g.told = { ...saved?.told };
         g.startGoal(saved?.goal);
         // Levels begun before circles in the jar counted: if they are all there, the next drop finishes it.
@@ -201,7 +201,7 @@ export function createGame(fx) {
     g.save = () => ({ pieces: g.jar.pieces.map(p => [p.level, Math.round(p.x), Math.round(p.y)]), held: g.held, queue: g.queue, drops: g.jar.drops, told: g.told, total: g.total, goal: g.savedGoal() });
     g.records = () => ({ dropMerge_made: g.total });
     g.restart = () => { if (g.jar.pieces.length) { empty(); g.onChange(); } };
-    g.status = () => `◯ ${g.total}`;
+    g.status = () => '';
     g.next = () => '';
     g.goNext = () => {};
     g.hint = () => (isRare(g.held) && (g.told[g.held] || 0) < TELL ? SAYS[g.held] : !g.total && !g.doneIn(g.week) && g.jar.drops < 4 ? 'Tap to drop. Two of the same join into a bigger one.' : g.goalText());

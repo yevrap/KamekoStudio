@@ -1,7 +1,7 @@
 // Drop & Merge (games/drop-merge): joining, the biggest piece, a full jar, and saving.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { JAR, RADII, BIGGEST, newJar, addPiece, stepJar, pickPiece, pickNext, jarFor, lowest, dropPiece, touched, isRare, PEG } from '../games/drop-merge/rules.js';
+import { JAR, RADII, BIGGEST, newJar, addPiece, stepJar, pickPiece, pickNext, jarFor, lowest, dropPiece, touched, isRare, SHAPES as OTHERS, partsOf, landing } from '../games/drop-merge/rules.js';
 import { createGame } from '../games/drop-merge/gameplay.js';
 import { createEffects } from '../shared/puzzle/effects.js';
 
@@ -175,12 +175,13 @@ test('nothing moves in a game nobody touches', () => {
   assert.ok(g.busy());
 });
 
-const SHAPES = ['plain', 'bowl', 'peg', 'slope'];
-test('every week has all four jars, and starts with the straight one', () => {
-  for (let week = 0; week < 9; week++) {
-    const jars = [0, 1, 2, 3, 4, 5, 6].map(n => jarFor(week, n));
-    assert.deepEqual([jars[0], jars[4]], ['plain', 'plain']);
+const SHAPES = ['plain', ...OTHERS];
+test('a week starts with the straight jar and has all the others before one comes back', () => {
+  for (let week = 0; week < 20; week++) {
+    const jars = Array.from({ length: 10 }, (_, n) => jarFor(week, n));
+    assert.equal(jars[0], 'plain');
     assert.deepEqual(new Set(jars), new Set(SHAPES));
+    assert.notEqual(jarFor(week, 1), jarFor(week + 1, 1));
   }
 });
 
@@ -204,9 +205,9 @@ test('a sloping floor rolls a circle down, and the peg turns it aside', () => {
   dropPiece(slope, 1, 60);
   step(slope, 5);
   assert.ok(slope.pieces[0].x > JAR.w - RADII[1] - 3);
-  dropPiece(peg, 1, PEG.x);
+  dropPiece(peg, 1, 180);
   step(peg, 3);
-  assert.ok(Math.abs(peg.pieces[0].x - PEG.x) > PEG.r);
+  assert.ok(Math.abs(peg.pieces[0].x - 180) > 16);
   assert.ok(peg.pieces[0].y > JAR.h - RADII[1] - 2);
 });
 
@@ -321,5 +322,47 @@ test('after a drop nothing in the preview jumps: not the outline, the next one o
       last = now;
     }
     assert.deepEqual([last.to.ready, last.hand.x, last.hand.r], [1, x, RADII[1]]);
+  }
+});
+
+test('the aim shows where a circle first touches, whatever stands in the jar', () => {
+  for (const shape of SHAPES) for (const sway of [0, 1]) for (let level = 0; level < 3; level++) for (let x = RADII[level]; x <= JAR.w - RADII[level]; x += 7) {
+    const jar = newJar({ shape, want: shape, sway, landed: sway });
+    const { y } = landing(jar, level, x), p = dropPiece(jar, level, x);
+    let last = p.y;
+    for (let i = 0; i < 200 && p.free; i++) { last = p.y; stepJar(jar); }
+    // It falls up to 18 in one step, so it touched between the last two.
+    assert.ok(y > last - 2 && y < last + 20, `${shape} at ${x}: aimed at ${y}, touched after ${last}`);
+  }
+});
+
+test('a rocking floor and a wheel move once for each circle that lands, and rest in between', () => {
+  for (const shape of ['rocker', 'wheel']) {
+    const jar = newJar({ shape, want: shape }), look = () => JSON.stringify([partsOf(jar), lowest(jar, 0), lowest(jar, JAR.w)]);
+    const first = look();
+    step(jar, 2);
+    assert.equal(look(), first, 'nothing moves before a drop');
+    const p = dropPiece(jar, 0, 330);
+    while (p.free) { assert.equal(look(), first, 'nothing moves while it falls'); stepJar(jar); }
+    step(jar, 2);
+    const second = look();
+    assert.notEqual(second, first);
+    step(jar, 6);
+    assert.equal(look(), second);
+    assert.ok(jar.still > 1, 'an idle game has nothing to draw');
+    dropPiece(jar, 1, 40);
+    step(jar, 3);
+    assert.equal(look(), first);
+  }
+});
+
+test('no circle gets stuck above the floor of an empty jar', () => {
+  for (const shape of SHAPES) for (let level = 0; level < BIGGEST; level++) for (let x = RADII[level]; x <= JAR.w - RADII[level]; x += 11) {
+    // The cross can hold a small one until it turns.
+    if (shape === 'wheel' && Math.abs(x - 180) < 100) continue;
+    const jar = newJar({ shape, want: shape });
+    const p = addPiece(jar, level, x, -RADII[level]);
+    step(jar, 6);
+    assert.ok(p.y > 300, `${shape}: a circle of size ${level} from ${x} stopped at ${p.y}`);
   }
 });

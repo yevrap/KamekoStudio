@@ -31,14 +31,15 @@ The pieces are flat circles, told apart by size, color and one mark, on a plain 
 
 - Drag to aim and let go to drop, or just tap. On a computer, click, or use the arrow keys and space.
 - **The aim shows what will happen.** Dots in your circle's color run down to a faint copy of it where it will first touch, and a ring marks what it would join.
-- **Every level has its jar:** straight, round at the bottom, with a peg near the top, or with a sloping floor. It changes shape under the pile, which rolls along.
+- **Every level has its jar:** ten in all, and a week shows every other one before any comes back. Straight, round at the bottom, a sloping floor, a hill, a peg, a peg with two bumps, a narrow waist, a ramp, a floor that rocks, and a wheel that turns. The jar changes shape under the pile, which rolls along (`games/drop-merge/jar.js`).
 - **Three rare circles,** about one drop in twelve: one with every color joins with whatever it touches first, one with arrows sinks to the bottom and pops small ones on its way, and a spiky one pops the small ones around it. "Small" is the three sizes you are given. The aim rings exactly the ones that would pop.
-- **The biggest one helps its neighbors.** Everything it touches grows one size, which often makes new pairs, and then it leaves the jar for the counter at the top.
+- **The biggest one helps its neighbors.** Everything it touches grows one size, which often makes new pairs, and then it leaves the jar.
 - **A full jar is not a loss:** everything floats out and a new jar starts.
 
 ## Decisions and why
 
 - **After a drop, nothing jumps** (2026-12-31). Yevster: "it feels glitchy when you drop a ball and the preview for the next one comes up". The next circle popped up on top of the falling one, and the outline snapped from the falling circle to the pile and back. Now the next one slides over from the queue, the aim fades back in once the dropped one is out of the way, and the outline ignores a circle until it has touched something and glides when the pile moves.
+- **More jars, two that move, and no counter** (2026-12-31). Yevster, asked if the "◯ 16" at the top was useful: "No that's not useful. I'd also want more shapes or things going on with the container to make the game more interesting". The counter is gone from the screen; the number is still saved, for medals. Which jars and what moves are Claude's choices. The rocking floor and the wheel move once after each circle lands and never in between, so the aim is right, nothing hurries you, and an idle game stands still. Every gap is wider than the big circles: in simulation, pegs with narrow gaps beside them held a big one above an empty jar.
 - **Everything rolls downhill** (2026-12-31). Yevster, of a circle resting halfway down the sloping jar: "Why is the left ball not falling? I thought this was somewhat a gravity game". A brake for slow circles, from when every floor was flat, held it there. The brake is gone, and piles still come to rest.
 - **The aim line moves** (2026-12-30). Yevster: "there is a line that previews where the ball will drop. But it being static feels somewhat boring. What can we do to make this game more fun and interesting". It stops four seconds after you last did something, so an open game still draws nothing.
 - **Different jars and circles with effects** (2026-12-30). From three ideas Yevster picked: "Yeah I like the different jars idea. Maybe balls that not only drop but have some effects". Which jars, which effects and how often are Claude's choices. In simulation the first heavy circle, which shook the pile, made jars fill about four times as fast by burying small ones, so it digs instead; and a peg in the middle jammed the jar, so it hangs near the top. Rare circles never pop a big one, so nothing you built up is lost.
@@ -55,7 +56,7 @@ The pieces are flat circles, told apart by size, color and one mark, on a plain 
 ## In the arcade
 
 - **Season goals:** join 150 pairs, make a chain of 5, or make the biggest piece twice. The home page shows how many of the biggest you have made.
-- **A full jar only empties the jar.** The count of biggest pieces stays, also after Restart.
+- **A full jar only empties the jar.** Biggest pieces made still count for medals, also after Restart.
 - **In VR** the board hangs within reach in a quiet dark place, on the same save. Your hand aims the piece over the rim; letting go of the trigger or pinch drops it. It works right at the board or by pointing from your lap, with controllers or bare hands. Open it from its cabinet in the town, or with Play in VR on its page in a headset's browser. Tested only in Meta's emulator so far.
 - The three share their page, colors and effects (`shared/puzzle/`). The rules and the play itself know nothing about the page, so the tests play whole games and VR can run the same ones.
 

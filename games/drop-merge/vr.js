@@ -1,7 +1,7 @@
 // Drop & Merge's jar in VR, with round pieces. shared/3d/puzzle-room.js puts it in front of you
 // and passes on your hands. Places are in the jar's own units, as in gameplay.js.
 import * as THREE from '../../shared/vendor/three-r185/three.module.min.js';
-import { JAR, BIGGEST, lowest, pegOf } from './rules.js';
+import { JAR, BIGGEST, lowest, partsOf } from './rules.js';
 import { HEADROOM } from './gameplay.js';
 import { PROGRESS, pulse, toneOf } from './draw.js';
 import { colorOf } from '../../shared/puzzle/palette.js';
@@ -30,8 +30,11 @@ export function build(group, palette) {
     const arrows = many(new THREE.ConeGeometry(0.4, 0.36, 3).rotateX(Math.PI).scale(1, 1, 0.3), 12, { flat: true });
     const spikes = many(new THREE.ConeGeometry(0.2, 0.42, 8), 80);
     const box = new THREE.BoxGeometry(1, 1, 1);
-    const jar = many(box, 3), floor = many(box, STEPS), peg = many(new THREE.CylinderGeometry(1, 1, DEEP * 2, 40).rotateX(Math.PI / 2), 1), panes = many(box, 2, { flat: true, opacity: 0.55 });
-    const moving = [balls, dots, rings, beads, arrows, spikes, floor, peg, ...signs];
+    const jar = many(box, 3), floor = many(box, STEPS), bars = many(box, 2), panes = many(box, 2, { flat: true, opacity: 0.55 });
+    // Posts and the round ends of bars, and bumps that come out of a wall.
+    const posts = many(new THREE.CylinderGeometry(1, 1, DEEP * 2, 40).rotateX(Math.PI / 2), 4);
+    const bumps = many(new THREE.CylinderGeometry(1, 1, DEEP * 2, 24, 1, false, 0, Math.PI).rotateX(Math.PI / 2), 2);
+    const moving = [balls, dots, rings, beads, arrows, spikes, floor, bars, posts, bumps, ...signs];
     const all = [...moving, jar, panes];
     group.add(...all.map(m => m.mesh));
     const bar = buildBar(solids, group, palette, PROGRESS);
@@ -63,8 +66,17 @@ export function build(group, palette) {
             const wide = JAR.w / STEPS, x = i * wide, a = lowest(g.jar, x), b = lowest(g.jar, x + wide), turn = Math.atan2(b - a, wide);
             floor.add({ x: x + wide / 2, y: (a + b) / 2 + WALL / 2 / Math.cos(turn), wide: Math.hypot(wide, b - a) + 1, tall: WALL, deep: DEEP * 2, turn, tone: palette.wall });
         }
-        const post = pegOf(g.jar);
-        if (post) peg.add({ ...post, z: 0, k: post.r, deep: 1, tone: palette.wall });
+        const parts = partsOf(g.jar), tone = palette.wall, post = (x, y, r) => posts.add({ x, y, z: 0, k: r, deep: 1, tone });
+        for (const c of parts.circles) {
+            if (c.x > 0 && c.x < JAR.w) post(c.x, c.y, c.r);
+            else bumps.add({ x: c.x, y: c.y, z: 0, k: c.r, deep: 1, turn: c.x ? Math.PI : 0, tone });
+        }
+        for (const b of parts.bars) {
+            const dx = b.x1 - b.x0, dy = b.y1 - b.y0;
+            bars.add({ x: b.x0 + dx / 2, y: b.y0 + dy / 2, wide: Math.hypot(dx, dy), tall: b.r * 2, deep: DEEP * 2 - 1, turn: Math.atan2(dy, dx), tone });
+            post(b.x0, b.y0, b.r);
+            post(b.x1, b.y1, b.r);
+        }
         bar(g.progress());
         if (!g.leaving.length) {
             const { x, y, r } = g.inHand();
