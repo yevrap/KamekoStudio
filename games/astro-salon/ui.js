@@ -6,12 +6,13 @@
 
 import {
     SIGNS, ELEMENT_COLOR, PLANETS, SEASONS, SEASON_HINTS, HAPPY, HOROSCOPE, FORTUNES, ELEMENTS,
-    HOUSES, CHART_GUESTS, YEAR_THEME, dailyReadIndices, todayYMD,
+    HOUSES, CHART_GUESTS,
     nameOf, fmtShort, fmtFull, rangeShort,
 } from './constants.js';
 import { t, getLang, setLang as i18nSetLang } from './i18n.js';
-import { G, TOTAL_GUESTS, getMySign, setMySign, clearMySign, getBestStars } from './state.js';
+import { G, TOTAL_GUESTS, getBestStars } from './state.js';
 import { chipLabel, ruleText, hintText } from './content.js';
+import { lessonLine } from './school.js';
 import { glyph, glyphPath, guest, icon, iconInner, planetIcon, dress } from './art.js';
 
 export const $ = id => document.getElementById(id);
@@ -285,58 +286,6 @@ export function renderEnd() {
     $('ov-end').classList.add('show');
 }
 
-/* ---------------- daily horoscope ---------------- */
-
-export function renderDaily() {
-    const lang = getLang();
-    $('daily-title').textContent = t('dailyTitle');
-    $('btn-daily-close').textContent = t('dailyClose');
-    const body = $('daily-body');
-    const changeBtn = $('btn-daily-change');
-    changeBtn.textContent = t('dailyChange');
-
-    const mySign = getMySign();
-    if (mySign === null) {
-        changeBtn.style.display = 'none';
-        body.innerHTML = `<p>${t('dailyPick')}</p><div class="sign-grid">` + SIGNS.map(s =>
-            `<button class="chip" data-sign="${s.id}">${guest(s.id)}<span>${nameOf(s, lang)}<small>${rangeShort(lang, s)}</small></span></button>`
-        ).join('') + '</div>';
-        body.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
-            setMySign(+b.dataset.sign);
-            renderDaily();
-        }));
-        return;
-    }
-
-    changeBtn.style.display = '';
-    const s = SIGNS[mySign];
-    const now = new Date();
-    const d = dailyReadIndices(todayYMD(), mySign);
-    const H = HOROSCOPE[lang];
-    const theme = H.themes[d.themeIdx];
-    const advice = H.advice[d.adviceIdx];
-    const sod = SIGNS[d.sodId];
-    const pair = ELEMENTS[s.el].pair;
-    const elLine = lang === 'en'
-        ? `Your element is <span class="${ELEMENTS[s.el].cls}">${ELEMENTS[s.el].label.en}</span> — today pairs well with <span class="${ELEMENTS[pair].cls}">${ELEMENTS[pair].label.en}</span> company (${ELEMENTS[pair].signs}).`
-        : `Ваша стихия — <span class="${ELEMENTS[s.el].cls}">${ELEMENTS[s.el].label.ru}</span>. Сегодня легко в компании <span class="${ELEMENTS[pair].cls}">${ELEMENTS[pair].gen}</span> (${ELEMENTS[pair].signs}).`;
-    body.innerHTML = dress(`
-        ${guest(s.id)}
-        <div class="daily-head">${nameOf(s, lang)}</div>
-        <div class="daily-date">${fmtFull(lang, now.getMonth() + 1, now.getDate())}</div>
-        <div class="daily-year">${YEAR_THEME.title[lang]}<br><small>${YEAR_THEME.line[lang]}</small></div>
-        <div class="daily-read">
-            <p>${theme}</p>
-            <p>${elLine}</p>
-            <p><b>${t('dailyDo')}:</b> ${advice}</p>
-            <p><b>${t('dailySignOfDay')}:</b> <span style="color:${ELEMENT_COLOR[sod.el]}">${sod.sym}</span> ${nameOf(sod, lang)}</p>
-        </div>`);
-}
-export function changeDailySign() {
-    clearMySign();
-    renderDaily();
-}
-
 /* ---------------- static UI + learn overlay ---------------- */
 
 export function buildLearnTable() {
@@ -356,16 +305,17 @@ export function renderStatic() {
     if (!G) $('app-title').textContent = t('title');
     $('start-title').textContent = t('title');
     put('start-p1', t('startP1'));
-    put('start-p2', t('startP2'));
     const playing = !!G && !G.done;
     $('btn-resume').textContent = t('keepGoing');
     $('btn-resume').hidden = !playing;
-    $('btn-start').textContent = t('startBtn');
-    $('btn-start').classList.toggle('main', !playing);
+    $('btn-lessons').innerHTML = `<span>${t('lessonsBtn')}<small>${lessonLine()}</small></span>`;
+    $('btn-lessons').classList.toggle('main', !playing);
+    for (const [id, pic, label] of [['btn-start-daily', 'sparkle', 'dailyTile'], ['btn-chart', 'sunrise', 'myChart'], ['btn-match', 'yes', 'matchTile']]) {
+        $(id).innerHTML = `${icon(pic)}<span>${t(label)}</span>`;
+    }
     const row = (id, pic, label, sub) => { $(id).innerHTML = `${icon(pic)}<span>${label}<small>${sub}</small></span>`; };
-    row('btn-start-chart', 'sunrise', t('chartBtn'), t('chartSub'));
-    row('btn-start-daily', 'sparkle', t('dailyBtn'), t('dailySub'));
-    row('btn-start-learn', 'book', t('learnBtn'), t('learnSub'));
+    row('btn-start', 'crystal', t('startBtn'), t('startSub'));
+    row('btn-start-chart', 'book', t('chartBtn'), t('chartSub'));
     document.querySelectorAll('.lang button').forEach(b => {
         b.classList.toggle('on', b.dataset.lang === lang);
         b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
@@ -394,7 +344,6 @@ export function applyLanguage(l) {
     renderStatic();
     buildWheel();
     buildLearnTable();
-    if ($('ov-daily').classList.contains('show')) renderDaily();
     if (G && G.done) renderEnd();
     else if (G) renderCard();
     else hubCrystal();

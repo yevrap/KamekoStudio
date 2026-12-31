@@ -1,6 +1,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// CONSTANTS — static data + pure helpers, DOM-free, no imports
+// CONSTANTS — static data + pure helpers, DOM-free
 // ═══════════════════════════════════════════════════════════════════════════
+
+import { SKIP } from './readings.js';
 
 export const MONTHS_S = {
     en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
@@ -119,13 +121,13 @@ export const SEASONS = [
 
 export const FORTUNES = {
     en: ['Tomorrow, a small cup of something warm changes everything.',
-         'Mercury is not in retrograde. Whatever happens next is on you.',
+         'The teapot knows. The teapot isn’t telling.',
          'A stranger will compliment your judgment. Believe them.',
          'The stars suggest a nap. The stars are wise.',
          'An old song will find you tomorrow and stay all day.',
          'Something you lost is about to turn up in an obvious place.'],
     ru: ['Завтра маленькая чашка чего-то тёплого всё изменит.',
-         'Меркурий не в ретрограде. Что бы ни случилось дальше — это уже вы сами.',
+         'Чайник всё знает. Но чайник не скажет.',
          'Незнакомец похвалит ваше чутьё. Поверьте ему.',
          'Звёзды советуют вздремнуть. Звёзды мудры.',
          'Старая песня найдёт вас завтра и останется на весь день.',
@@ -192,20 +194,6 @@ export const HOUSES = [
       q: { en: '“My dreams have been loud lately. Which sign keeps what they hide?”',
            ru: '«Сны в последнее время громкие. Какой знак хранит то, что они прячут?»' } },
 ];
-
-// The year of horoscopes: one named arc colors every daily read. The whole
-// year is effectively prewritten — reads are composed deterministically from
-// (date, sign, YEAR_THEME.version), so bumping the version at an update
-// refreshes all 365 × 12 reads at once without shipping literal entries.
-export const YEAR_THEME = {
-    version: 1,
-    year: 2026,
-    title: { en: 'The Year of Quiet Momentum', ru: 'Год тихого разгона' },
-    line: {
-        en: 'Whatever you tend quietly this year keeps gathering speed.',
-        ru: 'Всё, что вы тихо растите в этом году, понемногу набирает ход.',
-    },
-};
 
 // daily horoscope phrase tables — composed deterministically from the date + sign
 export const HOROSCOPE = {
@@ -374,21 +362,19 @@ export function mulberry32(a) {
 export const GENERIC_SIGN = 12;
 
 // today as a yyyymmdd integer, the seed's date component
-export function todayYMD() {
-    const now = new Date();
+export function todayYMD(now = new Date()) {
     return now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
 }
 
-// One deterministic index bundle per (day, sign, year-theme version). The
-// daily panel and the end-screen fortune both draw from it, so the two
-// surfaces always agree; en/ru pools are length-matched, so the indices are
-// language-independent.
+// One deterministic index bundle per (day, sign). The horoscope and the end-screen
+// fortune both draw from it, so the two always agree; en/ru pools are length-matched,
+// so the indices are language-independent.
 export function dailyReadIndices(ymd, signId) {
-    const rng = mulberry32(ymd * 31 + signId * 7 + YEAR_THEME.version * 1009);
+    const rng = mulberry32(ymd * 31 + signId * 7 + 2018);
     return {
         themeIdx: Math.floor(rng() * HOROSCOPE.en.themes.length),
         adviceIdx: Math.floor(rng() * HOROSCOPE.en.advice.length),
-        sodId: Math.floor(rng() * 12),
+        skipIdx: Math.floor(rng() * SKIP.en.length),
         fortuneIdx: Math.floor(rng() * FORTUNES.en.length),
     };
 }

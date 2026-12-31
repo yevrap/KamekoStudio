@@ -1,8 +1,12 @@
 {
-  "version": 191,
+  "version": 192,
   "buildDate": "2026-12-31",
-  "timestamp": 1798740847773,
+  "timestamp": 1798742882333,
   "news": [
+    {
+      "version": 192,
+      "text": "Astro Salon: lessons from zero, your own chart, and a horoscope from the real sky"
+    },
     {
       "version": 191,
       "text": "Choose where the arcade opens: in the town or with the games"
@@ -38,10 +42,6 @@
     {
       "version": 183,
       "text": "Typing your name no longer zooms the page"
-    },
-    {
-      "version": 182,
-      "text": "Special weather for the town: snow, a rainbow or falling stars, in the Workshop"
     }
   ]
 }

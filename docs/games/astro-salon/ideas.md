@@ -3,6 +3,13 @@
 
 ## Inbox (untriaged)
 
+From p2-67 (2026-12-31), left out to keep it simple:
+
+- [ ] Practice that mixes questions from all finished lessons, the oldest and most missed first.
+- [ ] Tap a planet on your own chart's wheel to read about it.
+- [ ] A chart room that uses real charts, for players who know astrology: a good base for p2-35.
+- [ ] Two whole charts compared, not just two signs. Needs the other person's birthday, so think about privacy first.
+
 - [ ] **Send horoscope via URL** — share a link to the arcade + daily horoscope for a given sign, so someone can open straight to "here's your reading" without playing a session first. Not yet triaged into a roadmap row.
 - [ ] Circle free play for lookup 
 

@@ -2,11 +2,15 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-    SIGNS, ELEMENTS, MODS, PLANETS, HAPPY, FORTUNES, HOROSCOPE, YEAR_THEME,
+    SIGNS, ELEMENTS, MODS, PLANETS, HAPPY, FORTUNES, HOROSCOPE,
     HOUSES, CHART_GUESTS, HOUSES_PER_GUEST, BIRTH_HOURS, GENERIC_SIGN,
     oppOf, compatible, daysInRange, birthdayFor, mulberry32, DAYS_IN_MONTH,
     risingFor, houseSignId, dailyReadIndices,
 } from '../games/astro-salon/constants.js';
+import * as sky from '../games/astro-salon/sky.js';
+import { CITIES, cityNamed } from '../games/astro-salon/cities.js';
+import { LESSONS, nextLesson } from '../games/astro-salon/lessons.js';
+import { TRAITS, IN_SIGN, ROLES, MEANINGS, MOON_DAY, JUPITER_YEAR, SKIP, ASPECTS, stepsApart } from '../games/astro-salon/readings.js';
 import { STR } from '../games/astro-salon/i18n.js';
 import { computeScore, buildChartGuests } from '../games/astro-salon/gameplay.js';
 import { chipLabel, ruleText, hintText } from '../games/astro-salon/content.js';
@@ -181,15 +185,6 @@ describe('astro-salon constants — parallel content arrays', () => {
             }
         }
     });
-
-    test('YEAR_THEME is versioned and localized', () => {
-        assert.ok(Number.isInteger(YEAR_THEME.version) && YEAR_THEME.version >= 1);
-        assert.equal(YEAR_THEME.year, 2026);
-        for (const lang of ['en', 'ru']) {
-            assert.ok(YEAR_THEME.title[lang].length > 0);
-            assert.ok(YEAR_THEME.line[lang].length > 0);
-        }
-    });
 });
 
 describe('astro-salon p2-33 — deterministic daily read', () => {
@@ -205,7 +200,7 @@ describe('astro-salon p2-33 — deterministic daily read', () => {
                 const d = dailyReadIndices(ymd, sign);
                 assert.ok(d.themeIdx >= 0 && d.themeIdx < HOROSCOPE.en.themes.length);
                 assert.ok(d.adviceIdx >= 0 && d.adviceIdx < HOROSCOPE.en.advice.length);
-                assert.ok(d.sodId >= 0 && d.sodId < 12);
+                assert.ok(d.skipIdx >= 0 && d.skipIdx < SKIP.en.length);
                 assert.ok(d.fortuneIdx >= 0 && d.fortuneIdx < FORTUNES.en.length);
             }
         }
@@ -215,7 +210,7 @@ describe('astro-salon p2-33 — deterministic daily read', () => {
         const reads = new Set();
         for (let day = 1; day <= 10; day++) {
             const d = dailyReadIndices(20260700 + day, 3);
-            reads.add(`${d.themeIdx}-${d.adviceIdx}-${d.sodId}`);
+            reads.add(`${d.themeIdx}-${d.adviceIdx}-${d.skipIdx}`);
         }
         assert.ok(reads.size >= 8, `only ${reads.size}/10 distinct reads across 10 days`);
     });
@@ -308,5 +303,88 @@ describe('astro-salon content — text generation smoke tests', () => {
         assert.ok(hintText('rising', client, '').length > 0);
         assert.ok(hintText('house', client, '', 7).length > 0);
         assert.equal(hintText('element', client, ''), '');
+    });
+});
+
+describe('astro-salon p2-67 — the real sky', () => {
+    // Reference longitudes from astronomy-engine 2.1.19, of date, for 0:00 UTC
+    const KNOWN = {
+        '1935-02-10': [320.33, 45.56, 333.62, 340.11, 202.89, 232.09, 329.44, 28.01, 163.83, 114.44],
+        '1962-08-05': [132.1, 181.83, 138.98, 175.94, 78.5, 340.93, 307.75, 149.69, 220.76, 158.9],
+        '1990-07-15': [112.27, 16.27, 125.83, 83.81, 31.61, 112.44, 292, 276.98, 282.93, 225],
+        '2004-11-30': [248.12, 102.8, 266.72, 219.2, 222.56, 193.07, 116.91, 333.01, 312.98, 261.53],
+        '2027-01-01': [280.32, 204.61, 279.9, 233.49, 159.87, 146.44, 8.33, 62.3, 1.72, 304.35],
+    };
+    const apart = (a, b) => Math.min(sky.turn(a - b), sky.turn(b - a));
+
+    test('every body is within 0.25 degrees of the reference', () => {
+        for (const [day, places] of Object.entries(KNOWN)) {
+            sky.BODIES.forEach((b, i) => assert.ok(apart(sky.longitude(b, Date.parse(day)), places[i]) < 0.25, `${b} on ${day}`));
+        }
+    });
+
+    test('phases, retrogrades and sign changes fall on the right days', () => {
+        assert.equal(sky.phaseAt(sky.moonAge(Date.UTC(2024, 3, 8, 18))), 'new'); // a solar eclipse
+        assert.equal(sky.phaseAt(sky.moonAge(Date.UTC(2025, 2, 14, 7))), 'full'); // a lunar one
+        const back = ms => sky.isRetrograde('mercury', ms);
+        assert.equal(back(Date.UTC(2024, 7, 15)), true);
+        assert.equal(back(Date.UTC(2027, 0, 1)), false);
+        assert.equal(new Date(sky.nextChange(back, Date.UTC(2027, 0, 1), 130)).toISOString().slice(0, 10), '2027-02-09');
+    });
+
+    test('a clock reading follows the summer time of its place and year', () => {
+        assert.equal(sky.momentOf([1990, 7, 15], [14, 30], 'Europe/Moscow'), Date.UTC(1990, 6, 15, 10, 30));
+        assert.equal(sky.momentOf([2020, 1, 15], [8, 0], 'America/New_York'), Date.UTC(2020, 0, 15, 13, 0));
+    });
+
+    test('a chart: the Sun rises with its own sign at dawn, and no time means no rising sign', () => {
+        const chart = sky.chartOf({ date: '2020-03-25', time: '06:00' }, cityNamed('London'));
+        assert.equal(sky.signAt(chart.at.sun), 0);
+        assert.ok(apart(chart.rising, chart.at.sun) < 8, `rising ${chart.rising}`);
+        const noTime = sky.chartOf({ date: '1990-07-15', time: '' }, cityNamed('Moscow'));
+        assert.equal(noTime.rising, null);
+        assert.ok(noTime.moonSigns.length >= 1 && noTime.moonSigns.length <= 2);
+    });
+
+    test('every city has a real time zone and a name in both languages', () => {
+        assert.equal(new Set(CITIES.map(c => c.en)).size, CITIES.length);
+        for (const c of CITIES) {
+            assert.ok(c.ru && Math.abs(c.lat) < 66 && Math.abs(c.lon) <= 180, c.en);
+            assert.doesNotThrow(() => sky.momentOf([1980, 6, 1], [12, 0], c.tz), c.en);
+        }
+    });
+});
+
+describe('astro-salon p2-67 — readings and lessons', () => {
+    test('every reading has all twelve lines in both languages', () => {
+        const lists = [TRAITS, IN_SIGN, MOON_DAY, JUPITER_YEAR, ...Object.values(MEANINGS)];
+        for (const list of lists) for (const lang of ['en', 'ru']) assert.equal(new Set(list[lang]).size, 12);
+        assert.equal(SKIP.en.length, SKIP.ru.length);
+        for (const b of [...sky.BODIES, 'rising']) assert.ok(ROLES[b].en && ROLES[b].ru, b);
+    });
+
+    test('two signs: the steps match the aspect, either way round', () => {
+        assert.equal(ASPECTS.length, 7);
+        for (let a = 0; a < 12; a++) for (let b = 0; b < 12; b++) {
+            assert.equal(stepsApart(a, b), stepsApart(b, a));
+            assert.equal(ASPECTS[stepsApart(a, b)].angle === 120 || a === b, SIGNS[a].el === SIGNS[b].el);
+        }
+    });
+
+    test('every lesson has cards and five questions whose options all differ, in both languages', () => {
+        for (const lesson of LESSONS) {
+            assert.ok(lesson.cards.length >= 3 && lesson.name.en && lesson.name.ru);
+            for (let i = 0; i < 20; i++) {
+                const quiz = lesson.quiz();
+                assert.equal(quiz.length, 5, lesson.id);
+                for (const lang of ['en', 'ru']) for (const q of quiz) {
+                    const faces = q.options.map(o => typeof o === 'number' ? SIGNS[o].name[lang] : o[lang]);
+                    assert.ok(faces.every(Boolean) && new Set(faces).size === faces.length, `${lesson.id}: ${faces}`);
+                    assert.ok(q.q[lang] && q.why[lang] && !/undefined/.test(q.q[lang] + q.why[lang]), lesson.id);
+                }
+            }
+        }
+        assert.equal(nextLesson([]), LESSONS[0]);
+        assert.equal(nextLesson(LESSONS.map(l => l.id)), null);
     });
 });

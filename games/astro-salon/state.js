@@ -2,6 +2,8 @@
 // STATE — shared mutable game state + small persisted-value helpers.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { cityNamed } from './cities.js';
+
 const hasLS = typeof localStorage !== 'undefined';
 
 export const TOTAL_GUESTS = 5;
@@ -41,4 +43,27 @@ export function reportSessionStars(stars, mode = 'salon') {
     const best = Math.max(getBestStars(mode), stars);
     localStorage.setItem(BEST_KEY[mode], String(best));
     return best;
+}
+
+/* ---------------- lessons, and the player's own birthday ---------------- */
+
+const readJSON = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+
+export function getLessons() {
+    const done = hasLS ? readJSON('astroSalon_lessons') : null;
+    return Array.isArray(done) ? done : [];
+}
+export function lessonDone(id) {
+    if (hasLS && !getLessons().includes(id)) localStorage.setItem('astroSalon_lessons', JSON.stringify([...getLessons(), id]));
+}
+
+// { date: 'YYYY-MM-DD', time: 'HH:MM' or '', city: a name from cities.js }. Never leaves the device.
+export function getBirth() {
+    const b = hasLS ? readJSON('astroSalon_birth') : null;
+    return b && /^\d{4}-\d\d-\d\d$/.test(b.date) && cityNamed(b.city) ? b : null;
+}
+export function setBirth(birth) {
+    if (!hasLS) return;
+    if (birth) localStorage.setItem('astroSalon_birth', JSON.stringify(birth));
+    else localStorage.removeItem('astroSalon_birth');
 }

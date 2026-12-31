@@ -4,15 +4,19 @@
 
 import { SIGNS } from './constants.js';
 import { t, getLang } from './i18n.js';
-import { G, setPaused } from './state.js';
+import { G, setPaused, setMySign, clearMySign } from './state.js';
 import { isMuted, setMuted } from './sfx.js';
 import { newSession, onWheelTap, onChipTap, onContinue } from './gameplay.js';
 import {
-    $, renderStatic, buildWheel, buildLearnTable, hubCrystal, renderDaily, changeDailySign, applyLanguage,
+    $, renderStatic, buildWheel, buildLearnTable, hubCrystal, applyLanguage as setLanguage,
 } from './ui.js';
+import { renderLessons, renderLesson, startLesson, pickOption, lessonForward } from './school.js';
+import {
+    renderDaily, renderChart, editBirth, saveBirth, forgetBirth, openMatch, renderMatch, pickMatch, matchAgain, matchOther,
+} from './you.js';
 
 function startNewSession(mode = 'salon') {
-    localStorage.setItem('lastPlayed_astroSalon', String(Date.now()));
+    stamp();
     newSession(mode);
 }
 // ↻ and "open again" restart whichever room the player is in
@@ -51,16 +55,69 @@ const play = mode => () => { hide('ov-start'); hide('ov-end'); startNewSession(m
 const home = () => { hide('ov-end'); renderStatic(); show('ov-start'); };
 
 on('btn-resume', () => hide('ov-start'));
+const stamp = () => localStorage.setItem('lastPlayed_astroSalon', String(Date.now()));
+
+/* ---------------- lessons, the horoscope, my chart, two signs ---------------- */
+
+const isUp = id => $(id).classList.contains('show');
+const PAGES = { daily: renderDaily, chart: () => { editBirth(false); renderChart(); }, match: openMatch, lessons: renderLessons };
+const open = page => { PAGES[page](); $('ov-' + page).scrollTop = 0; show('ov-' + page); };
+// Going back to the start screen, whose lesson line may have moved on.
+const close = page => { hide('ov-' + page); renderStatic(); };
+const lesson = id => { stamp(); startLesson(id); $('ov-lesson').scrollTop = 0; show('ov-lesson'); };
+
+function applyLanguage(l) {
+    setLanguage(l);
+    if (isUp('ov-daily')) renderDaily();
+    if (isUp('ov-chart')) renderChart();
+    if (isUp('ov-match')) renderMatch();
+    if (isUp('ov-lessons')) renderLessons();
+    if (isUp('ov-lesson')) renderLesson();
+}
+
+on('btn-lessons', () => open('lessons'));
+on('btn-lessons-close', () => close('lessons'));
+on('lessons-list', e => { const b = e.target.closest('[data-lesson]'); if (b) lesson(b.dataset.lesson); });
+on('lesson-body', e => { const b = e.target.closest('[data-pick]'); if (b) pickOption(+b.dataset.pick); });
+on('btn-lesson-close', () => { hide('ov-lesson'); renderLessons(); });
+on('btn-lesson-next', e => {
+    const go = e.currentTarget.dataset.go;
+    if (go === 'next') { lessonForward(); $('ov-lesson').scrollTop = 0; return; }
+    if (!PAGES[go] && go !== 'salon') return lesson(go);
+    hide('ov-lesson');
+    renderLessons();
+    if (go === 'salon') { hide('ov-lessons'); play('salon')(); } else open(go);
+});
+
+on('btn-chart', () => open('chart'));
+on('btn-chart-close', () => close('chart'));
+on('btn-chart-main', e => {
+    if (e.currentTarget.dataset.go === 'daily') { hide('ov-chart'); return open('daily'); }
+    saveBirth();
+    $('ov-chart').scrollTop = 0;
+});
+on('btn-chart-edit', e => {
+    if (e.currentTarget.dataset.go === 'forget') forgetBirth(); else { editBirth(true); renderChart(); }
+    $('ov-chart').scrollTop = 0;
+});
+
+on('btn-match', () => open('match'));
+on('btn-match-close', () => close('match'));
+on('btn-match-again', matchAgain);
+on('btn-match-first', matchOther);
+on('match-body', e => { const b = e.target.closest('[data-sign]'); if (b) pickMatch(+b.dataset.sign); });
+
 on('btn-start', play('salon'));
 on('btn-start-chart', play('chart'));
 on('btn-again', () => play(currentMode())());
 on('btn-end-home', home);
 on('btn-leave', home);
-for (const id of ['btn-learn', 'btn-start-learn']) on(id, () => show('ov-learn'));
+on('btn-learn', () => show('ov-learn'));
 on('btn-learn-close', () => hide('ov-learn'));
-on('btn-start-daily', () => { renderDaily(); show('ov-daily'); });
-on('btn-daily-change', changeDailySign);
-on('btn-daily-close', () => hide('ov-daily'));
+on('btn-start-daily', () => open('daily'));
+on('btn-daily-change', () => { clearMySign(); renderDaily(); });
+on('btn-daily-close', () => close('daily'));
+on('daily-body', e => { const b = e.target.closest('[data-sign]'); if (b) { setMySign(+b.dataset.sign); renderDaily(); $('ov-daily').scrollTop = 0; } });
 on('btn-continue', onContinue);
 document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => applyLanguage(b.dataset.lang)));
 
@@ -98,13 +155,12 @@ window.addEventListener('settingsClosed', () => setPaused(false));
 
 function registerSettingsSection() {
     if (!window.KamekoSettings) return;
-    const isUp = id => $(id).classList.contains('show');
     window.KamekoSettings.registerGame({
         lang: getLang,
         playing: () => Boolean(G) && !isUp('ov-start') && !isUp('ov-end'),
         restart: () => play(currentMode())(),
         setup: home,
-        back: { steps: ['#btn-learn-close', '#btn-daily-close'] },
+        back: { steps: ['#btn-learn-close', '#btn-daily-close', '#btn-chart-close', '#btn-match-close', '#btn-lesson-close', '#btn-lessons-close'] },
         help: () => show('ov-learn'),
         helpLabel: () => t('learnBtn')
     });
