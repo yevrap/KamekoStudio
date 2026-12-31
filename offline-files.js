@@ -130,13 +130,13 @@ self.OFFLINE_FILES = {
   "games/line-up/vr.js": "fa1fb4237ba4ef6b",
   "games/materials-run/art.js": "6c5f5c92664721a6",
   "games/materials-run/constants.js": "a05f26a046d08e29",
-  "games/materials-run/gameplay.js": "1c189eb3689852c4",
+  "games/materials-run/gameplay.js": "58067d8819364569",
   "games/materials-run/how.js": "052f542035a4b17c",
-  "games/materials-run/index.html": "77968df19811b7b2",
-  "games/materials-run/main.js": "9bd6dc89b5e37839",
+  "games/materials-run/index.html": "dbd4595f6976726f",
+  "games/materials-run/main.js": "0cde992b7889bef2",
   "games/materials-run/sfx.js": "d10aea7b11efbd77",
-  "games/materials-run/state.js": "0f45c1236c9035cf",
-  "games/materials-run/style.css": "b374eb8efab01011",
+  "games/materials-run/state.js": "bc9b218a97987137",
+  "games/materials-run/style.css": "0177323eff0a41bb",
   "games/materials-run/trail.js": "c28e32ddc9e34fd4",
   "games/maze-warden/art.js": "7073fd51206c240f",
   "games/maze-warden/constants.js": "ca0afbda830e1e69",
@@ -296,5 +296,5 @@ self.OFFLINE_FILES = {
   "shared/vr/handheld.js": "a3ce3f76f7110ac3",
   "shared/vr/menu.js": "44eb6da8e8dce39f",
   "stats.html": "c818d3ada567535b",
-  "version.json": "0b43e423c2d0d4ad"
+  "version.json": "587cac4c011ae555"
 };

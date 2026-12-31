@@ -501,11 +501,12 @@ export function goToStartScreen() {
     if (dom.startScreenOverlay) dom.startScreenOverlay.style.display = 'flex';
     if (dom.topScoresOverlay) dom.topScoresOverlay.style.display = 'none';
     if (dom.boardOverlay) dom.boardOverlay.style.display = 'none';
+    if (dom.leaveOverlay) dom.leaveOverlay.style.display = 'none';
     state.gameState = 'menu';
-    state.paused = state.choosing = false;
+    state.paused = state.choosing = state.leaving = false;
     state.trail = null;
     closeExit();
-    document.body.classList.remove('trail');
+    document.body.classList.remove('trail', 'in-run');
     state.runId++;
     // Clean up game elements
     dom.gridElement?.querySelectorAll('.cell').forEach(cell => cell.remove());
@@ -642,7 +643,29 @@ export function showTopScores() {
 
 export function hideTopScores() {
     if (dom.topScoresOverlay) dom.topScoresOverlay.style.display = 'none';
-    state.paused = state.choosing;
+    unpause();
+}
+
+/** After a card closes: play goes on, unless another card is still up. */
+export function unpause() {
+    state.paused = state.choosing || state.leaving;
+}
+
+/** The X: the run waits while a card asks. After a crash the end card is on its way, with its own way out. */
+export function askToLeave() {
+    if (state.gameState !== 'playing') return;
+    state.leaving = state.paused = true;
+    dom.leaveNote.textContent = state.trail
+        ? `You’re on board ${state.trail.at + 1} of ${trails.BOARDS.length}. Next time you start from the first.`
+        : 'This run won’t count toward your best.';
+    dom.leaveOverlay.style.display = 'flex';
+    dom.keepPlayingButton.focus();
+}
+
+export function keepPlaying() {
+    dom.leaveOverlay.style.display = 'none';
+    state.leaving = false;
+    unpause();
 }
 
 /** Main game update loop */
@@ -879,9 +902,11 @@ export function gameLoop(timestamp) {
 export function startGame(mode) {
     state.currentGameMode = mode;
     state.trail = mode === 'trail' ? trails.newTrail(trails.readTrail(localStorage.getItem(TRAIL_KEY))) : null;
-    state.choosing = state.paused = false;
+    state.choosing = state.paused = state.leaving = false;
     state.runId++;
     document.body.classList.toggle('trail', !!state.trail);
+    document.body.classList.add('in-run');
+    if (dom.leaveOverlay) dom.leaveOverlay.style.display = 'none';
     if (dom.boardOverlay) dom.boardOverlay.style.display = 'none';
     if (dom.startScreenOverlay) dom.startScreenOverlay.style.display = 'none';
     if (dom.gameOverOverlay) dom.gameOverOverlay.style.display = 'none';
