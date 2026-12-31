@@ -8,6 +8,8 @@
 
 ## Log
 
+2026-12-31 — [Drop & Merge](games/drop-merge/README.md) (arcade) — bug — **Yev's own read:** "it feels glitchy when you drop a ball and the preview for the next one comes up". The preview now slides and fades in.
+
 2026-12-31 — [Astro Salon](games/astro-salon/README.md) (arcade) — iterate — **Yev's own read:** "I don't know much about astrology but want to make the game better as a learning look and horoscope and whatever else people like about this sort of thing". Became p2-67.
 
 2026-12-31 — [Drop & Merge](games/drop-merge/README.md) (arcade) — bug — **Yev's own read:** "Why is the left ball not falling? I thought this was somewhat a gravity game". Circles at rest on a slope now roll down.

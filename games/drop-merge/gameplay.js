@@ -7,6 +7,7 @@ import { goalFor, jarFor, JAR, BIGGEST, pickPiece, pickNext, isRare, sizeOf, new
 
 export const HEADROOM = 123;     // above the rim, for the piece in hand and the bar
 const STEP = 1 / 60, READY = 0.4;
+const AIM_AFTER = 0.25, AIM_IN = 0.25;  // seconds after a drop until the aim comes back, and how long that takes
 const HOP = 0.7, HOP_CHAIN = 4;
 const AWAKE = 4;                 // seconds the aim line keeps moving after you did something
 const TELL = 3;                  // times each rare circle is explained
@@ -25,6 +26,8 @@ export function createGame(fx) {
         cooldown: 0,
         chain: 0, chainLeft: 0,
         hop: 0,                  // time left of a hop
+        since: 9,                // seconds since the last drop
+        side: 0,                 // where what comes next is shown: 0 at the right, 1 at the left
         flow: 0, awake: AWAKE,   // how far the aim line has run, and how long it still will
         told: {},                // how often each rare one was explained
         leaving: [],             // pieces floating out of a full jar
@@ -40,6 +43,8 @@ export function createGame(fx) {
         return best < 0 ? 0 : 0.5 ** (size - best);
     }, size => g.jar.pieces.filter(p => p.level === size).length);
     let spare = 0, owed = false;
+    // The outline of where it lands glides when the pile moves under it: how far it still has to go.
+    let slip = 0, landed = null, from = null;
 
     function fresh() {
         g.jar = newJar();
@@ -97,6 +102,9 @@ export function createGame(fx) {
         g.held = g.queue.shift();
         g.queue.push(pickNext([g.held, ...g.queue]));
         g.cooldown = READY;
+        g.since = 0;
+        from = slot(0);
+        slip = 0; landed = null;
         g.awake = AWAKE;
         if (owed) { owed = false; g.count(g.goal.kind); }
         g.onChange();
@@ -119,6 +127,15 @@ export function createGame(fx) {
             spare -= STEP;
             if (g.jar.still < 1) stepJar(g.jar).forEach(happen);
         }
+        g.since += dt;
+        const y = landing(g.jar, g.held, g.over()).y;
+        if (landed?.aim === g.aim && landed.held === g.held) slip += landed.y - y;
+        slip *= Math.exp(-dt * 14);
+        if (Math.abs(slip) < 0.3) slip = 0;
+        landed = { y, aim: g.aim, held: g.held };
+        // They go to the other side once the piece in hand is well over them.
+        const left = g.aim > JAR.w * (g.side > 0.5 ? 0.55 : 0.65);
+        g.side = Math.max(0, Math.min(1, g.side + (left ? dt : -dt) * 5));
         for (const p of g.leaving) {
             p.wait -= dt;
             if (p.wait < 0) { p.up += 900 * dt; p.y -= p.up * dt; }
@@ -134,15 +151,21 @@ export function createGame(fx) {
     };
 
     const aimAt = x => { g.aim = Math.max(0, Math.min(JAR.w, x)); g.awake = AWAKE; };
-    // How ready the piece in hand is, 0 to 1, and where it hangs.
-    g.inHand = () => {
-        const r = sizeOf(g.held);
-        return { x: Math.max(r, Math.min(JAR.w - r, g.aim)), y: -r - 14, ready: 1 - Math.min(1, g.cooldown / READY) };
-    };
+    g.over = () => { const r = sizeOf(g.held); return Math.max(r, Math.min(JAR.w - r, g.aim)); };
+    const slide = () => { const t = 1 - Math.min(1, g.cooldown / READY); return t * t * (3 - 2 * t); };
+    const slot = i => ({ x: g.side > 0.5 ? 14 + i * 32 : JAR.w - 14 - i * 32, y: 42 - HEADROOM, r: 13 });
+    const between = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, r: a.r + (b.r - a.r) * t });
+    // The piece in hand: { x, y, r }. After a drop it comes over from the place of the next one.
+    g.inHand = () => { const r = sizeOf(g.held); return between(from || slot(0), { x: g.over(), y: -r - 14, r }, slide()); };
+    // What comes next, each moving up one place: { level, x, y, r, seen }, seen from 0 to 1.
+    g.waiting = () => g.queue.map((level, i) => {
+        const t = slide(), last = i === g.queue.length - 1, own = last ? 0.55 * t : 0.55 + 0.4 * t;
+        return { level, ...between(slot(last ? i : i + 1), slot(i), t), seen: own * Math.abs(g.side * 2 - 1) };
+    });
     // Where it would land: { x, y, r }, and the circles it would join or pop.
     g.target = () => {
-        const { x, ready } = g.inHand();
-        return { x, y: landing(g.jar, g.held, x).y, r: sizeOf(g.held), ready, hits: touched(g.jar, g.held, x) };
+        const x = g.over(), ready = Math.max(0, Math.min(1, (g.since - AIM_AFTER) / AIM_IN));
+        return { x, y: landing(g.jar, g.held, x).y + slip, r: sizeOf(g.held), ready, hits: touched(g.jar, g.held, x) };
     };
     // A slow beat for the rings around those.
     g.beat = () => 1 + Math.sin(g.flow / 9) * 0.05;

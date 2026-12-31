@@ -96,7 +96,9 @@ export function addPiece(jar, level, x, y, from) {
 export function dropPiece(jar, level, x) {
     const r = sizeOf(level);
     jar.drops++;
-    return addPiece(jar, level, Math.max(r, Math.min(JAR.w - r, x)), -r - 14);
+    const p = addPiece(jar, level, Math.max(r, Math.min(JAR.w - r, x)), -r - 14);
+    p.free = true;                                    // until it touches something
+    return p;
 }
 
 // Where a circle dropped at x first touches: { y } of its middle, and what it lands on, or null for the jar itself.
@@ -105,7 +107,7 @@ export function landing(jar, level, x) {
     let y = lowest(jar, x, r), on = null;
     if (peg && Math.abs(x - peg.x) < r + peg.r) y = Math.min(y, peg.y - Math.sqrt((r + peg.r) ** 2 - (x - peg.x) ** 2));
     if (level !== 'heavy') for (const p of jar.pieces) {
-        if (p.age < 0.5 && p.vy > 150) continue;      // still on its way down
+        if (p.free) continue;                         // still on its way down
         const reach = r + p.r, dx = p.x - x;
         if (Math.abs(dx) >= reach) continue;
         const top = p.y - Math.sqrt(reach * reach - dx * dx);
@@ -116,8 +118,8 @@ export function landing(jar, level, x) {
 // The ones it does something to when it lands there, so the aim can show them.
 export function touched(jar, level, x) {
     const { y, on } = landing(jar, level, x);
-    if (level === 'pop') return smallNear(jar, { x, y, r: sizeOf(level) });
-    if (level === 'heavy') return jar.pieces.filter(p => p.level <= SMALL && Math.abs(p.x - x) < p.r + sizeOf(level) - 4);
+    if (level === 'pop') return smallNear(jar, { x, y, r: sizeOf(level) }).filter(p => !p.free);
+    if (level === 'heavy') return jar.pieces.filter(p => !p.free && p.level <= SMALL && Math.abs(p.x - x) < p.r + sizeOf(level) - 4);
     if (!on) return [];
     return level === 'wild' ? (joins(on) ? [on] : []) : on.level === 'wild' || (on.level === level && level !== BIGGEST) ? [on] : [];
 }
@@ -147,6 +149,7 @@ function move(jar, h) {
                 const d2 = dx * dx + dy * dy;
                 if (d2 >= reach * reach) continue;
                 const d = Math.sqrt(d2) || 0.01;
+                a.free = b.free = false;
                 if (a.level === 'heavy' || b.level === 'heavy') {
                     // It goes through the pile and only shoves the others aside.
                     const [iron, other, way] = a.level === 'heavy' ? [a, b, 1] : [b, a, -1];
@@ -162,7 +165,11 @@ function move(jar, h) {
                 b.x += dx * push * ma; b.y += dy * push * ma;
             }
         }
-        for (const p of all) contain(jar, p);
+        for (const p of all) {
+            const { y } = p;
+            contain(jar, p);
+            if (p.y !== y) p.free = false;
+        }
     }
     let fastest = 0;
     for (const p of all) {
