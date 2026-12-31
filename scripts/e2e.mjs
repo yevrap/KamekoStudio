@@ -4500,7 +4500,7 @@ for (const [slug, plan] of Object.entries(ROOMS)) {
 // ── The puzzles' weekly levels (shared/puzzle/weeks.js) ─────────────────────
 
 for (const [slug, id] of [['line-up', 'lineUp'], ['drop-merge', 'dropMerge'], ['block-fall', 'blockFall']]) {
-  await test(`${slug}: a finished weekly level shows under Your weeks, and is still there after a reload`, async page => {
+  await test(`${slug}: a finished weekly level shows under Your stars, and is still there after a reload`, async page => {
     await page.setViewport({ width: 320, height: 568, hasTouch: true });
     await page.goto(`${base}/games/${slug}/`, { waitUntil: 'load' });
     await page.waitForSelector('#week canvas');
@@ -4516,7 +4516,7 @@ for (const [slug, id] of [['line-up', 'lineUp'], ['drop-merge', 'dropMerge'], ['
       if (again) await page.reload({ waitUntil: 'load' });
       await page.tap('#week');
       const words = await page.$eval('.over', e => e.textContent);
-      assert(/1 level finished since/.test(words) && /This week · 1 of 7/.test(words), words);
+      assert(/1 star, one for every level you finished/.test(words) && await page.$$eval('.over canvas', all => all.length) === 1, words);
       await page.tap('.over .main');
       assert(!await page.$('.over'), 'Play should close it');
     }

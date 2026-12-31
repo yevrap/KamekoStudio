@@ -15,6 +15,6 @@ openPuzzle({
         'Four in a line clears the whole line. Five clears every shape of that kind.',
         'A shape with no square under it still counts: it flies to the nearest square and pops that one.',
         'There is no clock and no way to lose. Wait a little and a good swap wiggles.',
-        'Every level you finish lights a star. Seven new levels come every Monday: tap the stars at the top to see all your weeks.'
+        'Every level you finish lights a star. Tap the stars at the top to see them all. New levels come every Monday.'
     ]
 });

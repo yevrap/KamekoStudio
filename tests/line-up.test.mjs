@@ -129,7 +129,7 @@ test('a new week brings a new shape under the same tiles, and never takes a leve
   today = 1;
   const next = at(saved, { 0: 4 });
   assert.deepEqual([next.board, next.squares, next.level, next.doneIn(0)], [g.board, newSquares(1, 0), 4, 4]);
-  assert.match(next.hint(), /Last week you finished 4/);
+  assert.match(next.hint(), /New week, new levels/);
   // A level that was finished, with Next level never pressed.
   assert.equal(at({ ...saved, squares: saved.squares.map(s => (s < 0 ? s : FULL)) }, { 0: 5 }).level, 5);
   // Saves from before there were weeks go on as they were.

@@ -14,8 +14,8 @@
 
 import { paletteFor, colorOf } from './palette.js';
 import { keep } from './saving.js';
-import { PER_WEEK, listWeeks, inAll } from './weeks.js';
-import { drawWeek, weekWidth, drawSky, starAt } from './sky.js';
+import { PER_WEEK, allStars, starWords, starRows, rowNow } from './weeks.js';
+import { drawStars, drawSky, starAt } from './sky.js';
 import { inHeadset, vrSupported } from '../vr/actions.js';
 
 export function openPuzzle({ id, title, game, fx, draw, rules }) {
@@ -29,24 +29,24 @@ export function openPuzzle({ id, title, game, fx, draw, rules }) {
     const isDark = () => document.body.classList.contains('dark-mode');
     let palette = paletteFor(isDark());
 
-    // This week's levels, under the count. A tap opens every week you played.
+    // The stars you are lighting, under the count. A tap shows all you have.
     const weekEl = document.createElement('button');
     weekEl.id = 'week';
     weekEl.type = 'button';
-    weekEl.setAttribute('aria-label', 'Your weeks');
+    weekEl.setAttribute('aria-label', 'Your stars');
     document.querySelector('header').append(weekEl);
     statusEl.before(weekEl);
     const strip = document.createElement('canvas');
     weekEl.append(statusEl, strip);
-    function drawStrip(on, week, box) {
-        const dpr = Math.min(window.devicePixelRatio || 1, 3), w = weekWidth(game, week, box);
+    function drawStrip(on, row, box, next) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 3), w = PER_WEEK * box;
         on.width = Math.round(w * dpr);
         on.height = Math.round(box * dpr);
         on.style.width = w + 'px';
         on.style.height = box + 'px';
         const c = on.getContext('2d');
         c.scale(dpr, dpr);
-        drawWeek(c, game, palette, week, box);
+        drawStars(c, game, palette, row, box, next);
     }
 
     // A headset's own browser can play it in VR, in the town: see shared/3d/puzzle-room.js.
@@ -70,7 +70,7 @@ export function openPuzzle({ id, title, game, fx, draw, rules }) {
         const whole = n => Math.round(n * dpr) / dpr;
         const { size, x, y } = game.layout(w, h);
         view = { w, h, dpr, size, x: whole(x), y: whole(y) };
-        drawStars();
+        lightSky();
         dirty = true;
     }
 
@@ -79,10 +79,10 @@ export function openPuzzle({ id, title, game, fx, draw, rules }) {
         nextEl.textContent = game.next();
         nextEl.hidden = !game.next();
         hintEl.textContent = game.next() ? '' : game.hint();
-        const all = listWeeks(game).reduce((sum, w) => sum + w.done, 0), fresh = stars >= 0 && all > stars;
+        const all = allStars(game), fresh = stars >= 0 && all > stars;
         stars = all;
         if (fresh && !matchMedia('(prefers-reduced-motion: reduce)').matches) fly();
-        else drawStars();
+        else lightSky();
         dirty = true;
     }
 
@@ -92,11 +92,11 @@ export function openPuzzle({ id, title, game, fx, draw, rules }) {
     sky.setAttribute('aria-hidden', 'true');
     document.body.prepend(sky);
     const box = () => (window.innerWidth < 360 ? 28 : 32);
-    function drawStars() {
+    function lightSky() {
         const key = [game.week, stars, isDark(), window.innerWidth, window.innerHeight, view && view.size].join();
         if (key === stripKey || !view) return;
         stripKey = key;
-        drawStrip(strip, game.week, box());
+        drawStrip(strip, rowNow(game), box(), true);
         const dpr = Math.min(window.devicePixelRatio || 1, 3), w = sky.clientWidth, h = sky.clientHeight;
         sky.width = Math.round(w * dpr);
         sky.height = Math.round(h * dpr);
@@ -111,8 +111,8 @@ export function openPuzzle({ id, title, game, fx, draw, rules }) {
     }
     // The star of a level you just finished rises from the board to its place at the top.
     function fly() {
-        const n = game.doneIn(game.week) - 1, from = canvas.getBoundingClientRect(), to = strip.getBoundingClientRect();
-        const place = n >= 0 && n < PER_WEEK ? starAt(game, game.week, n) : { x: PER_WEEK / 2, y: 0.5 };
+        const n = Math.max(0, game.doneIn(game.week) - 1), from = canvas.getBoundingClientRect(), to = strip.getBoundingClientRect();
+        const place = starAt(game, game.week, n);
         const star = document.createElement('i');
         star.className = 'star';
         star.style.left = to.x + place.x * box() + 'px';
@@ -123,7 +123,7 @@ export function openPuzzle({ id, title, game, fx, draw, rules }) {
             { transform: `translate(${x}px, ${y}px) scale(0) rotate(0)` },
             { transform: `translate(${x}px, ${y}px) scale(5) rotate(90deg)`, offset: 0.35, easing: 'cubic-bezier(.5, 0, .3, 1)' },
             { transform: 'translate(0, 0) scale(1) rotate(360deg)' }
-        ], { duration: 1300, easing: 'ease-out' }).finished.catch(() => {}).then(() => { star.remove(); drawStars(); });
+        ], { duration: 1300, easing: 'ease-out' }).finished.catch(() => {}).then(() => { star.remove(); lightSky(); });
     }
     const saves = keep(id, game);
     game.onChange = () => { show(); saves.store(); };
@@ -220,12 +220,14 @@ export function openPuzzle({ id, title, game, fx, draw, rules }) {
     weeksEl.className = 'over';
     weeksEl.addEventListener('click', e => { if (e.target === weeksEl || e.target.closest('button')) { weeksEl.remove(); weekEl.focus({ preventScroll: true }); } });
     function openWeeks() {
-        const total = inAll(game);
-        weeksEl.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Your weeks"><h1>Your weeks</h1>
-            <p>${total ? total + '. Each one lit a star.' : 'Every level you finish lights a star.'} Seven new ones every Monday.</p>
-            <ol>${listWeeks(game).map(w => `<li><span>${w.name}</span><small>${w.week === game.week ? 'This week · ' : ''}${Math.min(w.done, 7)} of 7</small><canvas data-week="${w.week}"></canvas></li>`).join('')}</ol>
-            <button class="main" type="button">Play</button><a href="../../season.html" target="_top">This season’s levels in every game</a></div>`;
-        weeksEl.querySelectorAll('canvas').forEach(c => drawStrip(c, Number(c.dataset.week), 38));
+        const rows = starRows(game);
+        weeksEl.innerHTML = `<div class="stars" role="dialog" aria-modal="true" aria-label="Your stars"><h1>Your stars</h1>
+            <div aria-hidden="true"></div><p>${starWords(game)}.</p><button class="main" type="button">Play</button></div>`;
+        weeksEl.querySelector('.stars > div').append(...rows.map(row => {
+            const c = document.createElement('canvas');
+            drawStrip(c, row, 38);
+            return c;
+        }));
         document.body.append(weeksEl);
         weeksEl.querySelector('button').focus({ preventScroll: true });
     }

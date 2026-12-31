@@ -15,34 +15,34 @@ export function star(ctx, x, y, r) {
     ctx.fill();
 }
 
-/** Where a week's star is, in boxes: x across the seven, y from 0 to 1. Each game has its own. */
+/** Where a week's star is, in boxes: x across its seven, y from 0 to 1. Each game has its own. */
 export function starAt(g, week, n) {
     const random = dice(week, n + g.sky * 40);
     // Every other one is high, so the line always has a shape.
     const high = (n + week) % 2 ? 0.22 : 0.56;
-    return { x: n + 0.36 + random() * 0.28, y: high + random() * 0.22, r: 0.2 + random() * 0.07 };
+    return { x: n % PER_WEEK + 0.36 + random() * 0.28, y: high + random() * 0.22, r: 0.2 + random() * 0.07 };
 }
 
-/** A week's constellation, seven boxes of `box` pixels wide and one high; then how many more. */
-export function drawWeek(ctx, g, palette, week, box) {
-    const done = Math.min(PER_WEEK, g.doneIn(week)), more = g.doneIn(week) - PER_WEEK;
-    const at = Array.from({ length: PER_WEEK }, (_, n) => starAt(g, week, n));
+/** One constellation (weeks.js, starRows), seven boxes of `box` pixels wide and one high. next: also show those still to light. */
+export function drawStars(ctx, g, palette, { week, from, lit }, box, next = false) {
+    const at = Array.from({ length: PER_WEEK }, (_, n) => starAt(g, week, from + n));
     ctx.save();
     ctx.scale(box, box);
     ctx.strokeStyle = palette.star;
     ctx.globalAlpha = 0.55;
     ctx.lineWidth = 0.05;
     ctx.beginPath();
-    at.slice(0, done).forEach(({ x, y }) => ctx.lineTo(x, y));
+    at.slice(0, lit).forEach(({ x, y }) => ctx.lineTo(x, y));
     ctx.stroke();
     ctx.globalAlpha = 1;
     at.forEach(({ x, y, r }, n) => {
-        ctx.fillStyle = n < done ? palette.star : palette.wall;
-        if (n < done) return star(ctx, x, y, r * 1.25);
+        ctx.fillStyle = n < lit ? palette.star : palette.wall;
+        if (n < lit) return star(ctx, x, y, r * 1.25);
+        if (!next) return;
         ctx.beginPath();
         ctx.arc(x, y, 0.075, 0, 7);
         ctx.fill();
-        if (n > done || week !== g.week) return;
+        if (n > lit) return;
         // The one you are playing for.
         ctx.strokeStyle = palette.bright;
         ctx.lineWidth = 0.055;
@@ -51,14 +51,7 @@ export function drawWeek(ctx, g, palette, week, box) {
         ctx.stroke();
     });
     ctx.restore();
-    if (more <= 0) return;
-    ctx.fillStyle = palette.text;
-    ctx.font = `700 ${box * 0.42}px system-ui, sans-serif`;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('+' + more, PER_WEEK * box + box * 0.12, box / 2);
 }
-export const weekWidth = (g, week, box) => box * (PER_WEEK + (g.doneIn(week) > PER_WEEK ? 1.1 : 0));
 
 /** The stars you lit in this game, the newest `most`: for each, a function that gives its own chance numbers. */
 export const lit = (g, most = 500) => Object.keys(g.weeks).map(Number).sort((a, b) => a - b)
@@ -67,7 +60,7 @@ export const lit = (g, most = 500) => Object.keys(g.weeks).map(Number).sort((a, 
 /**
  * The sky behind the page: a little dust, and a star for each level. keepOut are boxes
  * { x, y, w, h } where a star would sit behind a board or words. A small screen shows
- * only the newest stars, so it stays calm; Your weeks has them all.
+ * only the newest stars, so it stays calm; Your stars has them all.
  */
 export function drawSky(ctx, g, palette, w, h, keepOut) {
     ctx.clearRect(0, 0, w, h);
