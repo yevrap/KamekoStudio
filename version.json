@@ -1,11 +1,15 @@
 {
-  "version": 192,
+  "version": 193,
   "buildDate": "2026-12-31",
-  "timestamp": 1798742882333,
+  "timestamp": 1798743085144,
   "news": [
     {
-      "version": 192,
+      "version": 193,
       "text": "Astro Salon: lessons from zero, your own chart, and a horoscope from the real sky"
+    },
+    {
+      "version": 192,
+      "text": "Drop & Merge: balls on a slope now roll down"
     },
     {
       "version": 191,
@@ -38,10 +42,6 @@
     {
       "version": 184,
       "text": "Holding Jump on an iPhone no longer brings up the magnifier"
-    },
-    {
-      "version": 183,
-      "text": "Typing your name no longer zooms the page"
     }
   ]
 }
