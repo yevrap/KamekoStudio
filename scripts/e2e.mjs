@@ -1395,6 +1395,7 @@ async function wearHeadset(page) {
       // A game in the town's frame draws for the town's headset, not one of its own. As on a
       // Quest, its page gets no frames from the browser while VR is on.
       window.XRWebGLLayer = parent.XRWebGLLayer;
+      window.XRWebGLBinding = parent.XRWebGLBinding;
       for (const type of [WebGLRenderingContext, WebGL2RenderingContext]) type.prototype.makeXRCompatible = async () => {};
       if (parent.arcadeTown) {
         window.requestAnimationFrame = () => 0;
@@ -4700,6 +4701,84 @@ await test('lamplighter: a place lit is kept, shown on Home and counted for the 
   assert(counts.place[0] === 1 && counts.allLeft[0] === 1, JSON.stringify(counts));
   await page.goto(base + '/', { waitUntil: 'load' });
   assert(/Places lit 1 of 6/.test(await page.$eval('#meta-lamplighter', e => e.textContent)), 'Home does not know');
+});
+
+// The live parts of a game in VR, for a page or for the frame in the town that has it.
+const lampVR = (where, test, arg) => where.evaluate(`(async () => (${test})((await import('/games/lamplighter/main.js')).vr(), ${JSON.stringify(arg ?? null)}))()`);
+const trigger = (page, side, value) => page.evaluate((side, value) => quest.controllers[side].updateButtonValue('trigger', value), side, value).then(() => sleep(250));
+
+await test('lamplighter: in VR two triggers are the two flippers, one controller plays both, and a win brings the menu', async page => {
+  await wearHeadset(page);
+  await page.goto(base + '/games/lamplighter/', { waitUntil: 'load' });
+  await page.evaluate(() => { localStorage.removeItem('lamplighter_best'); localStorage.removeItem('lamplighter_hands'); });
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#vr:not([hidden])');
+  await page.evaluate(() => {
+    quest.position.set(0, 1.6, 0);
+    quest.controllers.left.position.set(-0.25, 1.2, -0.25);
+    quest.controllers.right.position.set(0.25, 1.2, -0.25);
+  });
+  await page.click('#vr');
+  await page.waitForFunction(async () => (await import('/games/lamplighter/main.js')).vr(), { timeout: 10000 });
+  await sleep(500);
+  // Point at Play on the menu, and pull.
+  await page.evaluate(async () => {
+    const T = await import('/shared/vendor/three-r185/three.module.min.js'), { menu, hands } = (await import('/games/lamplighter/main.js')).vr();
+    const at = menu.center('go'), from = new T.Vector3(0.25, -0.4, -0.25);
+    const q = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(from, at, new T.Vector3(0, 1, 0)));
+    quest.controllers.right.quaternion.set(q.x, q.y, q.z, q.w);
+  });
+  await sleep(300);
+  await trigger(page, 'right', 1);
+  assert(!await lampVR(page, 'v => v.menu.isOpen()'), 'the trigger on Play does not start it');
+  assert(await lampVR(page, 'v => v.now().state') === 'hang', 'the press on Play also drops the lantern');
+  await trigger(page, 'right', 0);
+  const held = () => lampVR(page, 'v => v.now().flippers.map(f => f.held).join()');
+  await trigger(page, 'left', 1);
+  assert(await held() === 'true,false' && await lampVR(page, 'v => v.now().state') === 'play', 'the left trigger: ' + await held());
+  await trigger(page, 'right', 1);
+  assert(await held() === 'true,true', 'both triggers: ' + await held());
+  await trigger(page, 'left', 0);
+  await trigger(page, 'right', 0);
+  // The left one alone, with the lantern on the right.
+  await page.evaluate(() => { quest.controllers.right.connected = false; });
+  await sleep(300);
+  await lampVR(page, 'v => { const t = v.now(); t.balls = [{ x: 2, y: 9, vx: 0, vy: 0, age: 0, slow: 0, away: 0, flown: 0, flame: 0 }]; }');
+  await trigger(page, 'left', 1);
+  assert(await held() === 'false,true', 'one controller does not reach the right flipper: ' + await held());
+  await trigger(page, 'left', 0);
+  await lampVR(page, `v => { const t = v.now(), last = t.things.at(-1);
+    for (const x of t.things) x.lit = x !== last;
+    t.balls = [{ x: last.x, y: last.y, vx: 0, vy: 0, age: 0, slow: 0, away: 0, flown: 0, flame: 2 }]; }`);
+  await page.waitForFunction(async () => (await import('/games/lamplighter/main.js')).vr().mode() === 'end', { timeout: 20000 });
+  assert(await page.evaluate(() => JSON.parse(localStorage.getItem('lamplighter_best')).lane) === 3, 'the win is not kept');
+  await lampVR(page, 'v => v.menu.press("go")');
+  await sleep(300);
+  assert(await lampVR(page, 'v => v.now().place.id') === 'bell', 'the next place does not follow');
+  await lampVR(page, 'v => { v.menu.open(null, "game"); v.menu.press("leave"); }');
+  await page.waitForSelector('#start:not([hidden])');
+  assert(/The Bell/.test(await page.$eval('#play', b => b.textContent)), 'the page does not know what was lit in VR');
+});
+
+await test('lamplighter: the town lends it the headset, and gets it back', async page => {
+  await wearHeadset(page);
+  await page.goto(TOWN, { waitUntil: 'load' });
+  await page.waitForSelector('#start .vr-button', { visible: true });
+  await page.evaluate(() => quest.position.set(0, 1.6, 0));
+  await page.click('#start .vr-button');
+  await page.waitForFunction(() => arcadeTown.state().inVR, { timeout: 5000 });
+  await sleep(500);
+  await page.evaluate(() => { arcadeTown.vr.menu.press('close'); arcadeTown.openGame(arcadeTown.doors.find(d => d.game.slug === 'lamplighter').game); });
+  await page.waitForFunction(() => arcadeTown.screen()?.frame.contentWindow?.kamekoVR, { timeout: 15000 });
+  const frame = page.frames().find(f => f.url().includes('/games/lamplighter/'));
+  for (let i = 0; i < 50 && !await lampVR(frame, 'v => Boolean(v)'); i++) await sleep(200);
+  await lampVR(frame, 'v => v.menu.press("go")');
+  await sleep(500);
+  const time = await lampVR(frame, 'v => v.now().time');
+  await sleep(500);
+  assert(await lampVR(frame, 'v => v.now().time') > time, 'the table stands still');
+  await lampVR(frame, 'v => { v.menu.open(null, "game"); v.menu.press("leave"); }');
+  await page.waitForFunction(() => !arcadeTown.screen() && arcadeTown.state().inVR, { timeout: 8000 });
 });
 
 // ── The ☰ menu (shared/settings.js) ─────────────────────────────────────────

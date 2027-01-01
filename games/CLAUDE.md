@@ -43,7 +43,7 @@ Single-file older games (`game.js`) are acceptable until they grow unwieldy. `ga
 | `black-hole-in-one/` | — | ✅ Done | constants/state/physics/gameplay/art/sfx/ui/main.js (`art.js` draws every picture, for the canvas and the menus). Promoted from `drafts/black-hole-in-one` 2026-07-15 (playtest **keep**). `physics.js` and `gameplay.js` are DOM-free — presentation goes through an injected `hooks` object (no-op defaults), so the whole game flow runs headless under `node --test`. `ui.js` owns canvas rendering AND the camera (golf fits comet and hole in view; `updateCamera`, `golfZoom`). |
 | `maze-warden/` | — | ✅ Done | constants/state/gameplay/art/sfx/main.js (no ui.js; canvas rendering reads directly from live state every frame, merged into gameplay.js like durak-tactics/materials-run/blob-zapper). Promoted from `drafts/maze-warden` 2026-07-21 (iteration 7 playtest **keep**). `dom` object (in `state.js`) is populated by `main.js` after DOMContentLoaded rather than grabbed at module load, so `gameplay.js` stays importable with no DOM present — `tests/maze-warden.test.mjs` covers BFS pathfinding/`wouldSeal()`, wave scaling (incl. the iteration-6 `LATE_WAVE_START` breakpoint), the iteration-7 tower-cost inflation multiplier, and the Bomber/essence/gold formulas. |
 | `line-up/`, `drop-merge/`, `block-fall/` | — | ✅ Done | rules/gameplay/draw/main.js each, on the shared page in `shared/puzzle/`. `rules.js` is arithmetic; `gameplay.js` is the game as played (`createGame(fx)`, in board units, no DOM), so tests, the page and VR run the same one; `draw.js` paints it on a canvas. `help.js` draws How to play (`shared/how.js`). The interface is at the top of `shared/puzzle/page.js`. Promoted from `drafts/` 2026-12-28. |
-| `lamplighter/` | — | ✅ Done | places/table/scene/saves/sfx/how/main.js. `table.js` is the rules and physics with no DOM or three.js; `scene.js` is the three.js picture (`createPicture(table, { unit })`), which knows nothing of the page. Promoted from `drafts/` 2027-01-01. |
+| `lamplighter/` | — | ✅ Done | places/table/scene/saves/sfx/how/main/vr.js. `table.js` is the rules and physics with no DOM or three.js; `scene.js` is the three.js picture (`createPicture(table, { unit, island })`), which knows nothing of the page. `vr.js` is the table in a headset, loaded only where VR works; it uses the shared menu (`shared/vr/handheld.js`) and the town's hands. Promoted from `drafts/` 2027-01-01. |
 
 **When refactoring a game:** start with `durak-dungeon/` as the reference. Use `durak-tactics/` as the example for games where rendering and game logic are too tightly coupled to split into a separate `ui.js` — put both in `gameplay.js`.
 
@@ -234,7 +234,7 @@ A new key gets a row here and an entry in `SAVES` (`shared/saves.js`), under the
 | `blockFall_rows` | Block Fall | integer | Rows ever cleared |
 | `lastPlayed_lineUp`, `lastPlayed_dropMerge`, `lastPlayed_blockFall` | same three | timestamp | Set at the first tap |
 | `lamplighter_best` | Lamplighter | JSON `{[place]: 1-3}` | The most lanterns left in each place |
-| `lamplighter_hands` | Lamplighter | `'two'`\|`'one'` | Hands on a touch screen |
+| `lamplighter_hands` | Lamplighter | `'two'`\|`'one'` | Hands on a touch screen, and in VR |
 | `lamplighter_muted` | Lamplighter | `'true'`\|`'false'` | Sound effects off; off too while the key is missing |
 | `lastPlayed_lamplighter` | Lamplighter | timestamp | Set when a game starts |
 

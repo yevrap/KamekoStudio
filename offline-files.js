@@ -123,14 +123,15 @@ self.OFFLINE_FILES = {
   "games/keypad-quest/state.js": "bd7c3ac5fc53e775",
   "games/keypad-quest/style.css": "35084b5104605352",
   "games/lamplighter/how.js": "fa7fee0ec4f221a0",
-  "games/lamplighter/index.html": "c6a6f677acfcf0a1",
-  "games/lamplighter/main.js": "1f1e208bc3bf8f78",
+  "games/lamplighter/index.html": "56a60dbbf6cf84ec",
+  "games/lamplighter/main.js": "86b1a8e0068cefe2",
   "games/lamplighter/places.js": "cc17557b854c1a31",
-  "games/lamplighter/saves.js": "8834f5eacae5b353",
-  "games/lamplighter/scene.js": "32686831c70aa659",
+  "games/lamplighter/saves.js": "bd8341043f5a2071",
+  "games/lamplighter/scene.js": "46659cfc3610020a",
   "games/lamplighter/sfx.js": "8a981c962577052c",
-  "games/lamplighter/style.css": "a67ce0ffbb107b8e",
+  "games/lamplighter/style.css": "28408a24d4cffc0a",
   "games/lamplighter/table.js": "51e27e6e6fa0e0d8",
+  "games/lamplighter/vr.js": "6f62be4702237acc",
   "games/line-up/draw.js": "0bd59c6e8b34c595",
   "games/line-up/gameplay.js": "9c3d94d26425e594",
   "games/line-up/help.js": "4caa41036f204642",
@@ -308,5 +309,5 @@ self.OFFLINE_FILES = {
   "shared/vr/handheld.js": "a3ce3f76f7110ac3",
   "shared/vr/menu.js": "44eb6da8e8dce39f",
   "stats.html": "c818d3ada567535b",
-  "version.json": "1c98f57a7a7c7adc"
+  "version.json": "c023e77a66d888d5"
 };

@@ -1,5 +1,6 @@
 // The picture of a table, in three.js: the page puts it under a camera, and VR can stand it in a
-// room. unit is the size of one table unit in the scene, because lights don't scale by themselves.
+// room. unit is the size of one table unit in the scene, because lights and points don't scale by
+// themselves. island: the table ends at its own edge, instead of in a wood that fills the screen.
 import * as THREE from '../../shared/vendor/three-r185/three.module.min.js';
 import { W, H, R, FLIP } from './table.js';
 
@@ -35,12 +36,13 @@ const strip = (to, ax, ay, bx, by, r, high, material) => {
 const COLD = new THREE.Color(0xa9c4ff), HOT = new THREE.Color(0xfff0c8), FIRE = new THREE.Color(0xffa04d);
 const WARM = [0xffd166, 0xffb074, 0xff8570, 0xffe3b8];
 
-export function createPicture(table, { unit = 1 } = {}) {
+export function createPicture(table, { unit = 1, island = false } = {}) {
     const { place } = table;
     const group = new THREE.Group(), sky = new THREE.Color(NIGHT);
     group.scale.setScalar(unit);
     const air = new THREE.HemisphereLight(0x9fa8ff, 0x3a2a70, 1), sun = new THREE.DirectionalLight(0xffd0a0, 0);
     sun.position.set(-8, 10, 9);
+    air.position.set(0, 1000, 0);           // its light comes from its place, so far up, wherever the table stands
     group.add(air, sun, sun.target);
 
     // Lanterns: three are enough for the fair. Each has a real light, a glow and a tail.
@@ -59,7 +61,7 @@ export function createPicture(table, { unit = 1 } = {}) {
     // Sparks: one cloud of points for everything that bursts.
     const SPARKS = 260, sparkAt = new Float32Array(SPARKS * 3), sparkTint = new Float32Array(SPARKS * 3);
     const sparks = Array.from({ length: SPARKS }, () => ({ life: 0 }));
-    const cloud = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 0.32, map: glowPicture, vertexColors: true, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+    const cloud = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 0.32 * unit, map: glowPicture, vertexColors: true, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
     cloud.geometry.setAttribute('position', new THREE.BufferAttribute(sparkAt, 3));
     cloud.geometry.setAttribute('color', new THREE.BufferAttribute(sparkTint, 3));
     cloud.frustumCulled = false;
@@ -111,7 +113,8 @@ export function createPicture(table, { unit = 1 } = {}) {
     let dawn = 0;
     group.add(town);
     {
-        const ground = put(town, new THREE.PlaneGeometry(90, 70), solid(0x1c1745), 0, 9, -0.05);
+        const ground = island ? put(town, block([[-7.6, -1.6], [7.6, -1.6], [7.6, 18], [5, 20.6], [-5, 20.6], [-7.6, 18]], 1.2), solid(0x3b3480), 0, 0, -1.25)
+            : put(town, new THREE.PlaneGeometry(90, 70), solid(0x1c1745), 0, 9, -0.05);
         ground.renderOrder = -2;
         const floor = put(town, block([...table.edge], 0.01), solid(place.ground), 0, 0, -0.02);
         floor.renderOrder = -1;
@@ -123,12 +126,18 @@ export function createPicture(table, { unit = 1 } = {}) {
         for (const s of [-1, 1]) put(town, block([[s * 2.05, 4.2], [s * 3, 4.95], [s * 3, 6.3]], 0.5), hedge, 0, 0, 0);
 
         // Trees all around, for the wide screens that can see them.
-        const trees = new THREE.InstancedMesh(new THREE.ConeGeometry(0.9, 2.4, 7).rotateX(Math.PI / 2), solid(0x2c5d6b), 150), spot = new THREE.Object3D();
-        for (let i = 0; i < 150; i++) {
+        const trees = new THREE.InstancedMesh(new THREE.ConeGeometry(0.9, 2.4, 7).rotateX(Math.PI / 2), solid(0x2c5d6b), island ? 60 : 150), spot = new THREE.Object3D();
+        for (let i = 0; i < trees.count; i++) {
             const side = i % 2 ? 1 : -1, k = (i * 0.618) % 1, j = (i * 0.4142) % 1;
             spot.position.set(side * (6.5 + k * 22), -3 + j * 34, 1.1);
             if (i % 7 === 0) spot.position.set((k - 0.5) * 30, 19.8 + j * 9, 1.1);
             spot.scale.setScalar(0.7 + ((i * 0.27) % 1) * 0.7);
+            if (island) {
+                // Along the edge, and low in front, where your hands are.
+                spot.position.set(side * (6.1 + k * 1.1), 1 + j * 17, 0.6);
+                if (i % 7 === 0) spot.position.set((k - 0.5) * 9, 19 + j * 0.9, 0.6);
+                spot.scale.multiplyScalar(0.55);
+            }
             spot.updateMatrix();
             trees.setMatrixAt(i, spot.matrix);
         }
