@@ -130,7 +130,7 @@ self.OFFLINE_FILES = {
   "games/lamplighter/scene.js": "46659cfc3610020a",
   "games/lamplighter/sfx.js": "8a981c962577052c",
   "games/lamplighter/style.css": "28408a24d4cffc0a",
-  "games/lamplighter/table.js": "51e27e6e6fa0e0d8",
+  "games/lamplighter/table.js": "0729622f5eeb7613",
   "games/lamplighter/vr.js": "6f62be4702237acc",
   "games/line-up/draw.js": "0bd59c6e8b34c595",
   "games/line-up/gameplay.js": "9c3d94d26425e594",
@@ -309,5 +309,5 @@ self.OFFLINE_FILES = {
   "shared/vr/handheld.js": "a3ce3f76f7110ac3",
   "shared/vr/menu.js": "44eb6da8e8dce39f",
   "stats.html": "c818d3ada567535b",
-  "version.json": "c023e77a66d888d5"
+  "version.json": "7e0cde099aa247f0"
 };

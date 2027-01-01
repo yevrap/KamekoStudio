@@ -1,8 +1,12 @@
 {
-  "version": 207,
+  "version": 208,
   "buildDate": "2027-01-01",
-  "timestamp": 1798840495412,
+  "timestamp": 1798844024247,
   "news": [
+    {
+      "version": 208,
+      "text": "Lamplighter: fairer flippers, and fewer lanterns lost down the middle"
+    },
     {
       "version": 207,
       "text": "Lamplighter in VR: a trigger for each flipper"
@@ -38,10 +42,6 @@
     {
       "version": 198,
       "text": "Every game shows how to play in pictures"
-    },
-    {
-      "version": 197,
-      "text": "Drop & Merge: the star pops only the ringed balls. How to play is now pictures in the puzzle games"
     }
   ]
 }

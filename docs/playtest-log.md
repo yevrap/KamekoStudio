@@ -8,6 +8,8 @@
 
 ## Log
 
+2027-01-01 — [Lamplighter](games/lamplighter/README.md) (arcade) — invest — **Yev's own read:** "I like it a lot. The lighting is cool and the idea to win is cool. The controls feels off though. I miss a lot of the balls and it falls through the middle a lot - which could be okay but it doesn't feel fun or fair."
+
 2027-01-01 — [Lamplighter](games/lamplighter/README.md) (draft) — keep — **Yev's own read:** "I really like it. The sound should be off by default. Let's keep going with this".
 
 2027-01-01 — [Drop & Merge](games/drop-merge/README.md) (arcade) — iterate — **Yev's own read:** "I used a star to try and pop the orange ball but it didn't work. Is that expected? Sometimes I don't understand what the special ones do". Expected: it pops only the three smallest. Now the rest fade while you hold a star or an arrow, and a short line always says what each does.
