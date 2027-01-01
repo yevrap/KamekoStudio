@@ -3,14 +3,16 @@
 //   const synth = createSynth('durak_muted');
 //   export const snap = () => synth.play(({ tone, burst }) => { burst({ freq: 2200 }); });
 //
-// Each game has its own mute key; sound is on until the player turns it off.
+// Each game has its own mute key; sound is on until the player turns it off, or with
+// { quiet: true } off until they turn it on.
 // Everything no-ops without a window (unit tests) or without Web Audio.
 
 const LATE_MS = 300;   // a sound held up longer than this by the browser is dropped
 
-export function createSynth(muteKey) {
+export function createSynth(muteKey, { quiet = false } = {}) {
     const hasLS = typeof localStorage !== 'undefined';
-    let muted = hasLS && localStorage.getItem(muteKey) === 'true';
+    const kept = hasLS ? localStorage.getItem(muteKey) : null;
+    let muted = kept === null ? quiet : kept === 'true';
     let ctx = null;
 
     function context() {

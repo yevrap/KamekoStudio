@@ -140,7 +140,8 @@ const CHROME_PAGES = {
   '/games/maze-warden/': null,
   '/games/line-up/': null,
   '/games/drop-merge/': null,
-  '/games/block-fall/': null
+  '/games/block-fall/': null,
+  '/games/lamplighter/': '#play'
 };
 
 // Text and controls under the ☰ button, or under Back while it is there. `bare` also hides the opening cards,
@@ -247,7 +248,8 @@ await test('holding a finger on a button or a board cancels the touch, and a tex
     '/games/keypad-quest/': ['.t9-key'],
     '/games/hidden-object/': ['#gameCanvas'],
     '/games/materials-run/': ['#game-grid .cell'],
-    '/games/pachinko-bazaar/': ['#board']
+    '/games/pachinko-bazaar/': ['#board'],
+    '/games/lamplighter/': ['#table']
   };
   for (const [pagePath, selectors] of Object.entries(boards)) {
     await page.goto(base + pagePath, { waitUntil: 'load' });
@@ -1336,7 +1338,7 @@ const FILLS_SCREEN = {
   'astro-salon': 'body', 'black-hole-in-one': '#game', 'durak-alchemist': '#game-container', 'durak-dungeon': '#app',
   'durak-tactics': 'body', 'hidden-object': 'body', 'keypad-quest': '#app', 'materials-run': 'body', 'maze-warden': '#app',
   'pachinko-bazaar': 'body', 'river-run': 'body', 'tysiacha': '#app',
-  'line-up': 'body', 'drop-merge': 'body', 'block-fall': 'body',
+  'line-up': 'body', 'drop-merge': 'body', 'block-fall': 'body', 'lamplighter': 'body',
 };
 await test('every game: installed on Android, it ends where the screen does when Chrome reports too tall a height', async page => {
   const installed = '(display-mode: standalone), (display-mode: fullscreen)';
@@ -4637,10 +4639,73 @@ for (const [slug, id] of [['line-up', 'lineUp'], ['drop-merge', 'dropMerge'], ['
   });
 }
 
+// ── Lamplighter ─────────────────────────────────────────────────────────────
+
+await test('lamplighter: sound is off at first and stays as you set it; two thumbs, one thumb and keys move the flippers', async page => {
+  await page.setViewport({ width: 390, height: 760, isMobile: true, hasTouch: true });
+  await page.goto(base + '/', { waitUntil: 'load' });
+  await page.evaluate(() => localStorage.clear());
+  await page.goto(base + '/games/lamplighter/', { waitUntil: 'load' });
+  const held = () => page.evaluate(async () => (await import('/games/lamplighter/main.js')).now().flippers.map(f => f.held));
+  const label = () => page.$eval('#sound', b => b.getAttribute('aria-label'));
+  assert(await label() === 'Turn sound on', 'sound was on');
+  await page.tap('#sound');
+  await page.reload({ waitUntil: 'load' });
+  assert(await label() === 'Turn sound off', 'the sound was not kept');
+
+  await page.tap('#play');
+  await page.waitForSelector('#how:not([hidden])');      // the first game shows how to play
+  await page.tap('#close-how');
+  const left = await page.touchscreen.touchStart(80, 600), right = await page.touchscreen.touchStart(300, 600);
+  assert((await held()).join() === 'true,true', 'two thumbs: ' + await held());
+  await left.end();
+  assert((await held()).join() === 'false,true', 'one let go: ' + await held());
+  await right.end();
+  await page.keyboard.down('ArrowLeft');
+  assert((await held()).join() === 'true,false', 'the left key: ' + await held());
+  await page.keyboard.up('ArrowLeft');
+
+  await page.evaluate(() => KamekoSettings.openDrawer('settings'));
+  await sleep(350);
+  await page.evaluate(() => [...document.querySelectorAll('#settings-panel button')].find(b => b.textContent === 'One thumb').click());
+  await page.evaluate(() => KamekoSettings.closeDrawer());
+  await sleep(350);
+  await page.tap('#resume');
+  await page.evaluate(async () => {
+    const t = (await import('/games/lamplighter/main.js')).now();
+    t.drop();
+    Object.assign(t.balls[0], { x: -1.5, y: 12, vx: 0, vy: 0 });
+  });
+  const thumb = await page.touchscreen.touchStart(330, 600);
+  assert((await held()).join() === 'true,false', 'one thumb on the right, lantern on the left: ' + await held());
+  await thumb.end();
+});
+
+await test('lamplighter: a place lit is kept, shown on Home and counted for the season', async page => {
+  await page.setViewport({ width: 390, height: 760 });
+  await page.evaluateOnNewDocument(() => localStorage.setItem('lastPlayed_lamplighter', '1'));
+  await page.goto(base + '/games/lamplighter/', { waitUntil: 'load' });
+  await page.click('#play');
+  await page.evaluate(async () => {
+    const t = (await import('/games/lamplighter/main.js')).now(), last = t.things.at(-1);
+    t.drop();
+    for (const x of t.things) x.lit = x !== last;
+    Object.assign(t.balls[0], { x: last.x, y: last.y, vx: 0, vy: 0, flame: 2 });
+  });
+  await page.waitForSelector('#end:not([hidden])', { timeout: 20000 });
+  assert(/Good morning/.test(await page.$eval('#end', e => e.textContent)), 'no morning');
+  await page.keyboard.press('Escape');
+  assert(await page.$eval('#play', b => b.textContent) === 'Play The Bell', 'it should offer the next place');
+  const counts = await page.evaluate(() => JSON.parse(localStorage.getItem('medal_saves')).totals.lamplighter);
+  assert(counts.place[0] === 1 && counts.allLeft[0] === 1, JSON.stringify(counts));
+  await page.goto(base + '/', { waitUntil: 'load' });
+  assert(/Places lit 1 of 6/.test(await page.$eval('#meta-lamplighter', e => e.textContent)), 'Home does not know');
+});
+
 // ── The ☰ menu (shared/settings.js) ─────────────────────────────────────────
 
 const GAME_SLUGS = ['durak', 'tysiacha', 'keypad-quest', 'materials-run', 'hidden-object', 'river-run', 'astro-salon', 'pachinko-bazaar',
-  'black-hole-in-one', 'maze-warden', 'line-up', 'drop-merge', 'block-fall', 'blob-zapper'];
+  'black-hole-in-one', 'maze-warden', 'line-up', 'drop-merge', 'block-fall', 'lamplighter', 'blob-zapper'];
 await test('menu: every game opens on its own actions, with three tabs that fit a phone, and only River Run plays itself', async page => {
   await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
   for (const slug of GAME_SLUGS) {

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <meta name="theme-color" content="#0e0b2b">
+    <title>Lamplighter</title>
+    <link rel="stylesheet" href="../../shared/how.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <header>
+        <div id="bar" role="progressbar" aria-label="Lights lit"><div id="fill"></div></div>
+        <div id="count"></div>
+        <div id="balls" aria-label="Lanterns left"></div>
+        <button id="sound" aria-label="Sound"></button>
+    </header>
+    <main id="stage" data-hold>
+        <canvas id="table"></canvas>
+        <div id="hint" aria-live="polite"></div>
+    </main>
+
+    <div class="overlay" id="start">
+        <div class="panel">
+            <img class="cover" src="../../shared/covers/lamplighter.svg" alt="">
+            <h1>Lamplighter</h1>
+            <button class="big" id="play"></button>
+            <div id="places"></div>
+            <div id="hands" role="group" aria-label="Hands"><button data-hands="two">Two thumbs</button><button data-hands="one">One thumb</button></div>
+            <button class="quiet" id="open-how">How to play</button>
+        </div>
+    </div>
+    <div class="overlay" id="how" hidden>
+        <div class="panel"><div id="cards"></div><button class="big" id="close-how">Got it</button></div>
+    </div>
+    <div class="overlay" id="end" hidden>
+        <div class="panel">
+            <h2 id="end-title"></h2>
+            <p id="end-words"></p>
+            <div class="pips" id="end-pips"></div>
+            <button class="big" id="go"></button>
+            <div class="pair"><button class="quiet" id="again">Play it again</button><button class="quiet" id="to-places">All places</button></div>
+        </div>
+    </div>
+    <div class="overlay" id="paused" hidden>
+        <div class="panel"><h2>Paused</h2><button class="big" id="resume">Keep playing</button></div>
+    </div>
+
+    <script src="../../shared/settings.js" data-gallery-depth="2"></script>
+    <script type="module" src="main.js"></script>
+</body>
+
+</html>

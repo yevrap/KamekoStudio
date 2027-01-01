@@ -131,7 +131,7 @@ const SAVES = [
     studio_samovar_best studio_riverRun_highScore`],
   [lowest, 'blackHoleInOne_bestRound keypadQuestBestTime_*'], // golf, and seconds
   [each, 'play_stats'],     // every device has its own part, so its time is never counted twice
-  [each, 'lineUp_weeks dropMerge_weeks blockFall_weeks mazeWarden_meta blackHoleInOne_upgrades blackHoleInOne_glossarySeen'],
+  [each, 'lineUp_weeks dropMerge_weeks blockFall_weeks lamplighter_best mazeWarden_meta blackHoleInOne_upgrades blackHoleInOne_glossarySeen'],
   [union, 'astroSalon_lessons riverRun_routes blackHoleInOne_myMaps blackHoleInOne_discoveredChunks'],
   [decks, 'keypadQuest_decks'],
   [items, 'blackHoleInOne_inventory'],
@@ -155,7 +155,7 @@ const SAVES = [
     keypadQuest_activeDeckIds keypadQuest_inputMode keypadQuest_muted keypadQuest_customDeck
     tysiacha_lang tysiacha_difficulty tysiacha_muted tysiacha_settings tysiacha_name_*
     astroSalon_lang astroSalon_mySign astroSalon_muted
-    blackHoleInOne_mode blackHoleInOne_muted blackHoleInOne_freezeAim mazeWarden_speed mazeWarden_muted`],
+    blackHoleInOne_mode blackHoleInOne_muted blackHoleInOne_freezeAim mazeWarden_speed mazeWarden_muted lamplighter_muted lamplighter_hands`],
   [ours, 'studio_*'], // Shadow Studio's games. Clear all game data leaves them.
   [here, `astroSalon_birth arcade_portrait play_device play_reminded arcade_seenVersion arcade_closedUpdate arcade_undoImport devMode music_on music_position riverRun_autoPlay
     tokens tokenHistory riverRun_autoShoot riverRun_autoAvoid riverRun_invertControls riverRun_autoPlaySpeed

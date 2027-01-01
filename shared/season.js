@@ -92,6 +92,11 @@ export const GOALS = {
     { sum: 'rows', need: 40, text: 'Clear 40 rows' },
     { sum: 'level', need: 7, text: 'Finish 7 weekly levels' },
     { sum: 'rows', need: 60, text: 'Clear 60 rows' }
+  ],
+  lamplighter: [
+    { sum: 'place', need: 3, text: 'Light up 3 places' },
+    { sum: 'lights', need: 60, text: 'Light 60 lights' },
+    { sum: 'allLeft', need: 1, text: 'Light a place with every lantern left' }
   ]
 };
 
@@ -108,7 +113,8 @@ export const GAMES = [
   { id: 'mazeWarden', slug: 'maze-warden', name: 'Maze Warden' },
   { id: 'lineUp', slug: 'line-up', name: 'Line Up' },
   { id: 'dropMerge', slug: 'drop-merge', name: 'Drop & Merge' },
-  { id: 'blockFall', slug: 'block-fall', name: 'Block Fall' }
+  { id: 'blockFall', slug: 'block-fall', name: 'Block Fall' },
+  { id: 'lamplighter', slug: 'lamplighter', name: 'Lamplighter' }
 ];
 
 /* ── The thirteen seasons of a year ─────────────────────────────────────────── */

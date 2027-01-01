@@ -1,0 +1,67 @@
+/* It is always night here, in both themes. Colors: docs/planning/art-direction.md */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: #0e0b2b; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body {
+    height: 100vh;
+    height: 100dvh;
+    display: flex; flex-direction: column;
+    padding-top: env(safe-area-inset-top);
+    font-family: system-ui, -apple-system, sans-serif;
+    background: #0e0b2b; color: #f1edff;
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+/* Installed on Android, Chrome can report 100dvh taller than the page's real space (p0-20). */
+@supports not (-webkit-touch-callout: none) {
+  @media (display-mode: standalone), (display-mode: fullscreen) {
+    body { height: 100%; }
+  }
+}
+button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+:focus-visible { outline: 3px solid #6ff5d0; outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+header { flex: none; height: 60px; display: flex; align-items: center; gap: 12px; padding: 0 8px 0 calc(62px + var(--back-space, 0px)); }
+#bar { flex: 1; max-width: 420px; height: 12px; border-radius: 6px; background: #2b1a59; overflow: hidden; }
+#fill { height: 100%; width: 0; border-radius: 6px; background: #ffd166; transition: width .25s; }
+#count { font-weight: 700; min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#sound { position: relative; z-index: 3; margin-left: auto; width: 44px; height: 44px; border-radius: 12px; background: #2b1a59; display: grid; place-items: center; }
+#sound svg { width: 24px; height: 24px; }
+#balls, .pips { display: flex; gap: 5px; }
+#balls i, .pips i { width: 13px; height: 13px; border-radius: 50%; background: #ffe3b8; box-shadow: 0 0 8px #ffb074; }
+#balls i.gone, .pips i.gone { background: none; box-shadow: inset 0 0 0 2px #8f7fc4; }
+
+/* Under a card, only what still works shows. */
+body:has(.overlay:not([hidden], .won)) :is(#bar, #count, #balls) { visibility: hidden; }
+
+#stage { flex: 1; min-height: 0; position: relative; touch-action: none; }
+#table { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#hint { position: absolute; left: 8px; right: 8px; top: 36%; text-align: center; pointer-events: none; font-size: 20px; font-weight: 700; text-shadow: 0 2px 10px #0e0b2b, 0 0 3px #0e0b2b; opacity: 0; transition: opacity .25s; }
+#hint.on { opacity: 1; }
+
+.overlay { position: fixed; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; background: #0e0b2bb0;
+    padding: calc(60px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom)); }
+.panel { width: min(380px, 100%); max-height: 100%; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px; border-radius: 16px; text-align: center; background: #2b1a59f5; border: 1px solid #8f78d8; }
+#end.won { background: none; align-items: flex-end; }   /* leaves the morning in view */
+h1, h2 { font-size: 26px; line-height: 1.1; }
+.cover { width: 100%; flex: 0 1 190px; min-height: 0; object-fit: cover; border-radius: 12px; }
+.big { flex: none; width: 100%; min-height: 52px; border-radius: 12px; background: #ff9a4d; color: #2a1238; font-size: 18px; font-weight: 700; }
+.quiet { min-height: 44px; padding: 0 14px; border-radius: 12px; background: #4a3390; font-weight: 600; }
+.pair { display: flex; gap: 8px; width: 100%; }
+.pair > * { flex: 1; }
+#places { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+#places button { min-height: 58px; padding: 6px 2px; border-radius: 12px; background: #4a3390; font-size: 14px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; }
+#places .pips i { width: 9px; height: 9px; }
+#hands { flex: none; display: none; gap: 4px; width: 100%; padding: 4px; border-radius: 12px; background: #180f38; }
+@media (any-pointer: coarse) { #hands { display: flex; } }      /* a mouse is one hand already */
+#hands button { flex: 1; min-height: 44px; border-radius: 9px; background: none; font-size: 15px; }
+#hands button[aria-pressed=true] { background: #4a3390; font-weight: 700; }
+#how .panel { width: min(520px, 100%); }
+
+/* A window that is wide and low: the picture goes beside the words. */
+@media (min-width: 700px) and (max-height: 760px) {
+    #start .panel { width: min(720px, 100%); display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; }
+    #start .cover { grid-row: 1 / span 5; height: 100%; min-height: 0; }
+}
+@media (max-height: 480px) { .overlay { padding-top: 8px; } .panel { gap: 8px; padding: 10px; } #start .panel { margin-left: 120px; width: min(600px, 100%); } }
+@media (max-width: 699px) and (max-height: 600px) { .cover { display: none; } }

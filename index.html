@@ -478,6 +478,15 @@
                     </div>
                 </div>
 
+                <div class="tile game-card">
+                    <img src="shared/covers/lamplighter.svg" alt="">
+                    <div class="game-card-body">
+                        <a href="games/lamplighter/" class="play-btn">Lamplighter</a>
+                        <div class="game-desc">Pinball in the dark, and the ball is the light</div>
+                        <div class="game-meta" id="meta-lamplighter"></div>
+                    </div>
+                </div>
+
             </div>
         </section>
 
@@ -504,6 +513,7 @@
             { id: 'lineUp', slug: 'line-up', name: 'Line Up' },
             { id: 'dropMerge', slug: 'drop-merge', name: 'Drop & Merge' },
             { id: 'blockFall', slug: 'block-fall', name: 'Block Fall' },
+            { id: 'lamplighter', slug: 'lamplighter', name: 'Lamplighter' },
         ];
 
         function saved(key) { return parseInt(localStorage.getItem(key) || '0', 10) || 0; }
@@ -521,6 +531,13 @@
             return n > 0 ? before + n + after : '';
         }
 
+        function placesLit() {
+            try {
+                const n = Object.keys(JSON.parse(localStorage.getItem('lamplighter_best')) || {}).length;
+                return n ? 'Places lit ' + n + ' of 6' : '';
+            } catch { return ''; }
+        }
+
         // What each tile shows under its description
         const BESTS = {
             keypadQuest:    () => [best('keypadQuestHighWave', 'Best wave ', '')],
@@ -534,6 +551,7 @@
             lineUp:         () => [best('lineUp_level', 'Level ', '')],
             dropMerge:      () => [best('dropMerge_made', 'Biggest made ', '')],
             blockFall:      () => [best('blockFall_rows', 'Rows ', '')],
+            lamplighter:    () => [placesLit()],
         };
 
         function timeAgo(ts) {

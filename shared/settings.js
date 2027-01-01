@@ -1167,7 +1167,8 @@ if (window.parent !== window) {
       { slug: 'maze-warden',     title: 'Maze Warden' },
       { slug: 'line-up',         title: 'Line Up' },
       { slug: 'drop-merge',      title: 'Drop & Merge' },
-      { slug: 'block-fall',      title: 'Block Fall' }
+      { slug: 'block-fall',      title: 'Block Fall' },
+      { slug: 'lamplighter',     title: 'Lamplighter' }
     ];
     const currentGameMatch = location.pathname.match(/\/games\/([^/]+)/);
     const currentSlug = currentGameMatch ? currentGameMatch[1] : null;

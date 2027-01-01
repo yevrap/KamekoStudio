@@ -2,19 +2,19 @@
 title: "Lamplighter"
 type: game
 slug: lamplighter
-tier: lab
-status: draft
-play_url: https://yevrap.github.io/KamekoStudio/drafts/lamplighter/
-code: drafts/lamplighter/
+tier: invest
+status: arcade
+play_url: https://yevrap.github.io/KamekoStudio/games/lamplighter/
+code: games/lamplighter/
 tags: [game, pinball, physics, threejs]
 ---
 
 # Lamplighter
 
-**Links:** [Studio Dashboard](../../README.md) · [Lineup](../README.md) · [Roadmap](../../roadmap.md) · [Playtest log](../../playtest-log.md) · [Ideas](ideas.md) · [Questionnaire](../../questionnaires/lamplighter-verdict.md)
+**Links:** [Studio Dashboard](../../README.md) · [Lineup](../README.md) · [Roadmap](../../roadmap.md) · [Playtest log](../../playtest-log.md) · [Ideas](ideas.md)
 
-> **Status: prototype in the Lab since 2027-01-01, waiting for a first verdict.** The name is a working title.
-> **Play it:** https://yevrap.github.io/KamekoStudio/drafts/lamplighter/
+> **Status: arcade game since 2027-01-01.** Yev on the prototype, the same day: "I really like it. The sound should be off by default. Let's keep going with this". Next: the table in immersive VR.
+> **Play it:** https://yevrap.github.io/KamekoStudio/games/lamplighter/
 
 Yev, 2027-01-01: "I have a new game idea. Pin ball with the two buttons as triggers and cool effects and levels. Take some time to investigate how to make this game fun and fit into the arcade with all of its platforms I can be played on".
 
@@ -25,7 +25,9 @@ Pinball in a small place at night. The ball is a lantern. A flipper sets it burn
 - **Two buttons.** Left flipper, right flipper. The first press drops the lantern from the moon, which drifts from side to side, so there is no plunger to learn.
 - **One hand works everywhere.** Yev, 2027-01-01: "I'd also want it to have a one hand mode too. I'm thinking of one hand in vr, phone, and computer with a mouse or trackpad". With one hand, a press anywhere moves the flipper the lantern is coming to, so you keep the timing and holding, and lose only the choice of side. A phone has a switch for it on the start card. A mouse or trackpad always plays this way.
 - **Three lanterns a level.** What you lit stays lit when you lose one. The first lantern lost within seven seconds comes back, and a spring on each side saves one.
-- **Three places.** The Lane is plain. The Windmill has a turning sail. The Fair has a tent that lets out two more lanterns.
+- **Six places,** each with one thing of its own, all open from the start: the Lane is plain, the Bell lights the nearest dark thing when a burning lantern rings it, the Wells carry the lantern from one to the other, the Windmill has a turning sail, the Pond puts the lantern out, and the Fair has a tent with two more lanterns inside.
+- **What you keep:** for each place, the most lanterns you had left. Three round marks show it, and you can check them by eye.
+- **Sound is off until you turn it on,** with the button at the top or in the ☰ menu. Every new light is the next note up.
 
 ## What is new and what is borrowed
 
@@ -43,12 +45,12 @@ Borrowed: flippers, bumpers, the slanted table, several balls at once. New: the 
 
 ## Measured, not played by a person
 
-A simulated player ran each level 24 times at three skill levels. It sees the ball late and misses some flips.
+A simulated player ran each place 30 times at each skill level. It sees the ball late and misses some flips.
 
 - **The first version was won by doing nothing**, in about 30 seconds, because the bumpers did the work. That is why only a burning lantern lights things. Doing nothing now lights nothing.
-- A lantern lasts about 20 to 30 seconds and a level about 45.
-- The steady player wins 75 to 88% of levels, the clumsy one about a third.
-- With one hand it wins about as often as with two: 64% against 72% for the steady player, 38% against 33% for the clumsy one.
+- A lantern lasts about 20 to 30 seconds and a place 30 to 60.
+- The steady player wins 63 to 97% of the time, the clumsy one 30 to 67%, depending on the place. The Pond is the hardest.
+- On the first three places, one hand won about as often as two.
 - The simulated player never aims or holds the ball, so a person may find it easier than that.
 
 Shots bend slightly towards something still dark, more so the longer nothing was lit, because hunting the last light is the dull part of pinball.
@@ -59,17 +61,22 @@ Shots bend slightly towards something still dark, more so the longer nothing was
 |---|---|---|---|
 | Phone | Press the left or right half of the screen | Choose *One thumb*, then press anywhere | Built, tested in a simulated phone |
 | Laptop | Arrow keys, or A and D, or Z and / | Click anywhere, or the space bar | Built |
-| Game controller | The two triggers or the bumpers | Not built | Built, not tried with a real one |
+| Game controller | The two triggers or the bumpers | The A button | Built, not tried with a real one |
 | Quest browser window | Not possible: the browser passes on one controller at a time | Point at the page and press the trigger | Should work, not tried |
-| Immersive VR | Left and right trigger, or a pinch of each hand, at a real-size table in front of you, with a buzz in the hand that hit | One controller or one hand, pressed the same way | **Not built.** Comes after a keep |
+| Immersive VR | Left and right trigger, or a pinch of each hand, at a real-size table in front of you, with a buzz in the hand that hit | One controller or one hand, pressed the same way | **Not built.** Next |
 
-Two triggers need immersive VR. On the town's big screen a flat game gets one pointer at a time, so the game should lend itself the headset, as River Run does ("Staying in VR" in [Arcade Town](../music-town/README.md)). That is why the table is drawn in three.js although it plays flat: the same table, made about a meter long, is the VR table. The physics knows nothing about the screen, so it can be tested and reused.
+Two triggers need immersive VR. On the town's big screen a flat game gets one pointer at a time, so the game should borrow the headset, as River Run does ("Staying in VR" in [Arcade Town](../music-town/README.md)). That is why the table is drawn in three.js although it plays flat: the same table, made about a meter long, is the VR table. The physics knows nothing about the screen, so it can be tested and reused.
 
-## If it is a keep
+## How it is built
 
-1. **The arcade version:** split into modules with tests, a cover, a cabinet in the town, ☰ menu, saves, medals and a season goal, how to play in pictures ([checklist](../../promotion-checklist.md)). Sound stays muted once muted.
-2. **More places,** each with one new thing, and a second star for finishing with all three lanterns.
-3. **The table in immersive VR.**
+`table.js` is the rules and physics, `places.js` the six places, `scene.js` the picture in three.js, and `main.js` the page. `table.js` knows nothing about the screen, and `scene.js` nothing about the page, so VR can use both. `tests/lamplighter.test.mjs` plays whole games with a simulated player. A new place is one entry in `places.js`.
+
+It is always night here, in the light theme too, because the dark is the game.
+
+## Next
+
+1. **The table in immersive VR:** two triggers or one hand.
+2. **More places.**
 
 Three.js costs the phone more battery than a flat canvas. If a phone runs hot or drops frames, that is the first thing to look at.
 

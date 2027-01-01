@@ -45,6 +45,7 @@ roadmap, and a live build. Design docs carry frontmatter (`tier`, `status`, `pla
 | Line Up | [Line Up](games/line-up/README.md) | [ideas](games/line-up/ideas.md) | [play](https://yevrap.github.io/KamekoStudio/games/line-up/) |
 | Drop & Merge | [Drop & Merge](games/drop-merge/README.md) | [ideas](games/drop-merge/ideas.md) | [play](https://yevrap.github.io/KamekoStudio/games/drop-merge/) |
 | Block Fall | [Block Fall](games/block-fall/README.md) | [ideas](games/block-fall/ideas.md) | [play](https://yevrap.github.io/KamekoStudio/games/block-fall/) |
+| Lamplighter | [Lamplighter](games/lamplighter/README.md) | [ideas](games/lamplighter/ideas.md) | [play](https://yevrap.github.io/KamekoStudio/games/lamplighter/) |
 
 ### The 3D town
 
@@ -58,7 +59,6 @@ Off the main page, still playable from [the Lab](https://yevrap.github.io/Kameko
 
 | Game | Where it stands | Docs |
 |---|---|---|
-| Lamplighter | Draft, pinball in the dark, waiting for a first verdict | [Lamplighter](games/lamplighter/README.md) · [ideas](games/lamplighter/ideas.md) |
 | Skazka Trail | Draft, a choice-driven folk-tale anthology; keep verdicts in the playtest log | [concept](games/skazka-trail/plans/concept-and-directions.md) · [backlog](games/skazka-trail/backlog.md) · [ideas](games/skazka-trail/ideas.md) |
 | Durak Alchemist · Durak Dungeon · Durak Tactics | Shelved from the arcade 2026-07-12 (p1-29) | [Durak Alchemist ideas](games/durak-alchemist/ideas.md) · design history in [the durak-like docs](durak-like/new-durak-game.md) |
 | Blob Zapper | Shelved 2026-07-15; a controls rework (p1-31) is the way back | none yet |
@@ -72,7 +72,6 @@ questions are still open. The status here matches each file's frontmatter (a tes
 
 | Questionnaire | Game | Status | Gates |
 |---|---|---|---|
-| [Lamplighter: First Verdict](questionnaires/lamplighter-verdict.md) | Lamplighter | open | p3-66 |
 | [Relaxing Puzzle: Which Game to Keep](questionnaires/relaxing-puzzle-verdict.md) | studio-wide | partly-answered | p3-47 |
 | [In-Game Rule Checks](questionnaires/in-game-checks.md) | studio-wide | open | p1-59, p1-60, p1-61, p2-53 |
 | [Keypad Quest: Sprint Direction](questionnaires/keypad-quest-sprint-direction.md) | Keypad Quest | partly-answered | p2-04, p2-47 |
