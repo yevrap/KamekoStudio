@@ -76,6 +76,20 @@ test('only a burning lantern lights things, and a moving flipper sets it burning
   assert.ok(b.flame > 0 && b.vy > 5, 'the flipper should send it up, burning');
 });
 
+test('a press a little late or a little early still strikes, and a flipper held up does not', () => {
+  const at = (x, y, vy, before, side = -1) => {
+    const t = createTable(place('lane')), b = throwAt(t, x, y, 0, vy, 0);
+    if (before !== null) { Object.assign(b, { x: 0, y: 9, vy: 0 }); t.flip(side, true); run(t, before); Object.assign(b, { x, y, vx: 0, vy, flame: 0 }); } else t.flip(side, true);
+    run(t, 0.15);
+    return b.flame > 0 && b.vy > 5;
+  };
+  assert.ok(at(-1.2, 1.7, -14, null), 'late: it is already under the left flipper');
+  assert.ok(at(0, 2, -14, null) && at(0, 2, -14, null, 1), 'late, in the middle: either flipper reaches it');
+  assert.ok(!at(-1.2, 0.3, -14, null), 'much too late');
+  assert.ok(at(-1.2, 4.3, -10, 0.1), 'early: the flipper has just come up');
+  assert.ok(!at(-1.2, 4.3, -10, 0.6), 'a flipper held up strikes nothing');
+});
+
 test('each place has its own thing', () => {
   let t = createTable(place('pond'));
   let b = throwAt(t, t.pond.x, t.pond.y + 0.5, 0, 0);

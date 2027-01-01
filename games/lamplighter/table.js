@@ -3,9 +3,12 @@
 // Units: the table is 10 wide and 18 long. x goes right, y goes up the slope, 0,0 is the
 // middle of the near end. A VR view only has to scale this.
 export const W = 5, H = 18, R = 0.34;
-export const STEP = 1 / 480, GRAVITY = 17, FASTEST = 33;
-export const FLIP = { x: 2.55, y: 2.85, long: 2.03, r: 0.2, down: -0.44, up: 0.5, speed: 15 };
+export const STEP = 1 / 480, GRAVITY = 12, FASTEST = 22;
+export const FLIP = { x: 2.55, y: 2.85, long: 2.2, r: 0.2, down: -0.44, up: 0.5, speed: 13 };
 export const BALLS = 3, SAFE = 7;            // a lantern lost in its first seconds comes back, once each
+// A thumb on glass is never quite on time. A press that comes a little late still scoops up a lantern
+// this far under the flipper, and one a little early still strikes for this many seconds.
+export const SCOOP = 1.1, LIVE = 0.13;
 export const FLAME = 2.2;                   // seconds a lantern burns after a flipper strikes it
 
 // tell(what, detail) reports what happened, for the picture and the sound.
@@ -21,7 +24,7 @@ export function createTable(place, tell = () => {}, random = Math.random) {
         line([[s * 4, 6.1], [s * 4, 4.45], [s * FLIP.x, FLIP.y + 0.12]], { fence: true });
         // The bush over each flipper throws the lantern back up.
         line([[s * 2.05, 4.2], [s * 3, 4.95], [s * 3, 6.3]], { bush: s });
-        wall(s * 3, 6.3, s * 2.05, 4.2, { bush: s, kick: 9 });
+        wall(s * 3, 6.3, s * 2.05, 4.2, { bush: s, kick: 7 });
     }
 
     const things = place.things.map((t, i) => ({ ...t, id: i, lit: false }));
@@ -31,8 +34,8 @@ export function createTable(place, tell = () => {}, random = Math.random) {
             t.shape = [[s * W, t.y + 1.5], [s * 3.75, t.y + 0.65], [s * 3.75, t.y - 0.6], [s * W, t.y - 1.1]];
             line(t.shape, { thing: t, r: 0.06, bounce: 0.6, kick: 3 });
             t.x = s * 3.9;
-        } else if (t.kind === 'lamp') Object.assign(t, { r: 0.5, kick: 11 });
-        else if (t.kind === 'tent') Object.assign(t, { r: 1.05, kick: 8 });
+        } else if (t.kind === 'lamp') Object.assign(t, { r: 0.5, kick: 8 });
+        else if (t.kind === 'tent') Object.assign(t, { r: 1.05, kick: 6 });
         else t.r = 0.55;
     }
     const { pond, wells, bell } = place;
@@ -42,7 +45,7 @@ export function createTable(place, tell = () => {}, random = Math.random) {
     const table = {
         place, pond, wells, bell, edge: [[W, -2], ...arch, ...arch.slice().reverse().map(([x, y]) => [-x, y]), [-W, -2]], things, walls, posts, time: 0, state: 'hang', left: BALLS, free: true, balls: [], moon: 0, sinceLit: 0,
         springs: [{ side: -1, ready: true }, { side: 1, ready: true }],
-        flippers: [-1, 1].map(side => ({ side, angle: FLIP.down, turn: 0, held: false })),
+        flippers: [-1, 1].map(side => ({ side, angle: FLIP.down, turn: 0, held: false, live: 0 })),
         sail: place.sail ? { ...place.sail, angle: 0.5 } : null,
         lit: () => things.filter(t => t.lit).length
     };
@@ -57,9 +60,23 @@ export function createTable(place, tell = () => {}, random = Math.random) {
     };
     table.flip = (side, held) => {
         const f = table.flippers[side < 0 ? 0 : 1];
-        if (held && !f.held) tell('flip', f);
+        if (held && !f.held) {
+            tell('flip', f);
+            f.live = (FLIP.up - f.angle) / FLIP.speed + LIVE;
+            for (const b of table.balls) scoop(f, b);
+        }
         f.held = held;
     };
+    // Lifts a lantern that has just slipped past a flipper back onto it.
+    function scoop(f, b) {
+        const [ax, ay, bx, by] = table.flipperLine(f), dx = (bx - ax) / FLIP.long, dy = (by - ay) / FLIP.long;
+        const along = (b.x - ax) * dx + (b.y - ay) * dy, over = ((b.y - ay) * dx - (b.x - ax) * dy) * -f.side;
+        const top = FLIP.r + R;
+        if (b.vy > 0 || along < 0.3 || along > FLIP.long + 0.6 || over > top || over < -SCOOP) return;
+        const on = Math.min(along, FLIP.long - 0.1);
+        b.x = ax + dx * on + dy * f.side * top; b.y = ay + dy * on - dx * f.side * top;
+        b.vx *= 0.3; b.vy = 0;
+    }
     // For one hand: the flipper the next lantern down is heading for.
     table.nearest = () => {
         const coming = table.balls.filter(b => b.vy < 3).sort((a, b) => a.y - b.y)[0] || table.balls[0];
@@ -145,8 +162,9 @@ export function createTable(place, tell = () => {}, random = Math.random) {
             hitLine(b, 2 * s.x - x, 2 * s.y - y, x, y, 0.16, { bounce: 0.5 }, (cx, cy) => -s.speed * (cy - s.y), (cx) => s.speed * (cx - s.x));
         }
         for (const f of table.flippers) {
-            const [ax, ay, bx, by] = table.flipperLine(f), turn = f.side < 0 ? f.turn : -f.turn;
-            if (hitLine(b, ax, ay, bx, by, FLIP.r, { bounce: 0.25 }, (cx, cy) => -turn * (cy - ay), cx => turn * (cx - ax)) && f.turn > 0) {
+            const [ax, ay, bx, by] = table.flipperLine(f), strikes = f.held && f.live > 0;
+            const turn = (strikes ? Math.max(f.turn, FLIP.speed * 0.8) : f.turn) * -f.side;
+            if (hitLine(b, ax, ay, bx, by, FLIP.r, { bounce: 0.25 }, (cx, cy) => -turn * (cy - ay), cx => turn * (cx - ax)) && strikes && b.vy > 0) {
                 if (b.flame < FLAME - 0.3) tell('strike', b);
                 b.flown = 0.9; b.flame = FLAME;
             }
@@ -164,7 +182,7 @@ export function createTable(place, tell = () => {}, random = Math.random) {
             }
         }
         // A burning lantern rings the bell, and the nearest thing still dark lights up.
-        if (bell && bounce(b, bell.x, bell.y, bell.r + R, { bounce: 0.5, kick: 8 }) && b.flame > 0 && !(b.rang > table.time)) {
+        if (bell && bounce(b, bell.x, bell.y, bell.r + R, { bounce: 0.5, kick: 6 }) && b.flame > 0 && !(b.rang > table.time)) {
             b.rang = table.time + 0.4;
             const dark = things.filter(t => !t.lit).sort((p, q) => Math.hypot(p.x - bell.x, p.y - bell.y) - Math.hypot(q.x - bell.x, q.y - bell.y));
             tell('ring', bell);
@@ -193,6 +211,7 @@ export function createTable(place, tell = () => {}, random = Math.random) {
             const next = Math.abs(to - f.angle) <= Math.abs(go) ? to : f.angle + go;
             f.turn = (next - f.angle) / STEP;
             f.angle = next;
+            f.live = Math.max(0, f.live - STEP);
         }
         if (table.sail) table.sail.angle += table.sail.speed * STEP;
         if (table.state !== 'play') return;

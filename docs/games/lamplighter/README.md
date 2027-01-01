@@ -55,6 +55,17 @@ A simulated player ran each place 30 times at each skill level. It sees the ball
 
 Shots bend slightly towards something still dark, more so the longer nothing was lit, because hunting the last light is the dull part of pinball.
 
+### Fairer flippers, the same day
+
+Yev, after playing in the arcade: "I miss a lot of the balls and it falls through the middle a lot - which could be okay but it doesn't feel fun or fair". The first tests used a player that was too good to notice. One whose timing is off by about a seventh of a second, and who misses one ball in four, won only 7 to 50% of the time, and most of its losses went down the middle. What changed:
+
+- **The gap between the flippers** is hardly wider than the lantern. It was half again as wide.
+- **A late press still counts.** A lantern that has just slipped under a flipper is scooped back up. That is also how you save one in the middle, with either flipper.
+- **An early press still counts** for about an eighth of a second after the flipper is up. Holding a flipper up strikes nothing.
+- **Everything moves a little slower:** less slope, softer bumpers, a lower top speed.
+
+A lantern coming down used to leave about 0.2 seconds in which a press worked. Now it is about 0.3. That same clumsy player loses a third as many lanterns and wins 64 to 100% of the time. The win rates listed above are from before this change. To tune it again: `SCOOP`, `LIVE`, `FLIP` and `GRAVITY` in `table.js`.
+
 ## Every platform
 
 | Where | Two hands | One hand | State |
@@ -77,8 +88,9 @@ It is always night here, in the light theme too, because the dark is the game.
 
 ## Next
 
-1. **Yev's verdict on a Quest 3:** is the table at a good height and distance, and do the flippers answer fast enough?
-2. **More places.**
+1. **Yev's verdict on the fairer flippers:** is it still a game, or too easy now?
+2. **Yev's verdict on a Quest 3:** is the table at a good height and distance, and do the flippers answer fast enough?
+3. **More places.**
 
 Three.js costs the phone more battery than a flat canvas. If a phone runs hot or drops frames, that is the first thing to look at.
 
