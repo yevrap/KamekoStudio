@@ -1,8 +1,12 @@
 {
-  "version": 202,
-  "buildDate": "2026-12-31",
-  "timestamp": 1798757987132,
+  "version": 203,
+  "buildDate": "2027-01-01",
+  "timestamp": 1798824239991,
   "news": [
+    {
+      "version": 203,
+      "text": "Drop & Merge: holding a star or an arrow shows what it can pop, and a line says what it does"
+    },
     {
       "version": 202,
       "text": "Block Fall: everything loose falls when a row clears, and the waiting shapes look at their dot"
@@ -38,10 +42,6 @@
     {
       "version": 194,
       "text": "Drop & Merge: the next ball slides in smoothly after a drop"
-    },
-    {
-      "version": 193,
-      "text": "Astro Salon: lessons from zero, your own chart, and a horoscope from the real sky"
     }
   ]
 }

@@ -20,6 +20,8 @@ export const RARE = { wild: 25, heavy: 27, pop: 24 };
 const ODDS = 1 / 12, SMALL = 2;
 export const isRare = kind => typeof kind === 'string' && Object.hasOwn(RARE, kind);
 export const sizeOf = kind => (isRare(kind) ? RARE[kind] : RADII[kind]);
+/** The three smallest, the only ones 'heavy' and 'pop' can pop. */
+export const canPop = p => p.level <= SMALL;
 const joins = p => typeof p.level === 'number' && p.level < BIGGEST;
 /** What comes after these: never two rare ones in sight at once. */
 export function pickNext(others, random = Math.random) {

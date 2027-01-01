@@ -268,11 +268,10 @@ test('a rare one comes about once in twelve, never two in sight, and a new kind 
   for (let i = 0; i < 300; i++) assert.ok(!isRare(pickNext(['wild', 1])));
   const g = start();
   g.held = 'wild';
-  assert.match(g.hint(), /joins with anything/);
+  assert.match(g.hint(), /Joins with any color/);
   const again = start(JSON.parse(JSON.stringify(g.save())));
   assert.equal(again.held, 'wild');
-  again.told = { wild: 3 };
-  assert.doesNotMatch(again.hint(), /joins with anything/);
+  assert.match(again.hint(), /Joins with any color/, 'said every time');
   assert.ok(!isRare('toString') && !isRare(2));
 });
 
@@ -386,4 +385,21 @@ test('a rare circle pops only what was ringed when you let go, however the pile 
     assert.ok(!ringed.some(o => o.level <= 2 && jar.pieces.includes(o)), 'none with a ring stays');
   }
   assert.ok(popped > 100);
+});
+
+test('while you hold a star or an arrow, what it cannot pop fades, and the words name what it can', () => {
+  for (const kind of ['pop', 'heavy']) {
+    const g = start({ pieces: [0, 1, 2, 3, 4, 5].map(n => [n, 40 + n * 50, 440]), held: kind, queue: [0, 1] });
+    play(g, 1);
+    for (const p of g.jar.pieces) assert.equal(g.clear(p) === 1, p.level <= 2, `${kind} over size ${p.level}`);
+    assert.match(g.hint(), /blue, pink and yellow/);
+    g.lift({ x: 180, y: 0 });
+    g.update(1 / 60);
+    assert.ok(g.jar.pieces.filter(p => p.level > 2).every(p => g.clear(p) < 1), 'still while it falls');
+    play(g, 5);
+    assert.ok(g.jar.pieces.every(p => g.clear(p) === 1), 'and back after');
+  }
+  const g = start({ pieces: [[5, 180, 400]], held: 'wild', queue: [0, 1] });
+  play(g, 1);
+  assert.equal(g.clear(g.jar.pieces[0]), 1, 'the one of every color joins with any');
 });

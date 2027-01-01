@@ -45,9 +45,10 @@ export function build(group, palette) {
     jar.done();
     panes.done();
 
-    const ball = (level, x, y, r, turn = 0, z = 0) => {
+    const faint = new THREE.Color(), behind = new THREE.Color(palette.board);
+    const ball = (level, x, y, r, turn = 0, z = 0, clear = 1) => {
         const spiky = level === 'pop';
-        balls.add({ x, y, z, k: (r - 0.6) * (spiky ? 0.8 : 1), tone: colorOf(palette, toneOf(level)) });
+        balls.add({ x, y, z, k: (r - 0.6) * (spiky ? 0.8 : 1), tone: clear < 1 ? faint.set(colorOf(palette, toneOf(level))).lerp(behind, 1 - clear) : colorOf(palette, toneOf(level)) });
         if (level === 'wild') for (let i = 0; i < 6; i++) {
             const a = turn + i * Math.PI / 3;
             beads.add({ x: x + Math.cos(a) * r * 0.58, y: y + Math.sin(a) * r * 0.58, z: z + r * 0.72, k: r * 0.25, tone: palette.tones[[0, 4, 1, 5, 2, 3][i]] });
@@ -93,7 +94,7 @@ export function build(group, palette) {
             const dx = b.x1 - b.x0, dy = b.y1 - b.y0;
             beams.add({ x: b.x0 + dx / 2, y: b.y0 + dy / 2, z: 30, wide: Math.hypot(dx, dy), tall: 7 * b.left, deep: 5, turn: Math.atan2(dy, dx), tone: palette.star });
         }
-        for (const p of g.jar.pieces) ball(p.level, p.x, p.y - g.lifted(p), p.r * pulse(p), p.turn);
+        for (const p of g.jar.pieces) ball(p.level, p.x, p.y - g.lifted(p), p.r * pulse(p), p.turn, 0, g.clear(p));
         for (const p of g.leaving) ball(p.level, p.x, p.y, p.r, p.turn);
         moving.forEach(m => m.done());
     };
