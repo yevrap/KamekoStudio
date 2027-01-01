@@ -1,0 +1,76 @@
+---
+title: "Lamplighter"
+type: game
+slug: lamplighter
+tier: lab
+status: draft
+play_url: https://yevrap.github.io/KamekoStudio/drafts/lamplighter/
+code: drafts/lamplighter/
+tags: [game, pinball, physics, threejs]
+---
+
+# Lamplighter
+
+**Links:** [Studio Dashboard](../../README.md) · [Lineup](../README.md) · [Roadmap](../../roadmap.md) · [Playtest log](../../playtest-log.md) · [Ideas](ideas.md) · [Questionnaire](../../questionnaires/lamplighter-verdict.md)
+
+> **Status: prototype in the Lab since 2027-01-01, waiting for a first verdict.** The name is a working title.
+> **Play it:** https://yevrap.github.io/KamekoStudio/drafts/lamplighter/
+
+Yev, 2027-01-01: "I have a new game idea. Pin ball with the two buttons as triggers and cool effects and levels. Take some time to investigate how to make this game fun and fit into the arcade with all of its platforms I can be played on".
+
+## What it is
+
+Pinball in a small place at night. The ball is a lantern. A flipper sets it burning for about two seconds, and while it burns it lights what it touches: street lamps, houses, flowers. Light everything and morning comes. That is the level.
+
+- **Two buttons.** Left flipper, right flipper. The first press drops the lantern from the moon, which drifts from side to side, so there is no plunger to learn.
+- **One hand works everywhere.** Yev, 2027-01-01: "I'd also want it to have a one hand mode too. I'm thinking of one hand in vr, phone, and computer with a mouse or trackpad". With one hand, a press anywhere moves the flipper the lantern is coming to, so you keep the timing and holding, and lose only the choice of side. A phone has a switch for it on the start card. A mouse or trackpad always plays this way.
+- **Three lanterns a level.** What you lit stays lit when you lose one. The first lantern lost within seven seconds comes back, and a spring on each side saves one.
+- **Three places.** The Lane is plain. The Windmill has a turning sail. The Fair has a tent that lets out two more lanterns.
+
+## What is new and what is borrowed
+
+Borrowed: flippers, bumpers, the slanted table, several balls at once. New: the ball is the light you see by, it only counts while it burns, and only your own shot sets it burning.
+
+## What the research said
+
+| Finding | What the game does |
+|---|---|
+| People want to feel able right away, and to know what to do without reading. Losing a ball is "a very punishing feeling" ([Casual pinball, Game Developer](https://gamedeveloper.com/design/casual-pinball)) | One goal per level, seen in the picture. Lights stay lit, and early losses are forgiven |
+| Show at least three quarters of the table, and don't swing the camera about ([The unique design challenge of pinball simulations](https://gamedeveloper.com/design/designer-s-notebook-the-unique-design-challenge-of-pinball-simulations)) | The whole table always shows, on every screen |
+| The ball has to act like a real one; sounds should be mechanical, and special sounds rare (same article) | Fixed small steps of 1/480 second; knocks and thuds; only a new light plays a note |
+| On a phone, PinOut's climb and smooth feel are praised, its checkpoints are "brutal" and its lack of vibration is missed ([PinOut review](https://www.gamezebo.com/the-best/pinout-review-play-this-silver-ball/)) | No clock. Short levels, each open from the start. Vibration where the phone allows it; Safari on the iPhone has no vibration for web pages ([MDN](https://developer.mozilla.org/docs/Web/API/Vibration_API)) |
+| In VR, hands on the sides of a real-size table are what people love, and weak vibration is what they miss ([Pinball FX VR review](https://www.uploadvr.com/pinball-fx-vr-review/)) | Plan for VR below |
+
+## Measured, not played by a person
+
+A simulated player ran each level 24 times at three skill levels. It sees the ball late and misses some flips.
+
+- **The first version was won by doing nothing**, in about 30 seconds, because the bumpers did the work. That is why only a burning lantern lights things. Doing nothing now lights nothing.
+- A lantern lasts about 20 to 30 seconds and a level about 45.
+- The steady player wins 75 to 88% of levels, the clumsy one about a third.
+- With one hand it wins about as often as with two: 64% against 72% for the steady player, 38% against 33% for the clumsy one.
+- The simulated player never aims or holds the ball, so a person may find it easier than that.
+
+Shots bend slightly towards something still dark, more so the longer nothing was lit, because hunting the last light is the dull part of pinball.
+
+## Every platform
+
+| Where | Two hands | One hand | State |
+|---|---|---|---|
+| Phone | Press the left or right half of the screen | Choose *One thumb*, then press anywhere | Built, tested in a simulated phone |
+| Laptop | Arrow keys, or A and D, or Z and / | Click anywhere, or the space bar | Built |
+| Game controller | The two triggers or the bumpers | Not built | Built, not tried with a real one |
+| Quest browser window | Not possible: the browser passes on one controller at a time | Point at the page and press the trigger | Should work, not tried |
+| Immersive VR | Left and right trigger, or a pinch of each hand, at a real-size table in front of you, with a buzz in the hand that hit | One controller or one hand, pressed the same way | **Not built.** Comes after a keep |
+
+Two triggers need immersive VR. On the town's big screen a flat game gets one pointer at a time, so the game should lend itself the headset, as River Run does ("Staying in VR" in [Arcade Town](../music-town/README.md)). That is why the table is drawn in three.js although it plays flat: the same table, made about a meter long, is the VR table. The physics knows nothing about the screen, so it can be tested and reused.
+
+## If it is a keep
+
+1. **The arcade version:** split into modules with tests, a cover, a cabinet in the town, ☰ menu, saves, medals and a season goal, how to play in pictures ([checklist](../../promotion-checklist.md)). Sound stays muted once muted.
+2. **More places,** each with one new thing, and a second star for finishing with all three lanterns.
+3. **The table in immersive VR.**
+
+Three.js costs the phone more battery than a flat canvas. If a phone runs hot or drops frames, that is the first thing to look at.
+
+Cut on purpose: scores, missions, shops, tilting the table, a scrolling table. See [Ideas](ideas.md).

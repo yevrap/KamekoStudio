@@ -1,8 +1,12 @@
 {
-  "version": 203,
+  "version": 204,
   "buildDate": "2027-01-01",
-  "timestamp": 1798824239991,
+  "timestamp": 1798825580093,
   "news": [
+    {
+      "version": 204,
+      "text": "Lamplighter, a pinball game in the Lab"
+    },
     {
       "version": 203,
       "text": "Drop & Merge: holding a star or an arrow shows what it can pop, and a line says what it does"
@@ -38,10 +42,6 @@
     {
       "version": 195,
       "text": "Puzzle games: one star for every level you finish, and a simpler page for them"
-    },
-    {
-      "version": 194,
-      "text": "Drop & Merge: the next ball slides in smoothly after a drop"
     }
   ]
 }
