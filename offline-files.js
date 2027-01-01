@@ -3,6 +3,7 @@ self.OFFLINE_FILES = {
   "3d.html": "efc5a7530560fe48",
   "drafts/flow-glider/index.html": "aacc95ca53cbba10",
   "drafts/index.html": "d563cdbd843ab52c",
+  "drafts/lamplighter/index.html": "5d7879654c8887d2",
   "drafts/music-town/index.html": "e9b141e87c17df96",
   "drafts/skazka-trail/engine.js": "ba7e5ba5e55a74ef",
   "drafts/skazka-trail/index.html": "566b70cf8d715f12",
@@ -265,7 +266,7 @@ self.OFFLINE_FILES = {
   "shared/icons/icon-512.png": "2a97b66bf921aa59",
   "shared/icons/icon-maskable-512.png": "570ac30dad5dd660",
   "shared/install.js": "20d76881f0566304",
-  "shared/lab.js": "12417f3d278a92cb",
+  "shared/lab.js": "79ebe9daa3d2d758",
   "shared/medals.js": "169dc912c2ff7fd8",
   "shared/music.js": "9a58d063088c90c7",
   "shared/music/lava-music.mp3": "173bd5302eddbb7f",
@@ -298,5 +299,5 @@ self.OFFLINE_FILES = {
   "shared/vr/handheld.js": "a3ce3f76f7110ac3",
   "shared/vr/menu.js": "44eb6da8e8dce39f",
   "stats.html": "c818d3ada567535b",
-  "version.json": "7ae65fb3861fdf16"
+  "version.json": "3eec5b0ffd8f4aa9"
 };
