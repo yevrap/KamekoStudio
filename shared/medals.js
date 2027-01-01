@@ -84,6 +84,11 @@ export const GAME_MEDALS = [
     game: 'blockFall', name: 'Solid Ground', steps: [50, 250, 1000], text: n => `Clear ${n.toLocaleString('en-US')} rows`,
     count: d => d.saved('blockFall_rows'),
     art: '<path d="M17 4h14v9H17z" fill="#ff5570"/><path d="M24 15v5M21 18l3 3 3-3" fill="none"/><path d="M4 24h13v10H4zM31 24h13v10H31z" fill="#6ff5d0"/><path d="M4 34h20v10H4z" fill="#ff9a4d"/><path d="M24 34h20v10H24z" fill="#7a63c9"/>'
+  },
+  {
+    game: 'lamplighter', name: 'First Light', steps: [3, 15, 50], text: n => `Light up ${n} places`,
+    count: d => d.total('place'),
+    art: '<path d="M17 12c0-9 14-9 14 0" fill="none" stroke-width="3.4"/><path d="M14 12h20v5H14zM13 38h22v6H13z" fill="#5b3fa8"/><path d="M15 17h18v21H15z" fill="#ffe3b8"/><path d="M24 20c5 5 6 8 6 11a6 6 0 0 1-12 0c0-3 1-6 6-11z" fill="#ff9a4d"/>'
   }
 ];
 

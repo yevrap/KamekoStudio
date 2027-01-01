@@ -78,6 +78,7 @@ Modern games are **native ES modules** split by concern (`constants.js`, `state.
 | `games/line-up/` | Line Up | Arcade | Match three that pops the squares under the shapes. One of three calm puzzles for playing beside an audiobook: no timer, no losing, no sound |
 | `games/drop-merge/` | Drop & Merge | Arcade | Calm puzzle: drop circles in a jar, two of the same join |
 | `games/block-fall/` | Block Fall | Arcade | Calm puzzle: fit block shapes into gaps and fill rows |
+| `games/lamplighter/` | Lamplighter | Arcade | Pinball in the dark: a flipper sets the lantern burning, and it lights what it touches. Two hands or one |
 | `games/blob-zapper/` | Blob Zapper | Lab | Push blobs with electricity; controls need a rework (p1-31) |
 | `games/durak-alchemist/` | Durak Alchemist | Lab | Grid puzzle with Durak cards |
 | `games/durak-dungeon/` | Durak Dungeon | Lab | Roguelike dungeon with Durak combat |

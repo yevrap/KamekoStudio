@@ -80,7 +80,7 @@ test('the levels reset with the season, and the medal stays', () => {
     const goal = goalOf(0, g.id);
     return report(g.id, { [goal.sum || goal.best]: goal.need }, { storage, now }).medal;
   });
-  assert.deepEqual(got, [null, null, 'bronze', null, null, 'silver', null, null, null, 'gold', null, null, null]);
+  assert.deepEqual(got, [null, null, 'bronze', null, null, 'silver', null, null, null, 'gold', null, null, null, null]);
   assert.ok(levels(1, storage).every(l => !l.cleared && l.have === 0));
   report('durak', { win: 1, bigWin: 1 }, { storage, now: at(2027, 1, 25) });
   assert.deepEqual(medals(storage), [{ season: 0, cleared: GAMES.length, medal: 'gold' }]);

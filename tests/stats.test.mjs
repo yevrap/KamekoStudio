@@ -86,7 +86,7 @@ test('what you played before shows, wins and losses with their share', () => {
   assert.deepEqual(me.games.map(g => g.id), ['riverRun', 'durak']);
   assert.deepEqual([me.favorite.id, me.name, me.total], ['riverRun', '', 60]);
   assert.match(shortStats('durak', storage, noon)[0][1], /Won: 3/);
-  assert.match(shortStats(null, storage, noon).flat().join(' '), /2 of 13 played/);
+  assert.match(shortStats(null, storage, noon).flat().join(' '), /2 of 14 played/);
 });
 
 test('nothing played, or a broken save, is an empty profile', () => {

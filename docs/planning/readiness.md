@@ -8,7 +8,7 @@ tags: [planning, arcade]
 
 # Publishing readiness
 
-**0 of the 58 pieces in the thirteen games are made by Yev** (2026-12-27). Yev, 2026-12-27: "a lot of the gauge I want to be about ai slop vs made by me. I think a lot of the assets are ai generated, and with music and sound effects. I want it to reflect the work I need to do to bring it up to be production and publishable."
+**0 of the 62 pieces in the fourteen games are made by Yev** (2026-12-27). Yev, 2026-12-27: "a lot of the gauge I want to be about ai slop vs made by me. I think a lot of the assets are ai generated, and with music and sound effects. I want it to reflect the work I need to do to bring it up to be production and publishable."
 
 So the score counts what Yev has made, not what works. Shapes and sounds made in code, emoji and AI-written text are stand-ins: they keep a game playable and never count.
 
@@ -27,6 +27,7 @@ So the score counts what Yev has made, not what works. Shapes and sounds made in
 | Line Up | **0 of 2** | Cover ◐ · 5 shapes and the board ◐ | – |
 | Drop & Merge | **0 of 2** | Cover ◐ · 7 pieces and the jar ◐ | – |
 | Block Fall | **0 of 1** | Cover ◐ | – |
+| Lamplighter | **0 of 4** | Cover ◐ · houses, lamps and flowers ◐ · the six grounds ◐ · 11 sounds | – |
 
 **◐ means a better AI-made version is in for now.** It follows the [art direction](art-direction.md), it's still a piece for Yev to make, and it doesn't count. So far, all from 2026-12-27: the ten covers, on the home page and in the ☰ menu, the deck and tables of Durak and Tysiacha, Keypad Quest's towers, enemy and island, Pachinko Bazaar's stall, orb and goods, Maze Warden's towers, creatures, gate and core, Black Hole in One's comet, planets, sky and objects, and Astro Salon's guests and wheel.
 

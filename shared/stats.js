@@ -103,7 +103,8 @@ const ROWS = {
   mazeWarden: d => [['Runs', d.total('run')], ['Waves cleared', d.total('wave')], ['Best wave', d.saved('mazeWarden_bestWave')]],
   lineUp: d => [['Level', d.saved('lineUp_level')], ['Matches', d.total('matches')], ['Longest chain', d.best('chain')]],
   dropMerge: d => [['Levels done', d.total('level')], ['Pairs joined', d.total('merges')], ['Biggest made', d.saved('dropMerge_made')], ['Longest chain', d.best('chain')]],
-  blockFall: d => [['Levels done', d.total('level')], ['Rows cleared', d.saved('blockFall_rows')], ['Longest chain', d.best('chain')]]
+  blockFall: d => [['Levels done', d.total('level')], ['Rows cleared', d.saved('blockFall_rows')], ['Longest chain', d.best('chain')]],
+  lamplighter: d => [['Places lit up', d.total('place')], ['Lights lit', d.total('lights')], ['With every lantern left', d.total('allLeft')]]
 };
 // The games that speak Russian show these in it.
 const RU = { Won: 'Победы', Lost: 'Поражения', Drawn: 'Ничьи', 'Win rate': 'Доля побед', 'Best score': 'Лучший счёт', 'Bids made': 'Сыгранные заявки',

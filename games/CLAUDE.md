@@ -43,6 +43,7 @@ Single-file older games (`game.js`) are acceptable until they grow unwieldy. `ga
 | `black-hole-in-one/` | — | ✅ Done | constants/state/physics/gameplay/art/sfx/ui/main.js (`art.js` draws every picture, for the canvas and the menus). Promoted from `drafts/black-hole-in-one` 2026-07-15 (playtest **keep**). `physics.js` and `gameplay.js` are DOM-free — presentation goes through an injected `hooks` object (no-op defaults), so the whole game flow runs headless under `node --test`. `ui.js` owns canvas rendering AND the camera (golf fits comet and hole in view; `updateCamera`, `golfZoom`). |
 | `maze-warden/` | — | ✅ Done | constants/state/gameplay/art/sfx/main.js (no ui.js; canvas rendering reads directly from live state every frame, merged into gameplay.js like durak-tactics/materials-run/blob-zapper). Promoted from `drafts/maze-warden` 2026-07-21 (iteration 7 playtest **keep**). `dom` object (in `state.js`) is populated by `main.js` after DOMContentLoaded rather than grabbed at module load, so `gameplay.js` stays importable with no DOM present — `tests/maze-warden.test.mjs` covers BFS pathfinding/`wouldSeal()`, wave scaling (incl. the iteration-6 `LATE_WAVE_START` breakpoint), the iteration-7 tower-cost inflation multiplier, and the Bomber/essence/gold formulas. |
 | `line-up/`, `drop-merge/`, `block-fall/` | — | ✅ Done | rules/gameplay/draw/main.js each, on the shared page in `shared/puzzle/`. `rules.js` is arithmetic; `gameplay.js` is the game as played (`createGame(fx)`, in board units, no DOM), so tests, the page and VR run the same one; `draw.js` paints it on a canvas. `help.js` draws How to play (`shared/how.js`). The interface is at the top of `shared/puzzle/page.js`. Promoted from `drafts/` 2026-12-28. |
+| `lamplighter/` | — | ✅ Done | places/table/scene/saves/sfx/how/main.js. `table.js` is the rules and physics with no DOM or three.js; `scene.js` is the three.js picture (`createPicture(table, { unit })`), which knows nothing of the page. Promoted from `drafts/` 2027-01-01. |
 
 **When refactoring a game:** start with `durak-dungeon/` as the reference. Use `durak-tactics/` as the example for games where rendering and game logic are too tightly coupled to split into a separate `ui.js` — put both in `gameplay.js`.
 
@@ -69,6 +70,7 @@ Single-file older games (`game.js`) are acceptable until they grow unwieldy. `ga
 | `games/line-up/` | Line Up | Canvas 2D | Match three on 7×8; matches pop the squares under them (a framed one takes two), spare shapes fly to the nearest square (`g.sparks`), and `g.beams` show what a four or five reaches. A square in the save counts up to `FULL`, and then it is gone. `g.phase` is `idle`, `swap`, `back`, `clear`, `fall` or `done`. Design: `docs/games/line-up/README.md` |
 | `games/drop-merge/` | Drop & Merge | Canvas 2D | Circles in a jar, 360×500 units, with its own small physics (`stepJar()`, a sixtieth of a second at a time). The jar is in `jar.js`: a shape per level (`jarFor()`), its floor (`lowest()`), what stands in it (`partsOf()`), and the parts that move after a drop lands (`moveJar()`); it morphs under the pile. A piece's `level` is 0 to 6, or `'wild'`, `'heavy'` or `'pop'` for the rare ones (`RARE`), so check with `isRare()` before counting with it. `landing()` and `touched()` tell the aim what a drop will do; `'heavy'` and `'pop'` keep that list (`marks`) and pop nothing else. A full jar empties and play goes on. Design: `docs/games/drop-merge/README.md` |
 | `games/block-fall/` | Block Fall | Canvas 2D | Shapes placed anywhere on 8×10. `offer()` looks at the board only to help. `g.wide` puts the three shapes beside the board. `join()` makes touching pieces of one color one (`joined`), and `goesWith()` says which blocks go with a row. `faces.js` lists the faces for the page and VR. Design: `docs/games/block-fall/README.md` |
+| `games/lamplighter/` | Lamplighter | Three.js r185 | Pinball in the dark. `createTable(place, tell)` steps at 1/480 s and reports events (`light`, `strike`, `lost`, `won`) to `tell()`, which feeds picture, sound and buzz. Only a burning lantern (`b.flame > 0`) lights things, and only a moving flipper sets it burning: without that, a player who does nothing wins. One hand: `table.nearest()` picks the flipper. Sound starts off (`createSynth(key, { quiet: true })`). Design: `docs/games/lamplighter/README.md` |
 
 ## Conventions Shared Across Games
 
@@ -231,6 +233,10 @@ A new key gets a row here and an entry in `SAVES` (`shared/saves.js`), under the
 | `dropMerge_made` | Drop & Merge | integer | Biggest pieces ever made |
 | `blockFall_rows` | Block Fall | integer | Rows ever cleared |
 | `lastPlayed_lineUp`, `lastPlayed_dropMerge`, `lastPlayed_blockFall` | same three | timestamp | Set at the first tap |
+| `lamplighter_best` | Lamplighter | JSON `{[place]: 1-3}` | The most lanterns left in each place |
+| `lamplighter_hands` | Lamplighter | `'two'`\|`'one'` | Hands on a touch screen |
+| `lamplighter_muted` | Lamplighter | `'true'`\|`'false'` | Sound effects off; off too while the key is missing |
+| `lastPlayed_lamplighter` | Lamplighter | timestamp | Set when a game starts |
 
 ## Mobile-First Patterns
 

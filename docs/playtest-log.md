@@ -8,6 +8,8 @@
 
 ## Log
 
+2027-01-01 — [Lamplighter](games/lamplighter/README.md) (draft) — keep — **Yev's own read:** "I really like it. The sound should be off by default. Let's keep going with this".
+
 2027-01-01 — [Drop & Merge](games/drop-merge/README.md) (arcade) — iterate — **Yev's own read:** "I used a star to try and pop the orange ball but it didn't work. Is that expected? Sometimes I don't understand what the special ones do". Expected: it pops only the three smallest. Now the rest fade while you hold a star or an arrow, and a short line always says what each does.
 
 2026-12-31 — [Block Fall](games/block-fall/README.md) (arcade) — iterate — **Yev's own read:** "On the left middle, why didn't the blocks fall down?". Pieces below a cleared row used to stay put. Now everything loose falls.

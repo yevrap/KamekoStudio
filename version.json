@@ -1,8 +1,12 @@
 {
-  "version": 204,
+  "version": 206,
   "buildDate": "2027-01-01",
-  "timestamp": 1798825580093,
+  "timestamp": 1798839015251,
   "news": [
+    {
+      "version": 206,
+      "text": "Lamplighter, pinball in the dark, is in the arcade"
+    },
     {
       "version": 204,
       "text": "Lamplighter, a pinball game in the Lab"
@@ -38,10 +42,6 @@
     {
       "version": 196,
       "text": "six new jars in Drop & Merge, and two of them move"
-    },
-    {
-      "version": 195,
-      "text": "Puzzle games: one star for every level you finish, and a simpler page for them"
     }
   ]
 }
