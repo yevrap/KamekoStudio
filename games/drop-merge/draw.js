@@ -186,7 +186,7 @@ export function draw(ctx, g, palette, size) {
     // What comes next, on the side the piece in hand isn't.
     for (const { level, x, y, r, seen } of g.waiting()) piece(ctx, palette, level, x, y, r, 0, seen);
 
-    for (const p of g.jar.pieces) piece(ctx, palette, p.level, p.x, p.y - g.lifted(p), p.r * pulse(p), p.level === BIGGEST ? 0 : p.turn);
+    for (const p of g.jar.pieces) piece(ctx, palette, p.level, p.x, p.y - g.lifted(p), p.r * pulse(p), p.level === BIGGEST ? 0 : p.turn, g.clear(p));
     if (!g.leaving.length) matched(ctx, g, palette);
     for (const p of g.leaving) piece(ctx, palette, p.level, p.x, p.y, p.r, p.turn);
 }

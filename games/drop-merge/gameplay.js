@@ -3,18 +3,17 @@
 // the jar's own units (rules.js), with y going down from the rim.
 
 import { addGoals } from '../../shared/puzzle/weeks.js';
-import { goalFor, jarFor, JAR, BIGGEST, pickPiece, pickNext, isRare, sizeOf, newJar, addPiece, dropPiece, landing, touched, marked, stepJar } from './rules.js';
+import { goalFor, jarFor, JAR, BIGGEST, pickPiece, pickNext, isRare, sizeOf, newJar, addPiece, dropPiece, landing, touched, marked, canPop, stepJar } from './rules.js';
 
 export const HEADROOM = 123;     // above the rim, for the piece in hand and the bar
 const STEP = 1 / 60, READY = 0.4;
 const AIM_AFTER = 0.25, AIM_IN = 0.25;  // seconds after a drop until the aim comes back, and how long that takes
 const HOP = 0.7, HOP_CHAIN = 4;
 const AWAKE = 4;                 // seconds the aim line keeps moving after you did something
-const TELL = 3;                  // times each rare circle is explained
 const SAYS = {
-    wild: 'This one joins with anything.',
-    heavy: 'This one sinks and pops the ringed ones.',
-    pop: 'This one pops the ringed ones.'
+    wild: 'Joins with any color.',
+    heavy: 'Sinks, and pops blue, pink and yellow.',
+    pop: 'Pops blue, pink and yellow near it.'
 };
 
 export function createGame(fx) {
@@ -30,7 +29,7 @@ export function createGame(fx) {
         side: 0,                 // where what comes next is shown: 0 at the right, 1 at the left
         beams: [],               // from a rare circle to each one it just popped
         flow: 0, awake: AWAKE,   // how far the aim line has run, and how long it still will
-        told: {},                // how often each rare one was explained
+        dim: 0,                  // from 0 to 1, how faint the ones a rare circle can't pop are
         leaving: [],             // pieces floating out of a full jar
         restartHint: 'A fresh jar. Your count stays',
         onChange() {}
@@ -102,7 +101,6 @@ export function createGame(fx) {
     function drop() {
         if (g.cooldown > 0 || g.leaving.length) return;
         dropPiece(g.jar, g.held, g.aim);
-        if (isRare(g.held)) g.told[g.held] = Math.min(TELL, (g.told[g.held] || 0) + 1);
         g.held = g.queue.shift();
         g.queue.push(pickNext([g.held, ...g.queue]));
         g.cooldown = READY;
@@ -132,6 +130,9 @@ export function createGame(fx) {
             if (g.jar.still < 1) stepJar(g.jar).forEach(happen);
         }
         g.since += dt;
+        // While you hold one that pops, or it is on its way, what it can't pop fades back.
+        const pops = [...g.jar.pieces.filter(p => p.marks).map(p => p.level), g.held].some(level => level === 'pop' || level === 'heavy');
+        g.dim = Math.max(0, Math.min(1, g.dim + (pops && !g.leaving.length ? dt : -dt) * 4));
         for (const b of g.beams) b.left -= dt / 0.45;
         g.beams = g.beams.filter(b => b.left > 0);
         const y = landing(g.jar, g.held, g.over()).y;
@@ -175,6 +176,8 @@ export function createGame(fx) {
     };
     // The ones a rare circle on its way down is going to pop.
     g.doomed = () => g.jar.pieces.flatMap(p => marked(g.jar, p));
+    // How clearly a circle in the jar shows: 1, or less while it can't be popped.
+    g.clear = p => (canPop(p) || isRare(p.level) ? 1 : 1 - g.dim * 0.72);
     // A slow beat for the rings around those.
     g.beat = () => 1 + Math.sin(g.flow / 9) * 0.05;
     g.press = p => aimAt(p.x);
@@ -201,17 +204,16 @@ export function createGame(fx) {
         const level = n => Number.isInteger(n) && n >= 0 && n <= BIGGEST || isRare(n);
         for (const [n, x, y] of saved?.pieces || []) if (level(n) && Number.isFinite(x + y)) addPiece(g.jar, n, x, y).age = 2;
         if (saved && level(saved.held) && saved.queue?.length === 2 && saved.queue.every(level)) { g.held = saved.held; g.queue = saved.queue; g.jar.drops = saved.drops || 0; g.jar.sway = (g.jar.landed = g.jar.drops) % 2; }
-        g.told = { ...saved?.told };
         g.startGoal(saved?.goal);
         // Levels begun before circles in the jar counted: if they are all there, the next drop finishes it.
         owed = saved?.goal?.have === g.goal.have && saved.goal.before === undefined && g.goal.before >= g.goal.need;
     };
-    g.save = () => ({ pieces: g.jar.pieces.map(p => [p.level, Math.round(p.x), Math.round(p.y)]), held: g.held, queue: g.queue, drops: g.jar.drops, told: g.told, total: g.total, goal: g.savedGoal() });
+    g.save = () => ({ pieces: g.jar.pieces.map(p => [p.level, Math.round(p.x), Math.round(p.y)]), held: g.held, queue: g.queue, drops: g.jar.drops, total: g.total, goal: g.savedGoal() });
     g.records = () => ({ dropMerge_made: g.total });
     g.restart = () => { if (g.jar.pieces.length) { empty(); g.onChange(); } };
     g.status = () => '';
     g.next = () => '';
     g.goNext = () => {};
-    g.hint = () => (isRare(g.held) && (g.told[g.held] || 0) < TELL ? SAYS[g.held] : !g.total && !g.doneIn(g.week) && g.jar.drops < 4 ? 'Tap to drop. Two of the same join into a bigger one.' : g.goalText());
+    g.hint = () => (isRare(g.held) ? SAYS[g.held] : !g.total && !g.doneIn(g.week) && g.jar.drops < 4 ? 'Tap to drop. Two of the same join into a bigger one.' : g.goalText());
     return g;
 }

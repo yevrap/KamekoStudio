@@ -64,7 +64,7 @@ export function pictures(palette) {
             burst(ctx, 0, 108, 40);
             burst(ctx, 1, 116, 74);
             ball(ctx, 4, 142, 72, 17);
-        }, arrow(76, 30, 96, 30)), 'Star pops the ringed ones'],
+        }, arrow(76, 30, 96, 30)), 'Star pops small ones near it'],
         [scene(ctx => {
             ball(ctx, 'heavy', 38, 16, 12);
             way(ctx, palette.quiet, 38, 33, 90);
@@ -74,6 +74,6 @@ export function pictures(palette) {
             burst(ctx, 0, 128, 56);
             ball(ctx, 'heavy', 124, 82, 12);
             ball(ctx, 3, 98, 82, 12);
-        }, arrow(66, 48, 92, 48)), 'Arrow sinks and pops']
+        }, arrow(66, 48, 92, 48)), 'Arrow sinks, pops small ones']
     ];
 }
