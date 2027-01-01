@@ -232,7 +232,7 @@ Yev, 2026-12-27: "changing scenes pull you out of vr", "a fully imersive vr game
 - **The screen** (`page-picture.js`) copies the game's page into an SVG picture whenever it changes, and draws the game's large canvases live between what is behind and in front of them. It needs no change in a game. Taps and drags are made in `page-finger.js`; they look like a mouse to the game.
 - **The browser gives a page no frames while VR is on**, so the town runs the game's frames and moves its CSS animations on. `shared/settings.js` hooks each game up before its scripts start.
 - **What the screen can't do:** a video, typing a name, and the browser's own questions. A question is answered with no, and a name with its suggestion.
-- **A game with its own VR mode** offers `window.kamekoVR = { enter(session, back) }` and is lent the headset (`lend.js`); the town stops drawing meanwhile. If that fails, the game opens on the screen instead. River Run does this. It is the way in for the next game that gets a real 3D view.
+- **A game with its own VR mode** offers `window.kamekoVR = { enter(session, back) }` and is lent the headset (`lend.js`); the town stops drawing meanwhile. If that fails, the game opens on the screen instead. River Run and Lamplighter do this. It is the way in for the next game that gets a real 3D view.
 - **Tested only in Meta's emulator.** Lending the headset between two pages' 3D libraries, sound inside a frame, and the frame rate on the screen are the things to check on a Quest 3.
 
 **The menu in other games.** `shared/vr/handheld.js` works with either version of three.js: a game passes in its own tabs and buttons, and opens it with `action.menu`. How is at the top of that file.

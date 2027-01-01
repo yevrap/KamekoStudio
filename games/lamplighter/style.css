@@ -56,6 +56,7 @@ h1, h2 { font-size: 26px; line-height: 1.1; }
 @media (any-pointer: coarse) { #hands { display: flex; } }      /* a mouse is one hand already */
 #hands button { flex: 1; min-height: 44px; border-radius: 9px; background: none; font-size: 15px; }
 #hands button[aria-pressed=true] { background: #4a3390; font-weight: 700; }
+#vr:not(.big) { background: none; }
 #how .panel { width: min(520px, 100%); }
 
 /* A window that is wide and low: the picture goes beside the words. */

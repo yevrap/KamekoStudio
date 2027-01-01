@@ -13,7 +13,7 @@ tags: [game, pinball, physics, threejs]
 
 **Links:** [Studio Dashboard](../../README.md) · [Lineup](../README.md) · [Roadmap](../../roadmap.md) · [Playtest log](../../playtest-log.md) · [Ideas](ideas.md)
 
-> **Status: arcade game since 2027-01-01.** Yev on the prototype, the same day: "I really like it. The sound should be off by default. Let's keep going with this". Next: the table in immersive VR.
+> **Status: arcade game since 2027-01-01.** Yev on the prototype, the same day: "I really like it. The sound should be off by default. Let's keep going with this". In VR since the same day, tried only in a simulated headset.
 > **Play it:** https://yevrap.github.io/KamekoStudio/games/lamplighter/
 
 Yev, 2027-01-01: "I have a new game idea. Pin ball with the two buttons as triggers and cool effects and levels. Take some time to investigate how to make this game fun and fit into the arcade with all of its platforms I can be played on".
@@ -41,7 +41,7 @@ Borrowed: flippers, bumpers, the slanted table, several balls at once. New: the 
 | Show at least three quarters of the table, and don't swing the camera about ([The unique design challenge of pinball simulations](https://gamedeveloper.com/design/designer-s-notebook-the-unique-design-challenge-of-pinball-simulations)) | The whole table always shows, on every screen |
 | The ball has to act like a real one; sounds should be mechanical, and special sounds rare (same article) | Fixed small steps of 1/480 second; knocks and thuds; only a new light plays a note |
 | On a phone, PinOut's climb and smooth feel are praised, its checkpoints are "brutal" and its lack of vibration is missed ([PinOut review](https://www.gamezebo.com/the-best/pinout-review-play-this-silver-ball/)) | No clock. Short levels, each open from the start. Vibration where the phone allows it; Safari on the iPhone has no vibration for web pages ([MDN](https://developer.mozilla.org/docs/Web/API/Vibration_API)) |
-| In VR, hands on the sides of a real-size table are what people love, and weak vibration is what they miss ([Pinball FX VR review](https://www.uploadvr.com/pinball-fx-vr-review/)) | Plan for VR below |
+| In VR, hands on the sides of a real-size table are what people love, and weak vibration is what they miss ([Pinball FX VR review](https://www.uploadvr.com/pinball-fx-vr-review/)) | The table is a little wider than a real one, each strike buzzes the hand that made it, and every bump is a lighter buzz in both |
 
 ## Measured, not played by a person
 
@@ -63,19 +63,21 @@ Shots bend slightly towards something still dark, more so the longer nothing was
 | Laptop | Arrow keys, or A and D, or Z and / | Click anywhere, or the space bar | Built |
 | Game controller | The two triggers or the bumpers | The A button | Built, not tried with a real one |
 | Quest browser window | Not possible: the browser passes on one controller at a time | Point at the page and press the trigger | Should work, not tried |
-| Immersive VR | Left and right trigger, or a pinch of each hand, at a real-size table in front of you, with a buzz in the hand that hit | One controller or one hand, pressed the same way | **Not built.** Next |
+| Immersive VR | Left and right trigger, or a pinch of each hand, at a real-size table in front of you, with a buzz in the hand that hit | One controller or one hand alone plays both flippers, or choose *One hand* in the menu | Built, tested in a simulated headset |
 
-Two triggers need immersive VR. On the town's big screen a flat game gets one pointer at a time, so the game should borrow the headset, as River Run does ("Staying in VR" in [Arcade Town](../music-town/README.md)). That is why the table is drawn in three.js although it plays flat: the same table, made about a meter long, is the VR table. The physics knows nothing about the screen, so it can be tested and reused.
+Two triggers need immersive VR. On the town's big screen a flat game gets one pointer at a time, so the game borrows the headset, as River Run does ("Staying in VR" in [Arcade Town](../music-town/README.md)). From the game's own page, *Play in VR* does the same.
+
+In VR the same table stands in a ring of dark trees, 65 cm wide and 1.2 m long. It slopes more than a real one, so you look ahead and not down at your feet. When everything is lit, morning comes up all around you. You never move and nothing shakes. The menu opens with B, Y or the Menu button over the table, and closing it goes on with the game. *Put it in front of me* in Settings moves the table to where you look, at the height of your eyes, so sitting and standing both work.
 
 ## How it is built
 
-`table.js` is the rules and physics, `places.js` the six places, `scene.js` the picture in three.js, and `main.js` the page. `table.js` knows nothing about the screen, and `scene.js` nothing about the page, so VR can use both. `tests/lamplighter.test.mjs` plays whole games with a simulated player. A new place is one entry in `places.js`.
+`table.js` is the rules and physics, `places.js` the six places, `scene.js` the picture in three.js, `main.js` the page and `vr.js` the headset. `table.js` knows nothing about the screen, and `scene.js` nothing about the page, so the page and VR use both. `tests/lamplighter.test.mjs` plays whole games with a simulated player. A new place is one entry in `places.js`.
 
 It is always night here, in the light theme too, because the dark is the game.
 
 ## Next
 
-1. **The table in immersive VR:** two triggers or one hand.
+1. **Yev's verdict on a Quest 3:** is the table at a good height and distance, and do the flippers answer fast enough?
 2. **More places.**
 
 Three.js costs the phone more battery than a flat canvas. If a phone runs hot or drops frames, that is the first thing to look at.

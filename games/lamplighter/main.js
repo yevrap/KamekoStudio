@@ -3,9 +3,10 @@ import * as THREE from '../../shared/vendor/three-r185/three.module.min.js';
 import { PLACES } from './places.js';
 import { createTable, STEP, BALLS, H } from './table.js';
 import { createPicture } from './scene.js';
-import { best, keep, nextPlace } from './saves.js';
+import { best, record, nextPlace } from './saves.js';
 import { play, isMuted, setMuted } from './sfx.js';
 import { cards } from './how.js';
+import { inHeadset, vrSupported } from '../../shared/vr/actions.js';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage');
@@ -16,7 +17,7 @@ const renderer = new THREE.WebGLRenderer({ canvas: $('table'), antialias: true }
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 1, 120), home = new THREE.Vector3();
 
-// mode: 'start' (the first card), 'play', 'paused' or 'end'
+// mode: 'start' (the first card), 'play', 'paused', 'end' or 'vr' (vr.js plays and draws)
 let mode = 'start', at = nextPlace(best()), table, picture;
 let last = 0, owed = 0, slow = 1, shake = 0, endIn = 0, hintFor = 0;
 let oneHand = localStorage.getItem(HANDS) === 'one';
@@ -71,10 +72,9 @@ function tell(what, d) {
         hint('');
         if (!calm) slow = 0.15;
         endIn = 2.6;
-        keep(PLACES[at].id, table.left);
-        globalThis.KamekoSeason?.report('lamplighter', { place: 1, lights: table.lit(), allLeft: table.left === BALLS ? 1 : 0 });
     }
-    if (what === 'over') { endIn = 1; globalThis.KamekoSeason?.report('lamplighter', { lights: table.lit() }); }
+    if (what === 'over') endIn = 1;
+    record(what, table);
     if (['light', 'again', 'lost', 'won'].includes(what)) showTop();
 }
 
@@ -216,6 +216,48 @@ function readPads() {
     if (more) press(); else hold();
 }
 
+// ─── VR ─────────────────────────────────────────────────────────────────────────
+
+// A headset's own browser gets a big button, a phone or computer that can show VR a small one. The
+// 3D town lends its headset instead (shared/3d/lend.js).
+let inVR = null;
+async function enterVR(session, back) {
+    if (mode === 'vr') return;
+    const from = at;
+    letGo();
+    hint('');
+    only();
+    mode = 'vr';
+    localStorage.setItem('lastPlayed_lamplighter', String(Date.now()));
+    const { enterVR: enter } = await import('./vr.js');
+    inVR = await enter({ renderer, session, back, at: from, hands: { one: () => oneHand, choose: setHands },
+        left() {
+            inVR = null;
+            renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+            fit();
+            showSound();
+            showStart();
+        } });
+}
+window.kamekoVR = { enter: enterVR };
+vrSupported().then(yes => {
+    $('vr').hidden = !yes;
+    $('vr').className = inHeadset() ? 'big' : 'quiet';
+    if (yes) import('./vr.js');                 // ready, so that the press itself may open VR
+});
+$('vr').onclick = async () => {
+    let session = null;
+    try {
+        session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['hand-tracking'] });
+        await enterVR(session);
+    } catch (err) {
+        console.error('Lamplighter could not start VR', err);
+        session?.end().catch(() => {});
+        showStart();
+        $('vr').textContent = 'VR didn’t start. Try again';
+    }
+};
+
 // ─── Sound, the menu and pausing ────────────────────────────────────────────────
 
 const SPEAKER = '<path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>';
@@ -250,6 +292,7 @@ function frame(ms) {
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, Math.max(0, (ms - last) / 1000) || 0);
     last = ms;
+    if (mode === 'vr') return;
     if (mode === 'play') {
         readPads();
         slow += (1 - slow) * Math.min(1, dt * 1.2);
@@ -266,4 +309,4 @@ showSound();
 showHands();
 showStart();
 requestAnimationFrame(frame);
-export const now = () => table;             // for the browser tests
+export const now = () => table, vr = () => inVR;             // for the browser tests
