@@ -16,7 +16,7 @@ export const GAMES = [
     { slug: 'black-hole-in-one', at: 'back 1', name: 'Black Hole in One', emoji: '⚫', color: '#ff9a5c', best: bestRound },
     { slug: 'line-up', at: 'front 2', name: 'Line Up', emoji: '🔷', color: '#7a63c9', best: best('lineUp_level', 'Level ') },
     { slug: 'drop-merge', at: 'front 5', name: 'Drop & Merge', emoji: '🟡', color: '#ffb347', best: best('dropMerge_made', 'Biggest made: ') },
-    { slug: 'block-fall', at: 'back 3', name: 'Block Fall', emoji: '🧱', color: '#6fd6a8', best: best('blockFall_rows', 'Rows: ') },
+    { slug: 'block-fall', at: 'back 3', name: 'Block Fall', emoji: '🧱', color: '#6fd6a8', best: best('blockFall_rows', 'Cleared: ') },
     { slug: 'lamplighter', at: 'back 7', name: 'Lamplighter', emoji: '🏮', color: '#ff9a4d', best: placesLit },
     { slug: 'durak', at: 'left table', name: 'Durak', emoji: '🃏', color: '#e53935', best: best('durak_wins', 'Wins: '), over: true },
     { slug: 'tysiacha', at: 'right table', name: '1000', emoji: '🎴', color: '#ffd54f', best: best('tysiachaHighScore', 'Best: ', ' points'), over: true },

@@ -1,33 +1,35 @@
-// Block Fall as it is played: the three shapes on offer, the one in hand, full rows and what
-// falls after them. No drawing and no page here, so the tests, the flat page and VR all run
+// Block Fall as it is played: the three shapes on offer, the one in hand, full rows and
+// columns, and what falls after them. No drawing and no page here, so the tests, the flat page and VR all run
 // the same game. Places are in blocks.
 
 import { addGoals } from '../../shared/puzzle/weeks.js';
 import { BAR } from '../../shared/puzzle/bar.js';
-import { goalFor, COLS, ROWS, SHAPES, ROOM, RISE, toneOf, join, goesWith, newBoard, at, turned, widthOf, heightOf, free, fitsSomewhere, nearest, rate, canRise, risen, offer, place, fullRows, without, settleBlocks } from './rules.js';
+import { goalFor, COLS, ROWS, SHAPES, ROOM, RISE, toneOf, join, goesWith, newBoard, at, turned, widthOf, heightOf, free, fitsSomewhere, nearest, rate, canRise, risen, offer, place, fullLines, without, settleBlocks } from './rules.js';
 
 export const TRAY = 3.1;           // room for the shapes on offer, in blocks
 export const SMALL = 0.6;           // how big they are while they wait
 export const DIAL = 1.26;           // the turntable under each
 export const DOT = { far: DIAL - 0.16, r: 0.065 }; // on its rim, showing which way it stands
-export const MEET = 0.42;           // seconds two of a color take to join
-const SET = 0.2, SWEEP = 0.028, CLEAR = SWEEP * COLS + 0.2;
+export const MEET = 0.3;            // seconds two of a color take to join
+const SET = 0.13, SWEEP = 0.02, GO = 0.18; // putting down, from one block to the next, and one block going
 
 export function createGame(fx) {
     const g = {
         board: [], tray: [null, null, null], // { shape, turns, pop, spin }
         lines: 0, drops: 0, nextId: 1,
         hasTurned: false, here: 0,           // whether you ever turned a shape, and drops since the page opened
+        topped: 0,                           // columns you filled to the top
         joined: 0, met: [],                  // how often colors joined, and the ones doing it now
         time: 0,
         offset: Array(COLS * ROWS).fill(0),  // how far each block is drawn from home
         speed: Array(COLS * ROWS).fill(0),
         phase: 'idle',                       // idle, set, meet, fall, clear, rise
-        clock: 0, chain: 0, clearing: [], quiet: 0,
+        clock: 0, chain: 0, quiet: 0,
+        clearing: new Map(),                 // the blocks that are going, and how many go before each
         justSet: null,                       // the shape put down last, while it bounces into place
         drag: null, waiting: null, keys: null,
         wide: false,                         // the shapes wait beside the board, not below it
-        restartHint: 'A new board. Your rows stay counted',
+        restartHint: 'A new board. What you cleared stays counted',
         onChange() {}
     };
     addGoals(g, 2, goalFor, words => {
@@ -80,7 +82,7 @@ export function createGame(fx) {
         const next = place(g.board, target.cells, target.col, target.row, g.nextId, toneOf(g.tray[target.slot].shape)), { board } = join(next);
         const mine = board[at(target.col + target.cells[0][0], target.row + target.cells[0][1])];
         if (mine.joined) next.forEach((b, i) => { if (b && b.id !== g.nextId && board[i] === mine) ahead.friends.add(b.id); });
-        ahead.cells = goesWith(board, fullRows(board));
+        ahead.cells = goesWith(board, fullLines(board));
         return ahead;
     };
 
@@ -107,16 +109,18 @@ export function createGame(fx) {
             g.onChange();
             return;
         }
-        const rows = fullRows(g.board);
-        if (rows.length) {
+        const full = fullLines(g.board), { rows, cols } = full, many = rows.length + cols.length;
+        if (many) {
             g.chain++;
-            g.lines += rows.length;
+            g.lines += many;
+            g.topped += cols.length;
             g.onChange();                    // saved first: the medal reads the saved count
-            globalThis.KamekoSeason?.report('blockFall', { rows: rows.length, chain: g.chain });
-            clearRows(rows);
-            if (g.goal.kind === 'rows') g.count('rows', rows.length);
-            else if (rows.length > 1) g.count('pairs');
-            if (g.chain > 1) fx.word(`Chain of ${g.chain}!`, COLS / 2, rows[0] + 0.5);
+            globalThis.KamekoSeason?.report('blockFall', { rows: many, chain: g.chain });
+            clear(full);
+            if (g.goal.kind === 'rows') g.count('rows', many);
+            else if (many > 1) g.count('pairs');
+            if (g.chain > 1) fx.word(`Chain of ${g.chain}!`, COLS / 2, (rows[0] ?? ROWS / 2) + 0.5);
+            else if (rows.length && cols.length) fx.word('Both ways!', COLS / 2, rows[0] + 0.5);
         } else if (canRise(g.board)) {
             let by = 0;
             for (; canRise(g.board); by += RISE) Object.assign(g, risen(g.board, g.nextId));
@@ -126,7 +130,7 @@ export function createGame(fx) {
         } else {
             refill();
             if (!g.tray.some(t => fitsSomewhere(g.board, t.shape))) {
-                clearRows(Array.from({ length: ROOM }, (_, i) => ROWS - 1 - i));
+                clear({ rows: Array.from({ length: ROOM }, (_, i) => ROWS - 1 - i), cols: [] });
                 fx.word('Making room', COLS / 2, ROWS / 2);
             } else {
                 g.phase = 'idle';
@@ -137,10 +141,20 @@ export function createGame(fx) {
         }
         g.onChange();
     }
-    function clearRows(rows) { g.clearing = goesWith(g.board, rows); g.phase = 'clear'; g.clock = 0; }
+    // A row goes from left to right, a column from the bottom up and out at the top.
+    function clear({ rows, cols }) {
+        const turn = i => {
+            const c = i % COLS, r = Math.floor(i / COLS), up = ROWS - 1 - r;
+            if (!rows.includes(r) && !cols.includes(c)) return rows.length ? c : up; // the rest of a joined one
+            return Math.min(rows.includes(r) ? c : ROWS, cols.includes(c) ? up : ROWS);
+        };
+        g.clearing = new Map(goesWith(g.board, { rows, cols }).map(i => [i, turn(i)]));
+        g.leaving = cols;
+        g.phase = 'clear'; g.clock = 0;
+    }
 
-    // How a block in a row that is going looks: 1 is whole, 0 is gone.
-    g.goingAt = col => { const t = (g.clock - col * SWEEP) / 0.2; return t <= 0 ? 1 : t >= 1 ? 0 : (1 - t) * (1 + t * 0.8); };
+    // How a block that is going looks: 1 is whole, 0 is gone.
+    g.goingAt = i => { const t = (g.clock - g.clearing.get(i) * SWEEP) / GO; return t <= 0 ? 1 : t >= 1 ? 0 : (1 - t) * (1 + t * 0.8); };
     
     const bounce = (time, much) => 1 + Math.sin(Math.min(1, g.clock / time) * Math.PI) * much;
     // A piece that was just put down, or just joined, swells for a moment: { x, y, k } around its middle.
@@ -167,7 +181,7 @@ export function createGame(fx) {
         g.tick(dt);
         const { offset, speed } = g;
         if (g.phase === 'rise') {
-            const left = offset[0] * Math.exp(-dt * 11);
+            const left = offset[0] * Math.exp(-dt * 15);
             offset.fill(left < 0.02 ? 0 : left);
             if (!offset[0]) settle();
         } else if (g.phase === 'set') {
@@ -178,20 +192,18 @@ export function createGame(fx) {
             let moving = false;
             for (let i = 0; i < offset.length; i++) {
                 if (offset[i] >= 0 && !speed[i]) continue;
-                speed[i] += 60 * dt; offset[i] += speed[i] * dt;
-                if (offset[i] >= 0) { offset[i] = 0; speed[i] = speed[i] > 7 ? speed[i] * -0.24 : 0; }
+                speed[i] += 90 * dt; offset[i] += speed[i] * dt;
+                if (offset[i] >= 0) { offset[i] = 0; speed[i] = speed[i] > 9 ? speed[i] * -0.24 : 0; }
                 if (speed[i]) moving = true;
             }
             if (!moving) settle();
         } else if (g.phase === 'clear') {
-            // The row goes from left to right, a block at a time.
             const from = Math.floor((g.clock - dt) / SWEEP), to = Math.floor(g.clock / SWEEP);
-            for (let c = Math.max(0, from + 1); c <= Math.min(COLS - 1, to); c++) {
-                for (const i of g.clearing) if (i % COLS === c) fx.burst(c + 0.5, Math.floor(i / COLS) + 0.5, g.board[i].color, 3, 2.5);
-            }
-            if (g.clock > CLEAR) {
-                const result = settleBlocks(without(g.board, g.clearing), g.nextId);
-                g.clearing = [];
+            for (const [i, n] of g.clearing) if (n > from && n <= to) fx.burst(i % COLS + 0.5, Math.floor(i / COLS) + 0.5, g.board[i].color, 3, 2.5);
+            if (from < ROWS - 1 && to >= ROWS - 1) for (const c of g.leaving) fx.burst(c + 0.5, 0, 'bright', 12, 5);
+            if (g.clock > SWEEP * ROWS + GO) {
+                const result = settleBlocks(without(g.board, g.clearing.keys()), g.nextId);
+                g.clearing.clear();
                 g.board = result.board; g.nextId = result.nextId;
                 result.falls.forEach((f, i) => { offset[i] = -f; speed[i] = 0; });
                 g.phase = 'fall';
@@ -200,7 +212,7 @@ export function createGame(fx) {
         g.quiet = g.phase === 'idle' && !g.drag && !g.keys ? g.quiet + dt : 0;
         for (const t of g.tray) {
             if (!t) continue;
-            t.pop = Math.min(1, t.pop + dt * 3.5);
+            t.pop = Math.min(1, t.pop + dt * 5);
             t.spin = Math.abs(t.spin) < 0.01 ? 0 : t.spin * Math.exp(-dt * 16);
         }
         if (g.drag?.moved) glide(dt);
@@ -296,21 +308,22 @@ export function createGame(fx) {
         g.tray = [0, 1, 2].map(n => { const t = good && saved.tray?.[n]; return t && SHAPES[t.shape] ? { shape: t.shape, turns: t.turns % 4 || 0, pop: 0, spin: 0 } : null; });
         g.nextId = good ? saved.nextId || 1000 : 1;
         g.offset.fill(0); g.speed.fill(0);
-        g.phase = 'idle'; g.clearing = []; g.chain = 0; g.quiet = 0;
+        g.phase = 'idle'; g.clearing.clear(); g.chain = 0; g.quiet = 0;
         g.drag = g.waiting = g.keys = g.justSet = null;
         fx.list = [];
         settle();
     }
-    g.load = (saved, records) => { g.lines = Math.max(saved?.lines || 0, records?.blockFall_rows || 0); g.drops = saved?.drops || 0; g.hasTurned = Boolean(saved?.hasTurned); g.joined = saved?.joined || 0; g.startGoal(saved?.goal); begin(saved); };
-    g.save = () => ({ board: g.board, tray: g.tray.map(t => t && { shape: t.shape, turns: t.turns }), lines: g.lines, drops: g.drops, nextId: g.nextId, hasTurned: g.hasTurned, joined: g.joined, goal: g.savedGoal() });
+    g.load = (saved, records) => { g.lines = Math.max(saved?.lines || 0, records?.blockFall_rows || 0); g.drops = saved?.drops || 0; g.hasTurned = Boolean(saved?.hasTurned); g.joined = saved?.joined || 0; g.topped = saved?.topped || 0; g.startGoal(saved?.goal); begin(saved); };
+    g.save = () => ({ board: g.board, tray: g.tray.map(t => t && { shape: t.shape, turns: t.turns }), lines: g.lines, drops: g.drops, nextId: g.nextId, hasTurned: g.hasTurned, joined: g.joined, topped: g.topped, goal: g.savedGoal() });
     g.records = () => ({ blockFall_rows: g.lines });
     g.restart = () => { begin(null); g.onChange(); };
-    g.status = () => `Rows ${g.lines}`;
+    g.status = () => `Cleared ${g.lines}`;
     g.next = () => '';
     g.goNext = () => {};
     g.hint = () => (g.drops < 2 ? 'Drag a shape into any open space.'
         : !g.hasTurned && g.here < 12 ? 'Tap a shape to turn it.'
         : g.lines < 2 ? 'Fill a row to clear it.'
+        : !g.topped && g.here < 20 ? 'Fill a column to the top and it pops too.'
         : !g.joined && g.here < 12 ? 'Two of the same color join.' : g.goalText());
     return g;
 }

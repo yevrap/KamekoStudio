@@ -13,7 +13,7 @@ tags: [game, puzzle, blocks]
 
 **Links:** [Studio Dashboard](../../README.md) · [Lineup](../README.md) · [Roadmap](../../roadmap.md) · [Playtest log](../../playtest-log.md) · [Ideas](ideas.md) · [Which one to keep](../../questionnaires/relaxing-puzzle-verdict.md)
 
-Place block shapes anywhere on a board and fill rows to clear them. What was above falls, and can clear more.
+Place block shapes anywhere on a board and fill rows, or columns up to the top, to clear them. What was above falls, and can clear more.
 
 **Where it stands:** in the arcade since 2026-12-28, for phones, laptops and a headset's own browser. It started as one of three Lab prototypes the same day, beside [Line Up](../line-up/README.md) and [Drop & Merge](../drop-merge/README.md); Yevster liked all three. Playable in immersive VR too. [Play it](https://yevrap.github.io/KamekoStudio/games/block-fall/). "Block Fall" is still a working title.
 
@@ -27,13 +27,19 @@ Then, after playing it the same day: "the block game is a good start, i do want 
 
 - Three shapes wait below the board, or beside it on a wide screen. Drag one into any open space and it stays where you put it. While you hold it, it slides into the nearest open space, solid with a white edge, and everything that would go lights up.
 - Every shape stands on a small turntable. Tap it to turn it. On a computer, drag with the mouse, or use 1, 2 and 3 to choose, the arrow keys to move, R to turn and space to place.
-- A full row clears. Then everything loose falls, above the row and below it, and can fill another row and start a chain. Until a row clears, a shape hangs where you put it.
+- A full row clears, and so does a column filled from the bottom to the top. Then everything loose falls, above the row and below it, and can fill another row and start a chain. Until something clears, a shape hangs where you put it.
 - Two of the same color that touch join into one. When a row takes any part of a joined one, all of it goes.
 - When the board gets empty, three gray rows with gaps come up from below.
 - If none of the three shapes fits any way round, the bottom three rows clear and play goes on.
 
 ## Decisions and why
 
+- **Columns pop too, and a quicker pace** (2027-01-02). Yevster: "I think would be interesting to have them pop when reaching the top as well. Have a think and try to do that while making it fun to play in that way. I want it a little faster passed".
+  - **The reading.** A column filled all the way from the bottom to the top pops, from the bottom up and out at the top, and counts like a row. Not built: popping whatever touches the top. Shapes can be placed anywhere, so that would reward putting one up there and nothing else.
+  - **Two ways to plan.** A row is eight blocks and a column ten, so a column is the slower one to build. A row and a column together say "Both ways!" and count as two at once.
+  - **Gray rows come a little sooner,** at under 30 blocks instead of 24. They push your stacks up, sometimes right to the top. In simulation, about a third of what clears is a column, and half or more for a player who stacks on purpose. Lines clear about as often as before for a player who mostly fills rows, and much more often for one who stacks.
+  - **Pace.** Putting down, joining, clearing and falling are all quicker. The wait after a drop went from about 1.1 seconds to 0.9 in simulation. There is still no timer.
+  - **Names.** The count says "Cleared", as it holds both. The saved number is the old one, so nothing is lost.
 - **Everything loose falls when a row clears** (2026-12-31). Yevster, of three pieces hanging over nothing: "On the left middle, why didn't the blocks fall down?". They were below the row that had cleared, and only what was above it used to fall. Now all of it does. In simulation rows clear as fast as before, and careless placing sets off a chain in about 21 clears of 100 instead of 12. Shapes still hang until a row clears, because Yevster asked "to be able to place the blocks anywhere, not just on top".
 - **Colors that join, faces, and turntables** (2026-12-31). Yevster: "I think there shapes should be different colors. It would also be interesting if there was more to the game. I know in the game three's they have faces that move when two come together. Not sure what we can do", and "I also don't like how the square doesn't have a rotate option, it feels off. But having three rotate options seems nice from a click perspective but also looks repetitive".
   - **Ten shapes, ten colors.** The mirrored pairs are far apart. Old saves keep their colors.
@@ -51,7 +57,7 @@ Then, after playing it the same day: "the block game is a good start, i do want 
 
 ## In the arcade
 
-- **Season goals:** clear 40 rows, clear rows in a chain, or clear 60 rows. The home page shows all the rows you have cleared.
+- **Season goals:** clear 40 rows or columns, finish 7 weekly levels, or clear 60. The home page shows all you have cleared.
 - **On a wide screen** the three shapes wait beside the board, so the board can be taller.
 - **A press that drifts,** as a headset's pointer does, still turns a shape.
 - **In VR** the board hangs within reach in a quiet dark place, on the same save. Pick a shape up from beside the board and let go over an open space. A quick press turns it. It works right at the board or by pointing from your lap, with controllers or bare hands. Open it from its cabinet in the town, or with Play in VR on its page in a headset's browser. Tested only in Meta's emulator so far.
@@ -63,7 +69,7 @@ A bar over the board shows how far along the level is, as in Line Up. Yevster as
 
 Yevster, 2026-12-28: "i like the cascade aspect, having a weekly reset working on the levels", and "have some reason to have played before in a way a player would notice and appreciate".
 
-- **What they are:** seven things to do each Monday: clear so many rows, or two rows at once. The board is never interrupted: a level finishes while you play, and the next one starts.
+- **What they are:** seven things to do each Monday: clear so many rows or columns, or two at once. The board is never interrupted: a level finishes while you play, and the next one starts.
 - **A night sky.** Offered "a night sky look for the puzzle games, where each level you finish lights a star", Yevster said on 2026-12-29: "do all 3". The pieces keep their plain, sharp look, and no star sits behind the board or the words. In light mode it is a pale dawn.
 - **Stars:** every finished level is one star. Seven make a constellation at the top, and after the seventh a new one begins. A finished level's star rises from the board to its place there, and stays in the sky behind the game for good. Tap them for "Your stars", all of them with one line of words. In VR they hang on a board at your left. Yevster, 2026-12-31, on the "+11" and "7 of 7" it had before: "I don't really understand what it means", and "The copy also seems cluttered and not useful". So no number stands for stars you can't see.
 - **Part of the seasons, not a second system.** Weeks are the four weeks of a [season](../../planning/seasons.md) and carry its name. A finished level reports to the season like anything else, and there are no extra medals.

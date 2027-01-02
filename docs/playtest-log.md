@@ -8,6 +8,8 @@
 
 ## Log
 
+2027-01-02 — [Block Fall](games/block-fall/README.md) (arcade) — iterate — **Yev's own read:** "would be interesting to have them pop when reaching the top as well. Have a think and try to do that while making it fun to play in that way. I want it a little faster passed". Now a column filled from the bottom to the top pops like a row, and everything between two drops is quicker.
+
 2027-01-01 — [Lamplighter](games/lamplighter/README.md) (arcade) — invest — **Yev's own read:** "I like it a lot. The lighting is cool and the idea to win is cool. The controls feels off though. I miss a lot of the balls and it falls through the middle a lot - which could be okay but it doesn't feel fun or fair."
 
 2027-01-01 — [Lamplighter](games/lamplighter/README.md) (draft) — keep — **Yev's own read:** "I really like it. The sound should be off by default. Let's keep going with this".

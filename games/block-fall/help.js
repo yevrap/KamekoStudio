@@ -1,4 +1,4 @@
-// "How to play" in pictures: placing, turning, clearing, and joining colors.
+// "How to play" in pictures: placing, turning, filling rows and columns, and joining colors.
 import { arrow, hand } from '../../shared/how.js';
 import { scene } from '../../shared/puzzle/scene.js';
 import { blocks, drawFace } from './draw.js';
@@ -35,12 +35,13 @@ export function pictures(palette) {
         }, hand(42, 56, 0.95) + arrow(68, 44, 94, 44, 12)), 'Tap to turn it'],
         [scene(ctx => {
             for (const x of [6, 94]) board(ctx, x, 22, 15, 4, 4);
-            put(ctx, 6, 22, 15, [[0, 2], [0, 3], [1, 3]], 2);
+            put(ctx, 6, 22, 15, [[0, 0], [0, 1]], 2);
+            put(ctx, 6, 22, 15, [[0, 2], [0, 3], [1, 3]], 0);
             put(ctx, 6, 22, 15, [[2, 3], [3, 3], [3, 2]], 4);
-            put(ctx, 94, 22, 15, [[0, 3]], 2);
-            put(ctx, 94, 22, 15, [[3, 3]], 4);
-            bits(ctx, 94, 37, 4);
-        }, arrow(71, 52, 88, 52)), 'A full row clears'],
+            put(ctx, 94, 22, 15, [[3, 2]], 4);
+            bits(ctx, 94, 67, 4);
+            for (const y of [22, 37, 52]) bits(ctx, 94, y, 1);
+        }, arrow(71, 52, 88, 52)), 'Fill a row or a column'],
         [scene(ctx => {
             const face = (x, y, mood) => drawFace(ctx, palette, { x, y, k: 17, mood });
             for (const x of [6, 94]) board(ctx, x, 20, 15, 4, 4);

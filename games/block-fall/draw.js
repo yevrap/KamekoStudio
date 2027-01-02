@@ -39,12 +39,21 @@ function shape(ctx, cells, x, y, size, color, { alpha = 1, turn = 0, edge = null
     ctx.restore();
 }
 
-// The goal as a picture: one full row, or two to clear at once.
-function rowsToClear(ctx, palette, count) {
+// The goal as a picture: a full row and a full column, or two rows to clear at once.
+function goalPicture(ctx, palette, count) {
     ctx.fillStyle = palette.frame;
+    if (count === 1) {
+        for (let i = -2; i < 4; i++) {
+            ctx.beginPath();
+            if (i < 1) ctx.roundRect(-0.68, i * 0.33 + 0.1, 0.28, 0.28, 0.06);
+            else ctx.roundRect(-0.68 + i * 0.33, 0.1, 0.28, 0.28, 0.06);
+            ctx.fill();
+        }
+        return;
+    }
     for (let r = 0; r < count; r++) for (let c = 0; c < 4; c++) {
         ctx.beginPath();
-        ctx.roundRect(-0.76 + c * 0.39, (count > 1 ? -0.38 : -0.18) + r * 0.4, 0.34, 0.35, 0.06);
+        ctx.roundRect(-0.76 + c * 0.39, -0.38 + r * 0.4, 0.34, 0.35, 0.06);
         ctx.fill();
     }
 }
@@ -92,7 +101,7 @@ export function drawFace(ctx, palette, { x, y, k = 1, turn = 0, look = [0, 0], o
 export const PROGRESS = { x0: 0, x1: COLS, y: -BAR / 2 - 0.08, r: 0.12 };
 
 export function draw(ctx, g, palette, size) {
-    drawGoal(ctx, palette, PROGRESS, g.progress(), 0.42, size, { left: g.goalLeft(), wide: 1.5, picture: () => rowsToClear(ctx, palette, g.goal.kind === 'pairs' ? 2 : 1) });
+    drawGoal(ctx, palette, PROGRESS, g.progress(), 0.42, size, { left: g.goalLeft(), wide: 1.5, picture: () => goalPicture(ctx, palette, g.goal.kind === 'pairs' ? 2 : 1) });
     ctx.fillStyle = palette.board;
     ctx.beginPath();
     ctx.roundRect(-0.07, -0.07, COLS + 0.14, ROWS + 0.14, 0.2);
@@ -107,8 +116,8 @@ export function draw(ctx, g, palette, size) {
     g.board.forEach((block, i) => {
         if (!block) return;
         const c = i % COLS, r = Math.floor(i / COLS);
-        if (g.clearing.includes(i)) {
-            const k = g.goingAt(c);
+        if (g.clearing.has(i)) {
+            const k = g.goingAt(i);
             if (k) shape(ctx, [[0, 0]], c + 0.5, r + 0.5, k, k < 1 ? palette.bright : colorOf(palette, block.color));
             return;
         }

@@ -1,7 +1,7 @@
 // Block Fall (games/block-fall): where shapes go, rows, chains, what is offered, and the game as played.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COLS, ROWS, SHAPES, GOOD, newBoard, at, turned, widthOf, heightOf, free, spots, fitsSomewhere, nearest, rate, bestSpot, offer, place, fullRows, without, settleBlocks, canRise, risen, join, goesWith, toneOf } from '../games/block-fall/rules.js';
+import { COLS, ROWS, SHAPES, GOOD, newBoard, at, turned, widthOf, heightOf, free, spots, fitsSomewhere, nearest, rate, bestSpot, offer, place, fullLines, without, settleBlocks, canRise, risen, join, goesWith, toneOf } from '../games/block-fall/rules.js';
 import { createGame, DOT } from '../games/block-fall/gameplay.js';
 import { faces, faceAt } from '../games/block-fall/faces.js';
 import { paletteFor } from '../shared/puzzle/palette.js';
@@ -41,8 +41,8 @@ test('a shape goes in any open space, also under others, and never outside or on
 test('a full row goes and what is above it falls as whole shapes', () => {
   let board = fill(newBoard(), ROWS - 1, 0, COLS);
   board = place(board, turned(4, 0), 2, ROWS - 3, 7, 1);
-  assert.deepEqual(fullRows(board), [ROWS - 1]);
-  const { board: next, falls } = settleBlocks(without(board, goesWith(board, [ROWS - 1])), 900);
+  assert.deepEqual(fullLines(board), { rows: [ROWS - 1], cols: [] });
+  const { board: next, falls } = settleBlocks(without(board, goesWith(board, { rows: [ROWS - 1] })), 900);
   assert.ok(next[at(2, ROWS - 1)] && next[at(3, ROWS - 2)] && !next[at(2, ROWS - 3)]);
   assert.equal(falls[at(2, ROWS - 1)], 1);
 });
@@ -62,7 +62,7 @@ test('the three on offer always include one with a good place to go', () => {
 test('rows come up only on a nearly empty board, each with a gap', () => {
   assert.ok(canRise(newBoard()));
   assert.ok(!canRise(fill(newBoard(), 1, 0, 1)));
-  for (let i = 0; i < 30; i++) assert.equal(fullRows(risen(newBoard(), 1).board).length, 0);
+  for (let i = 0; i < 30; i++) assert.equal(fullLines(risen(newBoard(), 1).board).rows.length, 0);
 });
 
 test('dragging puts a shape where the preview shows it; a tap turns it', () => {
@@ -156,8 +156,8 @@ test('two of a color that touch become one, and a row takes all of it; gray ones
   assert.ok(next[at(6, 0)].id !== next[at(7, 0)].id);
   assert.deepEqual(join(next).met, [], 'only once');
   // Row 8 takes the block over it, and nothing else outside the row.
-  assert.deepEqual(goesWith(next, [8]).sort((a, b) => a - b), [at(0, 7), at(0, 8), at(1, 8), at(2, 8), at(3, 8)]);
-  assert.deepEqual(goesWith(board, [8]).length, 4, 'not joined, so only the row');
+  assert.deepEqual(goesWith(next, { rows: [8] }).sort((a, b) => a - b), [at(0, 7), at(0, 8), at(1, 8), at(2, 8), at(3, 8)]);
+  assert.deepEqual(goesWith(board, { rows: [8] }).length, 4, 'not joined, so only the row');
 });
 
 test('what lights up before you let go is what goes, joined ones whole, and friends smile', () => {
@@ -181,7 +181,7 @@ test('what lights up before you let go is what goes, joined ones whole, and frie
   assert.ok(faces(g).filter(f => f.mood === 'happy').length >= 2);
   g.lift(to);
   while (g.phase !== 'clear') g.update(1 / 60);
-  assert.deepEqual([...g.clearing].sort((a, b) => a - b), shown);
+  assert.deepEqual([...g.clearing.keys()].sort((a, b) => a - b), shown);
   run(g);
   assert.equal(g.lines, 91);
 });
@@ -227,4 +227,42 @@ test('when a row clears, loose pieces below it fall too, and a shape you put in 
   drag(g, 0, { cells: turned(0, 0), col: COLS - 2, row: 5 });
   while (g.phase !== 'fall') g.update(1 / 60);
   assert.ok(g.board[at(0, 9)] && !g.board[at(0, 6)], 'it fell to the bottom');
+});
+
+test('a column filled from the bottom to the top pops too, bottom first, and counts like a row', () => {
+  const g = createGame(createEffects()), told = [];
+  let board = newBoard();
+  for (let r = 2; r < ROWS; r++) board = place(board, [[0, 0]], 3, r, 10 + r, 'quiet');
+  for (let c = 0; c < COLS; c++) if (c !== 3) board = place(place(board, [[0, 0]], c, 9 - c % 2, 30 + c, 'quiet'), [[0, 0]], c, 5, 50 + c, 'quiet');
+  board[at(7, 5)] = null;
+  for (let c = 4; c < COLS; c++) board = place(board, [[0, 0], [0, 1]], c, 6, 70 + c, 'quiet');
+  g.load({ ...empty([{ shape: 0, turns: 1 }, { shape: 4, turns: 0 }, { shape: 6, turns: 0 }]), board }, {});
+  assert.match(g.hint(), /turn it/);
+  g.hasTurned = true;
+  assert.match(g.hint(), /column to the top/);
+  const before = g.lines, spot = { cells: turned(0, 1), col: 3, row: 0 };
+  globalThis.KamekoSeason = { report: (_, stats) => told.push(stats) };
+  try {
+    g.press(g.slot(0)); g.move({ x: 3.5, y: 1 });
+    assert.deepEqual(g.preview().cells, Array.from({ length: ROWS }, (_, r) => at(3, r)), 'all of it lights up first');
+    g.cancel();
+    drag(g, 0, spot);
+    while (g.phase !== 'clear') g.update(1 / 60);
+    for (let i = 0; i < 8; i++) g.update(1 / 60);
+    assert.ok(g.goingAt(at(3, 9)) < 1 && g.goingAt(at(3, 0)) === 1, 'from the bottom up');
+    run(g);
+  } finally { delete globalThis.KamekoSeason; }
+  assert.equal(g.lines, before + 1);
+  assert.equal(g.topped, 1);
+  assert.equal(told[0].rows, 1);
+  assert.doesNotMatch(g.hint(), /column to the top/, 'told once it happened');
+  assert.equal(start(JSON.parse(JSON.stringify(g.save()))).topped, 1);
+});
+
+test('a row and a column that cross go together, and count as two', () => {
+  let board = newBoard();
+  for (let r = 0; r < ROWS; r++) board = place(board, [[0, 0]], 2, r, 10 + r, 'quiet');
+  board = fill(board, 9, 0, COLS);
+  assert.deepEqual(fullLines(board), { rows: [9], cols: [2] });
+  assert.equal(goesWith(board, fullLines(board)).length, ROWS + COLS - 1);
 });

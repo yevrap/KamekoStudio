@@ -1,8 +1,12 @@
 {
-  "version": 208,
-  "buildDate": "2027-01-01",
-  "timestamp": 1798844024247,
+  "version": 209,
+  "buildDate": "2027-01-02",
+  "timestamp": 1798860812027,
   "news": [
+    {
+      "version": 209,
+      "text": "Block Fall: a column filled to the top pops too, and everything moves a little faster"
+    },
     {
       "version": 208,
       "text": "Lamplighter: fairer flippers, and fewer lanterns lost down the middle"
@@ -38,10 +42,6 @@
     {
       "version": 199,
       "text": "In Materials Run, the X asks before you leave a run"
-    },
-    {
-      "version": 198,
-      "text": "Every game shows how to play in pictures"
     }
   ]
 }
