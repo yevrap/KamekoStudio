@@ -89,9 +89,9 @@ export const GOALS = {
     { sum: 'biggest', need: 2, text: 'Make the biggest piece twice' }
   ],
   blockFall: [
-    { sum: 'rows', need: 40, text: 'Clear 40 rows' },
+    { sum: 'rows', need: 40, text: 'Clear 40 rows or columns' },
     { sum: 'level', need: 7, text: 'Finish 7 weekly levels' },
-    { sum: 'rows', need: 60, text: 'Clear 60 rows' }
+    { sum: 'rows', need: 60, text: 'Clear 60 rows or columns' }
   ],
   lamplighter: [
     { sum: 'place', need: 3, text: 'Light up 3 places' },

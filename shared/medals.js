@@ -81,7 +81,7 @@ export const GAME_MEDALS = [
     art: '<path d="M9 9h30v29c0 4-2 6-6 6H15c-4 0-6-2-6-6z" fill="#ffe3b8"/><circle cx="19" cy="33.5" r="8" fill="#ff9a4d"/><circle cx="32.5" cy="36" r="5" fill="#ff5570"/><circle cx="31" cy="25.5" r="4.5" fill="#6ff5d0"/><path d="M6 9h36" fill="none" stroke-width="4"/>'
   },
   {
-    game: 'blockFall', name: 'Solid Ground', steps: [50, 250, 1000], text: n => `Clear ${n.toLocaleString('en-US')} rows`,
+    game: 'blockFall', name: 'Solid Ground', steps: [50, 250, 1000], text: n => `Clear ${n.toLocaleString('en-US')} rows or columns`,
     count: d => d.saved('blockFall_rows'),
     art: '<path d="M17 4h14v9H17z" fill="#ff5570"/><path d="M24 15v5M21 18l3 3 3-3" fill="none"/><path d="M4 24h13v10H4zM31 24h13v10H31z" fill="#6ff5d0"/><path d="M4 34h20v10H4z" fill="#ff9a4d"/><path d="M24 34h20v10H24z" fill="#7a63c9"/>'
   },

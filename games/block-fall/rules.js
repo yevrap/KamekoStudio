@@ -57,7 +57,7 @@ export function nearest(board, cells, col, row) {
     return best;
 }
 
-// How well a shape sits in a space: the share of its outside that touches something, plus rows filled.
+// How well a shape sits in a space: the share of its outside that touches something, plus the rows and columns it fills.
 export function rate(board, { cells, col, row }) {
     let touching = 0, sides = 0;
     const mine = new Set(cells.map(([x, y]) => at(col + x, row + y)));
@@ -75,6 +75,11 @@ export function rate(board, { cells, col, row }) {
         for (let c = 0; c < COLS; c++) if (!board[at(c, r)] && !mine.has(at(c, r))) full = false;
         if (full) filled++;
     }
+    for (let c = col; c < col + widthOf(cells); c++) {
+        let full = true;
+        for (let r = 0; r < ROWS; r++) if (!board[at(c, r)] && !mine.has(at(c, r))) full = false;
+        if (full) filled++;
+    }
     return { snug: touching / sides, filled, score: touching / sides + filled };
 }
 export function bestSpot(board, shape) {
@@ -88,7 +93,7 @@ export function bestSpot(board, shape) {
 
 // When the board gets empty, three rows come up from below, with gaps cut to the outline of
 // real shapes, so there is always something to fit into.
-export const RISE = 3, LOW = 24;
+export const RISE = 3, LOW = 30;
 export const canRise = board => board.filter(Boolean).length < LOW && !board.slice(0, COLS * RISE).some(Boolean);
 export function risen(board, nextId, random = Math.random) {
     const pick = n => Math.floor(random() * n);
@@ -137,10 +142,12 @@ export function place(board, cells, col, row, id, color) {
     for (const [x, y] of cells) next[at(col + x, row + y)] = { id, color };
     return next;
 }
-export function fullRows(board) {
-    const rows = [];
+/** What is full: rows from side to side, and columns from the bottom to the top. */
+export function fullLines(board) {
+    const rows = [], cols = [];
     for (let r = 0; r < ROWS; r++) if (board.slice(at(0, r), at(0, r + 1)).every(Boolean)) rows.push(r);
-    return rows;
+    for (let c = 0; c < COLS; c++) if (board.every((b, i) => b || i % COLS !== c)) cols.push(c);
+    return { rows, cols };
 }
 const SIDES = i => [i % COLS ? i - 1 : -1, i % COLS < COLS - 1 ? i + 1 : -1, i - COLS, i + COLS];
 /**
@@ -166,15 +173,15 @@ export function join(board) {
     });
     return { board: next, met };
 }
-/** What goes with these rows: every block in them, and all of any joined piece they touch. */
-export function goesWith(board, rows) {
-    const inRow = i => rows.includes(Math.floor(i / COLS));
-    const whole = new Set(board.filter((b, i) => b?.joined && inRow(i)).map(b => b.id));
-    return board.flatMap((b, i) => (b && (inRow(i) || whole.has(b.id)) ? [i] : []));
+/** What goes with these rows and columns: every block in them, and all of any joined piece they touch. */
+export function goesWith(board, { rows = [], cols = [] }) {
+    const inLine = i => rows.includes(Math.floor(i / COLS)) || cols.includes(i % COLS);
+    const whole = new Set(board.filter((b, i) => b?.joined && inLine(i)).map(b => b.id));
+    return board.flatMap((b, i) => (b && (inLine(i) || whole.has(b.id)) ? [i] : []));
 }
 export const without = (board, cells) => { const gone = new Set(cells); return board.map((b, i) => (gone.has(i) ? null : b)); };
 
-// Once a row has cleared, everything comes loose. What's left of each shape falls in one piece
+// Once a row or a column has cleared, everything comes loose. What's left of each shape falls in one piece
 // until something holds it up.
 export function settleBlocks(board, nextId) {
     const chunkOf = Array(board.length).fill(-1), chunks = [];
@@ -215,15 +222,15 @@ export function settleBlocks(board, nextId) {
     return { board: next, falls, nextId };
 }
 
-// A week's levels: rows to clear, or two rows at once, which takes a little planning.
+// A week's levels: rows and columns to clear, or two at once, which takes a little planning.
 const ROWS_TO_CLEAR = [8, 12, 14, 18, 20, 24, 30];
 export function goalFor(week, n) {
     const random = dice(week, n);
     // About two of the seven are pairs, never the first.
     if (n && random() < 0.4) {
         const need = 2 + Math.floor(random() * 3);
-        return { kind: 'pairs', need, say: left => `Clear 2 rows at once · ${left} to go` };
+        return { kind: 'pairs', need, say: left => `Clear 2 at once · ${left} to go` };
     }
     const need = ROWS_TO_CLEAR[n < ROWS_TO_CLEAR.length ? n : Math.floor(random() * ROWS_TO_CLEAR.length)];
-    return { kind: 'rows', need, say: left => `Clear ${left} more row${left === 1 ? '' : 's'}` };
+    return { kind: 'rows', need, say: left => `Fill ${left} more row${left === 1 ? ' or column' : 's or columns'}` };
 }

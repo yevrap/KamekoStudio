@@ -66,8 +66,8 @@ export function build(group, palette) {
         g.board.forEach((block, i) => {
             if (!block) return;
             const c = i % COLS, r = Math.floor(i / COLS);
-            if (g.clearing.includes(i)) {
-                const k = g.goingAt(c);
+            if (g.clearing.has(i)) {
+                const k = g.goingAt(i);
                 if (k) shape([[0, 0]], c + 0.5, r + 0.5, k, k < 1 ? palette.bright : colorOf(palette, block.color), DEEP);
                 return;
             }
